@@ -240,6 +240,13 @@ commands: `MessageWindow.MainCommandIds` maps each of them (`message.reply` to `
 `window.close` to `mail.closeMessage`, and so on) and `TranslateMainOverrides` applies the bindings
 (#849). Its other commands keep their default keys.
 
+`Ctrl+F4`, Windows' Close Document Window key, also closes a `MessageWindow`, as `Ctrl+W`
+(`window.close`) and `Escape` do. Like compose's `Ctrl+Enter`, it is a second gesture for a
+registered command and is hardcoded, in `OnPreviewKeyDown` after the registry lookup, so the palette
+keeps one Close Window entry and a key the user gives `Ctrl+F4` in Settings comes first. The message
+body relays it (`ctrl-f4`) as it relays `Ctrl+W`. The compose window closes on `Escape` only and has
+no `Ctrl+W`, so it has no `Ctrl+F4` either.
+
 The other windows also keep their own registry, which feeds only that window's local command palette
 (`Ctrl+Shift+P`) and does not follow key changes made in Settings: `ComposeWindow`,
 `AddressBookWindow`, `AdvancedSearchWindow`, `WatchedConversationsWindow`, `RowFieldsWindow`,

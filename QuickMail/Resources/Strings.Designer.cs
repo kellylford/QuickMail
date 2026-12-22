@@ -32035,7 +32035,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Account _Sign-In.
+        ///   Looks up a localized string similar to Account Sign-In.
         /// </summary>
         public static string Settings_AccountSignIn {
             get {
@@ -32251,7 +32251,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Announce loading and sync _status.
+        ///   Looks up a localized string similar to Announce l_oading and sync status.
         /// </summary>
         public static string Settings_AnnounceLoadingAndSyncStatus {
             get {
@@ -32269,7 +32269,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Announce spelling errors while _navigating.
+        ///   Looks up a localized string similar to Announce spelling errors while na_vigating.
         /// </summary>
         public static string Settings_AnnounceSpellingErrorsWhileNavigating {
             get {
@@ -32278,7 +32278,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Announce spelling _suggestions.
+        ///   Looks up a localized string similar to Announce spelling su_ggestions.
         /// </summary>
         public static string Settings_AnnounceSpellingSuggestions {
             get {
@@ -32458,7 +32458,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Capture _screenshots of new windows.
+        ///   Looks up a localized string similar to Captur_e screenshots of new windows.
         /// </summary>
         public static string Settings_CaptureScreenshotsOfNewWindows {
             get {
@@ -32674,7 +32674,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Com_posing.
+        ///   Looks up a localized string similar to Composing.
         /// </summary>
         public static string Settings_Composing {
             get {
@@ -32728,7 +32728,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to _Connection Diagnostics.
+        ///   Looks up a localized string similar to Connection Diagnostics.
         /// </summary>
         public static string Settings_ConnectionDiagnostics {
             get {
@@ -32863,7 +32863,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Desktop Shortc_ut.
+        ///   Looks up a localized string similar to Desktop Shortcut.
         /// </summary>
         public static string Settings_DesktopShortcut {
             get {
@@ -32881,7 +32881,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to _Diagnostics (debug).
+        ///   Looks up a localized string similar to Diagnostics (debug).
         /// </summary>
         public static string Settings_DiagnosticsDebug {
             get {
@@ -33205,7 +33205,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Initial fetch _count:.
+        ///   Looks up a localized string similar to _Initial fetch count:.
         /// </summary>
         public static string Settings_InitialFetchCount {
             get {
@@ -33430,7 +33430,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to _Log Format.
+        ///   Looks up a localized string similar to Log Format.
         /// </summary>
         public static string Settings_LogFormat {
             get {
@@ -33448,7 +33448,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Mail _Actions.
+        ///   Looks up a localized string similar to Mail Actions.
         /// </summary>
         public static string Settings_MailActions {
             get {
@@ -33475,7 +33475,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Message _List.
+        ///   Looks up a localized string similar to Message List.
         /// </summary>
         public static string Settings_MessageList {
             get {
@@ -33646,7 +33646,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to _Notifications.
+        ///   Looks up a localized string similar to Notifications.
         /// </summary>
         public static string Settings_Notifications {
             get {
@@ -33853,7 +33853,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to QuickMail _Logging.
+        ///   Looks up a localized string similar to QuickMail Logging.
         /// </summary>
         public static string Settings_QuickMailLogging {
             get {
@@ -34195,7 +34195,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Screen Reader _Announcements.
+        ///   Looks up a localized string similar to Screen Reader Announcements.
         /// </summary>
         public static string Settings_ScreenReaderAnnouncements {
             get {
@@ -34357,7 +34357,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Show field labels in the _calendar event list.
+        ///   Looks up a localized string similar to Show field labels in the calendar _event list.
         /// </summary>
         public static string Settings_ShowFieldLabelsInTheCalendar {
             get {
@@ -34744,7 +34744,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to _Sync.
+        ///   Looks up a localized string similar to Sync.
         /// </summary>
         public static string Settings_Sync {
             get {
@@ -35005,7 +35005,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to _View.
+        ///   Looks up a localized string similar to View.
         /// </summary>
         public static string Settings_View {
             get {

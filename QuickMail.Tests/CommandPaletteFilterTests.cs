@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using QuickMail.Models;
 using QuickMail.Services;
@@ -39,6 +40,31 @@ public class CommandPaletteFilterTests
 
         Assert.Single(vm.FilteredCommands);
         Assert.Equal("Go to Folder", vm.FilteredCommands[0].Title);
+    }
+
+    [Fact]
+    public void TypingNeverWritesTheFilterTextBack()
+    {
+        // Keys lost in the palette's filter box were checked for the usual cause, the ViewModel
+        // writing a different value back into the box mid-typing. It does not: each value the
+        // binding pushes stays as pushed, and is reported once. (The keys were lost in COM waits
+        // under UI Automation events instead; see CommandPaletteWindow.xaml.)
+        var vm = Vm("Go to Folder", "Reply", "Next Theme", "Empty Trash");
+        var reported = new List<string>();
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(CommandPaletteViewModel.SearchText)) reported.Add(vm.SearchText);
+        };
+
+        var typed = new List<string>();
+        foreach (var text in new[] { "p", "pr", "pru", "prul", "prull", "prulle", "prullen", "prullenb", "prullenba", "prullenbak", "prullenba", "" })
+        {
+            vm.SearchText = text;
+            typed.Add(text);
+            Assert.Equal(text, vm.SearchText);
+        }
+
+        Assert.Equal(typed, reported);
     }
 
     [Fact]

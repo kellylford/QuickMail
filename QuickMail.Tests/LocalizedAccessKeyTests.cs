@@ -111,17 +111,14 @@ public class LocalizedAccessKeyTests
             }
             // The General tab has more labeled controls than letters, so letters repeat across it,
             // in English as in Dutch; a repeated letter moves focus to each match in turn. Letters
-            // are unique within each group, counting the group's heading, and none matches Save or
-            // Cancel (decided 2026-12-21, #1288). A heading's English is its group's name; a
-            // control outside every group is checked against Save and Cancel only.
+            // are unique within each group, and none matches Save or Cancel (decided 2026-12-21,
+            // #1288). The group headings have no access key (#1437): a heading sharing a letter
+            // with a control trapped the turn at the heading. A control outside every group is
+            // checked against Save and Cancel only.
             var entries = EnglishEntries().ToDictionary(e => e.Key, StringComparer.Ordinal);
-            string? GroupOf(string key) =>
-                GeneralTabGroup.Match(entries[key].Comment) is { Success: true } m ? m.Groups[1].Value : null;
-            var groupNames = keys.Select(GroupOf).OfType<string>().ToHashSet(StringComparer.Ordinal);
             foreach (var key in keys)
             {
-                var heading = entries[key].English.Replace("_", "", StringComparison.Ordinal);
-                var group = GroupOf(key) ?? (groupNames.Contains(heading) ? heading : null);
+                var group = GeneralTabGroup.Match(entries[key].Comment) is { Success: true } m ? m.Groups[1].Value : null;
                 var name = group is null ? $"Settings: General tab, {key}" : $"Settings: General tab, {group} group";
                 foreach (var shared in settingsEverywhere) Add(name, shared);
                 Add(name, key);
@@ -163,10 +160,15 @@ public class LocalizedAccessKeyTests
         Assert.Equal(8, groups["Among: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete"].Count);   // the calendar toolbar
         foreach (var tab in new[] { "Advanced", "Startup", "Windowing", "Sounds", "Appearance" })
             Assert.Contains($"Settings: {tab} tab", groups.Keys);
-        // The General tab is checked per group, each with its heading and Save and Cancel.
-        Assert.Contains("Settings_Composing", groups["Settings: General tab, Composing group"]);
+        // The General tab is checked per group, each with Save and Cancel. Its headings have no
+        // access key (#1437), so they are found by their comments and must be in no group.
         Assert.Contains("Settings_CheckSpellingAsIType", groups["Settings: General tab, Composing group"]);
-        Assert.Contains("Settings_ScreenReaderAnnouncements", groups["Settings: General tab, Screen Reader Announcements group"]);
+        Assert.Contains("Settings_EnableCustomAnnouncements", groups["Settings: General tab, Screen Reader Announcements group"]);
+        Assert.Contains("Settings_SaveFormat", groups["Settings: General tab, Saving Messages group"]);
+        var headings = EnglishEntries().Where(e => e.Comment == "Settings window, General tab: group heading.").ToList();
+        Assert.True(headings.Count >= 9, $"Only {headings.Count} General tab group headings were found in the resx comments.");
+        Assert.All(headings, h => Assert.Null(AccessKey(h.English)));
+        Assert.DoesNotContain(groups.Values.SelectMany(keys => keys), k => headings.Any(h => h.Key == k));
         Assert.True(groups.Keys.Count(g => g.EndsWith(" group", StringComparison.Ordinal) && g.StartsWith("Settings: General tab, ", StringComparison.Ordinal)) >= 9,
             "The General tab's groups were not found in the resx comments.");
         Assert.DoesNotContain("Settings: General tab", groups.Keys);
@@ -263,6 +265,11 @@ public class LocalizedAccessKeyTests
         foreach (var (key, value) in english.Where(kv => AccessKey(kv.Value) != null && !tabHeaders.Contains(kv.Key)))
             if (AccessKey(Shown(key)) == null)
                 failures.Add($"{key}: '{Shown(key)}' has no access key; the English '{value}' has one.");
+        // And none where the English has none: a Settings group heading with a key traps a repeated
+        // letter at the heading (#1437), and anywhere else it is a key no English test checks.
+        foreach (var (key, value) in english.Where(kv => translated.Contains(kv.Key) && AccessKey(kv.Value) == null && !tabHeaders.Contains(kv.Key)))
+            if (AccessKey(Shown(key)) != null)
+                failures.Add($"{key}: '{Shown(key)}' has an access key; the English '{value}' has none.");
 
         var found = new HashSet<string>(StringComparer.Ordinal);
         foreach (var (group, keys) in Groups())

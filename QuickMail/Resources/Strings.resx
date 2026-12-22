@@ -5668,8 +5668,8 @@
     <comment>Settings window: screen reader name of the General tab. Its visible text is Settings_General; keep this a short label.</comment>
   </data>
   <data name="Settings_MessageList" xml:space="preserve">
-    <value>Message _List</value>
-    <comment>Settings window, General tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <value>Message List</value>
+    <comment>Settings window, General tab: group heading.</comment>
   </data>
   <data name="Settings_MessageListSettingsName" xml:space="preserve">
     <value>Message list settings</value>
@@ -5677,7 +5677,7 @@
   </data>
   <data name="Settings_PreviewLines" xml:space="preserve">
     <value>Preview _lines:</value>
-    <comment>Settings window, General tab, Message List group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, Message List group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_Off" xml:space="preserve">
     <value>Off</value>
@@ -5709,7 +5709,7 @@
   </data>
   <data name="Settings_ReadMessagesAsPlainText" xml:space="preserve">
     <value>Read messages as _plain text</value>
-    <comment>Settings window, General tab, Message List group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, Message List group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_ReadMessagesAsPlainTextName" xml:space="preserve">
     <value>Read messages as plain text</value>
@@ -5732,8 +5732,8 @@
     <comment>Settings window, General tab, Message List group: screen reader name of the check box. Use the same words as Settings_LoadPicturesFromTheWebAutomatically.</comment>
   </data>
   <data name="Settings_View" xml:space="preserve">
-    <value>_View</value>
-    <comment>Settings window, General tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <value>View</value>
+    <comment>Settings window, General tab: group heading.</comment>
   </data>
   <data name="Settings_ViewSettingsName" xml:space="preserve">
     <value>View settings</value>
@@ -5761,7 +5761,7 @@
   </data>
   <data name="Settings_RememberViewSettingsForEachFolder" xml:space="preserve">
     <value>Remem_ber view settings for each folder</value>
-    <comment>Settings window, General tab, View group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, View group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_RememberViewSettingsForEachFolderName" xml:space="preserve">
     <value>Remember view settings for each folder</value>
@@ -5772,8 +5772,8 @@
     <comment>Settings window, General tab, View group: explanatory text.</comment>
   </data>
   <data name="Settings_Sync" xml:space="preserve">
-    <value>_Sync</value>
-    <comment>Settings window, General tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <value>Sync</value>
+    <comment>Settings window, General tab: group heading.</comment>
   </data>
   <data name="Settings_SynchronizationSettingsName" xml:space="preserve">
     <value>Synchronization settings</value>
@@ -5781,7 +5781,7 @@
   </data>
   <data name="Settings_SyncRange" xml:space="preserve">
     <value>Sync _range:</value>
-    <comment>Settings window, General tab, Sync group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, Sync group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_7Days" xml:space="preserve">
     <value>7 days</value>
@@ -5804,8 +5804,8 @@
     <comment>Settings window, General tab, Sync group: choice in the Sync range box; Settings window, General tab, Sync group: choice in the Download messages for offline reading box.</comment>
   </data>
   <data name="Settings_InitialFetchCount" xml:space="preserve">
-    <value>Initial fetch _count:</value>
-    <comment>Settings window, General tab, Sync group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <value>_Initial fetch count:</value>
+    <comment>Settings window, General tab, Sync group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_100Messages" xml:space="preserve">
     <value>100 messages</value>
@@ -5829,7 +5829,7 @@
   </data>
   <data name="Settings_CheckForNewMailEvery" xml:space="preserve">
     <value>Check for new mail _every:</value>
-    <comment>Settings window, General tab, Sync group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, Sync group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_OffServerPushOnly" xml:space="preserve">
     <value>Off (server push only)</value>
@@ -5861,7 +5861,7 @@
   </data>
   <data name="Settings_DownloadMessagesForOfflineReading" xml:space="preserve">
     <value>Download _messages for offline reading:</value>
-    <comment>Settings window, General tab, Sync group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, Sync group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_Last7Days" xml:space="preserve">
     <value>Last 7 days</value>
@@ -5889,15 +5889,15 @@
   </data>
   <data name="Settings_IncludeOtherFoldersNotJustThe" xml:space="preserve">
     <value>Include other folders, not just the Inbo_x</value>
-    <comment>Settings window, General tab, Sync group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, Sync group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_AlsoKeepsTheTextOfMessages" xml:space="preserve">
     <value>Also keeps the text of messages in Sent, Archive and your other folders, so searching finds words in them too. Trash, Junk and Drafts are left out.</value>
     <comment>Settings window, General tab, Sync group: explanatory text.</comment>
   </data>
   <data name="Settings_MailActions" xml:space="preserve">
-    <value>Mail _Actions</value>
-    <comment>Settings window, General tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <value>Mail Actions</value>
+    <comment>Settings window, General tab: group heading.</comment>
   </data>
   <data name="Settings_MailActionSettingsName" xml:space="preserve">
     <value>Mail action settings</value>
@@ -5905,7 +5905,7 @@
   </data>
   <data name="Settings_ConfirmBeforeEmptyingTrash" xml:space="preserve">
     <value>Confirm before emptying _trash</value>
-    <comment>Settings window, General tab, Mail Actions group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, Mail Actions group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_ConfirmBeforeEmptyingTrashName" xml:space="preserve">
     <value>Confirm before emptying trash</value>
@@ -5957,7 +5957,7 @@
   </data>
   <data name="Settings_SaveFormat" xml:space="preserve">
     <value>Save _format:</value>
-    <comment>Settings window, General tab, Saving Messages group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, Saving Messages group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_SaveFolder" xml:space="preserve">
     <value>Save folder:</value>
@@ -5976,8 +5976,8 @@
     <comment>Settings window, General tab, Saving Messages group: screen reader name of the button. Use the same words as Settings_UseDocuments.</comment>
   </data>
   <data name="Settings_Notifications" xml:space="preserve">
-    <value>_Notifications</value>
-    <comment>Settings window, General tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <value>Notifications</value>
+    <comment>Settings window, General tab: group heading.</comment>
   </data>
   <data name="Settings_NotificationSettingsName" xml:space="preserve">
     <value>Notification settings</value>
@@ -5985,7 +5985,7 @@
   </data>
   <data name="Settings_ShowANotificationWhenNewMail" xml:space="preserve">
     <value>Show a _notification when new mail arrives</value>
-    <comment>Settings window, General tab, Notifications group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, Notifications group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_ShowANotificationWhenNewMailName" xml:space="preserve">
     <value>Show a notification when new mail arrives</value>
@@ -5997,7 +5997,7 @@
   </data>
   <data name="Settings_ShowANotificationWhenAWatched" xml:space="preserve">
     <value>Show a notification when a _watched conversation gets a reply</value>
-    <comment>Settings window, General tab, Notifications group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, Notifications group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_ShowANotificationWhenAWatchedName" xml:space="preserve">
     <value>Show a notification when a watched conversation gets a reply</value>
@@ -6009,7 +6009,7 @@
   </data>
   <data name="Settings_KeepRunningInTheNotificationArea" xml:space="preserve">
     <value>_Keep running in the notification area when I close the window</value>
-    <comment>Settings window, General tab, Notifications group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
+    <comment>Settings window, General tab, Notifications group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
   </data>
   <data name="Settings_KeepRunningInTheNotificationAreaName" xml:space="preserve">
     <value>Keep running in the notification area when I close the window</value>
@@ -6020,8 +6020,8 @@
     <comment>Settings window, General tab, Notifications group: explanatory text. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
   </data>
   <data name="Settings_DesktopShortcut" xml:space="preserve">
-    <value>Desktop Shortc_ut</value>
-    <comment>Settings window, General tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <value>Desktop Shortcut</value>
+    <comment>Settings window, General tab: group heading.</comment>
   </data>
   <data name="Settings_DesktopShortcutSettingsName" xml:space="preserve">
     <value>Desktop shortcut settings</value>
@@ -6029,15 +6029,15 @@
   </data>
   <data name="Settings_KeepAQuickMailShortcutOnThe" xml:space="preserve">
     <value>Keep a QuickMail shortcut _on the desktop</value>
-    <comment>Settings window, General tab, Desktop Shortcut group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, Desktop Shortcut group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_TheStartMenuEntryIsAlways" xml:space="preserve">
     <value>The Start Menu entry is always available; this adds or removes the desktop shortcut. Applied when settings are saved.</value>
     <comment>Settings window, General tab, Desktop Shortcut group: explanatory text.</comment>
   </data>
   <data name="Settings_Composing" xml:space="preserve">
-    <value>Com_posing</value>
-    <comment>Settings window, General tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <value>Composing</value>
+    <comment>Settings window, General tab: group heading.</comment>
   </data>
   <data name="Settings_ComposingSettingsName" xml:space="preserve">
     <value>Composing settings</value>
@@ -6045,7 +6045,7 @@
   </data>
   <data name="Settings_ConfirmBeforeSendingAMessage" xml:space="preserve">
     <value>Confirm _before sending a message</value>
-    <comment>Settings window, General tab, Composing group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, Composing group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_ConfirmBeforeSendingAMessageName" xml:space="preserve">
     <value>Confirm before sending a message</value>
@@ -6117,7 +6117,7 @@
   </data>
   <data name="Settings_AutomaticallySaveDraftsWhileComposing" xml:space="preserve">
     <value>Automatically save _drafts while composing</value>
-    <comment>Settings window, General tab, Composing group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, Composing group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_AutomaticallySaveDraftsWhileComposingName" xml:space="preserve">
     <value>Automatically save drafts while composing</value>
@@ -6129,7 +6129,7 @@
   </data>
   <data name="Settings_AutoSaveInterval" xml:space="preserve">
     <value>Auto-save _interval:</value>
-    <comment>Settings window, General tab, Composing group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, Composing group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_30Seconds" xml:space="preserve">
     <value>30 seconds</value>
@@ -6145,7 +6145,7 @@
   </data>
   <data name="Settings_DefaultComposeMode" xml:space="preserve">
     <value>Default compose _mode:</value>
-    <comment>Settings window, General tab, Composing group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, Composing group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_PlainText" xml:space="preserve">
     <value>Plain Text</value>
@@ -6177,7 +6177,7 @@
   </data>
   <data name="Settings_CheckSpellingAsIType" xml:space="preserve">
     <value>Check spelling as I t_ype</value>
-    <comment>Settings window, General tab, Composing group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, Composing group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_TurnOffIfTheMessageStallsHelp" xml:space="preserve">
     <value>Turn off if the message stalls or a screen reader misreads lines after you paste long text. Check Spelling (F7) and Next Misspelling (Ctrl+F7) still work. Applies to messages you open afterwards.</value>
@@ -6188,8 +6188,8 @@
     <comment>Settings window, General tab, Composing group: explanatory text. Key names (Ctrl, Shift, Enter, F7 and so on) as Windows shows them; keep the keys as written. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
   </data>
   <data name="Settings_ScreenReaderAnnouncements" xml:space="preserve">
-    <value>Screen Reader _Announcements</value>
-    <comment>Settings window, General tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <value>Screen Reader Announcements</value>
+    <comment>Settings window, General tab: group heading.</comment>
   </data>
   <data name="Settings_ScreenReaderAnnouncementSettingsName" xml:space="preserve">
     <value>Screen reader announcement settings</value>
@@ -6197,7 +6197,7 @@
   </data>
   <data name="Settings_EnableCustomAnnouncements" xml:space="preserve">
     <value>Enable custom _announcements</value>
-    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_AllOfQuickMailSOwnScreenHelp" xml:space="preserve">
     <value>All of QuickMail's own screen reader announcements. When off, only native control announcements are spoken.</value>
@@ -6209,15 +6209,15 @@
   </data>
   <data name="Settings_AnnounceHintsAndInstructions" xml:space="preserve">
     <value>Announce _hints and instructions</value>
-    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_InstructionalHintsSuchAsHowToHelp" xml:space="preserve">
     <value>Instructional hints, such as how to use the search box</value>
     <comment>Settings window, General tab, Screen Reader Announcements group: screen reader help text (description) of the check box.</comment>
   </data>
   <data name="Settings_AnnounceLoadingAndSyncStatus" xml:space="preserve">
-    <value>Announce loading and sync _status</value>
-    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <value>Announce l_oading and sync status</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_BackgroundLoadingAndSyncProgressHelp" xml:space="preserve">
     <value>Background loading and sync progress</value>
@@ -6225,7 +6225,7 @@
   </data>
   <data name="Settings_AnnounceActionResults" xml:space="preserve">
     <value>Announce action _results</value>
-    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_OutcomesSuchAsSearchResultCountsHelp" xml:space="preserve">
     <value>Outcomes such as search result counts, copy confirmations, and reaching the top or bottom of the message list</value>
@@ -6233,7 +6233,7 @@
   </data>
   <data name="Settings_AnnounceDeleteArchiveAndMoveActions" xml:space="preserve">
     <value>Announce _delete, archive and move actions</value>
-    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_TurnOffToStopDeleteArchive" xml:space="preserve">
     <value>Turn off to stop delete, archive and move announcements from interrupting the next message.</value>
@@ -6241,19 +6241,19 @@
   </data>
   <data name="Settings_AnnounceSpellingErrorsWhenTyping" xml:space="preserve">
     <value>Announce spelling errors _when typing</value>
-    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_AnnounceSpellingErrorsWhileNavigating" xml:space="preserve">
-    <value>Announce spelling errors while _navigating</value>
-    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <value>Announce spelling errors while na_vigating</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_WhenTheCaretMovesIntoAHelp" xml:space="preserve">
     <value>When the caret moves into a misspelled word. Ctrl+F7 and Ctrl+Shift+F7 always announce spelling regardless of this setting</value>
     <comment>Settings window, General tab, Screen Reader Announcements group: screen reader help text (description) of the check box. Key names (Ctrl, Shift, Enter, F7 and so on) as Windows shows them; keep the keys as written.</comment>
   </data>
   <data name="Settings_AnnounceSpellingSuggestions" xml:space="preserve">
-    <value>Announce spelling _suggestions</value>
-    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <value>Announce spelling su_ggestions</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_SuggestionsAreReadWhenAMisspellingHelp" xml:space="preserve">
     <value>Suggestions are read when a misspelling is announced</value>
@@ -6265,7 +6265,7 @@
   </data>
   <data name="Settings_NumbersWithSuggestions" xml:space="preserve">
     <value>_Numbers with suggestions</value>
-    <comment>Settings window, General tab, Screen Reader Announcements group: radio button. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, Screen Reader Announcements group: radio button. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_NumbersWithSuggestionsName" xml:space="preserve">
     <value>Numbers with suggestions</value>
@@ -6277,7 +6277,7 @@
   </data>
   <data name="Settings_JustSuggestions" xml:space="preserve">
     <value>_Just suggestions</value>
-    <comment>Settings window, General tab, Screen Reader Announcements group: radio button. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, Screen Reader Announcements group: radio button. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_JustSuggestionsName" xml:space="preserve">
     <value>Just suggestions</value>
@@ -6289,7 +6289,7 @@
   </data>
   <data name="Settings_AnnounceFormattingWhileNavigatingInHTML" xml:space="preserve">
     <value>Announce _formatting while navigating in HTML compose</value>
-    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_AnnounceFormattingWhileNavigatingName" xml:space="preserve">
     <value>Announce formatting while navigating in HTML compose</value>
@@ -6305,15 +6305,15 @@
   </data>
   <data name="Settings_ShowFieldLabelsInTheContact" xml:space="preserve">
     <value>Show field _labels in the contact list</value>
-    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_ShowFieldLabelsInTheContactName" xml:space="preserve">
     <value>Show field labels in the contact list</value>
     <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the check box. Use the same words as Settings_ShowFieldLabelsInTheContact, without the underscore.</comment>
   </data>
   <data name="Settings_ShowFieldLabelsInTheCalendar" xml:space="preserve">
-    <value>Show field labels in the _calendar event list</value>
-    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <value>Show field labels in the calendar _event list</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_ShowFieldLabelsInTheCalendarName" xml:space="preserve">
     <value>Show field labels in the calendar event list</value>
@@ -6321,7 +6321,7 @@
   </data>
   <data name="Settings_ShowFieldLabelsInTheRules" xml:space="preserve">
     <value>Show field labels in the r_ules list</value>
-    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_ShowFieldLabelsInTheRulesName" xml:space="preserve">
     <value>Show field labels in the rules list</value>
@@ -6329,7 +6329,7 @@
   </data>
   <data name="Settings_RemindMeBeforeAppointments" xml:space="preserve">
     <value>Remind me before appoin_tments</value>
-    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab, counting the group's heading, and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
+    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique within its group on the General tab and must not match Save or Cancel. Letters may repeat between groups, because the tab has more controls than letters.</comment>
   </data>
   <data name="Settings_RemindMeBeforeAppointmentsName" xml:space="preserve">
     <value>Remind me before appointments</value>
@@ -6404,8 +6404,8 @@
     <comment>Settings window, Advanced tab, Screen Reader Typing group: explanatory text. NVDA is the name of a screen reader; keep it.</comment>
   </data>
   <data name="Settings_AccountSignIn" xml:space="preserve">
-    <value>Account _Sign-In</value>
-    <comment>Settings window, Advanced tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Advanced tab and must not match Save or Cancel.</comment>
+    <value>Account Sign-In</value>
+    <comment>Settings window, Advanced tab: group heading.</comment>
   </data>
   <data name="Settings_AccountSignInSettingsName" xml:space="preserve">
     <value>Account sign-in settings</value>
@@ -6464,8 +6464,8 @@
     <comment>Settings window, Advanced tab, Moving Settings Between Computers group: explanatory text. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
   </data>
   <data name="Settings_QuickMailLogging" xml:space="preserve">
-    <value>QuickMail _Logging</value>
-    <comment>Settings window, Advanced tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Advanced tab and must not match Save or Cancel.</comment>
+    <value>QuickMail Logging</value>
+    <comment>Settings window, Advanced tab: group heading.</comment>
   </data>
   <data name="Settings_QuickMailLoggingSettingsName" xml:space="preserve">
     <value>QuickMail logging settings</value>
@@ -6492,8 +6492,8 @@
     <comment>Settings window, Advanced tab, QuickMail Logging group: explanatory text.</comment>
   </data>
   <data name="Settings_ConnectionDiagnostics" xml:space="preserve">
-    <value>_Connection Diagnostics</value>
-    <comment>Settings window, Advanced tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Advanced tab and must not match Save or Cancel.</comment>
+    <value>Connection Diagnostics</value>
+    <comment>Settings window, Advanced tab: group heading.</comment>
   </data>
   <data name="Settings_ConnectionDiagnosticsSettingsName" xml:space="preserve">
     <value>Connection diagnostics settings</value>
@@ -6512,8 +6512,8 @@
     <comment>Settings window, Advanced tab, Connection Diagnostics group: explanatory text. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
   </data>
   <data name="Settings_LogFormat" xml:space="preserve">
-    <value>_Log Format</value>
-    <comment>Settings window, Advanced tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Advanced tab and must not match Save or Cancel.</comment>
+    <value>Log Format</value>
+    <comment>Settings window, Advanced tab: group heading.</comment>
   </data>
   <data name="Settings_LogFormatSettingsName" xml:space="preserve">
     <value>Log format settings</value>
@@ -6552,15 +6552,15 @@
     <comment>Settings window, Advanced tab, Log Format group: explanatory text. After "Example:" comes a sample line of QuickMail's log file, which is written in English whatever the language; translate only "Example:".</comment>
   </data>
   <data name="Settings_DiagnosticsDebug" xml:space="preserve">
-    <value>_Diagnostics (debug)</value>
-    <comment>Settings window, Advanced tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Advanced tab and must not match Save or Cancel.</comment>
+    <value>Diagnostics (debug)</value>
+    <comment>Settings window, Advanced tab: group heading.</comment>
   </data>
   <data name="Settings_DiagnosticsSettingsName" xml:space="preserve">
     <value>Diagnostics settings</value>
     <comment>Settings window, Advanced tab: screen reader name of the Diagnostics (debug) group. Its visible text is Settings_DiagnosticsDebug; keep this a short label.</comment>
   </data>
   <data name="Settings_CaptureScreenshotsOfNewWindows" xml:space="preserve">
-    <value>Capture _screenshots of new windows</value>
+    <value>Captur_e screenshots of new windows</value>
     <comment>Settings window, Advanced tab, Diagnostics (debug) group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Advanced tab and must not match Save or Cancel.</comment>
   </data>
   <data name="Settings_CaptureScreenshotsOfNewWindowsName" xml:space="preserve">
