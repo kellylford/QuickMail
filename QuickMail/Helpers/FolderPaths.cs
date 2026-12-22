@@ -16,7 +16,7 @@ public static class FolderPaths
     public static string Build(MailFolderModel folder, IReadOnlyDictionary<string, MailFolderModel> byId)
     {
         if (folder.ParentId == null)
-            return folder.IsAppNamedInbox || string.IsNullOrWhiteSpace(folder.FullName) ? folder.ShownName : folder.FullName;
+            return folder.IsAppNamedInbox || string.IsNullOrWhiteSpace(folder.FullName) ? folder.ShownName : FriendlyInbox(folder.FullName);
 
         var segments = new List<string> { folder.ShownName };
         var current = folder;

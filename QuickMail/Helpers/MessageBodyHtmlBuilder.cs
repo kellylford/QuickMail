@@ -651,7 +651,7 @@ public static class MessageBodyHtmlBuilder
     // shows it, so the backends' stored "(no subject)" is worded in the UI language.
     private static string TitleTag(string? subject)
     {
-        var shown = subject == SubjectText.NoSubjectStored ? SubjectText.Shown(subject) : subject ?? string.Empty;
+        var shown = SubjectText.Display(subject);
         return $"<title>{WebUtility.HtmlEncode(shown)}</title>";
     }
 

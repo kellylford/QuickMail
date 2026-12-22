@@ -5038,12 +5038,21 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // account id → label, and (account, folder full-name) → folder display name.
         var accountLabels = new Dictionary<Guid, string>();
         foreach (var a in Accounts) accountLabels[a.Id] = a.AccountLabel;
+        StampFolderDisplayNames(list, AggregateSpansMultipleAccounts(), accountLabels, ShownFolderNames(_cachedFolders));
+    }
+
+    /// <summary>
+    /// (account, folder full-name) → the folder's name as shown, in the UI language: the Inbox
+    /// QuickMail names reads "Postvak IN" in Dutch (#1313). Display text for row locations and their
+    /// speech, never stored.
+    /// </summary>
+    internal static Dictionary<(Guid, string), string> ShownFolderNames(IReadOnlyDictionary<Guid, List<MailFolderModel>> cachedFolders)
+    {
         var folderNames = new Dictionary<(Guid, string), string>();
-        foreach (var kvp in _cachedFolders)
+        foreach (var kvp in cachedFolders)
             foreach (var f in kvp.Value)
                 folderNames[(kvp.Key, f.FullName)] = f.ShownName;
-
-        StampFolderDisplayNames(list, AggregateSpansMultipleAccounts(), accountLabels, folderNames);
+        return folderNames;
     }
 
     /// <summary>

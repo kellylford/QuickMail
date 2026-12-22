@@ -111,7 +111,7 @@ public partial class MailMessageSummary : ObservableObject
     /// Display only: never stored, sorted or searched on.
     /// </summary>
     [JsonIgnore]
-    public string SubjectDisplay => Subject == SubjectText.NoSubjectStored ? SubjectText.Shown(Subject) : Subject;
+    public string SubjectDisplay => SubjectText.Display(Subject);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DateDisplay))]

@@ -150,17 +150,47 @@ public class DutchAcceptanceFixesTests : IDisposable
     public void ARowsLocationAndItsSpeechNameTheInboxInDutch()
     {
         var account = Guid.NewGuid();
-        var inbox = ImapInbox(account);
+        var cached = new Dictionary<Guid, List<MailFolderModel>> { [account] = [ImapInbox(account)] };
         var message = new MailMessageSummary { AccountId = account, FolderName = "INBOX" };
         Dutch(() =>
         {
-            // What ApplyFolderDisplayNames hands the stamping: each folder's shown name.
+            // The table ApplyFolderDisplayNames builds from the folder cache, then the stamping.
             MainViewModel.StampFolderDisplayNames([message], qualifyAccount: true,
                 new Dictionary<Guid, string> { [account] = "Contoso" },
-                new Dictionary<(Guid, string), string> { [(account, inbox.FullName)] = inbox.ShownName });
+                MainViewModel.ShownFolderNames(cached));
             return 0;
         });
         Assert.Equal("Contoso -- Postvak IN", message.FolderDisplayName);
+    }
+
+    [Fact]
+    public void AFolderSearchFindsTheInboxByEitherNameInDutch()
+    {
+        var account = Guid.NewGuid();
+        var inbox = ImapInbox(account);
+        var names = Dutch(() => new Dictionary<(Guid, string), string> { [(account, "INBOX")] = MainViewModel.FolderSearchNames(inbox) });
+        // A row in All Inboxes, stamped with its location in Dutch.
+        var row = new MailMessageSummary { AccountId = account, FolderName = "INBOX", FolderDisplayName = "Contoso -- Postvak IN" };
+        var text = MainViewModel.FolderSearchText(row, names);
+        Assert.Contains("inbox", text, StringComparison.OrdinalIgnoreCase);       // a search saved in English
+        Assert.Contains("postvak in", text, StringComparison.OrdinalIgnoreCase);  // what a Dutch user sees
+        // A row with no stamp, in the folder itself.
+        var plain = new MailMessageSummary { AccountId = account, FolderName = "INBOX" };
+        Assert.Equal("Inbox\nPostvak IN", MainViewModel.FolderSearchText(plain, names));
+        // Other folders have one name.
+        var receipts = new MailFolderModel { AccountId = account, FullName = "INBOX/Receipts", DisplayName = "Receipts" };
+        Assert.Equal("Receipts", Dutch(() => MainViewModel.FolderSearchNames(receipts)));
+    }
+
+    [Fact]
+    public void TheFolderPickerNamesTheInboxInPathsInDutch()
+    {
+        var account = Guid.NewGuid();
+        var none = new Dictionary<string, MailFolderModel>();
+        var receipts = new MailFolderModel { AccountId = account, FullName = "INBOX/Receipts", DisplayName = "Receipts" };
+        Assert.Equal(DutchInbox, Dutch(() => FolderPaths.Build(ImapInbox(account), none)));
+        Assert.Equal("Postvak IN/Receipts", Dutch(() => FolderPaths.Build(receipts, none)));
+        Assert.Equal("Archive", Dutch(() => FolderPaths.Build(new MailFolderModel { AccountId = account, FullName = "Archive", DisplayName = "Archive" }, none)));
     }
 
     [Fact]

@@ -65,9 +65,12 @@ public partial class MainViewModel
     /// <summary>The matcher whose answer belongs to a reload, and so must not move the user when it comes.</summary>
     private MessageSearchMatcher? _matcherKeepingPlace;
 
+    // What a folder: condition is matched against: the row's stamped location (in the UI language)
+    // and the folder's stored name as well as its shown one, one per line, so "folder:inbox" still
+    // finds the Inbox when it reads "Postvak IN", and a search saved in one language keeps working
+    // in another.
     private string SearchFolderNameFor(MailMessageSummary msg)
     {
-        if (!string.IsNullOrEmpty(msg.FolderDisplayName)) return msg.FolderDisplayName;
         // Built once per query, on first use: a folder: condition asks for every message on screen.
         if (_searchFolderNames == null)
         {
@@ -75,10 +78,32 @@ public partial class MainViewModel
             foreach (var (accountId, folders) in _cachedFolders)
                 foreach (var f in folders)
                     if (!string.IsNullOrEmpty(f.DisplayName))
-                        _searchFolderNames[(accountId, f.FullName)] = f.DisplayName;
+                        _searchFolderNames[(accountId, f.FullName)] = FolderSearchNames(f);
         }
-        return _searchFolderNames.TryGetValue((msg.AccountId, msg.FolderName), out var name) ? name : msg.FolderName;
+        return FolderSearchText(msg, _searchFolderNames);
     }
+
+    /// <summary>A folder's names for a folder: condition: its stored name, and its shown name when that differs.</summary>
+    internal static string FolderSearchNames(MailFolderModel folder) =>
+        string.Equals(folder.ShownName, folder.DisplayName, StringComparison.Ordinal)
+            ? folder.DisplayName
+            : folder.DisplayName + "\n" + folder.ShownName;
+
+    /// <summary>
+    /// The text a folder: condition is matched against for <paramref name="msg"/>: its stamped location,
+    /// if any, and its folder's names from <paramref name="folderNames"/> (else its raw folder name),
+    /// one per line so no match spans two of them.
+    /// </summary>
+    internal static string FolderSearchText(MailMessageSummary msg, IReadOnlyDictionary<(Guid, string), string> folderNames)
+    {
+        var names = folderNames.TryGetValue((msg.AccountId, msg.FolderName), out var n) ? n : msg.FolderName;
+        return string.IsNullOrEmpty(msg.FolderDisplayName) ? names : msg.FolderDisplayName + "\n" + names;
+    }
+
+    // The server search picks the folders to search by either name, as the local folder: match does.
+    private static bool FolderMatchesSearchName(MailFolderModel folder, string name) =>
+        folder.DisplayName.Contains(name, StringComparison.OrdinalIgnoreCase)
+        || folder.ShownName.Contains(name, StringComparison.OrdinalIgnoreCase);
 
     private string SearchAccountNameFor(MailMessageSummary msg)
     {
@@ -491,7 +516,7 @@ public partial class MainViewModel
                 var folders = _cachedFolders.TryGetValue(account.Id, out var cached)
                     ? cached.Where(f => !f.IsHeader && !string.IsNullOrEmpty(f.FullName))
                             .Where(f => query.Folders.Count == 0
-                                || query.Folders.Any(n => f.DisplayName.Contains(n, StringComparison.OrdinalIgnoreCase)))
+                                || query.Folders.Any(n => FolderMatchesSearchName(f, n)))
                             .Select(f => f.FullName)
                             .ToList()
                     : [];
