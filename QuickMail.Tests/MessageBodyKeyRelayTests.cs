@@ -161,6 +161,46 @@ public class MessageBodyKeyRelayTests
                         Source(file), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void CtrlF4IsRelayedOutOfTheMessageWindowBodyAndClosesTheWindow()
+    {
+        // Ctrl+F4 is Windows' Close Document Window key, and what a screen reader may send for Ctrl+W.
+        // Focus is in the body while reading, so it has to be relayed from there like Ctrl+W.
+        var code = Source("MessageWindow.xaml.cs");
+        Assert.Contains("e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.key==='F4'){window.chrome.webview.postMessage('ctrl-f4')",
+                        code, StringComparison.Ordinal);
+        Assert.Contains("case \"ctrl-f4\":      RelayCloseDocument(); break;", code, StringComparison.Ordinal);
+
+        var start = code.IndexOf("private void RelayCloseDocument()", StringComparison.Ordinal);
+        Assert.True(start >= 0, "RelayCloseDocument is gone.");
+        var body = code[start..code.IndexOf("DispatcherPriority.Input);", start, StringComparison.Ordinal)];
+        Assert.Contains("BodyKeyRelay.CanRun(this)", body, StringComparison.Ordinal);
+        Assert.Contains("Close();", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void CtrlF4OutsideTheBodyClosesTheMessageWindow()
+    {
+        // The window's own key handling takes Ctrl+F4 after the registry, so a key assigned in Settings comes first.
+        var code = Source("MessageWindow.xaml.cs");
+        var start = code.IndexOf("private void OnPreviewKeyDown(", StringComparison.Ordinal);
+        Assert.True(start >= 0, "OnPreviewKeyDown is gone.");
+        var body = code[start..code.IndexOf("\n    }", start, StringComparison.Ordinal)];
+        var registry = body.IndexOf("_localRegistry.FindByGesture(key, mod)", StringComparison.Ordinal);
+        var ctrlF4 = body.IndexOf("IsCloseDocumentGesture(key, mod)", StringComparison.Ordinal);
+        Assert.True(registry >= 0 && ctrlF4 > registry, "Ctrl+F4 must be handled after the registry lookup.");
+        Assert.Contains("RelayCommandFromBody(Close)", body[ctrlF4..], StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(System.Windows.Input.Key.F4, System.Windows.Input.ModifierKeys.Control, true)]
+    [InlineData(System.Windows.Input.Key.F4, System.Windows.Input.ModifierKeys.None, false)]
+    [InlineData(System.Windows.Input.Key.F4, System.Windows.Input.ModifierKeys.Alt, false)]
+    [InlineData(System.Windows.Input.Key.F4, System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Shift, false)]
+    [InlineData(System.Windows.Input.Key.W, System.Windows.Input.ModifierKeys.Control, false)]
+    public void CloseDocumentGestureIsCtrlF4Only(System.Windows.Input.Key key, System.Windows.Input.ModifierKeys modifiers, bool expected)
+        => Assert.Equal(expected, MessageWindow.IsCloseDocumentGesture(key, modifiers));
+
     /// <summary>
     /// Shift+Tab inside a message, and in the compose preview, moves to the previous link, and is relayed
     /// out only from the first one (#1245). Every body takes the branch from the one shared script, and none keeps the old unconditional relay. What the branch does in a real
