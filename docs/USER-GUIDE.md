@@ -2196,7 +2196,7 @@ Both commands are also in the Command Palette (**Ctrl+Shift+P**) — as **Use as
 
 ### The four views
 
-Your events can be shown four ways. The views are a group of radio buttons on the toolbar: **Tab** to the group, then use the arrow keys to choose a view. Focus stays on the group as the view changes. **Alt+A**, **Alt+D**, **Alt+W** and **Alt+M** choose a view from anywhere in the calendar. While the event list has focus, these keys switch the view and keep you in the list:
+Your events can be shown four ways. The views are a group of radio buttons on the toolbar: **Tab** to the group, then use the arrow keys to choose a view. Focus stays on the group as the view changes. While the event list has focus, these keys switch the view and keep you in the list:
 
 - **Agenda** (press **A**) — a running list of upcoming events, oldest first. This is the default and the simplest to browse. Press **T** to filter it down to just today, and **T** again to show everything.
 - **Day** (press **D**) — a single day's events.
