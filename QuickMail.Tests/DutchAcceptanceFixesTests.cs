@@ -10,6 +10,7 @@ using QuickMail.Models;
 using QuickMail.Resources;
 using QuickMail.Services;
 using QuickMail.ViewModels;
+using QuickMail.Views;
 using Xunit;
 
 namespace QuickMail.Tests;
@@ -268,6 +269,17 @@ public class DutchAcceptanceFixesTests : IDisposable
 
         var lunch = Dutch(() => MessageBodyHtmlBuilder.BuildPlainTextHtmlDocument("Lunch", "Hello", null));
         Assert.Contains("<title>Lunch</title>", lunch, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void FocusOnTheBodyOfAMessageWithNoSubjectIsSpokenInDutch()
+    {
+        var label = Dutch(() => MessageBodyFocus.Label(SubjectText.NoSubjectStored));
+        Assert.EndsWith(DutchNoSubject, label, StringComparison.Ordinal);
+        Assert.DoesNotContain(SubjectText.NoSubjectStored, label, StringComparison.Ordinal);
+
+        Assert.EndsWith(". Lunch", Dutch(() => MessageBodyFocus.Label("Lunch")), StringComparison.Ordinal);
+        Assert.Equal("Message body. (no subject)", InUi("en", () => MessageBodyFocus.Label(SubjectText.NoSubjectStored)));
     }
 
     [Fact]
