@@ -75,6 +75,12 @@ public class CommandPaletteFocusTests
             Assert.Equal(3, list.Items.Count);
             Assert.Equal(1, list.SelectedIndex);
             Assert.True(box.IsKeyboardFocused);
+
+            // The delay running out afterwards must not filter again and put the selection back
+            // on the top match.
+            PumpPast(TimeSpan.FromMilliseconds(400));
+            Assert.Equal(3, list.Items.Count);
+            Assert.Equal(1, list.SelectedIndex);
         }
         finally { window.Close(); }
     }

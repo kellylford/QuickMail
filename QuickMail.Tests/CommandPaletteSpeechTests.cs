@@ -163,19 +163,50 @@ public class CommandPaletteSpeechTests
     {
         // A click applies a filter that is still waiting on the pause before it selects, and selects
         // the command it was on rather than whatever comes to occupy that place afterwards.
+        // Without the filter applied first, the click selects Go to Folder and the filter then
+        // replaces it with its top match, Reply, once the delay passes.
         var (window, box, list) = Open();
         try
         {
-            var reply = list.Items.Cast<CommandDefinition>().Single(c => c.Title == "Reply");
-            var row = list.ItemContainerGenerator.ContainerFromItem(reply) as ListBoxItem;
+            var folder = list.Items.Cast<CommandDefinition>().Single(c => c.Title == "Go to Folder");
+            var row = list.ItemContainerGenerator.ContainerFromItem(folder) as ListBoxItem;
             Assert.NotNull(row);
 
-            box.Text = "r";                 // leaves Reply, Move to Archive and Go to Folder, Reply on top
+            box.Text = "r";                 // leaves Reply on top, then Move to Archive and Go to Folder
             ClickDown(window, row!);
             Drain();
 
-            Assert.Same(reply, list.SelectedItem);
+            Assert.Equal(3, list.Items.Count);
+            Assert.Same(folder, list.SelectedItem);
+
+            PumpPast(TimeSpan.FromMilliseconds(400));
+            Assert.Same(folder, list.SelectedItem);
             Assert.True(box.IsKeyboardFocused);
+        }
+        finally { window.Close(); }
+    }
+
+    [StaFact]
+    public void ClickingARowTheTypingFiltersOutSelectsNothingNew()
+    {
+        // Go to Date has no "r": once what was typed is applied, the row clicked is gone, and the
+        // top match stays selected rather than the command that now sits where the click landed.
+        var (window, box, list) = Open();
+        try
+        {
+            var date = list.Items.Cast<CommandDefinition>().Single(c => c.Title == "Go to Date");
+            var row = list.ItemContainerGenerator.ContainerFromItem(date) as ListBoxItem;
+            Assert.NotNull(row);
+
+            box.Text = "r";
+            ClickDown(window, row!);
+            Drain();
+
+            Assert.DoesNotContain(date, list.Items.Cast<CommandDefinition>());
+            Assert.Equal("Reply", ((CommandDefinition)list.SelectedItem).Title);
+
+            PumpPast(TimeSpan.FromMilliseconds(400));
+            Assert.Equal("Reply", ((CommandDefinition)list.SelectedItem).Title);
         }
         finally { window.Close(); }
     }

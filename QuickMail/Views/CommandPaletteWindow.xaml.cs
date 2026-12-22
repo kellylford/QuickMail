@@ -203,9 +203,11 @@ public partial class CommandPaletteWindow : Window
         // keys below are claimed before the TextBox sees them, while every editing key — Home,
         // End, Left, Right, Backspace, Delete, Ctrl+A — falls through to the caret untouched.
         //
-        // Every key handled here acts on the list, so the filter for what has been typed is applied
-        // first: the box only pushes its text to the list once typing pauses (the binding's Delay).
-        if (e.Key is Key.Escape or Key.Enter or Key.Down or Key.Up or Key.PageDown or Key.PageUp)
+        // These keys act on the list, so the filter for what has been typed is applied first: the
+        // box only pushes its text to the list once typing pauses (the binding's Delay). Escape is
+        // not among them: it clears the box and applies that instead, and applying the typed text
+        // first would select a command only to move off it at once.
+        if (e.Key is Key.Enter or Key.Down or Key.Up or Key.PageDown or Key.PageUp)
             FlushFilter();
 
         if (e.Key == Key.Escape)
@@ -280,6 +282,7 @@ public partial class CommandPaletteWindow : Window
     private void CommandList_PreviewMouseDown(object sender, MouseButtonEventArgs e)
     {
         if (e.ChangedButton != MouseButton.Left) return;
+        if (e.ClickCount == 1) _pressedCommand = null;
         if (e.OriginalSource is not DependencyObject source) return;
         if (ItemsControl.ContainerFromElement(CommandList, source) is not ListBoxItem row) return;
 
@@ -292,12 +295,19 @@ public partial class CommandPaletteWindow : Window
         var index = CommandList.Items.IndexOf(clicked);
         if (index < 0) return;
 
+        if (e.ClickCount == 1) _pressedCommand = clicked as CommandDefinition;
         CommandList.SelectedIndex = index;
         ReportNow();
     }
 
+    // The command the first press of a click went to. A double-click runs only that command: if
+    // the first press applied a pending filter, the list may have moved under the pointer before
+    // the second, and running what is there now would run a command nobody pointed at.
+    private CommandDefinition? _pressedCommand;
+
     private void CommandList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
+        if (_pressedCommand is null || !ReferenceEquals(_vm.SelectedCommand, _pressedCommand)) return;
         RunSelected();
     }
 
