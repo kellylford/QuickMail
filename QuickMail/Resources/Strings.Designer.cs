@@ -10381,6 +10381,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to All Mail.
+        /// </summary>
+        public static string Folder_AllMailName {
+            get {
+                return ResourceManager.GetString("Folder_AllMailName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Archive.
         /// </summary>
         public static string Folder_ArchiveName {
@@ -10404,6 +10413,15 @@ namespace QuickMail.Resources {
         public static string Folder_DraftsName {
             get {
                 return ResourceManager.GetString("Folder_DraftsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Important.
+        /// </summary>
+        public static string Folder_ImportantName {
+            get {
+                return ResourceManager.GetString("Folder_ImportantName", resourceCulture);
             }
         }
         
@@ -10485,6 +10503,15 @@ namespace QuickMail.Resources {
         public static string Folder_SentName {
             get {
                 return ResourceManager.GetString("Folder_SentName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Starred.
+        /// </summary>
+        public static string Folder_StarredName {
+            get {
+                return ResourceManager.GetString("Folder_StarredName", resourceCulture);
             }
         }
         

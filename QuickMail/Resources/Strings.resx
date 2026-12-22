@@ -18212,4 +18212,16 @@
     <value>Archive</value>
     <comment>The name of an account's Archive folder, shown in place of a server's English name (Archive, Archives, Archived) in the folder tree, the folder pickers, the message list's location text and the window title. Only the name shown: the folder keeps its name on the server. Use the same word as for Archive elsewhere in the app.</comment>
   </data>
+  <data name="Folder_AllMailName" xml:space="preserve">
+    <value>All Mail</value>
+    <comment>The name of a Gmail account's All Mail folder ([Gmail]/All Mail, every message in that one account), shown in place of the server's English name (All Mail) in the folder tree, the folder pickers, the message list's location text and the window title. Only the name shown: the folder keeps its name on the server. Not QuickMail's own All Mail view with every message from every account (MainVm_AllMail): use the name Gmail itself gives this folder in your language, which may differ.</comment>
+  </data>
+  <data name="Folder_ImportantName" xml:space="preserve">
+    <value>Important</value>
+    <comment>The name of a Gmail account's Important folder ([Gmail]/Important, the messages Gmail marks as important), shown in place of the server's English name (Important) in the folder tree, the folder pickers, the message list's location text and the window title. Only the name shown: the folder keeps its name on the server. Use the name Gmail itself gives this folder in your language.</comment>
+  </data>
+  <data name="Folder_StarredName" xml:space="preserve">
+    <value>Starred</value>
+    <comment>The name of a Gmail account's Starred folder ([Gmail]/Starred, the messages starred in Gmail; some other servers call it Flagged), shown in place of the server's English name (Starred, Flagged) in the folder tree, the folder pickers, the message list's location text and the window title. Only the name shown: the folder keeps its name on the server. Use the name Gmail itself gives this folder in your language.</comment>
+  </data>
 </root>

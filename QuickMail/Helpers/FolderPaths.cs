@@ -165,7 +165,7 @@ public static class FolderPaths
         }
     }
 
-    // ── Special folders (Drafts, Sent, Trash, Junk, Archive) ──────────────────────────────────────
+    // ── Special folders (Drafts, Sent, Trash, Junk, Archive; Gmail's All Mail, Important, Starred) ─
     //
     // Worded when shown, as the Inbox is, and as Thunderbird and Outlook do: a folder the server
     // names in English ("Sent Items") reads "Verzonden items" in a Dutch UI. Stored names never
@@ -189,12 +189,17 @@ public static class FolderPaths
         (SpecialFolderKind.Trash,   "Folder_TrashName",   ["Trash", "Deleted Items", "Deleted Messages", "Bin"]),
         (SpecialFolderKind.Junk,    "Folder_JunkName",    ["Junk", "Junk E-mail", "Junk Email", "Spam"]),
         (SpecialFolderKind.Archive, "Folder_ArchiveName", ["Archive", "Archives", "Archived"]),
+        // Gmail's [Gmail]/All Mail, Important and Starred (\All, \Important, \Flagged). Dovecot's
+        // example virtual folders call \Flagged "Flagged".
+        (SpecialFolderKind.AllMail,   "Folder_AllMailName",   ["All Mail"]),
+        (SpecialFolderKind.Important, "Folder_ImportantName", ["Important"]),
+        (SpecialFolderKind.Starred,   "Folder_StarredName",   ["Starred", "Flagged"]),
     ];
 
     /// <summary>
     /// The name in the UI language for a folder of <paramref name="kind"/> stored as
     /// <paramref name="storedName"/>, or null when it keeps its stored name: the kind is not one of
-    /// Drafts, Sent, Trash, Junk and Archive, the stored name is not a common English name for it,
+    /// Drafts, Sent, Trash, Junk, Archive, All Mail, Important and Starred, the stored name is not a common English name for it,
     /// or the UI language has no translation.
     /// </summary>
     public static string? WordedSpecialName(SpecialFolderKind kind, string? storedName)

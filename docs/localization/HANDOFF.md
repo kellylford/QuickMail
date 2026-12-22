@@ -65,11 +65,19 @@ this file and the code win.
     `Folder_ArchiveName`. The Dutch (Concepten, Verzonden items, Prullenbak, Ongewenste e-mail,
     Archief) is the translator's own, from `Settings_AlsoKeepsTheTextOfMessages` and
     `Settings_AddsPOP3SMTPToTheConnection`.
+  - Gmail's All Mail, Important and Starred (`SpecialFolderKind.AllMail`, `Important`, `Starred`;
+    IMAP \All, \Important, \Flagged) follow the same rule (decided 2026-12-22, PR
+    `l10n/gmail-folder-names`): keys `Folder_AllMailName`, `Folder_ImportantName` and
+    `Folder_StarredName`. They have no Dutch yet, so they stay English in Dutch until the
+    translator sends words for them; no Dutch is invented. The translator's "Alle e-mail" is
+    QuickMail's own All Mail view (`MainVm_AllMail`), a different thing, and is not reused. Tests
+    prove the wording with the pseudo-language (qps-ploc), which has a value for every key.
   - Worded only when the UI language has a translation (its value differs from the English).
     English shows the server's name exactly as before: "Sent Items" stays "Sent Items".
   - Only common English names, in any letter case: Drafts; Sent, Sent Items, Sent Mail, Sent
     Messages; Trash, Deleted Items, Deleted Messages, Bin; Junk, Junk E-mail, Junk Email, Spam;
-    Archive, Archives, Archived. A folder the server names in another language keeps its name.
+    Archive, Archives, Archived; All Mail; Important; Starred, Flagged. A folder the server names
+    in another language keeps its name.
   - Which folders: an IMAP or POP3 folder (no `ParentId`) the backend gives that kind and that is
     the account's own (`IsOwnStandard` not false), such as "Sent Items" or "[Gmail]/Sent Mail".
     POP3's built-in Sent, Drafts and Trash are worded. A folder with no kind keeps its name, and
@@ -141,13 +149,13 @@ Bring each to the maintainer as its own question, with a recommendation:
 ## State on 2026-12-22
 
 - **Conversion:** every window and the shared code read their text from
-  `QuickMail/Resources/Strings.resx` (4,536 keys). `LocalizationTests.LocalizedXamlPaths` lists
+  `QuickMail/Resources/Strings.resx` (4,539 keys). `LocalizationTests.LocalizedXamlPaths` lists
   every `.xaml` file except `App.xaml` and `AccessibleStyles.xaml`. The last pieces were:
   - #1398: About, Report a Bug, the tutorial and the update windows.
   - #1403: shared dialogs, startup and crash text. Adds `UiLanguage.BeforeApply`.
   - #1404: calendar, sounds, built-in theme and scheme names, and mail-service errors.
   - #1407: message properties, saving, row speech, the outbox and toasts. Adds `SubjectText`.
-- **Dutch:** `Strings.nl.resx` has Dutch for every key but 11 (4,525 of 4,536).
+- **Dutch:** `Strings.nl.resx` has Dutch for every key but 14 (4,525 of 4,539).
   - #1414 mapped the first gist onto the current keys.
   - The translator then filled in all 2,154 missing strings (#1288, 2026-12-21, #1432). The same
     PR applied their changes to existing Dutch, from `nl-changes-to-existing.md` in that gist and
@@ -157,13 +165,15 @@ Bring each to the maintainer as its own question, with a recommendation:
   "startmap" instead of "opstartmap" in 7 status messages, "rij" instead of "regel" for a row in
   two notes and one command of the Message List Fields window, and "Standaard_woord herstellen"
   (singular, like the English).
-- **Still needing Dutch** (11, listed in `docs/localization/nl/missing/`):
+- **Still needing Dutch** (14, listed in `docs/localization/nl/missing/`):
   - 10 strings from main's 0.8.84 fixes, brought in by the sync: `MainWindow_RemovingDiscardedDrafts`,
     `MainVm_EmptyTrashLineNone`, `MainVm_TrashAlreadyEmptyOne`, `MainVm_TrashAlreadyEmptyBoth`,
     `MainVm_TrashAlreadyEmptyAll`, `Compose_NewMessageMenu`, `Compose_ExitStoppedTitle`,
     `Compose_ExitStopped`, `MessageWindow_NewMessage` and `MessageWindow_NewMessageName`.
   - `MainWindow_NoAppointments` ("No appointments"), from main's calendar fix (#1447), brought in
     by the 2026-12-22 sync.
+  - `Folder_AllMailName`, `Folder_ImportantName` and `Folder_StarredName` (Gmail's All Mail,
+    Important and Starred folders), in `missing/04-folders.md`.
 - **Calendar view radio group** (#1447, synced 2026-12-22): Agenda, Day, Week and Month are
   radio buttons named by their labels. `MainWindow_AgendaViewName` and the other three now hold
   the label words ("Agenda" … in English; the translator's own "Planning", "Dag", "Week",
@@ -175,7 +185,9 @@ Bring each to the maintainer as its own question, with a recommendation:
     `FolderPaths.Shown` and `StartupFolderMigration.ShownLabel` word it for display. A Microsoft
     365 Inbox keeps the name its mailbox gives it, like every other server folder name.
   - Drafts, Sent, Trash, Junk and Archive are worded the same way (PR
-    `l10n/special-folder-names`); the rule is under "Decisions already made".
+    `l10n/special-folder-names`); the rule is under "Decisions already made". Gmail's All Mail,
+    Important and Starred followed (PR `l10n/gmail-folder-names`), English in Dutch until the
+    translator sends words for them.
   - A message with no subject is titled "(geen onderwerp)" in the message window, the main
     window's title, the subject field, the body's document title and Properties.
   - Save As names a message with no subject "No subject - …" in every language; the key
@@ -427,8 +439,10 @@ first.
    the maintainer whether to make a test build.
 3. The translator answered the 2026-12-21 reply on 2026-12-22 (applied, see "State"), and will
    test the next build. With the next note, ask together (one short note, respecting their time):
-   - Dutch for the 11 strings listed under "State" (10 from main's 0.8.84 fixes, plus "No
-     appointments").
+   - Dutch for the 14 strings listed under "State" (10 from main's 0.8.84 fixes, "No
+     appointments", and the three below).
+   - Dutch for All Mail, Important and Starred (Gmail's folders). Not the same as QuickMail's
+     own All Mail view ("Alle e-mail"); the name Gmail itself uses in Dutch may differ.
    - The special folders (Concepten, Verzonden items, …) use their own words. When two folders
      in an account would read the same, both keep their server names, so one may read in
      English beside Dutch ones. Ask whether that reads oddly.
