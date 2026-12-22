@@ -1631,6 +1631,7 @@
                                     Command="{Binding ClearSearchCommand}"
                                     AutomationProperties.Name="{x:Static res:Strings.MainWindow_ClearSearchName}"
                                     ToolTip="{x:Static res:Strings.MainWindow_ClearSearchEscapeTip}"
+                                    PreviewKeyDown="ClearSearchButton_PreviewKeyDown"
                                     IsTabStop="True"/>
                             <TextBlock DockPanel.Dock="Right"
                                        VerticalAlignment="Center"
@@ -1666,6 +1667,12 @@
                                     <DataTrigger Binding="{Binding Messages.Count}" Value="0">
                                         <Setter Property="Visibility" Value="Visible"/>
                                     </DataTrigger>
+                                    <!-- The calendar empties the message list, so this said "No messages"
+                                         over every calendar. The calendar has its own text, below. Last, so
+                                         it wins over the trigger above. -->
+                                    <DataTrigger Binding="{Binding IsCalendarView}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </TextBlock.Style>
@@ -1693,14 +1700,28 @@
                         <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="6,4,6,0"
                                     KeyboardNavigation.TabNavigation="Continue"
                                     KeyboardNavigation.DirectionalNavigation="Contained">
-                            <Button Content="{x:Static res:Strings.MainWindow_Agenda}" AutomationProperties.Name="{x:Static res:Strings.MainWindow_AgendaViewName}"
-                                    MinWidth="64" Margin="0,0,4,0" Click="CalendarAgenda_Click"/>
-                            <Button Content="{x:Static res:Strings.MainWindow_Day}" AutomationProperties.Name="{x:Static res:Strings.MainWindow_DayViewName}"
-                                    MinWidth="52" Margin="0,0,4,0" Click="CalendarDay_Click"/>
-                            <Button Content="{x:Static res:Strings.MainWindow_Week}" AutomationProperties.Name="{x:Static res:Strings.MainWindow_WeekViewName}"
-                                    MinWidth="56" Margin="0,0,4,0" Click="CalendarWeek_Click"/>
-                            <Button Content="{x:Static res:Strings.MainWindow_Month}" AutomationProperties.Name="{x:Static res:Strings.MainWindow_MonthViewName}"
-                                    MinWidth="56" Margin="0,0,12,0" Click="CalendarMonth_Click"/>
+                            <!-- The view is one choice of four, so it is a radio group: one Tab stop, on the
+                                 chosen view, and the arrow keys choose, as in a native radio group (#441's
+                                 RadioGroupNavigation). Checking a button sets the view model's flag, which
+                                 changes the view; focus stays here. The A, D, W and M keys in the list still
+                                 switch and move to the list, and the buttons follow through the binding. -->
+                            <StackPanel x:Name="CalendarViewGroup" Orientation="Horizontal" Margin="0,0,12,0"
+                                        KeyboardNavigation.TabNavigation="Once"
+                                        KeyboardNavigation.DirectionalNavigation="Cycle"
+                                        sc:RadioGroupNavigation.SelectionFollowsFocus="True">
+                                <RadioButton Content="{x:Static res:Strings.MainWindow_Agenda}" AutomationProperties.Name="{x:Static res:Strings.MainWindow_AgendaViewName}" GroupName="CalendarView"
+                                             IsChecked="{Binding CalendarVm.IsAgendaView, Mode=TwoWay}"
+                                             VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <RadioButton Content="{x:Static res:Strings.MainWindow_Day}" AutomationProperties.Name="{x:Static res:Strings.MainWindow_DayViewName}" GroupName="CalendarView"
+                                             IsChecked="{Binding CalendarVm.IsDayView, Mode=TwoWay}"
+                                             VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <RadioButton Content="{x:Static res:Strings.MainWindow_Week}" AutomationProperties.Name="{x:Static res:Strings.MainWindow_WeekViewName}" GroupName="CalendarView"
+                                             IsChecked="{Binding CalendarVm.IsWeekView, Mode=TwoWay}"
+                                             VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <RadioButton Content="{x:Static res:Strings.MainWindow_Month}" AutomationProperties.Name="{x:Static res:Strings.MainWindow_MonthViewName}" GroupName="CalendarView"
+                                             IsChecked="{Binding CalendarVm.IsMonthView, Mode=TwoWay}"
+                                             VerticalAlignment="Center"/>
+                            </StackPanel>
                             <Button Content="◀" AutomationProperties.Name="{x:Static res:Strings.MainWindow_PreviousPeriodName}"
                                     MinWidth="32" Margin="0,0,4,0" Click="CalendarPrev_Click"/>
                             <Button Content="{x:Static res:Strings.MainWindow_Today}" AutomationProperties.Name="{x:Static res:Strings.MainWindow_GoToTodayName}"
@@ -1745,10 +1766,12 @@
                                  ItemsSource="{Binding CalendarVm.MonthCells}"
                                  SelectedItem="{Binding CalendarVm.SelectedMonthCell, Mode=TwoWay}"
                                  BorderThickness="0"
+                                 TabIndex="3"
                                  KeyboardNavigation.TabNavigation="Once"
                                  KeyboardNavigation.DirectionalNavigation="Contained"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                 ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                                 ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                 PreviewKeyDown="MonthGrid_PreviewKeyDown">
                             <ListBox.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <UniformGrid Columns="7"/>
@@ -1793,6 +1816,19 @@
                                   ScrollViewer.VerticalScrollBarVisibility="Auto"
                                   sc:ListRowFocus.FocusSelectedRowOnEntry="True"
                                   PreviewKeyDown="CalendarList_PreviewKeyDown">
+                            <ListView.Style>
+                                <!-- WPF never makes a list a Tab stop itself (ItemsControl defaults IsTabStop to
+                                     false): Tab lands on its selected row. An empty list has no row, so Tab
+                                     skipped it and the list could not be reached at all. While it is empty, the
+                                     list itself is the stop; with rows, Tab still goes straight to the row. -->
+                                <Style TargetType="ListView" BasedOn="{StaticResource {x:Type ListView}}">
+                                    <Style.Triggers>
+                                        <Trigger Property="HasItems" Value="False">
+                                            <Setter Property="IsTabStop" Value="True"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ListView.Style>
                             <ListView.Resources>
                                 <!-- The cells DisplayMemberBinding generates are plain TextBlocks; this gives
                                      them an ellipsis when a column is narrower than its value, so a cut-off
@@ -1833,6 +1869,29 @@
                                 </GridView>
                             </ListView.View>
                         </ListView>
+
+                        <!-- Over the event list when the view it shows has no appointments. Month view
+                             always has its grid of days, so it never shows there. -->
+                        <TextBlock x:Name="CalendarEmptyText"
+                                   Grid.Row="2"
+                                   Text="{x:Static res:Strings.MainWindow_NoAppointments}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Focusable="False" IsHitTestVisible="False">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding CalendarVm.IsListView}" Value="True"/>
+                                                <Condition Binding="{Binding CalendarVm.Events.Count}" Value="0"/>
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
 
                         <GridSplitter Grid.Row="3" Height="4" HorizontalAlignment="Stretch"
                                       ResizeBehavior="PreviousAndNext" ResizeDirection="Rows"

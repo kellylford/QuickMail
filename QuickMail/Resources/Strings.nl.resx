@@ -923,32 +923,32 @@
     <comment>Translates: _Agenda</comment>
   </data>
   <data name="MainWindow_AgendaViewName" xml:space="preserve">
-    <value>Planningweergave</value>
-    <comment>Translates: Agenda view</comment>
+    <value>Planning</value>
+    <comment>Translates: Agenda</comment>
   </data>
   <data name="MainWindow_Day" xml:space="preserve">
     <value>_Dag</value>
     <comment>Translates: _Day</comment>
   </data>
   <data name="MainWindow_DayViewName" xml:space="preserve">
-    <value>Dagweergave</value>
-    <comment>Translates: Day view</comment>
+    <value>Dag</value>
+    <comment>Translates: Day</comment>
   </data>
   <data name="MainWindow_Week" xml:space="preserve">
     <value>_Week</value>
     <comment>Translates: _Week</comment>
   </data>
   <data name="MainWindow_WeekViewName" xml:space="preserve">
-    <value>Weekweergave</value>
-    <comment>Translates: Week view</comment>
+    <value>Week</value>
+    <comment>Translates: Week</comment>
   </data>
   <data name="MainWindow_Month" xml:space="preserve">
     <value>_Maand</value>
     <comment>Translates: _Month</comment>
   </data>
   <data name="MainWindow_MonthViewName" xml:space="preserve">
-    <value>Maandweergave</value>
-    <comment>Translates: Month view</comment>
+    <value>Maand</value>
+    <comment>Translates: Month</comment>
   </data>
   <data name="MainWindow_SearchAppointmentsName" xml:space="preserve">
     <value>Afspraken zoeken</value>

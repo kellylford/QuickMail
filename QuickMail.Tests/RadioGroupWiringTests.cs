@@ -25,6 +25,7 @@ public class RadioGroupWiringTests
         { "SettingsDialog.xaml",    "StartupSyncScope" },
         { "EventEditorWindow.xaml", "EditScope" },
         { "FlagManagerWindow.xaml", "ColorGroup" },   // #1080
+        { "MainWindow.xaml",        "CalendarView" }, // the calendar's Agenda / Day / Week / Month
     };
 
     [Theory]

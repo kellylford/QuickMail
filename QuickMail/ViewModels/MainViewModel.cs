@@ -5234,6 +5234,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // Folder-load methods set a more descriptive status text immediately after
         // calling SetMessages, so this value is overwritten during loads and only
         // "sticks" for user-triggered changes (filter, search, sort).
+        // The calendar empties the message list as it opens, so the count here would be "No messages",
+        // spoken over every calendar, empty or not. A mail count means nothing there: clear it, silently.
+        // The calendar says what it holds itself, and its list shows "No appointments" when empty.
+        if (IsCalendarView)
+        {
+            SetStatusSilently(string.Empty);
+            return;
+        }
+
         var n = Messages.Count;
         var count = n == 0 ? Strings.MainVm_NoMessages : StringsHelper.Count(n, Strings.MainVm_MessageCount_One, Strings.MainVm_MessageCount_Other);
 

@@ -1733,37 +1733,41 @@
     <value>No messages</value>
     <comment>Main window. Used in: TextBlock.</comment>
   </data>
+  <data name="MainWindow_NoAppointments" xml:space="preserve">
+    <value>No appointments</value>
+    <comment>Main window, calendar: shown over the event list when the view has no appointments.</comment>
+  </data>
   <data name="MainWindow_Agenda" xml:space="preserve">
     <value>_Agenda</value>
     <comment>Main window, calendar toolbar: button. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
   </data>
   <data name="MainWindow_AgendaViewName" xml:space="preserve">
-    <value>Agenda view</value>
-    <comment>Main window: screen reader name. Used in: Button. The same words as MainWindow_Agenda, without the underscore or the ellipsis.</comment>
+    <value>Agenda</value>
+    <comment>Main window, calendar: screen reader name of the Agenda view's radio button. The same words as MainWindow_Agenda, without the underscore.</comment>
   </data>
   <data name="MainWindow_Day" xml:space="preserve">
     <value>_Day</value>
     <comment>Main window, calendar toolbar: button. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
   </data>
   <data name="MainWindow_DayViewName" xml:space="preserve">
-    <value>Day view</value>
-    <comment>Main window: screen reader name. Used in: Button. The same words as MainWindow_Day, without the underscore or the ellipsis.</comment>
+    <value>Day</value>
+    <comment>Main window, calendar: screen reader name of the Day view's radio button. The same words as MainWindow_Day, without the underscore.</comment>
   </data>
   <data name="MainWindow_Week" xml:space="preserve">
     <value>_Week</value>
     <comment>Main window, calendar toolbar: button. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
   </data>
   <data name="MainWindow_WeekViewName" xml:space="preserve">
-    <value>Week view</value>
-    <comment>Main window: screen reader name. Used in: Button. The same words as MainWindow_Week, without the underscore or the ellipsis.</comment>
+    <value>Week</value>
+    <comment>Main window, calendar: screen reader name of the Week view's radio button. The same words as MainWindow_Week, without the underscore.</comment>
   </data>
   <data name="MainWindow_Month" xml:space="preserve">
     <value>_Month</value>
     <comment>Main window, calendar toolbar: button. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
   </data>
   <data name="MainWindow_MonthViewName" xml:space="preserve">
-    <value>Month view</value>
-    <comment>Main window: screen reader name. Used in: Button. The same words as MainWindow_Month, without the underscore or the ellipsis.</comment>
+    <value>Month</value>
+    <comment>Main window, calendar: screen reader name of the Month view's radio button. The same words as MainWindow_Month, without the underscore.</comment>
   </data>
   <data name="MainWindow_PreviousPeriodName" xml:space="preserve">
     <value>Previous period</value>
