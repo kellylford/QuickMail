@@ -2,7 +2,7 @@
 
 **Start here.** This is the one place to learn the state of QuickMail's localization and how to
 continue it, without earlier chat history. It supersedes the "Next" lists in older comments on
-#1313. Last updated 2026-12-21.
+#1313. Last updated 2026-12-22.
 
 Keep it current. At each milestone, update "State" and "Next steps" here, in the same PR as the
 work, and add a short dated comment on #1313.
@@ -99,16 +99,16 @@ Bring each to the maintainer as its own question, with a recommendation:
   - #1403: shared dialogs, startup and crash text. Adds `UiLanguage.BeforeApply`.
   - #1404: calendar, sounds, built-in theme and scheme names, and mail-service errors.
   - #1407: message properties, saving, row speech, the outbox and toasts. Adds `SubjectText`.
-- **Dutch:** `Strings.nl.resx` has Dutch for every key but 12 (4,518 of 4,530).
+- **Dutch:** `Strings.nl.resx` has Dutch for every key but 10 (4,520 of 4,530).
   - #1414 mapped the first gist onto the current keys.
   - The translator then filled in all 2,154 missing strings (#1288, 2026-12-21, #1432). The same
     PR applied their changes to existing Dutch, from `nl-changes-to-existing.md` in that gist and
     their answers to `translator-questions.md` questions 2 to 6, which are now all answered.
 - **Set aside:** nothing. `set-aside-keys.txt` is empty and `set-aside-source.md` says so.
-- **Still needing Dutch** (12, listed in `docs/localization/nl/missing/`):
-  - `App_UnexpectedError` and `App_UnexpectedErrorLogged`, the two versions of the
-    unexpected-error box. The English changed on 2026-12-21: the old text said the error "was
-    logged", but logging is off by default.
+- **Translator's third reply** (#1288, 2026-12-22): Dutch for the two unexpected-error strings,
+  "startmap" instead of "opstartmap" in 7 status messages, "rij" instead of "regel" for a row in
+  the Message List Fields window, and "Standaard_woord herstellen" (singular, like the English).
+- **Still needing Dutch** (10, listed in `docs/localization/nl/missing/`):
   - 10 strings from main's 0.8.84 fixes, brought in by the sync: `MainWindow_RemovingDiscardedDrafts`,
     `MainVm_EmptyTrashLineNone`, `MainVm_TrashAlreadyEmptyOne`, `MainVm_TrashAlreadyEmptyBoth`,
     `MainVm_TrashAlreadyEmptyAll`, `Compose_NewMessageMenu`, `Compose_ExitStoppedTitle`,
@@ -368,10 +368,8 @@ first.
 1. Merge the acceptance fixes, then ask the maintainer whether to make the next test build.
 2. When the translator sends more Dutch, map it (above), regenerate the missing list, and ask
    the maintainer whether to make a test build.
-3. The reply to the translator's 2026-12-21 questions (`replies/2026-12-21-1288-batch2-reply.md`)
-   asks for the two unexpected-error strings, and offers to change "opstartmap" to "startmap" in
-   7 status messages. Map whatever comes back. With the next question, ask together (one short
-   note, respecting their time):
+3. The translator answered the 2026-12-21 reply on 2026-12-22 (applied, see "State"), and will
+   test the next build. With the next note, ask together (one short note, respecting their time):
    - Dutch for the 10 new strings from main's 0.8.84 fixes (listed under "State").
    - Screen reader names for the Settings tabs that contain the visible word. Until then the
      Dutch names of General and Advanced are the visible word alone ("Algemeen",
