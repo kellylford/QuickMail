@@ -47,9 +47,16 @@ this file and the code win.
     (#1355). Its access key is Lan_guage (Alt+G).
   - Existing Settings access-key clashes in English were left as they are.
   - The General tab has more labeled controls than letters, so letters repeat across it, in
-    every language. Letters must be unique within each group (counting its heading), and none
-    may match Save or Cancel. `LocalizedAccessKeyTests` checks the General tab per group
-    (decided 2026-12-21).
+    every language. Letters must be unique within each group, and none may match Save or
+    Cancel. `LocalizedAccessKeyTests` checks the General tab per group (decided 2026-12-21).
+  - Group headings on the General tab and five on the Advanced tab have no access key (#1437),
+    and a translation adds none; `LocalizedAccessKeyTests` fails a translated string with an
+    access key its English lacks.
+  - The sync that brought in #1437 (PR #1442, 2026-12-22) made one exception to "When English
+    changes under existing Dutch": where the English only moved its underscore, the Dutch and
+    its letter were kept and the `Translates:` comment updated (six keys), and the 13 headings
+    that lost their English underscore lost the Dutch one too, words unchanged. The Dutch letters
+    were chosen for Dutch, not to match the English letter (decided 2026-12-22).
 - **Folder tree names in Dutch** keep the translator's longer form, with the noun: "Postvak IN,
   3 ongelezen berichten" (decided 2026-12-21).
 - **Previews.** Before Dutch ships, people try it through public portable previews:

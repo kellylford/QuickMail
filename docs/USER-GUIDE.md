@@ -1133,7 +1133,7 @@ Press **Ctrl+9** (unless **Message Open Mode** is **Tab** or a message tab is op
 
 Press **Ctrl+Shift+P** to open the command palette. It opens with focus in a filter box, and below it every command, sorted by category and then by name, with each command's shortcut key where it has one. This is the fastest way to discover and run any action in the app, including the many that have no shortcut key.
 
-**Start typing and the list narrows to what matches.** You do not have to type the start of a command's name, or even whole words:
+**Start typing and the list narrows to what matches** once you pause. You do not have to type the start of a command's name, or even whole words:
 
 - **Any part of the name.** Typing `arch` finds **Move to Archive**.
 - **The initials.** Typing `gtf` finds **Go to Folder**.
@@ -1142,7 +1142,7 @@ Press **Ctrl+Shift+P** to open the command palette. It opens with focus in a fil
 
 The best match is always at the top of the list and is the one **Enter** runs. The command at the top is reported as it changes, and so is each command you reach by arrowing **Up** and **Down** — reported by Windows from the list itself, not announced by QuickMail over the top of it, so no announcement setting can switch it off. When a keystroke narrows the list without changing the command at the top, you hear the new count on its own — "3 commands" — because nothing else would tell you the list had moved.
 
-Focus stays in the filter box the whole time, so you can keep typing to narrow further without moving anywhere first.
+Focus stays in the filter box the whole time, so you can keep typing to narrow further without moving anywhere first. Enter and the arrow keys always act on everything you have typed, even if you press them before the list has caught up.
 
 **Escape** clears the filter if you have typed anything, and closes the palette if the box is already empty. **Page Up** and **Page Down** move through the list ten at a time. If nothing matches what you have typed, you hear "No matching commands", and Enter says so too rather than doing nothing silently.
 
@@ -1241,7 +1241,7 @@ When **Message Open Mode** is set to **Window**, messages open in a separate win
 
 Deleting a message from its window, or moving it to the Archive folder, closes the window and returns focus to the originating position in the message list. If the account has no Archive folder, or the message is already in it, the window stays open and says so.
 
-A message window's status bar says where the message sits in its folder, for example "Message 3 of 47". **Alt+Left** and **Alt+Right** go to the previous and next message, and **F6** cycles the toolbar, the header fields, and the message. **Ctrl+W** or **Escape** closes the window, and focus goes back to that message in the list. **Navigate → Move to Main Window** (also a toolbar button and a palette command) moves the message into a tab in the main window and closes its own window.
+A message window's status bar says where the message sits in its folder, for example "Message 3 of 47". **Alt+Left** and **Alt+Right** go to the previous and next message, and **F6** cycles the toolbar, the header fields, and the message. **Ctrl+W**, **Ctrl+F4** or **Escape** closes the window, and focus goes back to that message in the list. **Navigate → Move to Main Window** (also a toolbar button and a palette command) moves the message into a tab in the main window and closes its own window.
 
 ### Attachments on a Received Message
 

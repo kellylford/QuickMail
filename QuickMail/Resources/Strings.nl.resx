@@ -15903,8 +15903,8 @@
     <comment>Translates: A reply to an HTML message opens in HTML, quoting it as a quote block instead of lines starting with &gt;. A reply to a plain-text message opens in plain text, or Markdown if that is your default.</comment>
   </data>
   <data name="Settings_AccountSignIn" xml:space="preserve">
-    <value>_Aanmelden bij accounts</value>
-    <comment>Translates: Account _Sign-In</comment>
+    <value>Aanmelden bij accounts</value>
+    <comment>Translates: Account Sign-In</comment>
   </data>
   <data name="Settings_AccountSignInSettingsName" xml:space="preserve">
     <value>Instellingen voor aanmelden bij accounts</value>
@@ -15972,7 +15972,7 @@
   </data>
   <data name="Settings_AnnounceLoadingAndSyncStatus" xml:space="preserve">
     <value>_Laad- en synchronisatiestatus melden</value>
-    <comment>Translates: Announce loading and sync _status</comment>
+    <comment>Translates: Announce l_oading and sync status</comment>
   </data>
   <data name="Settings_AnnounceSpellingErrorsWhenTyping" xml:space="preserve">
     <value>Spelfouten melden tijdens het t_ypen</value>
@@ -15980,11 +15980,11 @@
   </data>
   <data name="Settings_AnnounceSpellingErrorsWhileNavigating" xml:space="preserve">
     <value>Spelfouten melden tijdens het navi_geren</value>
-    <comment>Translates: Announce spelling errors while _navigating</comment>
+    <comment>Translates: Announce spelling errors while na_vigating</comment>
   </data>
   <data name="Settings_AnnounceSpellingSuggestions" xml:space="preserve">
     <value>Spelling_suggesties melden</value>
-    <comment>Translates: Announce spelling _suggestions</comment>
+    <comment>Translates: Announce spelling su_ggestions</comment>
   </data>
   <data name="Settings_ApplyThemeColorsToMessageContent" xml:space="preserve">
     <value>Themakleuren toepassen op de _inhoud van berichten</value>
@@ -16020,7 +16020,7 @@
   </data>
   <data name="Settings_CaptureScreenshotsOfNewWindows" xml:space="preserve">
     <value>Schermafbeeldingen maken van nieu_we vensters</value>
-    <comment>Translates: Capture _screenshots of new windows</comment>
+    <comment>Translates: Captur_e screenshots of new windows</comment>
   </data>
   <data name="Settings_CaptureScreenshotsOfNewWindowsName" xml:space="preserve">
     <value>Schermafbeeldingen maken van nieuwe vensters</value>
@@ -16063,8 +16063,8 @@
     <comment>Translates: Clear startup folder</comment>
   </data>
   <data name="Settings_Composing" xml:space="preserve">
-    <value>O_pstellen</value>
-    <comment>Translates: Com_posing</comment>
+    <value>Opstellen</value>
+    <comment>Translates: Composing</comment>
   </data>
   <data name="Settings_ComposingSettingsName" xml:space="preserve">
     <value>Instellingen voor opstellen</value>
@@ -16087,8 +16087,8 @@
     <comment>Translates: Confirm before sending a message</comment>
   </data>
   <data name="Settings_ConnectionDiagnostics" xml:space="preserve">
-    <value>Verb_indingsdiagnose</value>
-    <comment>Translates: _Connection Diagnostics</comment>
+    <value>Verbindingsdiagnose</value>
+    <comment>Translates: Connection Diagnostics</comment>
   </data>
   <data name="Settings_ConnectionDiagnosticsSettingsName" xml:space="preserve">
     <value>Instellingen voor verbindingsdiagnose</value>
@@ -16127,16 +16127,16 @@
     <comment>Translates: Delete scheme</comment>
   </data>
   <data name="Settings_DesktopShortcut" xml:space="preserve">
-    <value>Snelkoppeling op het b_ureaublad</value>
-    <comment>Translates: Desktop Shortc_ut</comment>
+    <value>Snelkoppeling op het bureaublad</value>
+    <comment>Translates: Desktop Shortcut</comment>
   </data>
   <data name="Settings_DesktopShortcutSettingsName" xml:space="preserve">
     <value>Instellingen voor de snelkoppeling op het bureaublad</value>
     <comment>Translates: Desktop shortcut settings</comment>
   </data>
   <data name="Settings_DiagnosticsDebug" xml:space="preserve">
-    <value>Diagnose (_foutopsporing)</value>
-    <comment>Translates: _Diagnostics (debug)</comment>
+    <value>Diagnose (foutopsporing)</value>
+    <comment>Translates: Diagnostics (debug)</comment>
   </data>
   <data name="Settings_DiagnosticsSettingsName" xml:space="preserve">
     <value>Instellingen voor diagnose</value>
@@ -16216,7 +16216,7 @@
   </data>
   <data name="Settings_InitialFetchCount" xml:space="preserve">
     <value>_Aantal berichten bij eerste keer ophalen:</value>
-    <comment>Translates: Initial fetch _count:</comment>
+    <comment>Translates: _Initial fetch count:</comment>
   </data>
   <data name="Settings_InstructionalHintsSuchAsHowToHelp" xml:space="preserve">
     <value>Uitleg, bijvoorbeeld hoe je het zoekvak gebruikt</value>
@@ -16267,8 +16267,8 @@
     <comment>Translates: QuickMail uses the new language the next time it starts.</comment>
   </data>
   <data name="Settings_LogFormat" xml:space="preserve">
-    <value>Opmaa_k van het logboek</value>
-    <comment>Translates: _Log Format</comment>
+    <value>Opmaak van het logboek</value>
+    <comment>Translates: Log Format</comment>
   </data>
   <data name="Settings_LogFormatSettingsName" xml:space="preserve">
     <value>Instellingen voor de opmaak van het logboek</value>
@@ -16279,12 +16279,12 @@
     <comment>Translates: Mail action settings</comment>
   </data>
   <data name="Settings_MailActions" xml:space="preserve">
-    <value>_E-mailacties</value>
-    <comment>Translates: Mail _Actions</comment>
+    <value>E-mailacties</value>
+    <comment>Translates: Mail Actions</comment>
   </data>
   <data name="Settings_MessageList" xml:space="preserve">
-    <value>_Berichtenlijst</value>
-    <comment>Translates: Message _List</comment>
+    <value>Berichtenlijst</value>
+    <comment>Translates: Message List</comment>
   </data>
   <data name="Settings_MessageListDensity" xml:space="preserve">
     <value>_Dichtheid van de berichtenlijst</value>
@@ -16343,8 +16343,8 @@
     <comment>Translates: Notification settings</comment>
   </data>
   <data name="Settings_Notifications" xml:space="preserve">
-    <value>_Meldingen</value>
-    <comment>Translates: _Notifications</comment>
+    <value>Meldingen</value>
+    <comment>Translates: Notifications</comment>
   </data>
   <data name="Settings_NumbersWithSuggestions" xml:space="preserve">
     <value>Suggesties met n_ummers</value>
@@ -16403,8 +16403,8 @@
     <comment>Translates: Preview _lines:</comment>
   </data>
   <data name="Settings_QuickMailLogging" xml:space="preserve">
-    <value>_Logboek van QuickMail</value>
-    <comment>Translates: QuickMail _Logging</comment>
+    <value>Logboek van QuickMail</value>
+    <comment>Translates: QuickMail Logging</comment>
   </data>
   <data name="Settings_QuickMailLoggingSettingsName" xml:space="preserve">
     <value>Instellingen voor het logboek van QuickMail</value>
@@ -16479,8 +16479,8 @@
     <comment>Translates: Screen reader announcement settings</comment>
   </data>
   <data name="Settings_ScreenReaderAnnouncements" xml:space="preserve">
-    <value>Schermlezer_meldingen</value>
-    <comment>Translates: Screen Reader _Announcements</comment>
+    <value>Schermlezermeldingen</value>
+    <comment>Translates: Screen Reader Announcements</comment>
   </data>
   <data name="Settings_ScreenReaderTyping" xml:space="preserve">
     <value>Typen met een schermlezer</value>
@@ -16524,7 +16524,7 @@
   </data>
   <data name="Settings_ShowFieldLabelsInTheCalendar" xml:space="preserve">
     <value>Veldnamen tonen in de lijst met a_fspraken</value>
-    <comment>Translates: Show field labels in the _calendar event list</comment>
+    <comment>Translates: Show field labels in the calendar _event list</comment>
   </data>
   <data name="Settings_ShowFieldLabelsInTheCalendarName" xml:space="preserve">
     <value>Veldnamen tonen in de lijst met afspraken</value>
@@ -16635,8 +16635,8 @@
     <comment>Translates: Suggestions are read without numbers, for example: the, then, them</comment>
   </data>
   <data name="Settings_Sync" xml:space="preserve">
-    <value>_Synchronisatie</value>
-    <comment>Translates: _Sync</comment>
+    <value>Synchronisatie</value>
+    <comment>Translates: Sync</comment>
   </data>
   <data name="Settings_SyncRange" xml:space="preserve">
     <value>Synchronisatie_periode:</value>
@@ -16715,8 +16715,8 @@
     <comment>Translates: _Updates</comment>
   </data>
   <data name="Settings_View" xml:space="preserve">
-    <value>Bee_ld</value>
-    <comment>Translates: _View</comment>
+    <value>Beeld</value>
+    <comment>Translates: View</comment>
   </data>
   <data name="Settings_ViewSettingsName" xml:space="preserve">
     <value>Instellingen voor beeld</value>

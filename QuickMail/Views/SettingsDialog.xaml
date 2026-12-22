@@ -33,8 +33,9 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="10" >
                         <!-- Language Group (#1313). Collapsed until a reviewed translation gives a
-                             real choice (ShowLanguageSetting). Its access key is checked for
-                             uniqueness in this tab when it first shows. -->
+                             real choice (ShowLanguageSetting). Its label is outside every
+                             group, so its access key is checked against Save and Cancel only;
+                             letters may repeat across this tab. -->
                         <GroupBox x:Name="LanguageGroup"
                                   Header="{x:Static res:Strings.Settings_LanguageGroup}"
                                   Padding="10" Margin="0,0,0,15"
