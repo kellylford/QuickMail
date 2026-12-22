@@ -121,7 +121,7 @@ Bring each to the maintainer as its own question, with a recommendation:
 5. **Dates, and day and month names,** follow the Windows regional format, not the UI language. A
    Dutch UI on English Windows shows English day and month names.
 
-## State on 2026-12-21
+## State on 2026-12-22
 
 - **Conversion:** every window and the shared code read their text from
   `QuickMail/Resources/Strings.resx` (4,535 keys). `LocalizationTests.LocalizedXamlPaths` lists
@@ -130,16 +130,17 @@ Bring each to the maintainer as its own question, with a recommendation:
   - #1403: shared dialogs, startup and crash text. Adds `UiLanguage.BeforeApply`.
   - #1404: calendar, sounds, built-in theme and scheme names, and mail-service errors.
   - #1407: message properties, saving, row speech, the outbox and toasts. Adds `SubjectText`.
-- **Dutch:** `Strings.nl.resx` has Dutch for every key but 12 (4,523 of 4,535).
+- **Dutch:** `Strings.nl.resx` has Dutch for every key but 10 (4,525 of 4,535).
   - #1414 mapped the first gist onto the current keys.
   - The translator then filled in all 2,154 missing strings (#1288, 2026-12-21, #1432). The same
     PR applied their changes to existing Dutch, from `nl-changes-to-existing.md` in that gist and
     their answers to `translator-questions.md` questions 2 to 6, which are now all answered.
 - **Set aside:** nothing. `set-aside-keys.txt` is empty and `set-aside-source.md` says so.
-- **Still needing Dutch** (12, listed in `docs/localization/nl/missing/`):
-  - `App_UnexpectedError` and `App_UnexpectedErrorLogged`, the two versions of the
-    unexpected-error box. The English changed on 2026-12-21: the old text said the error "was
-    logged", but logging is off by default.
+- **Translator's third reply** (#1288, 2026-12-22): Dutch for the two unexpected-error strings,
+  "startmap" instead of "opstartmap" in 7 status messages, "rij" instead of "regel" for a row in
+  two notes and one command of the Message List Fields window, and "Standaard_woord herstellen"
+  (singular, like the English).
+- **Still needing Dutch** (10, listed in `docs/localization/nl/missing/`):
   - 10 strings from main's 0.8.84 fixes, brought in by the sync: `MainWindow_RemovingDiscardedDrafts`,
     `MainVm_EmptyTrashLineNone`, `MainVm_TrashAlreadyEmptyOne`, `MainVm_TrashAlreadyEmptyBoth`,
     `MainVm_TrashAlreadyEmptyAll`, `Compose_NewMessageMenu`, `Compose_ExitStoppedTitle`,
@@ -401,16 +402,18 @@ first.
 1. Merge the acceptance fixes, then ask the maintainer whether to make the next test build.
 2. When the translator sends more Dutch, map it (above), regenerate the missing list, and ask
    the maintainer whether to make a test build.
-3. The reply to the translator's 2026-12-21 questions (`replies/2026-12-21-1288-batch2-reply.md`)
-   asks for the two unexpected-error strings, and offers to change "opstartmap" to "startmap" in
-   7 status messages. Map whatever comes back. With the next question, ask together (one short
-   note, respecting their time):
+3. The translator answered the 2026-12-21 reply on 2026-12-22 (applied, see "State"), and will
+   test the next build. With the next note, ask together (one short note, respecting their time):
    - Dutch for the 10 new strings from main's 0.8.84 fixes (listed under "State").
    - Screen reader names for the Settings tabs that contain the visible word. Until then the
      Dutch names of General and Advanced are the visible word alone ("Algemeen",
      "Geavanceerd"); "Algemene instellingen" didn't contain "Algemeen".
    - Whether Dutch users expect translated key names in shortcut text ("Spatie",
      "Pijl-omhoog"). Build a display-only key-name formatter only if they say yes.
+   - "regel" still means a row in `RowFieldsVm_Silent` and `RowFieldsVm_NoteCountWithHasUnread`
+     (same window), and in Settings and "{0} regels gekopieerd". Ask how far "rij" should go.
+   - `MainVm_StartupViewGone` says "Opstartweergave", next to the "Startmap" messages. Ask
+     whether it should be "Startweergave".
    - `SettingsVm_ForgetPeopleFailed` still says "mensen … vergeten", while the button now says
      "Geschiedenis van ontvangers wissen". Ask whether it should match.
 4. Ask the open decisions above.
