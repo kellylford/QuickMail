@@ -16,6 +16,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
 using QuickMail.Models;
@@ -50,8 +51,7 @@ public class CommandPaletteSpeechTests
         var (window, box, list) = Open();
         try
         {
-            box.Text = "fold";
-            Drain();
+            Filter(box, "fold");
 
             Assert.True(box.IsKeyboardFocused);
             Assert.False(list.IsKeyboardFocusWithin,
@@ -130,12 +130,52 @@ public class CommandPaletteSpeechTests
         var (window, box, list) = Open();
         try
         {
-            box.Text = "arch";
-            Drain();
+            Filter(box, "arch");
 
             Assert.Single(list.Items);
             Assert.Equal(0, list.SelectedIndex);
             Assert.Equal("Move to Archive", ((CommandDefinition)list.SelectedItem).Title);
+        }
+        finally { window.Close(); }
+    }
+
+    [StaFact]
+    public void TheListIsFilteredOnceTypingPausesNotOnEveryKey()
+    {
+        // Filtering on every key rebuilt the list and moved its selection per key, and with a screen
+        // reader running the UI Automation events that follow put the UI thread into COM waits that
+        // lose keys typed during them: "prulenbak" for "prullenbak" with NVDA, measured in the VM.
+        // A delayed binding filters once the typing pauses; the box itself still takes every key.
+        var (window, box, _) = Open();
+        try
+        {
+            var binding = BindingOperations.GetBinding(box, TextBox.TextProperty);
+            Assert.NotNull(binding);
+            Assert.Equal("SearchText", binding!.Path.Path);
+            Assert.Equal(UpdateSourceTrigger.PropertyChanged, binding.UpdateSourceTrigger);
+            Assert.InRange(binding.Delay, 100, 250);
+        }
+        finally { window.Close(); }
+    }
+
+    [StaFact]
+    public void ClickingARowRightAfterTypingSelectsTheRowClicked()
+    {
+        // A click applies a filter that is still waiting on the pause before it selects, and selects
+        // the command it was on rather than whatever comes to occupy that place afterwards.
+        var (window, box, list) = Open();
+        try
+        {
+            var reply = list.Items.Cast<CommandDefinition>().Single(c => c.Title == "Reply");
+            var row = list.ItemContainerGenerator.ContainerFromItem(reply) as ListBoxItem;
+            Assert.NotNull(row);
+
+            box.Text = "r";                 // leaves Reply, Move to Archive and Go to Folder, Reply on top
+            ClickDown(window, row!);
+            Drain();
+
+            Assert.Same(reply, list.SelectedItem);
+            Assert.True(box.IsKeyboardFocused);
         }
         finally { window.Close(); }
     }
@@ -146,8 +186,7 @@ public class CommandPaletteSpeechTests
         var (window, box, list) = Open();
         try
         {
-            box.Text = "arch";
-            Drain();
+            Filter(box, "arch");
 
             Press(window, Key.Escape);
             Drain();
@@ -167,8 +206,7 @@ public class CommandPaletteSpeechTests
         var (window, box, list) = Open();
         try
         {
-            box.Text = "go to";
-            Drain();
+            Filter(box, "go to");
 
             var names = ItemPeerNames(list);
 
@@ -229,8 +267,7 @@ public class CommandPaletteSpeechTests
         var (window, box, list) = Open();
         try
         {
-            box.Text = "e";
-            Drain();
+            Filter(box, "e");
 
             var peers = UIElementAutomationPeer.CreatePeerForElement(list).GetChildren();
             Assert.NotNull(peers);
@@ -262,8 +299,7 @@ public class CommandPaletteSpeechTests
             Assert.Equal(27, list.Items.Count);
             AssertSetPositions(list, 27);
 
-            box.Text = "edit";
-            Drain();
+            Filter(box, "edit");
             Assert.Equal(5, list.Items.Count);
             AssertSetPositions(list, 5);
 
@@ -278,8 +314,7 @@ public class CommandPaletteSpeechTests
             Assert.Equal((2, 5), (selectedPeer.GetPositionInSet(), selectedPeer.GetSizeOfSet()));
 
             // Widening the filter again counts every command once more.
-            box.Text = "";
-            Drain();
+            Filter(box, "");
             AssertSetPositions(list, 27);
         }
         finally { window.Close(); }
@@ -624,6 +659,16 @@ public class CommandPaletteSpeechTests
             .Select(p => p.GetName())
             .Where(n => !string.IsNullOrWhiteSpace(n))
             .ToList();
+    }
+
+    /// <summary>
+    /// Puts <paramref name="text"/> in the filter box and waits out the binding's delay, after which
+    /// the list has been filtered for it, as it is for someone who has stopped typing.
+    /// </summary>
+    private static void Filter(TextBox box, string text)
+    {
+        box.Text = text;
+        PumpPast(TimeSpan.FromMilliseconds(250));
     }
 
     // Pumps the dispatcher until a DispatcherTimer set for less than this has had time to tick.

@@ -202,6 +202,12 @@ public partial class CommandPaletteWindow : Window
         // Handled at window level, which is exactly what lets focus stay in the filter box: the
         // keys below are claimed before the TextBox sees them, while every editing key — Home,
         // End, Left, Right, Backspace, Delete, Ctrl+A — falls through to the caret untouched.
+        //
+        // Every key handled here acts on the list, so the filter for what has been typed is applied
+        // first: the box only pushes its text to the list once typing pauses (the binding's Delay).
+        if (e.Key is Key.Escape or Key.Enter or Key.Down or Key.Up or Key.PageDown or Key.PageUp)
+            FlushFilter();
+
         if (e.Key == Key.Escape)
         {
             // Clear the filter first, dismiss only from an empty box. The template picker and the
@@ -209,6 +215,7 @@ public partial class CommandPaletteWindow : Window
             if (FilterBox.Text.Length > 0)
             {
                 FilterBox.Clear();
+                FlushFilter();
                 MoveSelection(0);
             }
             else
@@ -252,8 +259,9 @@ public partial class CommandPaletteWindow : Window
 
     private void OnFilterTextChanged(object sender, TextChangedEventArgs e)
     {
-        // The ViewModel has already re-ranked and re-selected by the time this runs; all that is
-        // left is to report the new top match once the typing settles.
+        // The ViewModel re-ranks and re-selects once the binding's delay has passed, which is
+        // shorter than the report debounce; all that is left is to report the new top match once
+        // the typing settles.
         QueueReport();
     }
 
@@ -275,7 +283,13 @@ public partial class CommandPaletteWindow : Window
         if (e.OriginalSource is not DependencyObject source) return;
         if (ItemsControl.ContainerFromElement(CommandList, source) is not ListBoxItem row) return;
 
-        var index = CommandList.ItemContainerGenerator.IndexFromContainer(row);
+        // The command, not its place: a filter still waiting on the typing to pause is applied
+        // first, since applying it after the click would move the selection off the clicked row,
+        // and it can move that command to another place or out of the list.
+        var clicked = CommandList.ItemContainerGenerator.ItemFromContainer(row);
+        FlushFilter();
+
+        var index = CommandList.Items.IndexOf(clicked);
         if (index < 0) return;
 
         CommandList.SelectedIndex = index;
@@ -286,6 +300,15 @@ public partial class CommandPaletteWindow : Window
     {
         RunSelected();
     }
+
+    /// <summary>
+    /// Applies the filter for what is in the box now, rather than when typing pauses. The box's
+    /// binding is delayed (see the XAML) so the list is not rebuilt, and its UI Automation events
+    /// raised, on every key; anything that acts on the list calls this first so it acts on the
+    /// list the user has typed for. Nothing happens when the list is already up to date.
+    /// </summary>
+    private void FlushFilter() =>
+        FilterBox.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
 
     // ── Helpers ──────────────────────────────────────────────────────────────────
 
