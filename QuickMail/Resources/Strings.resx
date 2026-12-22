@@ -1739,7 +1739,7 @@
   </data>
   <data name="MainWindow_Agenda" xml:space="preserve">
     <value>_Agenda</value>
-    <comment>Main window, calendar toolbar: button. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
+    <comment>Main window, calendar toolbar: radio button in the view group. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
   </data>
   <data name="MainWindow_AgendaViewName" xml:space="preserve">
     <value>Agenda</value>
@@ -1747,7 +1747,7 @@
   </data>
   <data name="MainWindow_Day" xml:space="preserve">
     <value>_Day</value>
-    <comment>Main window, calendar toolbar: button. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
+    <comment>Main window, calendar toolbar: radio button in the view group. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
   </data>
   <data name="MainWindow_DayViewName" xml:space="preserve">
     <value>Day</value>
@@ -1755,7 +1755,7 @@
   </data>
   <data name="MainWindow_Week" xml:space="preserve">
     <value>_Week</value>
-    <comment>Main window, calendar toolbar: button. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
+    <comment>Main window, calendar toolbar: radio button in the view group. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
   </data>
   <data name="MainWindow_WeekViewName" xml:space="preserve">
     <value>Week</value>
@@ -1763,7 +1763,7 @@
   </data>
   <data name="MainWindow_Month" xml:space="preserve">
     <value>_Month</value>
-    <comment>Main window, calendar toolbar: button. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
+    <comment>Main window, calendar toolbar: radio button in the view group. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
   </data>
   <data name="MainWindow_MonthViewName" xml:space="preserve">
     <value>Month</value>

@@ -437,6 +437,9 @@ first.
      "Geavanceerd"); "Algemene instellingen" didn't contain "Algemeen".
    - Whether Dutch users expect translated key names in shortcut text ("Spatie",
      "Pijl-omhoog"). Build a display-only key-name formatter only if they say yes.
+   - The calendar view buttons became radio buttons, so their names are now just their labels
+     (Planning, Dag, Week, Maand) instead of "Planningweergave" and so on. Ask whether that
+     reads right.
    - "regel" still means a row in `RowFieldsVm_Silent` and `RowFieldsVm_NoteCountWithHasUnread`
      (same window), and in Settings and "{0} regels gekopieerd". Ask how far "rij" should go.
    - `MainVm_StartupViewGone` says "Opstartweergave", next to the "Startmap" messages. Ask
