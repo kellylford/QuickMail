@@ -446,29 +446,22 @@ first.
    - list Gmail's All Mail, Important and Starred as English until their Dutch arrives.
 2. When the translator sends more Dutch, map it (above), regenerate the missing list, and ask
    the maintainer whether to make a test build.
-3. The note below was posted on #1288 on 2026-12-22, comment 7962252971; a copy is in
-   `replies/2026-12-22-1288-batch4-note.md`. Map whatever comes back. It asked:
-   - Dutch for the 14 strings listed under "State" (10 from main's 0.8.84 fixes, "No
-     appointments", and the three below).
-   - Dutch for All Mail, Important and Starred (Gmail's folders). Not the same as QuickMail's
-     own All Mail view ("Alle e-mail"); the name Gmail itself uses in Dutch may differ.
-   - The special folders (Concepten, Verzonden items, …) use their own words. When two folders
-     in an account would read the same, both keep their server names, so one may read in
-     English beside Dutch ones. Ask whether that reads oddly.
-   - Screen reader names for the Settings tabs that contain the visible word. Until then the
-     Dutch names of General and Advanced are the visible word alone ("Algemeen",
-     "Geavanceerd"); "Algemene instellingen" didn't contain "Algemeen".
-   - Whether Dutch users expect translated key names in shortcut text ("Spatie",
-     "Pijl-omhoog"). Build a display-only key-name formatter only if they say yes.
-   - The calendar view buttons became radio buttons, so their names are now just their labels
-     (Planning, Dag, Week, Maand) instead of "Planningweergave" and so on. Ask whether that
-     reads right.
-   - "regel" still means a row in `RowFieldsVm_Silent` and `RowFieldsVm_NoteCountWithHasUnread`
-     (same window), and in Settings and "{0} regels gekopieerd". Ask how far "rij" should go.
-   - `MainVm_StartupViewGone` says "Opstartweergave", next to the "Startmap" messages. Ask
-     whether it should be "Startweergave".
-   - `SettingsVm_ForgetPeopleFailed` still says "mensen … vergeten", while the button now says
-     "Geschiedenis van ontvangers wissen". Ask whether it should match.
+3. A note was posted on #1288 on 2026-12-22 (comment 7962252971); a copy is in
+   `replies/2026-12-22-1288-batch4-note.md`. These questions are already asked; don't ask them
+   again. Wait for the reply and map whatever comes back. The note asked about:
+   - Dutch for the 14 strings listed under "State": 10 from main's 0.8.84 fixes, "No
+     appointments", and Gmail's All Mail, Important and Starred. Gmail's All Mail is not
+     QuickMail's own All Mail view ("Alle e-mail").
+   - Folders that keep their server names when two would read the same.
+   - Longer Settings tab names that still contain the visible word ("Algemeen",
+     "Geavanceerd" for now).
+   - Translated key names in shortcut text. Build a display-only key-name formatter only if
+     the answer is yes.
+   - The calendar view names, now just their labels (Planning, Dag, Week, Maand).
+   - How far "rij" should replace "regel" for a row (`RowFieldsVm_Silent`,
+     `RowFieldsVm_NoteCountWithHasUnread`, Settings, "{0} regels gekopieerd").
+   - "Opstartweergave" or "Startweergave" in `MainVm_StartupViewGone`.
+   - Whether `SettingsVm_ForgetPeopleFailed` should match "Geschiedenis van ontvangers wissen".
 4. Ask the open decisions above.
 5. Unfinished items from #1313 and #1288:
    - **About window:** credit "Robbert van der Starre" as the translator. It has no translator
