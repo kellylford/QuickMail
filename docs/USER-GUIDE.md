@@ -2150,7 +2150,7 @@ There are two ways in:
 
 Either way, the message list is replaced by your list of events, and a small toolbar appears above it with the views, date navigation, and buttons for creating or editing appointments. Everything on that toolbar has a keyboard shortcut too, listed at the end of this page.
 
-From the event list, **Tab** goes to the details box, the views, **Previous period**, **Go to today**, **Next period**, **Go To Date…**, **New**, **Edit** and **Delete**, then the account list and the folder tree, and back to the event list. **Shift+Tab** goes the same way in reverse. When the view you are in has no appointments, the list shows "No appointments".
+From the event list, **Tab** goes to the details box, the views, **Previous period**, **Go to today**, **Next period**, **Go To Date…**, the search box while you are searching, **New**, **Edit** and **Delete**, then the account list and the folder tree, and back to the event list. **Shift+Tab** goes the same way in reverse. When the view you are in has no appointments, the list shows "No appointments".
 
 > The calendar needs QuickMail's local cache, so it is **not available when you run QuickMail in online mode** (`--online`). In that mode the calendar announces that it is unavailable.
 
@@ -2373,7 +2373,7 @@ Import is a one-time copy: later changes to the original calendar do not follow.
 
 ### Searching your appointments
 
-Press **Ctrl+Shift+S** while the calendar is open to search. Type to filter the list by title, location, or notes; the count of matches is announced as you type. Press **Escape** to clear the search and return to the full list.
+Press **Ctrl+Shift+S** while the calendar is open to search. Type to filter the list by title, location, or notes; the count of matches is announced as you type. Press **Down Arrow** to move from the search box into the matching appointments. Press **Escape** to clear the search and return to the full list.
 
 ### Responding to meeting invitations
 
