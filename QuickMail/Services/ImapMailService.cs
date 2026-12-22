@@ -157,7 +157,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
             {
                 FullName     = inbox.FullName,
                 HierarchySeparator = inbox.DirectorySeparator,
-                DisplayName  = "Inbox",
+                DisplayName  = FolderPaths.InboxStoredName,   // worded when shown: MailFolderModel.ShownName
                 UnreadCount  = inbox.Unread,
                 MessageCount = inbox.Count,
                 AccountId    = accountId,

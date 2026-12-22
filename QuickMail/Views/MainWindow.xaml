@@ -1422,7 +1422,7 @@
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Top" Margin="8,6,8,0">
                             <TextBox x:Name="SubjectField"
-                                     Text="{Binding MessageDetail.Subject, FallbackValue='', Mode=OneWay}"
+                                     Text="{Binding MessageDetail.SubjectDisplay, FallbackValue='', Mode=OneWay}"
                                      IsReadOnly="True" IsReadOnlyCaretVisible="True"
                                      BorderThickness="0" Background="Transparent"
                                      FontSize="{DynamicResource Theme.FontSizeBase}" FontWeight="SemiBold" TextWrapping="Wrap"
@@ -1544,7 +1544,7 @@
                 <DockPanel Grid.Row="0"
                            Visibility="{Binding IsMessageListAreaVisible, Converter={StaticResource BoolToVisibilityConverter}}">
                     <TextBlock DockPanel.Dock="Top"
-                               Text="{Binding SelectedFolder.DisplayName, FallbackValue={x:Static res:Strings.MainWindow_NoFolderSelected}}"
+                               Text="{Binding SelectedFolder.ShownName, FallbackValue={x:Static res:Strings.MainWindow_NoFolderSelected}}"
                                FontWeight="SemiBold" Padding="6,4"
                                Focusable="False"
                                Background="{DynamicResource Theme.ChromeBackground}"

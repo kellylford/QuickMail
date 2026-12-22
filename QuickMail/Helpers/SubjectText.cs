@@ -24,4 +24,12 @@ public static class SubjectText
 
     /// <summary><paramref name="subject"/> as shown, with "(no subject)" in the UI language when there is none.</summary>
     public static string Shown(string? subject) => IsNone(subject) ? Strings.MainVm_NoSubject : subject!;
+
+    /// <summary>
+    /// <paramref name="subject"/> as the message list shows it: the stored stand-in reads "(no subject)"
+    /// in the UI language, and a blank subject stays blank. The one rule for the list, its groups and
+    /// the message body's document title.
+    /// </summary>
+    public static string Display(string? subject) =>
+        subject == NoSubjectStored ? Shown(subject) : subject ?? string.Empty;
 }

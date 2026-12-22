@@ -29,7 +29,28 @@ public class MailFolderModel
     /// which characters a name cannot have, rather than guessing from the names.
     /// </summary>
     public char? HierarchySeparator { get; set; }
+    /// <summary>
+    /// The folder's name as the backend reports it, or as QuickMail names the Inbox ("Inbox").
+    /// Stored in the cache and compared by rules, imports and renames, so it stays as it is in every
+    /// UI language. What a person sees or hears is <see cref="ShownName"/>.
+    /// </summary>
     public string DisplayName { get; set; } = string.Empty;
+
+    /// <summary>
+    /// True for the Inbox that QuickMail names rather than the server: IMAP's INBOX and POP3's
+    /// built-in Inbox, which the backends list with the name "Inbox". A Microsoft 365 folder's
+    /// FullName is an opaque id, so its Inbox keeps the name the mailbox gives it, as every other
+    /// folder does.
+    /// </summary>
+    public bool IsAppNamedInbox =>
+        !IsHeader && ParentId is null && Helpers.FolderPaths.IsAppNamedInbox(FullName, DisplayName);
+
+    /// <summary>
+    /// The name as shown and spoken: the Inbox QuickMail names in the UI language ("Postvak IN" in
+    /// Dutch), every other folder by <see cref="DisplayName"/>. Display only: never stored or compared.
+    /// </summary>
+    public string ShownName => IsAppNamedInbox ? Resources.Strings.Folder_InboxName : DisplayName;
+
     public int UnreadCount { get; set; }
     /// <summary>Total number of messages in the folder as reported by the server at connection time.</summary>
     public int MessageCount { get; set; }
@@ -61,10 +82,10 @@ public class MailFolderModel
     /// <summary>Accessibility label: headers just show the name; folders include unread count.</summary>
     public string AutomationName =>
         IsHeader ? DisplayName
-        : UnreadCount > 0 ? Resources.StringsHelper.Count(UnreadCount, Resources.Strings.Folder_NameUnread_One, Resources.Strings.Folder_NameUnread_Other, DisplayName)
-        : DisplayName;
+        : UnreadCount > 0 ? Resources.StringsHelper.Count(UnreadCount, Resources.Strings.Folder_NameUnread_One, Resources.Strings.Folder_NameUnread_Other, ShownName)
+        : ShownName;
 
     public override string ToString() =>
         IsHeader ? DisplayName
-        : UnreadCount > 0 ? $"{DisplayName} ({UnreadCount})" : DisplayName;
+        : UnreadCount > 0 ? $"{ShownName} ({UnreadCount})" : ShownName;
 }

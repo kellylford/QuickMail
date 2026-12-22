@@ -78,31 +78,56 @@ Bring each to the maintainer as its own question, with a recommendation:
    week" in date fields. Translate them, accept both languages, or leave it?
 3. **Strings added later.** Once Dutch ships, are new strings held until they're translated, or
    shown in English until they are?
+4. **Message-box buttons** (OK, Cancel, Yes, No) follow the Windows language, not the UI language.
+   On 2026-12-21 the maintainer decided to decide this later.
+5. **Dates, and day and month names,** follow the Windows regional format, not the UI language. A
+   Dutch UI on English Windows shows English day and month names.
 
 ## State on 2026-12-21
 
 - **Conversion:** every window and the shared code read their text from
-  `QuickMail/Resources/Strings.resx` (4,522 keys). `LocalizationTests.LocalizedXamlPaths` lists
+  `QuickMail/Resources/Strings.resx` (4,530 keys). `LocalizationTests.LocalizedXamlPaths` lists
   every `.xaml` file except `App.xaml` and `AccessibleStyles.xaml`. The last pieces were:
   - #1398: About, Report a Bug, the tutorial and the update windows.
   - #1403: shared dialogs, startup and crash text. Adds `UiLanguage.BeforeApply`.
   - #1404: calendar, sounds, built-in theme and scheme names, and mail-service errors.
   - #1407: message properties, saving, row speech, the outbox and toasts. Adds `SubjectText`.
-- **Dutch:** `Strings.nl.resx` has Dutch for every key but two (4,520 of 4,522).
+- **Dutch:** `Strings.nl.resx` has Dutch for every key but 12 (4,518 of 4,530).
   - #1414 mapped the first gist onto the current keys.
-  - The translator then filled in all 2,154 missing strings (#1288, 2026-12-21). The same PR
-    applied their changes to existing Dutch, from `nl-changes-to-existing.md` in that gist and
+  - The translator then filled in all 2,154 missing strings (#1288, 2026-12-21, #1432). The same
+    PR applied their changes to existing Dutch, from `nl-changes-to-existing.md` in that gist and
     their answers to `translator-questions.md` questions 2 to 6, which are now all answered.
 - **Set aside:** nothing. `set-aside-keys.txt` is empty and `set-aside-source.md` says so.
-- **Still needing Dutch:** `App_UnexpectedError` and `App_UnexpectedErrorLogged`, the two
-  versions of the unexpected-error box. The English changed on 2026-12-21: the old text said the
-  error "was logged", but logging is off by default. Listed in `docs/localization/nl/missing/`.
-- **Last test build:** `OneDrive\testing\quickmail\0.8.83\bld12\`, made from l10n/main at
-  442429da when only 3 windows were converted. Its testing guide wrongly said Alt+S saves
-  Settings: Alt+S clashes on the General tab, and Enter saves. Acceptance results are in
-  `bld12\acceptance\results.html`.
-- **`main` sync:** l10n/main last took main at #1405 (main's #1363 and #1374). Main has moved
-  since with the 0.8.84 work, and both branches are at version 0.8.84.
+- **Still needing Dutch** (12, listed in `docs/localization/nl/missing/`):
+  - `App_UnexpectedError` and `App_UnexpectedErrorLogged`, the two versions of the
+    unexpected-error box. The English changed on 2026-12-21: the old text said the error "was
+    logged", but logging is off by default.
+  - 10 strings from main's 0.8.84 fixes, brought in by the sync: `MainWindow_RemovingDiscardedDrafts`,
+    `MainVm_EmptyTrashLineNone`, `MainVm_TrashAlreadyEmptyOne`, `MainVm_TrashAlreadyEmptyBoth`,
+    `MainVm_TrashAlreadyEmptyAll`, `Compose_NewMessageMenu`, `Compose_ExitStoppedTitle`,
+    `Compose_ExitStopped`, `MessageWindow_NewMessage` and `MessageWindow_NewMessageName`.
+- **Acceptance fixes after bld01** (PR `l10n/acceptance-fixes-1221`):
+  - The Inbox is worded when shown: new key `Folder_InboxName`, Dutch "Postvak IN", the
+    translator's own word. The backends still name it "Inbox" (`FolderPaths.InboxStoredName`),
+    and that is what the cache, saved views and config.ini keep; `MailFolderModel.ShownName`,
+    `FolderPaths.Shown` and `StartupFolderMigration.ShownLabel` word it for display. A Microsoft
+    365 Inbox keeps the name its mailbox gives it, like every other server folder name.
+  - A message with no subject is titled "(geen onderwerp)" in the message window, the main
+    window's title, the subject field, the body's document title and Properties.
+  - Save As names a message with no subject "No subject - …" in every language; the key
+    `MessageExport_NoSubjectFileName` is gone, since file names written to disk stay English.
+  - `MessageSaveFormat_Eml` held a translator's note after the Dutch; it is now "E-mailbericht".
+    No other Dutch value had a note appended.
+  - The Dutch names of the General and Advanced Settings tabs are the visible word alone
+    ("Algemeen", "Geavanceerd"), so the name contains the visible text (WCAG label in name).
+    `DutchAcceptanceFixesTests.EveryTabsNameContainsItsVisibleText` checks every tab in both
+    languages.
+- **Last test build:** `OneDrive\testing\quickmail\0.8.85\bld01\`, made from l10n/main at
+  40f8dc0e. Acceptance testing returned it with the bugs fixed above. Results are in
+  `bld01\acceptance\`.
+- **Version:** 0.8.85 on both branches.
+- **`main` sync:** l10n/main last took main at #1433, which includes main's #1434 (the 0.8.85
+  version bump).
 
 ## How it works
 
@@ -293,8 +318,8 @@ Follow the maintainer's test-build standard, `TEST-BUILDS.md` in their projects 
 first.
 
 1. **Where it goes.** The version is `<Version>` in `QuickMail/QuickMail.csproj` on l10n/main
-   after the sync (0.8.84 on 2026-12-20). Builds from main share that version's folder:
-   `OneDrive\testing\quickmail\0.8.84\` already has bld01 and bld02. Take the next free `bldNN`,
+   after the sync (0.8.85 on 2026-12-21). Builds from main share that version's folder:
+   `OneDrive\testing\quickmail\0.8.85\` already has bld01. Take the next free `bldNN`,
    and fail rather than reuse a folder that exists.
 2. **Scan for English first.** Sync main if it has moved. In the vmtest VM (load the vmtest
    skill), run the app with `--pseudoLocale` and a test profile, open each window, and run
@@ -308,7 +333,7 @@ first.
      started for the maintainer's test build. Never approve anyone else's run.
 5. **Take the exes.** Download the artifacts (`QuickMail-<version>-<arch>-installer`) and take
    the signed portable `QuickMail.exe` for each architecture.
-   - Name them for the build, for example `QuickMail-nl-0.8.84-bld03-x64.exe`. The name
+   - Name them for the build, for example `QuickMail-nl-0.8.85-bld02-x64.exe`. The name
      `nl-preview-N` is only for a published preview.
    - Check that the Authenticode signature is Valid (`Get-AuthenticodeSignature`).
    - Check that the Dutch resources are bundled:
@@ -333,16 +358,22 @@ first.
 
 ## Next steps, in order
 
-1. Sync main into l10n/main, then make the next test build. The maintainer asked for both on
-   2026-12-21.
+1. Merge the acceptance fixes, then ask the maintainer whether to make the next test build.
 2. When the translator sends more Dutch, map it (above), regenerate the missing list, and ask
    the maintainer whether to make a test build.
 3. The reply to the translator's 2026-12-21 questions (`replies/2026-12-21-1288-batch2-reply.md`)
    asks for the two unexpected-error strings, and offers to change "opstartmap" to "startmap" in
-   7 status messages. Map whatever comes back. Not raised with them yet:
-   `SettingsVm_ForgetPeopleFailed` still says "mensen … vergeten", while the button now says
-   "Geschiedenis van ontvangers wissen". Mention it with the next question, or leave it.
-4. Ask the three open decisions above.
+   7 status messages. Map whatever comes back. With the next question, ask together (one short
+   note, respecting their time):
+   - Dutch for the 10 new strings from main's 0.8.84 fixes (listed under "State").
+   - Screen reader names for the Settings tabs that contain the visible word. Until then the
+     Dutch names of General and Advanced are the visible word alone ("Algemeen",
+     "Geavanceerd"); "Algemene instellingen" didn't contain "Algemeen".
+   - Whether Dutch users expect translated key names in shortcut text ("Spatie",
+     "Pijl-omhoog"). Build a display-only key-name formatter only if they say yes.
+   - `SettingsVm_ForgetPeopleFailed` still says "mensen … vergeten", while the button now says
+     "Geschiedenis van ontvangers wissen". Ask whether it should match.
+4. Ask the open decisions above.
 5. Unfinished items from #1313 and #1288:
    - **About window:** credit "Robbert van der Starre" as the translator. It has no translator
      credit yet.
@@ -355,7 +386,7 @@ first.
      - calendar letter keys;
      - rules that match English words;
      - shortcuts that are awkward on a Dutch keyboard;
-     - message-box buttons in the Windows language;
+     - message-box buttons in the Windows language (decision 4 above);
      - #1311, the English "no description" marker the code matches on.
    - **#1310:** l10n/main's `ContentCulture` covers it. Close it when l10n/main merges into
      main.

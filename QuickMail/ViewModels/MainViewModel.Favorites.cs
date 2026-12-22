@@ -189,5 +189,5 @@ public partial class MainViewModel
 
     // With more than one account every favorite says whose it is: "GitHub - Kelly".
     private string FavoriteLabel(MailFolderModel folder, AccountModel account) =>
-        Accounts.Count > 1 ? StringsHelper.Format(Strings.MainVmParts_FavoriteWithAccount, folder.DisplayName, account.AccountLabel) : folder.DisplayName;
+        Accounts.Count > 1 ? StringsHelper.Format(Strings.MainVmParts_FavoriteWithAccount, folder.ShownName, account.AccountLabel) : folder.ShownName;
 }

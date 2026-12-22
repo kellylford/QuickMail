@@ -240,7 +240,7 @@ public class Pop3MailService : IMailService
     {
         var folders = new List<MailFolderModel>
         {
-            new() { AccountId = accountId, FullName = InboxFolder,  DisplayName = "Inbox",  Kind = SpecialFolderKind.Inbox },
+            new() { AccountId = accountId, FullName = InboxFolder,  DisplayName = FolderPaths.InboxStoredName, Kind = SpecialFolderKind.Inbox },
             new() { AccountId = accountId, FullName = SentFolder,   DisplayName = "Sent",   Kind = SpecialFolderKind.Sent,   ExcludeFromAllMail = true },
             new() { AccountId = accountId, FullName = DraftsFolder, DisplayName = "Drafts", Kind = SpecialFolderKind.Drafts, ExcludeFromAllMail = true },
             new() { AccountId = accountId, FullName = TrashFolder,  DisplayName = "Trash",  Kind = SpecialFolderKind.Trash,  ExcludeFromAllMail = true },

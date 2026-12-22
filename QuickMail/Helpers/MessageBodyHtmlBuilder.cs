@@ -647,9 +647,17 @@ public static class MessageBodyHtmlBuilder
     private static string ThemeStyleTag(string? themeCss) =>
         string.IsNullOrEmpty(themeCss) ? string.Empty : "<style>" + themeCss + "</style>";
 
+    // The document's title, which screen readers read as the body's name: the subject as the list
+    // shows it, so the backends' stored "(no subject)" is worded in the UI language.
+    private static string TitleTag(string? subject)
+    {
+        var shown = SubjectText.Display(subject);
+        return $"<title>{WebUtility.HtmlEncode(shown)}</title>";
+    }
+
     private static string ComposeSanitizedDocument(string? subject, string body, string? themeCss, string? pictureOrigin = null)
     {
-        var titleTag = $"<title>{WebUtility.HtmlEncode(subject ?? string.Empty)}</title>";
+        var titleTag = TitleTag(subject);
         // Pictures sent inside the message may load from the host's own picture address and
         // nowhere else; with none, nothing may load at all.
         var csp = pictureOrigin is null
@@ -694,7 +702,7 @@ public static class MessageBodyHtmlBuilder
     {
         var clipped  = Truncate(text ?? string.Empty, MaxReaderTextChars);
         var linked   = LinkifyPlainText(clipped);
-        var titleTag = $"<title>{WebUtility.HtmlEncode(subject ?? string.Empty)}</title>";
+        var titleTag = TitleTag(subject);
         var noteHtml = string.IsNullOrWhiteSpace(note)
             ? string.Empty
             : "<p class=\"note\">" + WebUtility.HtmlEncode(note) + "</p>";

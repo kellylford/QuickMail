@@ -10390,6 +10390,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Inbox.
+        /// </summary>
+        public static string Folder_InboxName {
+            get {
+                return ResourceManager.GetString("Folder_InboxName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to {0}, default calendar.
         /// </summary>
         public static string Folder_NameDefaultCalendar {
@@ -24129,15 +24138,6 @@ namespace QuickMail.Resources {
         public static string MessageExport_NoPlainTextNote {
             get {
                 return ResourceManager.GetString("MessageExport_NoPlainTextNote", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to No subject.
-        /// </summary>
-        public static string MessageExport_NoSubjectFileName {
-            get {
-                return ResourceManager.GetString("MessageExport_NoSubjectFileName", resourceCulture);
             }
         }
         

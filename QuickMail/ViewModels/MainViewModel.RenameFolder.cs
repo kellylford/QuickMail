@@ -103,7 +103,7 @@ public partial class MainViewModel
     {
         if (folder is null)
             return Strings.MainVmParts_SelectFolderFirst;
-        var name = string.IsNullOrEmpty(label) ? folder.DisplayName : label;
+        var name = string.IsNullOrEmpty(label) ? folder.ShownName : label;
         if (folder.IsHeader)
             return StringsHelper.Format(Strings.MainVmParts_RenameRefusedAccount, name);
         if (IsCalendarFolderName(folder.FullName))
@@ -115,7 +115,7 @@ public partial class MainViewModel
             Accounts.All(a => a.Id != folder.AccountId))
             return StringsHelper.Format(Strings.MainVmParts_RenameRefusedView, name);
         if (IsStandardFolder(folder))
-            return StringsHelper.Format(Strings.MainVmParts_RenameRefusedStandard, folder.DisplayName);
+            return StringsHelper.Format(Strings.MainVmParts_RenameRefusedStandard, folder.ShownName);
         return null;
     }
 
@@ -160,7 +160,7 @@ public partial class MainViewModel
         // The live copy: the caller's may be from a list the cache has since replaced.
         var live = accountFolders.FirstOrDefault(f => string.Equals(f.FullName, folder.FullName, StringComparison.Ordinal));
         if (live is null)
-            return FolderRenameResult.Refused(StringsHelper.Format(Strings.MainVmParts_RenameFolderGone, folder.DisplayName));
+            return FolderRenameResult.Refused(StringsHelper.Format(Strings.MainVmParts_RenameFolderGone, folder.ShownName));
 
         var (name, invalid) = FolderRenameReferences.ValidateName(live, proposedName, accountFolders, account.BackendKind);
         if (invalid is not null)

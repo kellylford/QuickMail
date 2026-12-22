@@ -17588,10 +17588,6 @@
     <value>(unnamed attachment)</value>
     <comment>Main window, message window and compose window, attachment lists: screen reader name of an attachment that has no file name. A named one is read as its name and size.</comment>
   </data>
-  <data name="MessageExport_NoSubjectFileName" xml:space="preserve">
-    <value>No subject</value>
-    <comment>Save and Save As: the start of a saved message's file name when the message has no subject, as in "No subject - Jane Smith - 2026-09-17 1432.eml". Characters Windows does not allow in file names are replaced with spaces.</comment>
-  </data>
   <data name="MessageExport_ReplyTo" xml:space="preserve">
     <value>Reply to</value>
     <comment>Saved or printed message, details at the top: label of the reply-to address, shown when it differs from the sender.</comment>
@@ -18187,5 +18183,9 @@
   <data name="Toast_NewWatched_Other" xml:space="preserve">
     <value>{0} new in watched conversations</value>
     <comment>Windows notification for replies in watched conversations: the first line when more than one arrived for an account. {0} is how many.</comment>
+  </data>
+  <data name="Folder_InboxName" xml:space="preserve">
+    <value>Inbox</value>
+    <comment>The name of an account's Inbox, in the folder tree, the folder pickers, the message list's location text ("Contoso -- Inbox") and the window title. Only the name shown: the folder itself is still INBOX on the server.</comment>
   </data>
 </root>

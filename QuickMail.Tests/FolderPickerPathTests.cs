@@ -22,7 +22,8 @@ public class FolderPickerPathTests
         // IMAP exits before consulting byId, so an empty map makes that independence explicit.
         var byId = new Dictionary<string, MailFolderModel>();
 
-        Assert.Equal("INBOX/Projects/2026", FolderPickerWindow.BuildFolderPath(folder, byId));
+        // The Inbox part is worded as a message's location words it (#1313); the path itself is unchanged.
+        Assert.Equal("Inbox/Projects/2026", FolderPickerWindow.BuildFolderPath(folder, byId));
     }
 
     [Fact]

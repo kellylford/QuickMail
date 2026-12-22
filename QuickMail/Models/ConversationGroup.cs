@@ -92,7 +92,7 @@ public sealed class ConversationGroup : INotifyPropertyChanged
     /// sorting use <see cref="Subject"/>.
     /// </summary>
     public string SubjectDisplay =>
-        Subject == Helpers.SubjectText.NoSubjectStored ? Helpers.SubjectText.Shown(Subject) : Subject;
+        Helpers.SubjectText.Display(Subject);
 
     /// <summary>Sender name of the most recent (newest) message in the conversation.</summary>
     public string LastSenderName => Messages.Count > 0 ? Messages[0].From : string.Empty;

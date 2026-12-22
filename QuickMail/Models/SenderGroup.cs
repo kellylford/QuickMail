@@ -92,7 +92,7 @@ public sealed class SenderGroup : INotifyPropertyChanged
     /// "(no subject)" in the UI language; a blank subject stays blank (and the line stays hidden). Display only.
     /// </summary>
     public string NewestSubjectDisplay =>
-        NewestSubject == Helpers.SubjectText.NoSubjectStored ? Helpers.SubjectText.Shown(NewestSubject) : NewestSubject;
+        Helpers.SubjectText.Display(NewestSubject);
 
     /// <summary>Preview text taken from the newest message.</summary>
     public string Preview => Messages.Count > 0 ? Messages[0].Preview : string.Empty;

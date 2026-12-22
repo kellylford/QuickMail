@@ -7861,7 +7861,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var dlg = new NewFolderDialog
         {
             Owner = this,
-            ParentFolderName = parentFolder?.DisplayName
+            ParentFolderName = parentFolder?.ShownName
                                ?? (viewAccount is { } va ? _vm.Accounts.FirstOrDefault(a => a.Id == va)?.AccountLabel : null)
                                ?? node?.Label ?? string.Empty
         };
@@ -8000,7 +8000,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }
         var reload = _vm.SetArchiveFolderAsync(folder.AccountId, folder.FullName);
         AccessibilityHelper.Announce(this,
-            StringsHelper.Format(Strings.MainWindow_ArchiveFolderSet, folder.DisplayName),
+            StringsHelper.Format(Strings.MainWindow_ArchiveFolderSet, folder.ShownName),
             category: AnnouncementCategory.Result);
         await reload;
     }
@@ -8971,7 +8971,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             ?? (_vm.IsSearchFiltering
                 ? new AdvancedSearchRequest(_vm.SearchText, InCurrentFolder: true, [])
                 : null);
-        var folder = _vm.SelectedFolder is { IsHeader: false } f && !_vm.IsSearchResultsView ? f.DisplayName : null;
+        var folder = _vm.SelectedFolder is { IsHeader: false } f && !_vm.IsSearchResultsView ? f.ShownName : null;
         var accounts = _vm.Accounts.Where(a => !a.IsShared).Select(a => (a.Id, a.AccountLabel));
         var vm = new AdvancedSearchViewModel(accounts, folder, previous);
 
@@ -9031,7 +9031,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         await _vm.CloseSearchResultsCommand.ExecuteAsync(null);
         ReturnFocusToMessageList();
         var n     = _vm.Messages.Count;
-        var where = _vm.SelectedFolder?.DisplayName ?? Strings.MainWindow_SearchClosedNoFolder;
+        var where = _vm.SelectedFolder?.ShownName ?? Strings.MainWindow_SearchClosedNoFolder;
         AccessibilityHelper.Announce(this,
             StringsHelper.Count(n, Strings.MainWindow_SearchClosed_One, Strings.MainWindow_SearchClosed_Other, where),
             interrupt: true, category: AnnouncementCategory.Result);
@@ -9048,7 +9048,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         await _vm.CloseContactMailCommand.ExecuteAsync(null);
         ReturnFocusToMessageList();
         var n     = _vm.Messages.Count;
-        var where = _vm.SelectedFolder?.DisplayName ?? Strings.MainWindow_SearchClosedNoFolder;
+        var where = _vm.SelectedFolder?.ShownName ?? Strings.MainWindow_SearchClosedNoFolder;
         AccessibilityHelper.Announce(this,
             StringsHelper.Count(n, Strings.MainWindow_SearchClosed_One, Strings.MainWindow_SearchClosed_Other, where),
             interrupt: true, category: AnnouncementCategory.Result);

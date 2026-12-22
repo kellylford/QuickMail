@@ -16,14 +16,14 @@ public static class FolderPaths
     public static string Build(MailFolderModel folder, IReadOnlyDictionary<string, MailFolderModel> byId)
     {
         if (folder.ParentId == null)
-            return string.IsNullOrWhiteSpace(folder.FullName) ? folder.DisplayName : folder.FullName;
+            return folder.IsAppNamedInbox || string.IsNullOrWhiteSpace(folder.FullName) ? folder.ShownName : FriendlyInbox(folder.FullName);
 
-        var segments = new List<string> { folder.DisplayName };
+        var segments = new List<string> { folder.ShownName };
         var current = folder;
         int guard = 0;
         while (current.ParentId != null && byId.TryGetValue(current.ParentId, out var parent) && guard < 64)
         {
-            segments.Add(parent.DisplayName);
+            segments.Add(parent.ShownName);
             current = parent;
             guard++;
         }
@@ -50,14 +50,43 @@ public static class FolderPaths
             if (byId.TryGetValue(fullName, out var folder))
                 return FriendlyInbox(Build(folder, byId));
         }
-        return FriendlyInbox(string.IsNullOrWhiteSpace(fallbackDisplayName) ? fullName : fallbackDisplayName);
+        // The stored name is English; the Inbox QuickMail names is worded in the UI language.
+        if (string.IsNullOrWhiteSpace(fallbackDisplayName))
+            return FriendlyInbox(fullName);
+        return Shown(fullName, FriendlyInbox(fallbackDisplayName));
     }
 
+    /// <summary>
+    /// The name the backends give the Inbox they name themselves (IMAP's INBOX and POP3's built-in
+    /// Inbox), and so the name the cache, saved views and config.ini hold for it. Data, not display
+    /// text: it stays English in every UI language.
+    /// </summary>
+    public const string InboxStoredName = "Inbox";
+
+    /// <summary>
+    /// True for the Inbox that QuickMail names: a folder whose path is INBOX, in any letter case
+    /// as IMAP allows (POP3's built-in Inbox has the path "Inbox"), listed under the name QuickMail
+    /// gave it. A Microsoft 365 folder's path is an opaque id, so it never is.
+    /// </summary>
+    public static bool IsAppNamedInbox(string? fullName, string? storedName) =>
+        string.Equals(fullName, "INBOX", StringComparison.OrdinalIgnoreCase)
+        && string.Equals(storedName, InboxStoredName, StringComparison.Ordinal);
+
+    /// <summary>
+    /// <paramref name="storedName"/> as shown: the Inbox's name in the UI language when it is the
+    /// Inbox QuickMail names, else the stored name as it is. For names kept with saved views, the
+    /// startup folder and messages, which stay English.
+    /// </summary>
+    public static string Shown(string? fullName, string storedName) =>
+        IsAppNamedInbox(fullName, storedName) ? Resources.Strings.Folder_InboxName : storedName;
+
+    // The Inbox in the UI language ("Postvak IN/Receipts" in Dutch). Display only: the path itself,
+    // which rules, views and the cache keep, stays INBOX.
     private static string FriendlyInbox(string path)
     {
-        if (path.Equals("INBOX", StringComparison.Ordinal)) return "Inbox";
+        if (path.Equals("INBOX", StringComparison.Ordinal)) return Resources.Strings.Folder_InboxName;
         if (path.Length > 6 && path.StartsWith("INBOX", StringComparison.Ordinal) && !char.IsLetterOrDigit(path[5]))
-            return "Inbox" + path[5..];
+            return Resources.Strings.Folder_InboxName + path[5..];
         return path;
     }
 }
