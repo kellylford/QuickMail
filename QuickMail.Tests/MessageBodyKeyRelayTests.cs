@@ -164,18 +164,18 @@ public class MessageBodyKeyRelayTests
     [Fact]
     public void CtrlF4IsRelayedOutOfTheMessageWindowBodyAndClosesTheWindow()
     {
-        // Ctrl+F4 is Windows' Close Document Window key, and what a screen reader may send for Ctrl+W.
-        // Focus is in the body while reading, so it has to be relayed from there like Ctrl+W.
+        // Ctrl+F4 is Windows' Close Document Window key. Focus is in the body while reading, so it has to be
+        // relayed from there like Ctrl+W, closing the window when no command in Settings owns the key.
         var code = Source("MessageWindow.xaml.cs");
         Assert.Contains("e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.key==='F4'){window.chrome.webview.postMessage('ctrl-f4')",
                         code, StringComparison.Ordinal);
-        Assert.Contains("case \"ctrl-f4\":      RelayCloseDocument(); break;", code, StringComparison.Ordinal);
+        Assert.Contains("case \"ctrl-f4\":      RelayGesture(Key.F4, ModifierKeys.Control, Close); break;", code, StringComparison.Ordinal);
 
-        var start = code.IndexOf("private void RelayCloseDocument()", StringComparison.Ordinal);
-        Assert.True(start >= 0, "RelayCloseDocument is gone.");
+        var start = code.IndexOf("private void RelayGesture(", StringComparison.Ordinal);
+        Assert.True(start >= 0, "RelayGesture is gone.");
         var body = code[start..code.IndexOf("DispatcherPriority.Input);", start, StringComparison.Ordinal)];
-        Assert.Contains("BodyKeyRelay.CanRun(this)", body, StringComparison.Ordinal);
-        Assert.Contains("Close();", body, StringComparison.Ordinal);
+        Assert.Contains("if (!BodyKeyRelay.CanRun(this)) return;", body, StringComparison.Ordinal);
+        Assert.Contains("fallback?.Invoke();", body, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -443,7 +443,8 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                     // reassigned in Settings means here what it means everywhere else in the window.
                     case "ctrl-w":       RelayGesture(Key.W, ModifierKeys.Control); break;
                     case "ctrl-shift-w": RelayGesture(Key.W, ModifierKeys.Control | ModifierKeys.Shift); break;
-                    case "ctrl-f4":      RelayCloseDocument(); break;
+                    // Whatever the user assigned to Ctrl+F4 in Settings, else close the window.
+                    case "ctrl-f4":      RelayGesture(Key.F4, ModifierKeys.Control, Close); break;
                     case "ctrl-shift-t": RelayGesture(Key.T, ModifierKeys.Control | ModifierKeys.Shift); break;
                     case "ctrl-shift-l": RelayGesture(Key.L, ModifierKeys.Control | ModifierKeys.Shift); break;
                     case "ctrl-shift-p": RelayCommandPalette(); break;
@@ -1108,24 +1109,6 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         key == Key.F4 && modifiers == ModifierKeys.Control;
 
     /// <summary>
-    /// Ctrl+F4 relayed out of the message body: whatever the user assigned to it in Settings, else close
-    /// the window, once input settles (see RelayGesture).
-    /// </summary>
-    private void RelayCloseDocument() =>
-        Dispatcher.InvokeAsync(() => FailureReport.RunCommand(() =>
-        {
-            if (!BodyKeyRelay.CanRun(this)) return;
-            if (_localRegistry.FindByGesture(Key.F4, ModifierKeys.Control) is { } command)
-            {
-                if (command.IsAvailable?.Invoke() ?? true) command.Execute();
-            }
-            else
-            {
-                Close();
-            }
-        }, this), DispatcherPriority.Input);
-
-    /// <summary>
     /// Runs <paramref name="command"/> if it is available, and says whether the key should be marked
     /// handled: always when it ran, and when it did not unless the key is a text-editing gesture (#978).
     ///
@@ -1162,13 +1145,20 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     /// A synchronous failure is logged and reported (#1123), rather than kept in the InvokeAsync operation
     /// where nothing sees it. Save, Save As and Print are AsyncRelayCommands, whose async failures rethrow
     /// on the dispatcher to App's handler. Both boxes go through SafeModal, which parks body focus.
+    /// <paramref name="fallback"/> runs when no command owns the key (Ctrl+F4 closes the window).
     /// </summary>
-    private void RelayGesture(Key key, ModifierKeys modifiers) =>
+    private void RelayGesture(Key key, ModifierKeys modifiers, Action? fallback = null) =>
         Dispatcher.InvokeAsync(() => FailureReport.RunCommand(() =>
         {
-            if (BodyKeyRelay.CanRun(this)
-                && _localRegistry.FindByGesture(key, modifiers) is { } command && (command.IsAvailable?.Invoke() ?? true))
-                command.Execute();
+            if (!BodyKeyRelay.CanRun(this)) return;
+            if (_localRegistry.FindByGesture(key, modifiers) is { } command)
+            {
+                if (command.IsAvailable?.Invoke() ?? true) command.Execute();
+            }
+            else
+            {
+                fallback?.Invoke();
+            }
         }, this), DispatcherPriority.Input);
 
     /// <summary>Opens the command palette from the message body, reporting a failure (see RelayGesture).</summary>

@@ -28,12 +28,12 @@ public class SettingsAccessKeyTests
     }
 
     [Fact]
-    public void GeneralTabUsesNeitherSaveNorCancelsLetter()
+    public void NoTabUsesSaveOrCancelsLetter()
     {
         var buttons = ButtonLetters();
         Assert.Equal("sc", new string(buttons.ToArray()));
 
-        var clashes = Keys(Tab("General"))
+        var clashes = Document().Descendants(Wpf + "TabItem").SelectMany(Keys)
             .Where(k => buttons.Contains(k.Letter))
             .Select(k => $"'{k.Text}' uses Alt+{char.ToUpperInvariant(k.Letter)}")
             .ToList();
@@ -85,7 +85,8 @@ public class SettingsAccessKeyTests
             .ToList();
     }
 
-    // Labeled controls inside the element, not counting group headings.
+    // Labeled controls inside the element, read from Content only: SettingsDialog.xaml writes every
+    // control's access key there. A Header (other than a group's), or an AccessText, would need adding.
     private static List<Key> Keys(XElement scope) =>
         scope.Descendants()
             .Where(e => e.Name != Wpf + "GroupBox" && e.Name != Wpf + "TabItem")
