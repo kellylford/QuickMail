@@ -49,10 +49,38 @@ public class CommandPaletteFocusTests
             Assert.Equal(4, list.Items.Count);
 
             Type(window, "mov");
+            PumpPast(TimeSpan.FromMilliseconds(400));   // the list follows once typing pauses
 
             Assert.Equal("mov", box.Text);
             Assert.Single(list.Items);
             Assert.Equal("Move to Archive", ((CommandDefinition)list.SelectedItem).Title);
+        }
+        finally { window.Close(); }
+    }
+
+    [StaFact]
+    public void ADownArrowRightAfterTypingMovesThroughTheListTypedFor()
+    {
+        // The list is filtered once typing pauses, so a key that acts on the list must apply the
+        // filter for what was typed before it acts. "o" leaves three of the four commands; Down
+        // pressed before the pause has to land on the second of those three, not of all four.
+        var (window, box, list) = OpenActivated();
+        try
+        {
+            Type(window, "o");
+            Press(window, Key.Down);
+            Drain();
+
+            Assert.Equal("o", box.Text);
+            Assert.Equal(3, list.Items.Count);
+            Assert.Equal(1, list.SelectedIndex);
+            Assert.True(box.IsKeyboardFocused);
+
+            // The delay running out afterwards must not filter again and put the selection back
+            // on the top match.
+            PumpPast(TimeSpan.FromMilliseconds(400));
+            Assert.Equal(3, list.Items.Count);
+            Assert.Equal(1, list.SelectedIndex);
         }
         finally { window.Close(); }
     }
@@ -158,6 +186,29 @@ public class CommandPaletteFocusTests
         FrameworkElement fe when !string.IsNullOrEmpty(fe.Name) => $"{fe.GetType().Name}#{fe.Name}",
         _ => element.GetType().Name,
     };
+
+    private static void Press(Window window, Key key)
+    {
+        var source = PresentationSource.FromVisual(window);
+        if (source is null) return;
+
+        window.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, key)
+        {
+            RoutedEvent = Keyboard.PreviewKeyDownEvent,
+        });
+    }
+
+    // Pumps the dispatcher until a DispatcherTimer set for less than this has had time to tick.
+    private static void PumpPast(TimeSpan delay)
+    {
+        var deadline = DateTime.UtcNow + delay;
+        while (DateTime.UtcNow < deadline)
+        {
+            Drain();
+            System.Threading.Thread.Sleep(20);
+        }
+        Drain();
+    }
 
     private static void Drain()
     {
