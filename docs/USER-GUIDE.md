@@ -2148,7 +2148,9 @@ There are two ways in:
 - Press **Ctrl+Shift+C** from anywhere in the main window.
 - Select the **Calendar** node in the folder tree. It sits alongside your mail folders.
 
-Either way, the message list is replaced by your list of events, and a small toolbar appears above it with buttons for the views, date navigation, and creating or editing appointments. Everything on that toolbar has a keyboard shortcut too, listed at the end of this page.
+Either way, the message list is replaced by your list of events, and a small toolbar appears above it with the views, date navigation, and buttons for creating or editing appointments. Everything on that toolbar has a keyboard shortcut too, listed at the end of this page.
+
+From the event list, **Tab** goes to the details box, the views, **Previous period**, **Go to today**, **Next period**, **Go To Date…**, **New**, **Edit** and **Delete**, then the account list and the folder tree, and back to the event list. **Shift+Tab** goes the same way in reverse. When the view you are in has no appointments, the list shows "No appointments".
 
 > The calendar needs QuickMail's local cache, so it is **not available when you run QuickMail in online mode** (`--online`). In that mode the calendar announces that it is unavailable.
 
@@ -2194,7 +2196,7 @@ Both commands are also in the Command Palette (**Ctrl+Shift+P**) — as **Use as
 
 ### The four views
 
-Your events can be shown four ways. Switch between them with the toolbar buttons or these keys while the event list has focus:
+Your events can be shown four ways. The views are a group of radio buttons on the toolbar: **Tab** to the group, then use the arrow keys to choose a view. Focus stays on the group as the view changes. **Alt+A**, **Alt+D**, **Alt+W** and **Alt+M** choose a view from anywhere in the calendar. While the event list has focus, these keys switch the view and keep you in the list:
 
 - **Agenda** (press **A**) — a running list of upcoming events, oldest first. This is the default and the simplest to browse. Press **T** to filter it down to just today, and **T** again to show everything.
 - **Day** (press **D**) — a single day's events.
