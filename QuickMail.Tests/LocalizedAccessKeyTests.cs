@@ -165,7 +165,7 @@ public class LocalizedAccessKeyTests
         Assert.Contains("Settings_CheckSpellingAsIType", groups["Settings: General tab, Composing group"]);
         Assert.Contains("Settings_EnableCustomAnnouncements", groups["Settings: General tab, Screen Reader Announcements group"]);
         Assert.Contains("Settings_SaveFormat", groups["Settings: General tab, Saving Messages group"]);
-        var headings = EnglishEntries().Where(e => e.Comment == "Settings window, General tab: group heading.").ToList();
+        var headings = EnglishEntries().Where(e => e.Comment.StartsWith("Settings window, General tab: group heading.", StringComparison.Ordinal)).ToList();
         Assert.True(headings.Count >= 9, $"Only {headings.Count} General tab group headings were found in the resx comments.");
         Assert.All(headings, h => Assert.Null(AccessKey(h.English)));
         Assert.DoesNotContain(groups.Values.SelectMany(keys => keys), k => headings.Any(h => h.Key == k));

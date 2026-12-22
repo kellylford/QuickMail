@@ -5669,7 +5669,7 @@
   </data>
   <data name="Settings_MessageList" xml:space="preserve">
     <value>Message List</value>
-    <comment>Settings window, General tab: group heading.</comment>
+    <comment>Settings window, General tab: group heading. It has no access key, so add no underscore.</comment>
   </data>
   <data name="Settings_MessageListSettingsName" xml:space="preserve">
     <value>Message list settings</value>
@@ -5733,7 +5733,7 @@
   </data>
   <data name="Settings_View" xml:space="preserve">
     <value>View</value>
-    <comment>Settings window, General tab: group heading.</comment>
+    <comment>Settings window, General tab: group heading. It has no access key, so add no underscore.</comment>
   </data>
   <data name="Settings_ViewSettingsName" xml:space="preserve">
     <value>View settings</value>
@@ -5773,7 +5773,7 @@
   </data>
   <data name="Settings_Sync" xml:space="preserve">
     <value>Sync</value>
-    <comment>Settings window, General tab: group heading.</comment>
+    <comment>Settings window, General tab: group heading. It has no access key, so add no underscore.</comment>
   </data>
   <data name="Settings_SynchronizationSettingsName" xml:space="preserve">
     <value>Synchronization settings</value>
@@ -5897,7 +5897,7 @@
   </data>
   <data name="Settings_MailActions" xml:space="preserve">
     <value>Mail Actions</value>
-    <comment>Settings window, General tab: group heading.</comment>
+    <comment>Settings window, General tab: group heading. It has no access key, so add no underscore.</comment>
   </data>
   <data name="Settings_MailActionSettingsName" xml:space="preserve">
     <value>Mail action settings</value>
@@ -5945,7 +5945,7 @@
   </data>
   <data name="Settings_SavingMessages" xml:space="preserve">
     <value>Saving Messages</value>
-    <comment>Settings window, General tab: group heading.</comment>
+    <comment>Settings window, General tab: group heading. It has no access key, so add no underscore.</comment>
   </data>
   <data name="Settings_SavingMessagesName" xml:space="preserve">
     <value>Saving messages</value>
@@ -5977,7 +5977,7 @@
   </data>
   <data name="Settings_Notifications" xml:space="preserve">
     <value>Notifications</value>
-    <comment>Settings window, General tab: group heading.</comment>
+    <comment>Settings window, General tab: group heading. It has no access key, so add no underscore.</comment>
   </data>
   <data name="Settings_NotificationSettingsName" xml:space="preserve">
     <value>Notification settings</value>
@@ -6021,7 +6021,7 @@
   </data>
   <data name="Settings_DesktopShortcut" xml:space="preserve">
     <value>Desktop Shortcut</value>
-    <comment>Settings window, General tab: group heading.</comment>
+    <comment>Settings window, General tab: group heading. It has no access key, so add no underscore.</comment>
   </data>
   <data name="Settings_DesktopShortcutSettingsName" xml:space="preserve">
     <value>Desktop shortcut settings</value>
@@ -6037,7 +6037,7 @@
   </data>
   <data name="Settings_Composing" xml:space="preserve">
     <value>Composing</value>
-    <comment>Settings window, General tab: group heading.</comment>
+    <comment>Settings window, General tab: group heading. It has no access key, so add no underscore.</comment>
   </data>
   <data name="Settings_ComposingSettingsName" xml:space="preserve">
     <value>Composing settings</value>
@@ -6189,7 +6189,7 @@
   </data>
   <data name="Settings_ScreenReaderAnnouncements" xml:space="preserve">
     <value>Screen Reader Announcements</value>
-    <comment>Settings window, General tab: group heading.</comment>
+    <comment>Settings window, General tab: group heading. It has no access key, so add no underscore.</comment>
   </data>
   <data name="Settings_ScreenReaderAnnouncementSettingsName" xml:space="preserve">
     <value>Screen reader announcement settings</value>
@@ -6385,7 +6385,7 @@
   </data>
   <data name="Settings_ScreenReaderTyping" xml:space="preserve">
     <value>Screen Reader Typing</value>
-    <comment>Settings window, Advanced tab: group heading.</comment>
+    <comment>Settings window, Advanced tab: group heading. It has no access key, so add no underscore.</comment>
   </data>
   <data name="Settings_ScreenReaderTypingSettingsName" xml:space="preserve">
     <value>Screen reader typing settings</value>
@@ -6405,7 +6405,7 @@
   </data>
   <data name="Settings_AccountSignIn" xml:space="preserve">
     <value>Account Sign-In</value>
-    <comment>Settings window, Advanced tab: group heading.</comment>
+    <comment>Settings window, Advanced tab: group heading. It has no access key, so add no underscore.</comment>
   </data>
   <data name="Settings_AccountSignInSettingsName" xml:space="preserve">
     <value>Account sign-in settings</value>
@@ -6465,7 +6465,7 @@
   </data>
   <data name="Settings_QuickMailLogging" xml:space="preserve">
     <value>QuickMail Logging</value>
-    <comment>Settings window, Advanced tab: group heading.</comment>
+    <comment>Settings window, Advanced tab: group heading. It has no access key, so add no underscore.</comment>
   </data>
   <data name="Settings_QuickMailLoggingSettingsName" xml:space="preserve">
     <value>QuickMail logging settings</value>
@@ -6493,7 +6493,7 @@
   </data>
   <data name="Settings_ConnectionDiagnostics" xml:space="preserve">
     <value>Connection Diagnostics</value>
-    <comment>Settings window, Advanced tab: group heading.</comment>
+    <comment>Settings window, Advanced tab: group heading. It has no access key, so add no underscore.</comment>
   </data>
   <data name="Settings_ConnectionDiagnosticsSettingsName" xml:space="preserve">
     <value>Connection diagnostics settings</value>
@@ -6513,7 +6513,7 @@
   </data>
   <data name="Settings_LogFormat" xml:space="preserve">
     <value>Log Format</value>
-    <comment>Settings window, Advanced tab: group heading.</comment>
+    <comment>Settings window, Advanced tab: group heading. It has no access key, so add no underscore.</comment>
   </data>
   <data name="Settings_LogFormatSettingsName" xml:space="preserve">
     <value>Log format settings</value>
@@ -6553,7 +6553,7 @@
   </data>
   <data name="Settings_DiagnosticsDebug" xml:space="preserve">
     <value>Diagnostics (debug)</value>
-    <comment>Settings window, Advanced tab: group heading.</comment>
+    <comment>Settings window, Advanced tab: group heading. It has no access key, so add no underscore.</comment>
   </data>
   <data name="Settings_DiagnosticsSettingsName" xml:space="preserve">
     <value>Diagnostics settings</value>
