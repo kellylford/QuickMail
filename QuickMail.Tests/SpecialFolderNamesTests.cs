@@ -17,7 +17,9 @@ namespace QuickMail.Tests;
 /// Drafts, Sent, Trash, Junk and Archive are worded in the UI language when shown, as the Inbox is
 /// (#1313): a server's English "Sent Items" reads "Verzonden items" in Dutch, and stays "Sent Items"
 /// in English. Stored names never change. A Microsoft 365 folder, and a folder the server already
-/// names in another language, keep their names. Windowless: models, helpers and the local store.
+/// names in another language, keep their names. Gmail's All Mail, Important and Starred follow the
+/// same rule; Dutch has no words for them yet, so the pseudo-language (qps-ploc) stands in for a
+/// language that does. Windowless: models, helpers and the local store.
 /// </summary>
 public class SpecialFolderNamesTests : IDisposable
 {
@@ -368,7 +370,6 @@ public class SpecialFolderNamesTests : IDisposable
         { SpecialFolderKind.AllMail,   "All Mail",  "⟦All Mail⟧" },
         { SpecialFolderKind.Important, "Important", "⟦Important⟧" },
         { SpecialFolderKind.Starred,   "Starred",   "⟦Starred⟧" },
-        { SpecialFolderKind.Starred,   "Flagged",   "⟦Starred⟧" },   // Dovecot's virtual \Flagged folder
         { SpecialFolderKind.AllMail,   "all mail",  "⟦All Mail⟧" },   // any letter case
     };
 
@@ -450,13 +451,18 @@ public class SpecialFolderNamesTests : IDisposable
         {
             AccountId = account, FullName = name, DisplayName = name, Kind = kind, IsOwnStandard = own,
         };
-        // Two of the account's own of a kind: both keep their names.
-        var twoStarred = new List<MailFolderModel>
+        // Two of the account's own of a kind that would both be worded: both keep their names.
+        var twoAllMail = new List<MailFolderModel>
         {
-            F("Starred", SpecialFolderKind.Starred), F("Flagged", SpecialFolderKind.Starred), F("Important", SpecialFolderKind.Important),
+            F("All Mail", SpecialFolderKind.AllMail), F("[Gmail]/All Mail", SpecialFolderKind.AllMail), F("Important", SpecialFolderKind.Important),
         };
-        Pseudo(() => { FolderPaths.DecideSpecialNames(twoStarred); return 0; });
-        Assert.Equal(["Starred", "Flagged", "⟦Important⟧"], Pseudo(() => twoStarred.Select(f => f.ShownName).ToArray()));
+        twoAllMail[1].DisplayName = "All Mail";
+        Pseudo(() => { FolderPaths.DecideSpecialNames(twoAllMail); return 0; });
+        Assert.Equal(["All Mail", "All Mail", "⟦Important⟧"], Pseudo(() => twoAllMail.Select(f => f.ShownName).ToArray()));
+        // A second of a kind that isn't worded ("Flagged") doesn't stop the account's Starred.
+        var starredAndFlagged = new List<MailFolderModel> { F("Starred", SpecialFolderKind.Starred), F("Flagged", SpecialFolderKind.Starred) };
+        Pseudo(() => { FolderPaths.DecideSpecialNames(starredAndFlagged); return 0; });
+        Assert.Equal(["⟦Starred⟧", "Flagged"], Pseudo(() => starredAndFlagged.Select(f => f.ShownName).ToArray()));
 
         // A folder already called by the word: the special folder keeps its name.
         var allMail = Imap("[Gmail]/All Mail", "All Mail", SpecialFolderKind.AllMail);
@@ -465,6 +471,9 @@ public class SpecialFolderNamesTests : IDisposable
         Assert.Equal("⟦All Mail⟧", Pseudo(() => allMail.ShownName));   // worded until the list decides
         Pseudo(() => { FolderPaths.DecideSpecialNames(called); return 0; });
         Assert.Equal(["All Mail", "⟦all mail⟧"], Pseudo(() => called.Select(f => f.ShownName).ToArray()));
+        var labels = Pseudo(() => FolderTreeBuilder.Build(called)).Select(n => n.Label).ToList();
+        Assert.Contains("⟦all mail⟧", labels);
+        Assert.Equal(labels.Count, labels.Distinct(StringComparer.OrdinalIgnoreCase).Count());
 
         // Another account's folder doesn't count.
         var starred = Imap("[Gmail]/Starred", "Starred", SpecialFolderKind.Starred);
@@ -472,8 +481,29 @@ public class SpecialFolderNamesTests : IDisposable
         var elsewhere = new MailFolderModel { AccountId = Guid.NewGuid(), FullName = "⟦Starred⟧", DisplayName = "⟦Starred⟧" };
         Pseudo(() => { FolderPaths.DecideSpecialNames([starred, elsewhere]); return 0; });
         Assert.Equal("⟦Starred⟧", Pseudo(() => starred.ShownName));
-        var labels = Pseudo(() => FolderTreeBuilder.Build(twoStarred)).Select(n => n.Label).ToList();
-        Assert.Equal(labels.Count, labels.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+    }
+
+    [Fact]
+    public void AServersFlaggedFolderKeepsItsName()
+    {
+        // Dovecot's virtual \Flagged folder: Gmail's word for Starred is not QuickMail's word for a flag.
+        Assert.Equal("Flagged", Pseudo(() => Imap("Flagged", "Flagged", SpecialFolderKind.Starred).ShownName));
+    }
+
+    [Theory]
+    [InlineData("nl-NL")]
+    [InlineData("qps-ploc")]
+    public void EverySpecialFolderHasItsOwnWord(string ui)
+    {
+        // Two kinds sharing a word would read the same in one account, and the clash rule only
+        // compares folders of one kind, so each shipped language gives each kind its own word.
+        var words = InUi(ui, () => new[]
+        {
+            Strings.Folder_InboxName, Strings.Folder_DraftsName, Strings.Folder_SentName, Strings.Folder_TrashName,
+            Strings.Folder_JunkName, Strings.Folder_ArchiveName, Strings.Folder_AllMailName,
+            Strings.Folder_ImportantName, Strings.Folder_StarredName,
+        });
+        Assert.Equal(words.Length, words.Distinct(StringComparer.OrdinalIgnoreCase).Count());
     }
 
     [Fact]

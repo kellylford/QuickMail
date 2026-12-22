@@ -76,8 +76,12 @@ this file and the code win.
     English shows the server's name exactly as before: "Sent Items" stays "Sent Items".
   - Only common English names, in any letter case: Drafts; Sent, Sent Items, Sent Mail, Sent
     Messages; Trash, Deleted Items, Deleted Messages, Bin; Junk, Junk E-mail, Junk Email, Spam;
-    Archive, Archives, Archived; All Mail; Important; Starred, Flagged. A folder the server names
-    in another language keeps its name.
+    Archive, Archives, Archived; All Mail; Important; Starred. A folder the server names in
+    another language keeps its name. A server's "Flagged" folder (Dovecot's virtual \Flagged)
+    keeps its name: Gmail's word for Starred is not QuickMail's word for a flag.
+  - Under [Gmail], folders still sort by their stored English names, as Archive already did, so
+    in a language whose words fall in another order All Mail, Important and Starred read out of
+    alphabetical order. Dutch keeps the order. Accepted for now.
   - Which folders: an IMAP or POP3 folder (no `ParentId`) the backend gives that kind and that is
     the account's own (`IsOwnStandard` not false), such as "Sent Items" or "[Gmail]/Sent Mail".
     POP3's built-in Sent, Drafts and Trash are worded. A folder with no kind keeps its name, and

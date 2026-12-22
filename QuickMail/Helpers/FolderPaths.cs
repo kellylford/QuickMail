@@ -189,11 +189,12 @@ public static class FolderPaths
         (SpecialFolderKind.Trash,   "Folder_TrashName",   ["Trash", "Deleted Items", "Deleted Messages", "Bin"]),
         (SpecialFolderKind.Junk,    "Folder_JunkName",    ["Junk", "Junk E-mail", "Junk Email", "Spam"]),
         (SpecialFolderKind.Archive, "Folder_ArchiveName", ["Archive", "Archives", "Archived"]),
-        // Gmail's [Gmail]/All Mail, Important and Starred (\All, \Important, \Flagged). Dovecot's
-        // example virtual folders call \Flagged "Flagged".
+        // Gmail's [Gmail]/All Mail, Important and Starred (\All, \Important, \Flagged). Only
+        // "Starred" for \Flagged: a server's "Flagged" (Dovecot's virtual folder) keeps its name,
+        // since Gmail's word for Starred ("Met ster") is not QuickMail's word for a flag.
         (SpecialFolderKind.AllMail,   "Folder_AllMailName",   ["All Mail"]),
         (SpecialFolderKind.Important, "Folder_ImportantName", ["Important"]),
-        (SpecialFolderKind.Starred,   "Folder_StarredName",   ["Starred", "Flagged"]),
+        (SpecialFolderKind.Starred,   "Folder_StarredName",   ["Starred"]),
     ];
 
     /// <summary>
