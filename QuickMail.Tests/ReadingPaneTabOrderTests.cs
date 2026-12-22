@@ -29,12 +29,57 @@ public class ReadingPaneTabOrderTests
     public void WithNoMessageOpenShiftTabFromTheAccountsGoesToTheMessagePanel(bool bodyReady) =>
         Assert.Equal(TabStop.MessagePanel, ReadingPaneTabOrder.BeforeAccountList(isMessageOpen: false, bodyReady));
 
+    /// <summary>
+    /// In the calendar, Shift+Tab from the accounts goes to the calendar's last button, the reverse of Tab
+    /// wrapping from it to the accounts. It went to the event list, and the event list's Shift+Tab went
+    /// back to the accounts: a trap.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    public void InTheCalendarShiftTabFromTheAccountsGoesToTheCalendarsLastButton(bool isMessageOpen, bool bodyReady) =>
+        Assert.Equal(TabStop.CalendarEnd, ReadingPaneTabOrder.BeforeAccountList(isMessageOpen, bodyReady, isCalendarView: true));
+
+    [Fact]
+    public void TheCalendarsLastTabStopIsItsDeleteButton()
+    {
+        var code = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
+        Assert.Contains("FocusCalendarLastTabStop(); break;", Method(code, "private async void AccountList_PreviewKeyDown("), StringComparison.Ordinal);
+        Assert.Contains("CalendarDeleteButton.Focus()", code, StringComparison.Ordinal);
+
+        // Delete must stay the last calendar control in document order, or Tab would wrap from something
+        // else and Shift+Tab from the accounts would no longer be its reverse.
+        var xaml = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml"));
+        var pane = xaml[xaml.IndexOf("x:Name=\"CalendarPane\"", StringComparison.Ordinal)..];
+        pane = pane[..pane.IndexOf("x:Name=\"MessageList\"", StringComparison.Ordinal)];
+        var afterDelete = pane[pane.IndexOf("x:Name=\"CalendarDeleteButton\"", StringComparison.Ordinal)..];
+        Assert.DoesNotContain("<Button", afterDelete, StringComparison.Ordinal);
+        Assert.DoesNotContain("<RadioButton", afterDelete, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Shift+Tab from the event list and the Month grid goes to the folder tree, as from the message list.
+    /// WPF's reverse traversal cannot enter a TreeView, so left to itself it went to the accounts.
+    /// </summary>
+    [Fact]
+    public void ShiftTabFromTheCalendarGoesToTheFolderTree()
+    {
+        var code = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
+        Assert.Contains("TryShiftTabToFolderTree(e)", Method(code, "private void CalendarList_PreviewKeyDown("), StringComparison.Ordinal);
+        Assert.Contains("TryShiftTabToFolderTree(e)", code[code.IndexOf("private void MonthGrid_PreviewKeyDown(", StringComparison.Ordinal)..], StringComparison.Ordinal);
+        Assert.Contains("SyncFolderTreeSelection(true)", Method(code, "private bool TryShiftTabToFolderTree("), StringComparison.Ordinal);
+
+        var xaml = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml"));
+        Assert.Contains("PreviewKeyDown=\"MonthGrid_PreviewKeyDown\"", xaml, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void TheAccountListAsksTheTabOrderAndEntersTheBodyAsWpfWould()
     {
         var code = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
         var keys = Method(code, "private async void AccountList_PreviewKeyDown(");
-        Assert.Contains("ReadingPaneTabOrder.BeforeAccountList(_vm.IsMessageOpen, _webViewReady)", keys, StringComparison.Ordinal);
+        Assert.Contains("ReadingPaneTabOrder.BeforeAccountList(_vm.IsMessageOpen, _webViewReady, _vm.IsCalendarView)", keys, StringComparison.Ordinal);
         Assert.Contains("EnterMessageBodyFromEnd();", keys, StringComparison.Ordinal);
         Assert.Contains("FocusActiveMessagePanel();", keys, StringComparison.Ordinal);
 

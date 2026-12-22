@@ -3057,10 +3057,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // of where Tab came from (#1245): with a message open that is the message body, the last stop
             // before Tab wraps round to the accounts.
             e.Handled = true;
-            switch (ReadingPaneTabOrder.BeforeAccountList(_vm.IsMessageOpen, _webViewReady))
+            switch (ReadingPaneTabOrder.BeforeAccountList(_vm.IsMessageOpen, _webViewReady, _vm.IsCalendarView))
             {
                 case ReadingPaneTabOrder.TabStop.MessageBodyEnd:   EnterMessageBodyFromEnd(); break;
                 case ReadingPaneTabOrder.TabStop.LastHeaderField:  FocusLastHeaderField(); break;
+                case ReadingPaneTabOrder.TabStop.CalendarEnd:      FocusCalendarLastTabStop(); break;
                 default:                                        FocusActiveMessagePanel(); break;
             }
             return;
@@ -3438,6 +3439,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // Escape is handled at the window level (returns focus to the folder tree).
     private void CalendarList_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (TryShiftTabToFolderTree(e)) return;
+
         // Prevent arrow keys from escaping an empty ListBox to the toolbar/status bar.
         if ((e.Key == Key.Up || e.Key == Key.Down || e.Key == Key.Left || e.Key == Key.Right)
             && Keyboard.Modifiers == ModifierKeys.None
@@ -3447,16 +3450,30 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }
     }
 
-    // ── Calendar authoring: toolbar buttons, editor launch, delete confirm, Enter activation ──
+    private void MonthGrid_PreviewKeyDown(object sender, KeyEventArgs e) => TryShiftTabToFolderTree(e);
 
-    private void CalendarAgenda_Click(object sender, RoutedEventArgs e)
-        => _vm.CalendarVm?.ShowAgendaCommand.Execute(null);
-    private void CalendarDay_Click(object sender, RoutedEventArgs e)
-        => _vm.CalendarVm?.ShowDayCommand.Execute(null);
-    private void CalendarWeek_Click(object sender, RoutedEventArgs e)
-        => _vm.CalendarVm?.ShowWeekCommand.Execute(null);
-    private void CalendarMonth_Click(object sender, RoutedEventArgs e)
-        => _vm.CalendarVm?.ShowMonthCommand.Execute(null);
+    /// <summary>
+    /// Shift+Tab from the calendar's event list or Month grid goes back to the folder tree, the stop Tab
+    /// came from, as it does from the message list. WPF's reverse traversal cannot enter a TreeView
+    /// (TreeViewItem leaves IsTabStop false), so on its own it skipped the tree for the account list,
+    /// whose Shift+Tab came back here: a trap between the two (WCAG 2.1.2).
+    /// </summary>
+    private bool TryShiftTabToFolderTree(KeyEventArgs e)
+    {
+        if (e.Key != Key.Tab || Keyboard.Modifiers != ModifierKeys.Shift) return false;
+        e.Handled = true;
+        if (!SyncFolderTreeSelection(true))
+            FolderList.Focus();
+        return true;
+    }
+
+    /// <summary>
+    /// The calendar's last Tab stop, where Shift+Tab from the account list goes: Tab from it wraps to
+    /// the account list. The Delete button, the last of the calendar's buttons.
+    /// </summary>
+    private void FocusCalendarLastTabStop() => CalendarDeleteButton.Focus();
+
+    // ── Calendar authoring: toolbar buttons, editor launch, delete confirm, Enter activation ──
 
     /// <summary>Enter on a month cell: dispatched via the calendar.drillIntoDay registration.</summary>
     private void DrillIntoSelectedDay()

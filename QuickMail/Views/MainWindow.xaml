@@ -1660,6 +1660,12 @@
                                     <DataTrigger Binding="{Binding Messages.Count}" Value="0">
                                         <Setter Property="Visibility" Value="Visible"/>
                                     </DataTrigger>
+                                    <!-- The calendar empties the message list, so this said "No messages"
+                                         over every calendar. The calendar has its own text, below. Last, so
+                                         it wins over the trigger above. -->
+                                    <DataTrigger Binding="{Binding IsCalendarView}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </TextBlock.Style>
@@ -1687,14 +1693,28 @@
                         <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="6,4,6,0"
                                     KeyboardNavigation.TabNavigation="Continue"
                                     KeyboardNavigation.DirectionalNavigation="Contained">
-                            <Button Content="_Agenda" AutomationProperties.Name="Agenda view"
-                                    MinWidth="64" Margin="0,0,4,0" Click="CalendarAgenda_Click"/>
-                            <Button Content="_Day" AutomationProperties.Name="Day view"
-                                    MinWidth="52" Margin="0,0,4,0" Click="CalendarDay_Click"/>
-                            <Button Content="_Week" AutomationProperties.Name="Week view"
-                                    MinWidth="56" Margin="0,0,4,0" Click="CalendarWeek_Click"/>
-                            <Button Content="_Month" AutomationProperties.Name="Month view"
-                                    MinWidth="56" Margin="0,0,12,0" Click="CalendarMonth_Click"/>
+                            <!-- The view is one choice of four, so it is a radio group: one Tab stop, on the
+                                 chosen view, and the arrow keys choose, as in a native radio group (#441's
+                                 RadioGroupNavigation). Checking a button sets the view model's flag, which
+                                 changes the view; focus stays here. The A, D, W and M keys in the list still
+                                 switch and move to the list, and the buttons follow through the binding. -->
+                            <StackPanel x:Name="CalendarViewGroup" Orientation="Horizontal" Margin="0,0,12,0"
+                                        KeyboardNavigation.TabNavigation="Once"
+                                        KeyboardNavigation.DirectionalNavigation="Cycle"
+                                        sc:RadioGroupNavigation.SelectionFollowsFocus="True">
+                                <RadioButton Content="_Agenda" AutomationProperties.Name="Agenda" GroupName="CalendarView"
+                                             IsChecked="{Binding CalendarVm.IsAgendaView, Mode=TwoWay}"
+                                             VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <RadioButton Content="_Day" AutomationProperties.Name="Day" GroupName="CalendarView"
+                                             IsChecked="{Binding CalendarVm.IsDayView, Mode=TwoWay}"
+                                             VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <RadioButton Content="_Week" AutomationProperties.Name="Week" GroupName="CalendarView"
+                                             IsChecked="{Binding CalendarVm.IsWeekView, Mode=TwoWay}"
+                                             VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <RadioButton Content="_Month" AutomationProperties.Name="Month" GroupName="CalendarView"
+                                             IsChecked="{Binding CalendarVm.IsMonthView, Mode=TwoWay}"
+                                             VerticalAlignment="Center"/>
+                            </StackPanel>
                             <Button Content="◀" AutomationProperties.Name="Previous period"
                                     MinWidth="32" Margin="0,0,4,0" Click="CalendarPrev_Click"/>
                             <Button Content="Today" AutomationProperties.Name="Go to today"
@@ -1724,7 +1744,8 @@
                                         MinWidth="64" Margin="0,0,6,0" Click="CalendarNew_Click"/>
                                 <Button Content="_Edit" AutomationProperties.Name="Edit appointment"
                                         MinWidth="64" Margin="0,0,6,0" Click="CalendarEdit_Click"/>
-                                <Button Content="De_lete" AutomationProperties.Name="Delete appointment"
+                                <Button x:Name="CalendarDeleteButton"
+                                        Content="De_lete" AutomationProperties.Name="Delete appointment"
                                         MinWidth="64" Click="CalendarDelete_Click"/>
                             </StackPanel>
                         </DockPanel>
@@ -1739,10 +1760,12 @@
                                  ItemsSource="{Binding CalendarVm.MonthCells}"
                                  SelectedItem="{Binding CalendarVm.SelectedMonthCell, Mode=TwoWay}"
                                  BorderThickness="0"
+                                 TabIndex="3"
                                  KeyboardNavigation.TabNavigation="Once"
                                  KeyboardNavigation.DirectionalNavigation="Contained"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                 ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                                 ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                 PreviewKeyDown="MonthGrid_PreviewKeyDown">
                             <ListBox.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <UniformGrid Columns="7"/>
@@ -1827,6 +1850,29 @@
                                 </GridView>
                             </ListView.View>
                         </ListView>
+
+                        <!-- Over the event list when the view it shows has no appointments. Month view
+                             always has its grid of days, so it never shows there. -->
+                        <TextBlock x:Name="CalendarEmptyText"
+                                   Grid.Row="2"
+                                   Text="No appointments"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Focusable="False" IsHitTestVisible="False">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding CalendarVm.IsListView}" Value="True"/>
+                                                <Condition Binding="{Binding CalendarVm.Events.Count}" Value="0"/>
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
 
                         <GridSplitter Grid.Row="3" Height="4" HorizontalAlignment="Stretch"
                                       ResizeBehavior="PreviousAndNext" ResizeDirection="Rows"
