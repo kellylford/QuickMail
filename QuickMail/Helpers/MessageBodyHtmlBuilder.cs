@@ -332,13 +332,14 @@ public static class MessageBodyHtmlBuilder
             }
             webPictures = web;
         }
-        if (!TryStripHeavyHtml(html, timeout, out var body))
+        if (!TryStripHeavyHtml(MessageLines.Mark(html), timeout, out var body))
         {
             document = string.Empty;
             webPictures = [];
             blockedWebPictures = 0;
             return false;
         }
+        body = MessageLines.Write(body);
         if (pictures is { Count: > 0 })
             body = RestorePictures(body, pictures, p => p.Web
                 ? sources.WebBase + p.Src
@@ -608,11 +609,12 @@ public static class MessageBodyHtmlBuilder
                 return false;
             }
         }
-        if (!TryStripHeavyHtml(html, HtmlRegexTimeout, out var body))
+        if (!TryStripHeavyHtml(MessageLines.Mark(html), HtmlRegexTimeout, out var body))
         {
             fragment = string.Empty;
             return false;
         }
+        body = MessageLines.Write(body);
         if (pictures is { Count: > 0 })
         {
             var addresses = web!;
