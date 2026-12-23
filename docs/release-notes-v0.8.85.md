@@ -6,7 +6,7 @@
 
 ## Fixed
 
-- Empty Trash in the folder tree empties the Trash of the account whose folder you are on. It used to empty the Trash of the account whose folder was open, which could be a different one. The question names the account before anything is deleted. This is the same from Ctrl+Shift+E, the menu, the toolbar and the command palette. Anywhere else, Empty Trash still goes by the open folder.
+- Empty Trash in the folder tree empties the Trash of the account whose folder you are on. It used to empty the Trash of the account whose folder was open, which could be a different one. The question names the account before anything is deleted. This is the same from Ctrl+Shift+E, the menu, the toolbar and the command palette. Anywhere else, Empty Trash still goes by the open folder. When the folder tree is on a different account from the folder you have open, QuickMail always asks first, even if you have turned off **Confirm before emptying trash** in Settings.
 - Using a toolbar button from the folder tree keeps you on the folder you were on. The button used to move you to the open folder before it acted.
 - When you have more than one account, the message after Empty Trash names the account, including when it fails or times out.
 - If an account's Trash folder changes while Empty Trash is asking, or the server can't say which folder it is, QuickMail deletes nothing from that account and tells you in a message box.

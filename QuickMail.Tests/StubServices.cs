@@ -33,7 +33,13 @@ sealed class StubImapMailService : IMailService
     /// <summary>What every Trash holds. Empty Trash asks nothing when it is 0.</summary>
     public int TrashCount { get; set; }
     public Task<int> CountTrashMessagesAsync(Guid accountId, CancellationToken ct = default) => Task.FromResult(TrashCount);
-    public Task<int> EmptyTrashAsync(Guid accountId, CancellationToken ct = default) => Task.FromResult(0);
+    /// <summary>The accounts whose Trash was emptied, in order.</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<Guid> EmptiedTrash { get; } = new();
+    public Task<int> EmptyTrashAsync(Guid accountId, CancellationToken ct = default)
+    {
+        EmptiedTrash.Enqueue(accountId);
+        return Task.FromResult(0);
+    }
     public Task<IList<string>> GetFolderMessageIdsAsync(Guid accountId, string folderName, CancellationToken ct = default) => Task.FromResult<IList<string>>(Array.Empty<string>());
     public Task<IReadOnlyList<(string Id, DateTimeOffset ReceivedUtc, bool IsRead)>> GetFolderMessageIdDatesAsync(Guid accountId, string folderName, CancellationToken ct = default) => Task.FromResult<IReadOnlyList<(string, DateTimeOffset, bool)>>([]);
     public Task<IReadOnlyDictionary<string, string>> FetchPreviewsAsync(Guid accountId, string folderName, IList<string> messageIds, int maxLines, CancellationToken ct = default) => Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>());

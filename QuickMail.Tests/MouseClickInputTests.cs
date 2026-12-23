@@ -524,6 +524,82 @@ public class MouseClickInputTests
         });
     }
 
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("key")]
+    [InlineData("menu")]
+    [InlineData("toolbar")]
+    [InlineData("toolbar by mouse")]
+    [InlineData("palette")]
+    public void WithTheQuestionTurnedOffOnlyAnotherAccountInTheFolderTreeIsAskedAbout(string way)
+    {
+        Run(app =>
+        {
+            app.ClickFolderLabel(app.Inbox);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
+            app.Settle();
+            var asked = app.RecordQuestions(answer: false);
+            app.TurnOffTheTrashQuestion();
+            app.AddAnotherAccountsFolder("Nested", "Clients");
+            app.FocusFolder(app.Inbox);
+            app.Settle();
+            AskToEmptyTrash(app, way);
+            app.WaitUntil(() => app.TrashesEmptied == 1, () => "the open folder's account was not emptied; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Empty(asked);
+
+            app.FocusFolder(app.Inbox);
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_END);
+            app.WaitUntil(() => app.FocusedTreeItemLabel == "Clients",
+                          () => "End did not move to Clients; focus is on " + app.FocusedTreeItemLabel);
+            app.Settle();
+            AskToEmptyTrash(app, way);
+            app.WaitUntil(() => asked.Count == 1, () => "nothing was asked; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Contains("the Trash of Nested.", asked.Last(), StringComparison.Ordinal);
+            Assert.Equal(1, app.TrashesEmptied);
+        });
+    }
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void TheMenuUsedTwiceFromAMessageBodyNeverEmptiesTheTreesAccountUnasked()
+    {
+        // The first use can leave focus in the folder tree, on another account's folder (#1473), and
+        // the second then goes by that account. With the question turned off nothing used to say so.
+        Run(app =>
+        {
+            app.ClickFolderLabel(app.Inbox);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
+            app.Settle();
+            app.AddAnotherAccountsFolder("Nested", "Clients");
+            app.ListTheMessages();
+            app.Settle();
+            app.OpenMessageWithItsBody(app.Messages[0]);
+            app.FocusFolder(app.Inbox);
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_END);
+            app.WaitUntil(() => app.FocusedTreeItemLabel == "Clients",
+                          () => "End did not move to Clients; focus is on " + app.FocusedTreeItemLabel);
+            app.Settle();
+            app.ClickInTheMessageBody();
+            var asked = app.RecordQuestions(answer: false);
+            app.TurnOffTheTrashQuestion();
+
+            AskToEmptyTrash(app, "menu");
+            app.WaitUntil(() => app.TrashesEmptied == 1, () => "the open folder's account was not emptied; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Empty(asked);
+
+            AskToEmptyTrash(app, "menu");
+            app.WaitUntil(() => asked.Count == 1, () => "the second time nothing was asked; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Contains("the Trash of Nested.", asked.Last(), StringComparison.Ordinal);
+            Assert.Equal(1, app.TrashesEmptied);
+        });
+    }
+
     /// <summary>Asks for Empty Trash with real input, as the user does by <paramref name="way"/>.</summary>
     private static void AskToEmptyTrash(AppUnderMouse app, string way)
     {
@@ -1325,6 +1401,7 @@ public class MouseClickInputTests
         // -- Building and seeding ---------------------------------------------
 
         private readonly StubImapMailService _mail = new();
+        private readonly StubConfigService _config = new();
 
         private void Build()
         {
@@ -1336,7 +1413,7 @@ public class MouseClickInputTests
             // exactly like a click the app ignored.
             var accounts = new OneAccountService(TheAccount);
             var creds = new StubCredentialService();
-            var config = new StubConfigService();
+            var config = _config;
             var registry = new StubCommandRegistry();
             _registry = registry;
 
@@ -1815,6 +1892,12 @@ public class MouseClickInputTests
             WaitUntil(() => IsMainWindowActive, "the main window did not get activation back");
             Settle();
         }
+
+        /// <summary>Clears Confirm before emptying trash.</summary>
+        public void TurnOffTheTrashQuestion() => On(() => { _config.Load().ConfirmEmptyTrash = false; });
+
+        /// <summary>How many times an account's Trash has been emptied.</summary>
+        public int TrashesEmptied => _mail.EmptiedTrash.Count;
 
         /// <summary>Every Trash holds mail from here on, so Empty Trash asks, in the app's own message box.</summary>
         public void PutMailInTheTrash() => On(() => { _mail.TrashCount = 2; });

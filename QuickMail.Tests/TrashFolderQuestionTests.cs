@@ -28,6 +28,7 @@ public class TrashFolderQuestionTests
     {
         public required MainViewModel Vm { get; init; }
         public required FolderedMailService Mail { get; init; }
+        public required StubConfigService Config { get; init; }
         public required StatusAnnouncementRecorder Announced { get; init; }
         public List<(string Message, string Title)> Asked { get; } = new();
         /// <summary>The OK boxes asked for: Delete Folder's refusals.</summary>
@@ -51,9 +52,10 @@ public class TrashFolderQuestionTests
                     new() { AccountId = k.a, FolderName = k.name, MessageId = "1", Subject = "Kept" },
                 });
             var mail = new FolderedMailService(folders, messages);
+            var config = new StubConfigService();
             var vm = new MainViewModel(mail,
                 new StubAccountService(), new StubCredentialService(), new StubLocalStoreService(),
-                new StubOAuthService(), new StubSyncService(), new StubConfigService(),
+                new StubOAuthService(), new StubSyncService(), config,
                 new StubCommandRegistry(), new StubViewService(), new StubRuleService(),
                 new StubSmtpService());
             foreach (var a in accounts)
@@ -64,7 +66,7 @@ public class TrashFolderQuestionTests
                 });
             await vm.ConnectAllAccountsAsync();
 
-            var f = new Fixture { Vm = vm, Mail = mail, Announced = StatusAnnouncementRecorder.Watch(vm) };
+            var f = new Fixture { Vm = vm, Mail = mail, Config = config, Announced = StatusAnnouncementRecorder.Watch(vm) };
             // Both questions come a server round trip after the key, so both use the owned,
             // No-by-default box (#999); the plain one must not be asked at all.
             vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return false; };
@@ -1119,6 +1121,86 @@ public class TrashFolderQuestionTests
         Assert.Contains(" the Trash of Home.", message, StringComparison.Ordinal);
         Assert.DoesNotContain("Work", message, StringComparison.Ordinal);
         Assert.Equal([Home], f.Mail.EmptiedTrash);
+    }
+
+    // With the question turned off, it is still asked when the tree is on another account than the open folder.
+
+    [Theory]
+    [InlineData("Work", true)]
+    [InlineData("Work", false)]
+    [InlineData("all inboxes", false)]   // Work and Home, not Home alone
+    [InlineData("contact", false)]       // no account's folder
+    [InlineData("nothing", false)]
+    public async Task AnotherAccountInTheTreeIsAskedAboutWithTheQuestionTurnedOff(string open, bool yes)
+    {
+        var f = await Fixture.CreateAsync(Work, Home);
+        f.Config.Load().ConfirmEmptyTrash = false;
+        f.Vm.SelectedAccount = f.Vm.Accounts.Single(a => a.Id == Home);   // the account list doesn't settle it
+        f.Vm.SelectedFolder = open switch
+        {
+            "Work" => OpenInbox(f, Work),
+            "all inboxes" => MainViewModel.AllInboxesFolder,
+            "contact" => MainViewModel.CreateContactMailVirtualFolder("bob@example.com", MainViewModel.ContactMailDirection.From),
+            _ => null,
+        };
+        f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return yes; };
+
+        InTheTreeOn(f, HomeClients);
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        var (message, _) = Assert.Single(f.Asked);
+        Assert.Contains(" the Trash of Home.", message, StringComparison.Ordinal);
+        Assert.EndsWith(MainViewModel.EmptyTrashAlwaysAsks, message, StringComparison.Ordinal);
+        Assert.Equal(yes ? [Home] : [], f.Mail.EmptiedTrash);
+    }
+
+    [Fact]
+    public async Task AnotherAccountInTheTreeIsNotEmptiedWhenNothingCanAsk()
+    {
+        var f = await Fixture.CreateAsync(Work, Home);
+        f.Config.Load().ConfirmEmptyTrash = false;
+        OpenInbox(f, Work);
+        f.Vm.DestructiveConfirmationRequested = null;
+
+        InTheTreeOn(f, HomeClients);
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        Assert.Empty(f.Mail.EmptiedTrash);
+    }
+
+    [Theory]
+    [InlineData("the open folder's account")]
+    [InlineData("the only account, no folder open")]
+    [InlineData("not in the tree")]
+    public async Task WithTheQuestionTurnedOffNothingElseIsAsked(string where)
+    {
+        var f = where.StartsWith("the only", StringComparison.Ordinal)
+            ? await Fixture.CreateAsync(Home) : await Fixture.CreateAsync(Work, Home);
+        f.Config.Load().ConfirmEmptyTrash = false;
+        if (f.Vm.Accounts.Count == 1) f.Vm.SelectedFolder = null;
+        else OpenInbox(f, where == "not in the tree" ? Work : Home);
+
+        f.Vm.FolderTreePlaceRequested = () => (where != "not in the tree", HomeClients);
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        Assert.Empty(f.Asked);
+        Assert.Equal([where == "not in the tree" ? Work : Home], f.Mail.EmptiedTrash);
+    }
+
+    [Fact]
+    public async Task OnlyAQuestionSettingsCanTurnOffSaysSo()
+    {
+        var f = await Fixture.CreateAsync(Work, Home);
+        OpenInbox(f, Work);
+        InTheTreeOn(f, HomeClients);
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+        OpenInbox(f, Home);
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, f.Asked.Count);
+        Assert.DoesNotContain("turn off", f.Asked[0].Message, StringComparison.Ordinal);
+        Assert.EndsWith(MainViewModel.EmptyTrashAlwaysAsks, f.Asked[0].Message, StringComparison.Ordinal);
+        Assert.EndsWith("You can turn off this confirmation in Settings.", f.Asked[1].Message, StringComparison.Ordinal);
     }
 
     [Theory]
