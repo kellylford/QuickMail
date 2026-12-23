@@ -38,7 +38,7 @@ public static partial class RichTextDocumentConverter
     {
         var root = ParseClipboardHtml(clipboardHtml);
         if (root is null) return null;
-        AddMarginGaps(root.Children);
+        if (SpacesByMargin(clipboardHtml!, root)) AddMarginGaps(root.Children);
         var blocks = BuildBlocks(root.Children).ToList();
         return blocks.Any(b => !IsEmptyLine(b)) ? blocks : null;
     }
@@ -52,7 +52,6 @@ public static partial class RichTextDocumentConverter
     {
         var root = ParseClipboardHtml(clipboardHtml);
         if (root is null || !root.Descendants("p").Any(IsEmptyLineNode)) return null;
-        AddMarginGaps(root.Children);
         var lines = ClipboardLines(BuildBlocks(root.Children)).ToList();
         return lines.Any(l => l.Length > 0) ? string.Join(Environment.NewLine, lines) : null;
     }
@@ -113,6 +112,20 @@ public static partial class RichTextDocumentConverter
             if (hadPicture && child.Name is ("p" or "div") && child.Children.Count == 0)
                 parent.Children.RemoveAt(i);
         }
+    }
+
+    /// <summary>
+    /// Whether space between this page's paragraphs can be read from their margins. Not where the
+    /// writer puts in empty lines, which are then the only gaps meant. And not in a message copied
+    /// from QuickMail's own page (about:blank), which drops the sender's styles: every paragraph
+    /// there looks spaced, even lines written one under another. Reply reads the same message
+    /// without gaps, so a paste does too.
+    /// </summary>
+    private static bool SpacesByMargin(string clipboardHtml, HtmlNode root)
+    {
+        int header = clipboardHtml.IndexOf('<', StringComparison.Ordinal);
+        return !clipboardHtml.AsSpan(0, Math.Max(header, 0)).Contains("SourceURL:about:blank", StringComparison.OrdinalIgnoreCase)
+            && !root.Descendants("p").Concat(root.Descendants("div")).Any(IsEmptyLineNode);
     }
 
     /// <summary>

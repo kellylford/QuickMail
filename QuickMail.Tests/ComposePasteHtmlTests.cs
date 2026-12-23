@@ -25,9 +25,9 @@ public class ComposePasteHtmlTests
 
     private const string SentText = "First.\r\n\r\n\r\n\r\nSecond with bold and a link.";
 
-    private static string Clip(string fragment) =>
+    private static string Clip(string fragment, string source = "https://example.com/") =>
         "Version:0.9\r\nStartHTML:0000000150\r\nEndHTML:0000003755\r\nStartFragment:0000000186\r\n"
-        + "EndFragment:0000003719\r\nSourceURL:about:blank\r\n<html>\r\n<body>\r\n<!--StartFragment-->"
+        + "EndFragment:0000003719\r\nSourceURL:" + source + "\r\n<html>\r\n<body>\r\n<!--StartFragment-->"
         + fragment + "<!--EndFragment-->\r\n</body>\r\n</html>";
 
     private static DataObject Data(string fragment, string text = "text")
@@ -38,9 +38,9 @@ public class ComposePasteHtmlTests
         return data;
     }
 
-    private static string? Html(string fragment)
+    private static string? Html(string fragment, string source = "https://example.com/")
     {
-        var blocks = RichTextDocumentConverter.BlocksFromClipboardHtml(Clip(fragment));
+        var blocks = RichTextDocumentConverter.BlocksFromClipboardHtml(Clip(fragment, source));
         if (blocks is null) return null;
         var doc = new FlowDocument();
         doc.Blocks.AddRange(blocks);
@@ -65,9 +65,25 @@ public class ComposePasteHtmlTests
             Html("<p>a</p>\n<p style=\"margin: 0px 0px 1em;\">b</p><ul><li>c</li></ul><p>d</p>"));
 
     [StaFact]
-    public void AMarginBesideAnEmptyLineOrHeading_AddsNoOther() =>
-        Assert.Equal("<p>a</p><p><br /></p><p>b</p><h2>H</h2><p>c</p>",
-            Html("<p>a</p><p><br></p><p>b</p><h2>H</h2><p>c</p>"));
+    public void AMarginAboveAHeading_AddsNoEmptyLine() =>
+        Assert.Equal("<p>b</p><h2>H</h2><p>c</p>", Html("<p>b</p><h2>H</h2><p>c</p>"));
+
+    /// <summary>
+    /// QuickMail's message page drops the sender's styles, so nothing there says which paragraphs
+    /// were written with no space between them.
+    /// </summary>
+    [StaFact]
+    public void AMessageCopiedFromQuickMail_GetsNoLinesItDidNotHave()
+    {
+        Assert.Equal("<p>Hi</p><p>there</p><ul><li>One</li></ul><p>Last</p>",
+            Html("<p>Hi</p><p>there</p><ul><li>One</li></ul><p>Last</p>", "about:blank"));
+        Assert.Equal("a\r\n\r\nb\r\nc\r\nd", RichTextDocumentConverter.TextFromClipboardHtml(
+            Clip("<p>a</p><p><br></p><p>b</p><ul><li>c</li></ul><p>d</p>", "about:blank")));
+    }
+
+    [StaFact]
+    public void AWriterWhoUsesEmptyLines_GetsOnlyThose() =>
+        Assert.Equal("<p>a</p><p><br /></p><p>b</p><p>c</p>", Html("<p>a</p><p><br></p><p>b</p><p>c</p>"));
 
     [StaFact]
     public void HeadingsListsAndQuotes_StayBlocks()
