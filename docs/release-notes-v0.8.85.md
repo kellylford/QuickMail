@@ -19,7 +19,6 @@
 - In the calendar, Alt+Y chooses the Day view and Alt+O chooses the Month view. Their old keys, Alt+D and Alt+M, opened the Folder and Message menus instead.
 - In Add Account, when QuickMail finds that your address signs in with Microsoft, it now says that no password is needed. If you are in the Password box at the time, the box stays until you leave it. Before, it disappeared and focus was lost.
 - In the Address Book, Shift+Tab goes all the way around the window. Before, it got stuck on the Contacts or Groups tab.
-- Manage Views and Group Manager open with focus on the selected item in the list, or on the first one. Before, focus was on the list itself, and it took two presses of Tab to leave it.
 
 ## Reporting Issues
 

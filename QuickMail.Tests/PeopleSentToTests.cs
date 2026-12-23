@@ -80,7 +80,7 @@ public class PeopleSentToTests : IDisposable
 
     // ── The tab's view model ─────────────────────────────────────────────────
 
-    private sealed class History : IRecipientHistory
+    internal sealed class History : IRecipientHistory
     {
         public List<ContactModel> People { get; } = [];
         public Task RecordAsync(IReadOnlyList<(string DisplayName, string EmailAddress)> recipients) => Task.CompletedTask;

@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using QuickMail.Helpers;
 using QuickMail.Models;
 using QuickMail.ViewModels;
 
@@ -25,10 +24,7 @@ public partial class GroupManagerWindow : Window
             vm.AnnouncementRequested += OnAnnouncement;
             vm.ConfirmRequested     += OnConfirm;
             await vm.LoadAsync();
-            // The row, not the list around it, which made the list two Tab stops (#1470). It is not
-            // selected: with a group selected, Enter in the name box renames it instead of making a
-            // new group. With no groups, focus goes to the list.
-            ListRowFocus.FocusRow(GroupsList, Math.Max(0, GroupsList.SelectedIndex));
+            GroupsList.Focus();
         };
         Closed += (_, _) =>
         {
