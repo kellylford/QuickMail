@@ -2047,7 +2047,7 @@ public class MouseClickInputTests
 
         public StubImapMailService Mail => _mail;
 
-        /// <summary>Opens the first message, selects the third in the list (not the row next to it), and puts focus back in the message.</summary>
+        /// <summary>Opens the first message, selects the third in the list (not the row next to it), and clicks back into the message.</summary>
         public void ReadOneMessageWithAnotherSelected()
         {
             ClickFolderLabel(Inbox);
@@ -2056,7 +2056,11 @@ public class MouseClickInputTests
             ListTheMessages();
             Settle();
             OpenMessageWithItsBody(Messages[0]);
+            // Focus as well as selection, and then a click in the page: the click leaves WPF's own record of
+            // focus on the row, so that is where a menu, the toolbar or the palette gives it back (#1473).
             On(() => { MessageList.SelectedItem = Messages[2]; });
+            FocusMessageRow(Messages[2]);
+            WaitUntil(() => FocusedMessage == Messages[2], () => "setup: the third message did not take focus; it is on " + FocusedDescription);
             Settle();
             ClickInTheMessageBody();
             Assert.True(IsMessageOpen, "setup: selecting another message closed the open one.");
