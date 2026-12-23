@@ -518,6 +518,63 @@ public class AddAccountViewModelProviderTests
         Assert.Contains("Example University", vm.StatusText, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(true, false)]    // the user opened the section
+    [InlineData(false, true)]    // it opened by itself, and focus is in it
+    public async Task DiscoveryLeavesAdvancedOpenWhileItIsInUse(bool userOpened, bool focusInside)
+    {
+        var discover = new StubAutoDiscover(new DiscoveredSettings(
+            "mail.example.edu", 993, true, "smtp.example.edu", 587, false,
+            ProviderId: null, DisplayName: "Example University", DiscoverySource.Ispdb));
+        var vm = NewVm(discover);
+        vm.IsFocusInAdvanced = () => focusInside;
+        if (userOpened) vm.IsAdvancedExpanded = true;
+        else ChooseOtherAfterYahoo(vm);
+        vm.Username = "someone@example.edu";
+
+        await vm.DiscoverSettingsCommand.ExecuteAsync(null);
+
+        Assert.Equal("mail.example.edu", vm.ImapHost);
+        Assert.True(vm.IsAdvancedExpanded);
+    }
+
+    /// <summary>Other is where the form starts; choosing it again is what opens the section.</summary>
+    private static void ChooseOtherAfterYahoo(AddAccountViewModel vm)
+    {
+        vm.SelectedProvider = Catalog.ById(ProviderCatalog.YahooId);
+        vm.SelectedProvider = Catalog.Other;
+    }
+
+    [Fact]
+    public async Task DiscoveryClosesAdvancedThatOpenedByItself()
+    {
+        var discover = new StubAutoDiscover(new DiscoveredSettings(
+            "mail.example.edu", 993, true, "smtp.example.edu", 587, false,
+            ProviderId: null, DisplayName: "Example University", DiscoverySource.Ispdb));
+        var vm = NewVm(discover);
+        ChooseOtherAfterYahoo(vm);
+        Assert.True(vm.IsAdvancedExpanded);
+        vm.Username = "someone@example.edu";
+
+        await vm.DiscoverSettingsCommand.ExecuteAsync(null);
+
+        Assert.False(vm.IsAdvancedExpanded);
+    }
+
+    [Fact]
+    public void AnAddressMatchLeavesAdvancedOpenButPickingAProviderClosesIt()
+    {
+        var vm = NewVm();
+        vm.IsAdvancedExpanded = true;
+
+        vm.Username = "someone@gmail.com";
+        Assert.Equal(ProviderCatalog.GmailId, vm.SelectedProvider!.Id);
+        Assert.True(vm.IsAdvancedExpanded);
+
+        vm.SelectedProvider = Catalog.ById(ProviderCatalog.YahooId);
+        Assert.False(vm.IsAdvancedExpanded);
+    }
+
     [Fact]
     public async Task DiscoveryOfAnOffice365DomainSelectsTheMicrosoftProvider()
     {

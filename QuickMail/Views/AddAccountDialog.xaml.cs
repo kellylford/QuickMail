@@ -90,13 +90,40 @@ public partial class AddAccountDialog : Window
                     category: vm.StatusCategory);
             else if (e.PropertyName == nameof(vm.IsBusy))
                 OnIsBusyChanged();
+            else if (e.PropertyName == nameof(vm.IsGraphBackend) && vm.IsGraphBackend)
+                KeepFocusWhenServerFieldsGo();
         };
+        // IsKeyboardFocusWithin as well, for a combo box list open in the section: it is its own window.
+        vm.IsFocusInAdvanced = () => AdvancedExpander.IsKeyboardFocusWithin || FocusedInAdvanced() is not null;
         // #202: a different identity than the one entered completed sign-in (usually an admin approving
         // consent). Warn with a focus-grabbing dialog rather than a passing status line, since a screen
         // reader can miss the soft cue — the account is intentionally left bound to the entered user.
         vm.SignInIdentityMismatch += WarnIdentityMismatch;
         vm.ProviderApplied += OnProviderApplied;
         vm.PasswordCleared += OnPasswordCleared;
+    }
+
+    /// <summary>
+    /// The focused element if it is the Advanced settings header or something inside the section.
+    /// The window's own focused element, not the keyboard's: a lookup can finish while the user is in
+    /// another window, and focus must still be there when they come back.
+    /// </summary>
+    private UIElement? FocusedInAdvanced() =>
+        FocusManager.GetFocusedElement(this) is UIElement focused && AdvancedExpander.IsAncestorOf(focused)
+            ? focused
+            : null;
+
+    /// <summary>
+    /// Microsoft 365 needs no servers, so a lookup that finds it hides the server fields. If focus was
+    /// in one of them, it goes to the section's header instead of being lost.
+    /// </summary>
+    private void KeepFocusWhenServerFieldsGo()
+    {
+        if (FocusedInAdvanced() is not { } focused) return;
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (!focused.IsVisible && AdvancedExpander.IsVisible) AdvancedExpander.FocusHeader();
+        }, System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     /// <summary>

@@ -1,5 +1,7 @@
 using System;
 using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
@@ -7,6 +9,7 @@ using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.ViewModels;
 using QuickMail.Views;
@@ -36,7 +39,9 @@ public class AdvancedSettingsAccessKeyTests
         Assert.True(dialog.Vm.IsAdvancedExpanded);
         Assert.Equal("HeaderSite", dialog.FocusedName);
 
-        // Focus on the header: now the key closes and opens it, and focus stays.
+        // Focus on the header: now the key closes and opens it, and focus stays. The control asks
+        // about real keyboard focus, which only an active window has.
+        dialog.SkipUnlessActive();
         dialog.PressAltV();
         Assert.False(dialog.Vm.IsAdvancedExpanded);
         Assert.Equal("HeaderSite", dialog.FocusedName);
@@ -74,24 +79,175 @@ public class AdvancedSettingsAccessKeyTests
         Assert.Same(dialog.Named<TextBox>("ImapHostBox"), dialog.TargetOf("H"));
     }
 
+    /// <summary>#1454: Manage Accounts has the same section and the same key.</summary>
+    [StaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ManageAccountsDoesTheSame(bool alreadyOpen)
+    {
+        WpfTestHost.EnsureStyles("AccessibleStyles", "ThemedControls");
+        var vm = new AccountManagerViewModel(
+            new StubAccountService(), new StubCredentialService(), new StubImapMailService(),
+            new StubOAuthService(), new StubLocalStoreService(), new StubConfigService(),
+            new StubFeatureGate(), new ProviderCatalog());
+        var account = new AccountModel
+        {
+            Id = Guid.NewGuid(), AccountName = "Test account", Username = "someone@example.com",
+            AuthType = AuthType.Password, ImapHost = "imap.example.com", SmtpHost = "smtp.example.com",
+        };
+        vm.Accounts.Add(account);
+        vm.SelectedAccount = account;   // the form is disabled without one
+        using var dialog = new Dialog(new AccountManagerDialog(vm));
+        vm.IsAdvancedExpanded = alreadyOpen;
+        dialog.Focus("AccountNameBox");
+
+        dialog.PressAltV();
+
+        Assert.True(vm.IsAdvancedExpanded);
+        Assert.Equal("HeaderSite", dialog.FocusedName);
+    }
+
+    /// <summary>
+    /// Alt+V from the address box leaves the box, which starts the settings lookup. When the lookup
+    /// succeeds, the section the user just opened stays open and focus stays on its header.
+    /// </summary>
+    [StaTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void ALookupThatSucceedsLeavesTheSectionOpen(bool alreadyOpen, bool findsMicrosoft)
+    {
+        var lookup = new WaitingLookup();
+        using var dialog = new Dialog(lookup);
+        dialog.Focus("UsernameBox");
+        dialog.Vm.Username = "someone@example.edu";
+        if (alreadyOpen)
+        {
+            // Choosing Other opens the section for the user. The form starts on Other, so leave it first.
+            var other = dialog.Vm.SelectedProvider;
+            dialog.Vm.SelectedProvider = new ProviderCatalog().ById(ProviderCatalog.YahooId);
+            dialog.Vm.SelectedProvider = other;
+        }
+        dialog.Settle();
+        Assert.Equal(alreadyOpen, dialog.Vm.IsAdvancedExpanded);
+
+        dialog.PressAltV();
+        Assert.Equal(1, lookup.Calls);
+        lookup.Finish(findsMicrosoft);
+        dialog.Settle();
+
+        Assert.Equal(findsMicrosoft ? "outlook.office365.com" : "mail.example.edu", dialog.Vm.ImapHost);
+        Assert.True(dialog.Vm.IsAdvancedExpanded);
+        Assert.Equal("HeaderSite", dialog.FocusedName);
+    }
+
+    /// <summary>
+    /// A lookup that finds Microsoft 365 hides the server fields. Focus in one of them goes to the header.
+    /// </summary>
+    [StaFact]
+    public void FocusInAServerFieldTheLookupHidesGoesToTheHeader()
+    {
+        var lookup = new WaitingLookup();
+        var gate = new StubFeatureGate();
+        gate[FeatureFlag.GraphBackend] = true;
+        using var dialog = new Dialog(lookup, gate);
+        dialog.Focus("UsernameBox");
+        dialog.Vm.Username = "someone@example.edu";
+        dialog.PressAltV();
+        dialog.Focus("ImapHostBox");
+
+        lookup.Finish(findsMicrosoft: true);
+        dialog.Settle();
+
+        Assert.True(dialog.Vm.IsGraphBackend, "test premise: a work account connects over Graph");
+        Assert.True(dialog.Vm.IsAdvancedExpanded);
+        Assert.Equal("HeaderSite", dialog.FocusedName);
+    }
+
+    /// <summary>
+    /// A letter shared with another control moves between the two. WPF goes on from the control that
+    /// says it has focus, and this one's focus is on its header.
+    /// </summary>
+    [StaFact]
+    public void ASharedLetterOnlyMovesAndTheHeaderCountsAsHavingFocus()
+    {
+        using var dialog = new Dialog();
+        dialog.Vm.IsAdvancedExpanded = false;
+        dialog.FocusTheDisplayName();
+
+        dialog.PressAltV(shared: true);
+
+        Assert.False(dialog.Vm.IsAdvancedExpanded);
+        Assert.Equal("HeaderSite", dialog.FocusedName);
+        dialog.SkipUnlessActive();
+        Assert.True(HasEffectiveKeyboardFocus(dialog.Advanced));
+        dialog.FocusTheDisplayName();
+        Assert.False(HasEffectiveKeyboardFocus(dialog.Advanced));
+    }
+
+    /// <summary>What AccessKeyManager asks each control with the letter.</summary>
+    private static bool HasEffectiveKeyboardFocus(UIElement element) =>
+        (bool)typeof(UIElement).GetProperty("HasEffectiveKeyboardFocus", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .GetValue(element)!;
+
+    /// <summary>A settings lookup that is still running until the test finishes it.</summary>
+    private sealed class WaitingLookup : IAutoDiscoverService
+    {
+        private readonly TaskCompletionSource<DiscoveredSettings?> _result = new();
+
+        public int Calls { get; private set; }
+
+        public Task<DiscoveredSettings?> DiscoverAsync(string emailAddress, CancellationToken ct)
+        {
+            Calls++;
+            return _result.Task;
+        }
+
+        public void Finish(bool findsMicrosoft)
+        {
+            var microsoft = new ProviderCatalog().ById(ProviderCatalog.MicrosoftId)!;
+            _result.SetResult(findsMicrosoft
+                ? new DiscoveredSettings(microsoft.ImapHost, microsoft.ImapPort, microsoft.ImapUseSsl,
+                    microsoft.SmtpHost, microsoft.SmtpPort, microsoft.SmtpUseSsl,
+                    microsoft.Id, microsoft.DisplayName, DiscoverySource.ExchangeAutodiscover)
+                : new DiscoveredSettings("mail.example.edu", 993, true, "smtp.example.edu", 587, false,
+                    ProviderId: null, DisplayName: "Example University", DiscoverySource.Ispdb));
+        }
+    }
+
     private sealed class Dialog : IDisposable
     {
-        private readonly AddAccountDialog _window;
+        private readonly Window _window;
 
-        public AddAccountViewModel Vm { get; }
+        /// <summary>Add Account's view model.</summary>
+        public AddAccountViewModel Vm => (AddAccountViewModel)_window.DataContext;
 
-        public Dialog()
+        public Dialog(IAutoDiscoverService? lookup = null, StubFeatureGate? gate = null)
+            : this(AddAccount(lookup, gate ?? new StubFeatureGate()))
         {
-            WpfTestHost.EnsureStyles("AccessibleStyles", "ThemedControls");
-            Vm = new AddAccountViewModel(new StubFeatureGate(), new StubImapMailService(), new StubOAuthService(),
-                new ProviderCatalog(), null);
-            _window = new AddAccountDialog(Vm)
-            {
-                WindowStyle = WindowStyle.None, ShowInTaskbar = false, ShowActivated = false,
-            };
+        }
+
+        public Dialog(Window window)
+        {
+            _window = window;
+            _window.WindowStyle = WindowStyle.None;
+            _window.ShowInTaskbar = false;
+            _window.ShowActivated = true;
             _window.Show();
+            _window.Activate();
             Settle();
         }
+
+        private static AddAccountDialog AddAccount(IAutoDiscoverService? lookup, StubFeatureGate gate)
+        {
+            WpfTestHost.EnsureStyles("AccessibleStyles", "ThemedControls");
+            return new AddAccountDialog(new AddAccountViewModel(gate, new StubImapMailService(),
+                new StubOAuthService(), new ProviderCatalog(), lookup));
+        }
+
+        public void SkipUnlessActive() => Assert.SkipUnless(_window.IsActive,
+            "Windows would not make the test window active, so keyboard focus cannot be checked here.");
 
         public Expander Advanced => Named<Expander>("AdvancedExpander");
 
@@ -104,20 +260,24 @@ public class AdvancedSettingsAccessKeyTests
             return element!;
         }
 
-        public void FocusTheDisplayName()
+        public void FocusTheDisplayName() => Focus("DisplayNameBox");
+
+        public void Focus(string name)
         {
-            TabOrderWalker.StartAt(_window, Named<TextBox>("DisplayNameBox"), "DisplayNameBox");
+            TabOrderWalker.StartAt(_window, Named<TextBox>(name), name);
             Settle();
         }
 
-        public void PressAltV()
+        public void PressAltV(bool shared = false)
         {
             var target = TargetOf("V");
             // What AccessKeyManager does with the one control a key belongs to. ProcessKey itself takes
             // no target for a window shown on a test thread (ViewManagerTabOrderTests).
             var args = typeof(AccessKeyEventArgs).GetConstructor(BindingFlags.NonPublic | BindingFlags.Instance,
-                null, [typeof(string), typeof(bool), typeof(bool)], null)!.Invoke(["V", false, true]);
-            typeof(UIElement).GetMethod("OnAccessKey", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(target, [args]);
+                null, [typeof(string), typeof(bool), typeof(bool)], null)!.Invoke(["V", shared, true]);
+            // On the dispatcher, as a key press is, so a lookup it starts comes back to this thread.
+            _window.Dispatcher.Invoke(() => typeof(UIElement)
+                .GetMethod("OnAccessKey", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(target, [args]));
             Settle();
         }
 

@@ -35,6 +35,16 @@ public class AccessKeyExpander : Expander
     private ToggleButton? HeaderButton => GetTemplateChild(HeaderPart) as ToggleButton;
 
     /// <summary>
+    /// The header holds the focus that belongs to this control's access key. Without this, a letter
+    /// shared with another control would come back here on every press and never move on.
+    /// </summary>
+    protected override bool HasEffectiveKeyboardFocus =>
+        HeaderButton?.IsKeyboardFocused == true || base.HasEffectiveKeyboardFocus;
+
+    /// <summary>Moves focus to the header, leaving the section as it is.</summary>
+    public bool FocusHeader() => HeaderButton?.Focus() == true;
+
+    /// <summary>
     /// WPF asks who a key belongs to by raising this from the label up. The header button has claimed it
     /// by the time it gets here; take it over. Keys of the controls inside the section are left alone.
     /// </summary>

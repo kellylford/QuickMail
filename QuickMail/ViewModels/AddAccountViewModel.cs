@@ -386,7 +386,7 @@ public partial class AddAccountViewModel : AccountEditorViewModel, IDisposable
         if (ReferenceEquals(match, SelectedProvider)) return;
 
         _assigningFromUsernameMatch = true;
-        try { SelectedProvider = match; }
+        try { SelectProviderFromAddress(match); }
         finally { _assigningFromUsernameMatch = false; }
     }
 
@@ -443,7 +443,7 @@ public partial class AddAccountViewModel : AccountEditorViewModel, IDisposable
             {
                 // Never a silent empty state: say what happened, name the routes that need no server
                 // settings at all, and open the fields to be filled in.
-                IsAdvancedExpanded = true;
+                SetAdvancedExpanded(true);
                 SetStatusOutcome($"No settings found for {domain}. If this is a work or school Microsoft 365 "
                                + "account, choose Outlook.com / Microsoft 365 as the provider and sign in. "
                                + "Otherwise enter your IMAP host under Advanced settings.");
@@ -475,7 +475,7 @@ public partial class AddAccountViewModel : AccountEditorViewModel, IDisposable
         {
             // DiscoverAsync already absorbs network failures, so reaching here is unexpected — still
             // surface it rather than leaving the dialog looking like nothing happened.
-            IsAdvancedExpanded = true;
+            SetAdvancedExpanded(true);
             SetStatusOutcome($"Couldn't look up settings for {domain}: {ex.Message}");
         }
         finally
