@@ -5342,6 +5342,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // returns its window plus whatever it just collected, whatever that message's Date header
         // says, so one resent or delayed message dated last year would otherwise widen the "fetched
         // range" back to then and drop every shown row in between that the window did not return.
+        //
+        // Nor can an IMAP fetch, except in online mode: with a cache it asks only for what is newer (#1385). The
+        // answer is new mail, whatever its date, or the folder's last message when there is none. Mail deleted
+        // elsewhere leaves when its folder is next checked against the server's full id list. Microsoft 365 has
+        // no "newer than": each fetch lists the newest messages again, so there it does count.
         var fetchedKeys = new HashSet<string>(StringComparer.Ordinal);
         var minDateByFolder = new Dictionary<(Guid, string), DateTimeOffset>();
         var authoritative = new Dictionary<Guid, bool>();
@@ -5349,7 +5354,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             fetchedKeys.Add(MessageDeduplicator.CollapseKeyFor(m));
             if (!authoritative.TryGetValue(m.AccountId, out var proves))
-                authoritative[m.AccountId] = proves = _imap.ListingIsAuthoritativeForDeletions(m.AccountId);
+                authoritative[m.AccountId] = proves = _imap.ListingIsAuthoritativeForDeletions(m.AccountId)
+                    && (OnlineMode || ResolveAccountById(m.AccountId)?.BackendKind == BackendKind.MicrosoftGraph);
             if (!proves) continue;
             var fk = (m.AccountId, m.FolderName);
             if (!minDateByFolder.TryGetValue(fk, out var min) || m.Date < min)
@@ -8753,6 +8759,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
 
         // ── Step 2: IMAP delete + local store cleanup ────────────────────────────
+        var batches = BatchesOf(toDelete);
         var affectedFolders = new List<(Guid AccountId, MailFolderModel Folder)>();
         // Messages left alone because their account has no Trash and the user chose not to delete
         // them permanently (#999). They are still on the server and in the cache, so they go back.
@@ -8768,37 +8775,34 @@ public partial class MainViewModel : ObservableObject, IDisposable
             using var actionCts = CancellationTokenSource.CreateLinkedTokenSource(_messageActionShutdownCts.Token);
             var ct = actionCts.Token;
 
-            var groups = toDelete.GroupBy(m => (m.AccountId, m.FolderName));
-            foreach (var group in groups)
+            foreach (var (key, group, uids) in batches)
             {
-                var uids = group.Select(m => m.MessageId).ToList();
-
                 // Messages already in Trash must be permanently deleted (expunge);
                 // moving them to trash again is a no-op on most servers. Exactly the folders the
                 // user agreed to above (inTrash), not a fresh lookup.
-                var sourceFolder = CachedFolder(group.Key.AccountId, group.Key.FolderName);
+                var sourceFolder = CachedFolder(key.AccountId, key.FolderName);
                 if (sourceFolder != null)
-                    affectedFolders.Add((group.Key.AccountId, sourceFolder));
+                    affectedFolders.Add((key.AccountId, sourceFolder));
 
-                if (inTrash.Contains(group.Key))
+                if (inTrash.Contains(key))
                     await _imap.PermanentlyDeleteBatchAsync(
-                        group.Key.AccountId, group.Key.FolderName, uids, ct);
+                        key.AccountId, key.FolderName, uids, ct);
                 else
                 {
                     try
                     {
                         await _imap.MoveToTrashBatchAsync(
-                            group.Key.AccountId, group.Key.FolderName, uids, ct);
+                            key.AccountId, key.FolderName, uids, ct);
                     }
                     catch (TrashFolderNotFoundException)
                     {
                         // Nothing has been done to them on the server. Deleting them anyway cannot be
                         // undone, so it is the user's call (#999).
-                        if (!permanentAnswers.TryGetValue(group.Key.AccountId, out var permanently))
+                        if (!permanentAnswers.TryGetValue(key.AccountId, out var permanently))
                         {
                             permanently = ConfirmPermanentDeleteWithoutTrash(
-                                group.Key.AccountId, toDelete.Count(m => m.AccountId == group.Key.AccountId));
-                            permanentAnswers[group.Key.AccountId] = permanently;
+                                key.AccountId, toDelete.Count(m => m.AccountId == key.AccountId));
+                            permanentAnswers[key.AccountId] = permanently;
                         }
                         if (!permanently)
                         {
@@ -8806,12 +8810,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
                             continue;
                         }
                         await _imap.PermanentlyDeleteBatchAsync(
-                            group.Key.AccountId, group.Key.FolderName, uids, ct);
+                            key.AccountId, key.FolderName, uids, ct);
                     }
                 }
 
                 if (!OnlineMode)
-                    await _localStore.DeleteSummariesAsync(group.Key.AccountId, group.Key.FolderName, uids);
+                    await _localStore.DeleteSummariesAsync(key.AccountId, key.FolderName, uids);
             }
 
             // Now the server deletes have landed, refresh folder unread counts — but only if an
@@ -9127,15 +9131,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (toArchive.Count == 0) return;
 
         // Build the per-group plan up front so we only touch messages we can actually archive.
-        var plan = new List<(IGrouping<(Guid AccountId, string FolderName), MailMessageSummary> Group, MailFolderModel Dest)>();
+        var plan = new List<((Guid AccountId, string FolderName) Key, List<MailMessageSummary> Group, List<string> Ids, MailFolderModel Dest)>();
         bool anyMissingArchive = false;
-        foreach (var group in toArchive.GroupBy(m => (m.AccountId, m.FolderName)))
+        foreach (var (key, group, ids) in BatchesOf(toArchive))
         {
-            var dest = ResolveArchiveFolder(group.Key.AccountId);
+            var dest = ResolveArchiveFolder(key.AccountId);
             if (dest == null) { anyMissingArchive = true; continue; }
             // Already in the archive folder → nothing to do.
-            if (dest.FullName.Equals(group.Key.FolderName, StringComparison.OrdinalIgnoreCase)) continue;
-            plan.Add((group, dest));
+            if (dest.FullName.Equals(key.FolderName, StringComparison.OrdinalIgnoreCase)) continue;
+            plan.Add((key, group, ids, dest));
         }
 
         if (plan.Count == 0)
@@ -9200,23 +9204,21 @@ public partial class MainViewModel : ObservableObject, IDisposable
             using var actionCts = CancellationTokenSource.CreateLinkedTokenSource(_messageActionShutdownCts.Token);
             var ct = actionCts.Token;
 
-            foreach (var (group, dest) in plan)
+            foreach (var (key, _, uids, dest) in plan)
             {
-                var uids = group.Select(m => m.MessageId).ToList();
-
-                if (_cachedFolders.TryGetValue(group.Key.AccountId, out var acctFolders))
+                if (_cachedFolders.TryGetValue(key.AccountId, out var acctFolders))
                 {
                     var sourceFolder = acctFolders.FirstOrDefault(f =>
-                        f.FullName.Equals(group.Key.FolderName, StringComparison.OrdinalIgnoreCase));
+                        f.FullName.Equals(key.FolderName, StringComparison.OrdinalIgnoreCase));
                     if (sourceFolder != null)
-                        affectedFolders.Add((group.Key.AccountId, sourceFolder));
+                        affectedFolders.Add((key.AccountId, sourceFolder));
                 }
 
                 await _imap.MoveMessagesAsync(
-                    group.Key.AccountId, group.Key.FolderName, uids, dest.FullName, ct);
+                    key.AccountId, key.FolderName, uids, dest.FullName, ct);
 
                 if (!OnlineMode)
-                    await _localStore.DeleteSummariesAsync(group.Key.AccountId, group.Key.FolderName, uids);
+                    await _localStore.DeleteSummariesAsync(key.AccountId, key.FolderName, uids);
             }
 
             // Archiving an unread message changes the source and destination folder counts; refresh
@@ -11928,6 +11930,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
+    /// The messages by account and folder, with their ids as they are now. Called before the first wait of a
+    /// delete, archive or move: a reload meanwhile can turn a row into another folder's copy of its message
+    /// (<see cref="MailMessageSummary.CopyLoadedStateFrom"/>), and that copy's id in this folder is some other message.
+    /// </summary>
+    private static List<((Guid AccountId, string FolderName) Key, List<MailMessageSummary> Messages, List<string> Ids)> BatchesOf(
+        IEnumerable<MailMessageSummary> messages) =>
+        messages.GroupBy(m => (m.AccountId, m.FolderName))
+            .Select(g => (g.Key, g.ToList(), g.Select(m => m.MessageId).ToList())).ToList();
+
+    /// <summary>
     /// Moves or copies the messages into <paramref name="destination"/>, adding each one to
     /// <paramref name="done"/> as it lands, so a caller that catches a failure knows exactly which went.
     /// Messages already in the destination's account use the server's own MOVE or COPY, one request per
@@ -11943,20 +11955,19 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var verb = move ? "Moving" : "Copying";
         var position = 0;
 
-        foreach (var group in messages.GroupBy(m => (m.AccountId, m.FolderName)))
+        foreach (var (key, group, ids) in BatchesOf(messages))
         {
-            var ids = group.Select(m => m.MessageId).ToList();
-            if (group.Key.AccountId == destination.AccountId)
+            if (key.AccountId == destination.AccountId)
             {
                 if (move)
                 {
-                    await _imap.MoveMessagesAsync(group.Key.AccountId, group.Key.FolderName, ids, destination.FullName, ct);
+                    await _imap.MoveMessagesAsync(key.AccountId, key.FolderName, ids, destination.FullName, ct);
                     if (!OnlineMode)
-                        await _localStore.DeleteSummariesAsync(group.Key.AccountId, group.Key.FolderName, ids);
+                        await _localStore.DeleteSummariesAsync(key.AccountId, key.FolderName, ids);
                 }
                 else
                 {
-                    await _imap.CopyMessagesAsync(group.Key.AccountId, group.Key.FolderName, ids, destination.FullName, ct);
+                    await _imap.CopyMessagesAsync(key.AccountId, key.FolderName, ids, destination.FullName, ct);
                 }
                 done.AddRange(group);
                 position += ids.Count;
@@ -11966,10 +11977,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Copied across one at a time; for a move, the originals of those that landed are then removed
             // together, in one request for the folder, even when a later copy failed.
             var landed = new List<MailMessageSummary>();
+            var landedIds = new List<string>();
             Exception? failure = null;
             try
             {
-                foreach (var message in group)
+                foreach (var (message, id) in group.Zip(ids))
                 {
                     ct.ThrowIfCancellationRequested();
                     position++;
@@ -11978,14 +11990,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
                     using (var original = new MemoryStream())
                     {
-                        await _imap.CopyOriginalMessageToAsync(message.AccountId, message.FolderName, message.MessageId, original, ct);
+                        await _imap.CopyOriginalMessageToAsync(key.AccountId, key.FolderName, id, original, ct);
                         if (original.Length == 0)
                             throw new MessageOriginalUnavailableException("The server returned an empty message.");
                         original.Position = 0;
                         await _imap.AppendMessageAsync(destination.AccountId, destination.FullName, original,
                                                        message.IsRead, message.IsFlagged, message.Date, ct);
                     }
-                    if (move) landed.Add(message);
+                    if (move) { landed.Add(message); landedIds.Add(id); }
                     else done.Add(message);
                 }
             }
@@ -11993,17 +12005,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
             if (move && landed.Count > 0)
             {
-                var landedIds = landed.Select(m => m.MessageId).ToList();
                 try
                 {
                     // Already in Trash: it cannot go to Trash again (an IMAP MOVE onto itself), and the copy
                     // that has just landed is what the user meant to keep, so the original is deleted.
-                    if (IsTrashFolder(group.Key.AccountId, group.Key.FolderName))
-                        await _imap.PermanentlyDeleteBatchAsync(group.Key.AccountId, group.Key.FolderName, landedIds, ct);
+                    if (IsTrashFolder(key.AccountId, key.FolderName))
+                        await _imap.PermanentlyDeleteBatchAsync(key.AccountId, key.FolderName, landedIds, ct);
                     else
-                        await _imap.MoveToTrashBatchAsync(group.Key.AccountId, group.Key.FolderName, landedIds, ct);
+                        await _imap.MoveToTrashBatchAsync(key.AccountId, key.FolderName, landedIds, ct);
                     if (!OnlineMode)
-                        await _localStore.DeleteSummariesAsync(group.Key.AccountId, group.Key.FolderName, landedIds);
+                        await _localStore.DeleteSummariesAsync(key.AccountId, key.FolderName, landedIds);
                     done.AddRange(landed);
                 }
                 catch (Exception ex)

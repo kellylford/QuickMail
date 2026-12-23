@@ -87,6 +87,33 @@ public class EmbeddedPictureWebViewTests
     }
 
     /// <summary>
+    /// #1458, #1464: what the browser gives as the text of a message, which is what a copy puts on the
+    /// clipboard, has the sender's lines. Here with the other tests that load a real message page.
+    /// </summary>
+    [StaFact]
+    public void TheTextOfAMessage_HasTheSendersLines()
+    {
+        const string line = "<p style=\"margin: 0;\">";
+        string? text = null;
+        WithPictureHost(async (core, env, host) =>
+        {
+            var detail = new MailMessageDetail
+            {
+                Subject = "Lines",
+                HtmlBody = $"{line}First.</p>\n{line}<br /></p>\n{line}Second.</p>\n<ul style=\"margin: 0;\">\n<li>Item</li>\n</ul>\n" +
+                           $"{line}Thanks,</p>\n{line}Sam</p>\n<h2>Heading</h2><p>Spaced</p><p>Out</p>",
+            };
+            Step("navigating");
+            using (var navigation = TestNavigate(core, MessageBodyHtmlBuilder.BuildMessageHtml(detail)))
+                Assert.True(await navigation.WaitAsync(Slow), "NavigationCompleted never arrived.");
+            text = await core.ExecuteScriptAsync(
+                "getSelection().selectAllChildren(document.body), getSelection().toString().replace(/\\r/g, '')");
+        });
+
+        Assert.Equal("\"First.\\n\\nSecond.\\nItem\\nThanks,\\nSam\\nHeading\\nSpaced\\n\\nOut\"", text);
+    }
+
+    /// <summary>
     /// Load Pictures (#508), end to end: the picture shows, fetched by QuickMail — and the WebView2
     /// itself never asks the picture's own server for anything. A tracking pixel is not fetched.
     /// </summary>
