@@ -273,6 +273,165 @@ public class MessageBeingReadTests
         Assert.Equal(inAnotherPane ? [] : ["next"], f.Focused);
     }
 
+    // -- A message's tab closes when the message leaves its folder -------------
+
+    [Theory]
+    [InlineData("delete", true)]
+    [InlineData("archive", true)]
+    [InlineData("move", true)]
+    [InlineData("delete", false)]
+    [InlineData("archive", false)]
+    [InlineData("move", false)]
+    public async Task ItsTabClosesAndNoOther(string command, bool tabMode)
+    {
+        var f = await Fixture.ReadingAsync(inATab: true);
+        if (!tabMode) f.Vm.ApplySettings(new ConfigModel());   // tabs stay open; the list tab goes
+        await f.ShowTabAsync("next");
+        await f.ShowTabAsync("last");
+        await f.ShowTabAsync("read");
+        f.Reading = true;
+        f.Focused.Clear();
+        var said = new List<string>();
+        f.Vm.AnnouncementRequested += (_, a) => said.Add(a.Text);
+
+        await f.RunAsync(command);
+
+        Assert.Equal([$"{command} read"], f.Server.Actions);
+        Assert.Equal(["next", "last"], f.TabIds);
+        Assert.Equal(tabMode, f.Vm.ActiveTab is MessageListTabViewModel);
+        Assert.IsNotType<MessageTabViewModel>(f.Vm.ActiveTab);   // the list is showing, not the next tab's message
+        Assert.False(f.Vm.IsMessageOpen);
+        Assert.Equal(["next"], f.Focused);
+        Assert.DoesNotContain(said, s => s.StartsWith("Closed tab", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("delete")]
+    [InlineData("archive")]
+    [InlineData("move")]
+    public async Task ATabNotShowingClosesWhenItsMessageGoesFromTheList(string command)
+    {
+        var f = await Fixture.ReadingAsync(inATab: true);
+        await f.ShowTabAsync("next");
+        f.ShowTheList();
+        TabSessionViewModel? list = f.Vm.ActiveTab;
+        f.Vm.SelectedMessage = f.Row("read");
+
+        await f.RunAsync(command);
+
+        Assert.Equal([$"{command} read"], f.Server.Actions);
+        Assert.Equal(["next"], f.TabIds);
+        Assert.Same(list, f.Vm.ActiveTab);
+    }
+
+    /// <summary>A message window deletes its own message, not the one in the tab on show.</summary>
+    [Fact]
+    public async Task DeletingAnotherMessageThatClosesThePageLeavesItsTabOpenButNotActive()
+    {
+        var f = await Fixture.ReadingAsync(inATab: true);
+
+        await f.Vm.DeleteMessagesAsync([f.Row("last")]);
+
+        Assert.Equal(["read"], f.TabIds);
+        Assert.False(f.Vm.IsMessageOpen);
+        Assert.IsType<MessageListTabViewModel>(f.Vm.ActiveTab);
+    }
+
+    [Fact]
+    public async Task AFailedDeleteLeavesNoTabBehind()
+    {
+        var f = await Fixture.ReadingAsync(inATab: true);
+        f.Server.FailDeletes = true;
+
+        await f.RunAsync("delete");
+
+        Assert.Empty(f.TabIds);
+        Assert.IsType<MessageListTabViewModel>(f.Vm.ActiveTab);
+    }
+
+    /// <summary>A move ends after the user has gone to another tab: that one stays on show.</summary>
+    [Fact]
+    public async Task AMoveThatEndsInAnotherTabLeavesThatTabAlone()
+    {
+        var f = await Fixture.ReadingAsync(inATab: true);
+        var landed = f.Server.Hold = new TaskCompletionSource();
+        var move = f.RunAsync("move");
+        await f.ShowTabAsync("next");
+        TabSessionViewModel? next = f.Vm.ActiveTab;
+
+        landed.SetResult();
+        await move;
+
+        Assert.Equal(["next"], f.TabIds);
+        Assert.Same(next, f.Vm.ActiveTab);
+        Assert.True(f.Vm.IsMessageOpen);
+        Assert.Empty(f.Focused);
+    }
+
+    /// <summary>The server took it while it was being read, with another row selected: the page stays until it is left.</summary>
+    [Fact]
+    public async Task ABackgroundRemovalLeavesThePageAndItsTabClosesOnceItIsLeft()
+    {
+        var f = await Fixture.ReadingAsync(inATab: true);
+        await f.ShowTabAsync("next");
+        await f.ShowTabAsync("read");
+        f.Vm.SelectedMessage = f.Row("chosen");
+        TabSessionViewModel? tab = f.Vm.ActiveTab;
+
+        f.Sync.RaiseRemoved(f.Row("read"), f.Row("next"));
+
+        Assert.Equal(["read"], f.TabIds);   // the tab nobody is reading goes at once
+        Assert.Same(tab, f.Vm.ActiveTab);
+        Assert.True(f.Vm.IsMessageOpen);
+        Assert.Empty(f.Focused);
+
+        f.ShowTheList();
+        f.Vm.CloseTabsNoLongerRead();   // as the window does after a change of tab
+
+        Assert.Empty(f.TabIds);
+        Assert.IsType<MessageListTabViewModel>(f.Vm.ActiveTab);
+    }
+
+    /// <summary>With its row selected, a background removal closes the message, as it did, and now its tab.</summary>
+    [Fact]
+    public async Task ABackgroundRemovalOfTheSelectedMessageClosesItsTab()
+    {
+        var f = await Fixture.ReadingAsync(inATab: true);
+        f.Vm.SelectedMessage = f.Row("read");
+        f.Reading = true;
+
+        f.Sync.RaiseRemoved(f.Row("read"));
+
+        Assert.Empty(f.TabIds);
+        Assert.False(f.Vm.IsMessageOpen);
+        Assert.IsType<MessageListTabViewModel>(f.Vm.ActiveTab);
+        Assert.Equal(["next"], f.Focused);
+    }
+
+    /// <summary>A grouped view takes focus when its groups change. Here they don't, so it has to be asked for.</summary>
+    [Theory]
+    [InlineData("delete")]
+    [InlineData("archive")]
+    [InlineData("move")]
+    public async Task InAGroupedViewWithNoRowToRemoveFocusIsStillSentToTheList(string command)
+    {
+        var f = await Fixture.ReadingAsync(inATab: true);
+        f.Vm.ViewMode = ViewMode.Conversations;
+        var asked = 0;
+        f.Vm.MessagePanelFocusRequested += () => asked++;
+        MailMessageSummary row = f.Row("read");
+        f.Vm.Messages.Remove(row);
+        Assert.True(f.Vm.IsMessageOpen);
+
+        // The message itself: with no row, the command has nothing to look up.
+        if (command == "delete") await f.Vm.DeleteMessagesAsync([row]);
+        else if (command == "archive") await f.Vm.ArchiveMessagesAsync([row]);
+        else await f.Vm.MoveSelectedMessagesToFolderAsync([row], Server.Folder("Projects"));
+
+        Assert.Empty(f.TabIds);
+        Assert.Equal(1, asked);
+    }
+
     /// <summary>
     /// The folder is open before its rows are listed, so the last folder's are still there to press Enter on: in
     /// online mode until the server answers, otherwise until the store is read.
@@ -363,6 +522,25 @@ public class MessageBeingReadTests
         public bool Reading { get; set; } = true;
         /// <summary>Focus is in the folder tree, say.</summary>
         public bool InSidePane { get; set; }
+        public required StubSyncService Sync { get; init; }
+        public IEnumerable<string> TabIds => Vm.OpenTabs.OfType<MessageTabViewModel>().Select(t => t.Summary.MessageId);
+
+        /// <summary>Opens a message's tab, or goes back to it, and loads it as the window does.</summary>
+        public async Task ShowTabAsync(string id)
+        {
+            Vm.OpenMessageTab(Row(id));
+            await Vm.ShowTabMessageAsync(Assert.IsType<MessageTabViewModel>(Vm.ActiveTab));
+            Vm.IsMessageOpen = true;
+        }
+
+        /// <summary>Goes to the message list's tab, as the window does.</summary>
+        public void ShowTheList()
+        {
+            Assert.True(Vm.ActivateMessageListTab());
+            Vm.IsMessageOpen = false;
+            Vm.MessageDetail = null;
+        }
+
         public IReadOnlyList<MailMessageSummary>? Group { get; set; }
         public IReadOnlyList<MailMessageSummary>? Several { get; set; }
         /// <summary>The row selected each time focus was asked for.</summary>
@@ -380,9 +558,10 @@ public class MessageBeingReadTests
         public static async Task<Fixture> ReadingAsync(bool inATab, bool onlineMode = false)
         {
             var server = new Server();
+            var sync = new StubSyncService();
             var vm = new MainViewModel(
                 server, new StubAccountService(), new StubCredentialService(), new StubLocalStoreService(), new StubOAuthService(),
-                new StubSyncService(), new StubConfigService(), new StubCommandRegistry(), new StubViewService(),
+                sync, new StubConfigService(), new StubCommandRegistry(), new StubViewService(),
                 new StubRuleService(), new StubSmtpService(), onlineMode: onlineMode);
             // Not a password account: the stub has none, and without a connection no folder is known.
             vm.Accounts.Add(new AccountModel
@@ -393,7 +572,7 @@ public class MessageBeingReadTests
             await vm.SelectFolderCommand.ExecuteAsync(Server.Folder("INBOX", SpecialFolderKind.Inbox));
             for (var i = 0; i < 200 && (vm.IsBusy || vm.Messages.Count == 0); i++)
                 await Task.Delay(10, TestContext.Current.CancellationToken);
-            var f = new Fixture { Vm = vm, Server = server };
+            var f = new Fixture { Vm = vm, Server = server, Sync = sync };
             Assert.Equal(["first", "read", "next", "chosen", "last"], f.Ids);
 
             if (inATab)
@@ -438,6 +617,7 @@ public class MessageBeingReadTests
         /// <summary>What was asked for, and of which messages.</summary>
         public List<string> Actions { get; } = [];
         public TaskCompletionSource? Hold { get; set; }
+        public bool FailDeletes { get; set; }
         /// <summary>Set, listing the Drafts folder waits for it, and then finds one draft.</summary>
         public TaskCompletionSource? HoldDrafts { get; set; }
 
@@ -447,7 +627,7 @@ public class MessageBeingReadTests
         public override Task MoveToTrashBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
         {
             Actions.Add("delete " + string.Join(',', messageIds));
-            return Task.CompletedTask;
+            return FailDeletes ? Task.FromException(new InvalidOperationException("no")) : Task.CompletedTask;
         }
 
         public override Task MoveMessagesAsync(Guid accountId, string folderName, IList<string> messageIds, string destinationFolder, CancellationToken ct = default)

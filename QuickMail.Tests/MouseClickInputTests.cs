@@ -601,6 +601,57 @@ public class MouseClickInputTests
     }
 
     /// <summary>
+    /// Delete in a message's tab closes the tab with the message. It used to stay, and Ctrl+1 and then Ctrl+2
+    /// showed the deleted message again, where a second Delete left focus in an empty page (#1469).
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void DeleteInAMessagesTabClosesTheTab(bool conversations, bool withAnotherTab)
+    {
+        Run(app =>
+        {
+            app.ReadInTabs(withAnotherTab ? [app.Messages[3], app.Messages[0]] : [app.Messages[0]]);
+            if (conversations) app.ShowConversations();
+            app.Settle();
+            // From a header field: a command relayed out of the page looks through the Application's windows, which
+            // belong to another thread in this harness.
+            app.FocusAHeaderField();
+            app.Settle();
+
+            OsInput.PressKey(OsInput.VK_DELETE);
+            app.WaitUntil(() => app.Mail.Trashed.Count == 1, () => "Delete deleted nothing; focus is on " + app.FocusedDescription);
+            if (conversations) app.ShowConversations();   // the rebuild, which this harness has to make itself
+            app.Settle();
+            CheckTheListHasFocus("after Delete");
+
+            OsInput.PressCtrlKey(OsInput.VK_1);
+            app.Settle();
+            CheckTheListHasFocus("after Ctrl+1");
+
+            OsInput.PressCtrlKey(OsInput.VK_2);
+            app.Settle();
+            if (withAnotherTab)
+                app.WaitUntil(() => app.IsMessageOpen && app.SelectedMessageIs(app.Messages[3]), "Ctrl+2 did not go to the tab that is left");
+            else
+                CheckTheListHasFocus("after Ctrl+2");
+            Assert.Equal("1", Assert.Single(app.Mail.Trashed));
+
+            void CheckTheListHasFocus(string when)
+            {
+                Assert.True(app.Tabs == (withAnotherTab ? "*Messages, Message 4" : "*Messages"), when + ", the tabs are " + app.Tabs);
+                Assert.False(app.IsMessageOpen, when + ", a message is open.");
+                Assert.False(app.BodyHasFocus, when + ", focus is in the empty page.");
+                Assert.True(conversations ? app.FocusedConversationIndex >= 0 : app.FocusedMessage is not null,
+                            when + ", focus is on " + app.FocusedDescription);
+            }
+        });
+    }
+
+    /// <summary>
     /// A search box keeps the keys it edits with, though a message is selected and a command has the key: its
     /// own (Delete), or one the user gave it (the rest) (#1469).
     /// </summary>
@@ -2247,6 +2298,33 @@ public class MouseClickInputTests
             Assert.True(SelectedMessageIs(Messages[2]), "setup: the third message is not selected. " + MessageListState);
             Assert.True(BodyHasFocus, "setup: focus is not in the message body.");
         }
+
+        /// <summary>Opens each message in a tab of its own, in Tab mode, ending in the last one.</summary>
+        public void ReadInTabs(IReadOnlyList<MailMessageSummary> messages)
+        {
+            On(() => { _mail.Listed = Messages; });
+            ClickFolderLabel(Inbox);
+            WaitUntil(() => SelectedFolderIs(Inbox), "setup: the click did not open Inbox");
+            WaitUntil(() => On(() => !_vm.IsBusy && _vm.Messages.Count == Messages.Count), "setup: Inbox did not list its messages");
+            Settle();
+            On(() =>
+            {
+                var config = _config.Load();
+                config.Windowing.MessageOpenMode = MessageOpenMode.Tab;
+                _vm.ApplySettings(config);
+            });
+            Settle();
+            foreach (var message in messages)
+            {
+                On(() => { _vm.ActivateMessageListTab(); });
+                Settle();
+                OpenMessageWithItsBody(message);
+            }
+        }
+
+        /// <summary>The tab strip's tabs, a message's by its subject in the list, with a star on the one marked active.</summary>
+        public string Tabs => On(() => string.Join(", ", Find<ListBox>("TabStrip").Items.OfType<TabSessionViewModel>()
+            .Select(t => (ReferenceEquals(t, _vm.ActiveTab) && ReferenceEquals(t, Find<ListBox>("TabStrip").SelectedItem) ? "*" : "") + (t is MessageTabViewModel m ? m.Summary.Subject : t.Title))));
 
         // -- The search boxes (#1469) -----------------------------------------
 

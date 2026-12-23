@@ -358,6 +358,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         vm.OpenAccountSettingsRequested += OpenAccountManagerForAccount;
         // It can come late, after a question answered over another window, so it never pulls focus into a message.
         vm.MessageListFocusRequested += () => { if (_vm.IsMessageListAreaVisible) ReturnFocusToMessageList(); };
+        vm.MessagePanelFocusRequested += () => Dispatcher.InvokeAsync(FocusActiveMessagePanel, DispatcherPriority.Input);
         // An opened .eml file or attached email (#939) gets its own message window.
         vm.OpenedMessageRequested += detail => OpenMessageInNewWindow(detail, detail);
         vm.MessageListFocusNowRequested += FocusSelectedMessageRowNow;
@@ -7422,6 +7423,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Capture and clear before any await so concurrent calls see a clean state.
         var closeInProgress = _tabStripCloseInProgress;
         _tabStripCloseInProgress = false;
+        var leaveFocus = _vm.IsLeavingTabWithoutFocus;
+
+        // The tab just left may be one kept only while it was being read. Queued: the strip is still changing.
+        _ = Dispatcher.InvokeAsync(_vm.CloseTabsNoLongerRead, DispatcherPriority.Input);
 
         var tab = _vm.ActiveTab;
         if (tab == null)
@@ -7437,6 +7442,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             _vm.MessageDetail = null;
             // Back to a list that is showing the calendar: the message tab's email is not in it (#1014).
             if (_vm.IsCalendarView) _vm.SelectedMessage = null;
+            if (leaveFocus) return;
             if (closeInProgress)
                 await Dispatcher.InvokeAsync(FocusActiveTabStripItem, DispatcherPriority.Input);
             else

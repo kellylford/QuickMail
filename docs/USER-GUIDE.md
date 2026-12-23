@@ -1255,7 +1255,7 @@ This is for commands such as Delete, Move to Archive, Move to Folder, Copy to Fo
 - In the folder tree, the account list or the search box, it acts on what is selected in the message list, even with a message open in the reading pane. Some keys do something else there. Delete in the folder tree is for the folder. In the search box, the keys that type, edit or move in text, such as Delete and Backspace, work on what you typed, even if you have given one of them to a command. If a message in a tab covers the message list, the command acts on that message.
 - In the status bar, it goes by whether you were last in the message or somewhere else in the window. If you press F6 to go from the message you are reading to the status bar, the command acts on that message.
 - From the menu bar, the toolbar or the command palette, it goes by where you were before you opened it. If you press F6 twice to go from the message you are reading to the toolbar, its buttons act on that message.
-- After you delete, archive or move the message you are reading, it closes and you are back in the message list. If you had another message selected there, it is still selected.
+- After you delete, archive or move the message you are reading, it closes and you are back in the message list. In the reading pane, another message you had selected in the list is still selected. In a tab, the message after the one you were reading is selected. Going to a message's tab selects that message in the list.
 - In a message window, commands act on that window's message.
 
 ### Attachments on a Received Message
@@ -1394,7 +1394,7 @@ If an account has no Archive folder and you have not set one, QuickMail tells yo
 
 ### Tabs
 
-Set **Settings → Windowing → Message Open Mode** to **Tab** and each message you open gets its own tab, in a strip above the message list. The first tab is always the message list itself. **Escape** in a message tab goes back to the list and leaves the tab open; **Ctrl+W** closes it.
+Set **Settings → Windowing → Message Open Mode** to **Tab** and each message you open gets its own tab, in a strip above the message list. The first tab is always the message list itself. **Escape** in a message tab goes back to the list and leaves the tab open; **Ctrl+W** closes it. A message's tab also closes when you delete, archive or move the message. If the message is removed some other way while you are reading its tab, such as by another program, the tab can stay until you go to another one.
 
 | Shortcut | Action |
 |----------|--------|

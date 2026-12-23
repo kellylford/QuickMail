@@ -27,6 +27,9 @@ public sealed partial class MessageTabViewModel : TabSessionViewModel
     /// </summary>
     public bool IsOpening { get; set; } = true;
 
+    /// <summary>The server took the message away while it was being read. The tab closes once it no longer is.</summary>
+    public bool IsMessageGone { get; set; }
+
     public DateTimeOffset OpenedAt { get; } = DateTimeOffset.Now;
     public string? SourceFolderName { get; init; }
     public Guid AccountId { get; init; }

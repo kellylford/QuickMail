@@ -915,6 +915,8 @@ sealed class StubSyncService : ISyncService
 #pragma warning restore CS0067
     public event Action<int, int>? SenderEmailBackfillProgressChanged;
     public event Action<int, int>? SenderEmailBackfillEnded;
+    /// <summary>The server reports these as gone.</summary>
+    public void RaiseRemoved(params MailMessageSummary[] messages) => MessagesRemoved?.Invoke(messages);
     public void RaiseSenderEmailBackfillProgress(int done, int total) => SenderEmailBackfillProgressChanged?.Invoke(done, total);
     public void RaiseSenderEmailBackfillEnded(int filled, int planned) => SenderEmailBackfillEnded?.Invoke(filled, planned);
     /// <summary>Every backfill request (#637), so a test can assert Settings triggered one.</summary>
