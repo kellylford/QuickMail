@@ -90,13 +90,132 @@ public partial class AddAccountDialog : Window
                     category: vm.StatusCategory);
             else if (e.PropertyName == nameof(vm.IsBusy))
                 OnIsBusyChanged();
+            else if (e.PropertyName == nameof(vm.IsGraphBackend) && vm.IsGraphBackend)
+                KeepFocusWhenServerFieldsGo();
+            else if (e.PropertyName == nameof(vm.IsPasswordAuth))
+                ShowOrHidePassword();
         };
+        ShowOrHidePassword();
+        // IsKeyboardFocusWithin as well, for a combo box list open in the section: it is its own window.
+        vm.IsFocusInAdvanced = () => AdvancedExpander.IsKeyboardFocusWithin || FocusedInAdvanced() is not null;
         // #202: a different identity than the one entered completed sign-in (usually an admin approving
         // consent). Warn with a focus-grabbing dialog rather than a passing status line, since a screen
         // reader can miss the soft cue — the account is intentionally left bound to the entered user.
         vm.SignInIdentityMismatch += WarnIdentityMismatch;
         vm.ProviderApplied += OnProviderApplied;
         vm.PasswordCleared += OnPasswordCleared;
+        vm.DiscoveredSettingsFilled += SelectAServerFieldFilledUnderFocus;
+    }
+
+    /// <summary>
+    /// The focused element if it is the Advanced settings header or something inside the section.
+    /// The window's own focused element, not the keyboard's: a lookup can finish while the user is in
+    /// another window, and focus must still be there when they come back.
+    /// </summary>
+    private UIElement? FocusedInAdvanced() =>
+        FocusManager.GetFocusedElement(this) is UIElement focused && AdvancedExpander.IsAncestorOf(focused)
+            ? focused
+            : null;
+
+    /// <summary>
+    /// Microsoft 365 needs no servers, so a lookup that finds it hides the server fields. If focus was
+    /// in one of them, it goes to the section's header instead of being lost.
+    /// </summary>
+    private void KeepFocusWhenServerFieldsGo()
+    {
+        if (FocusedInAdvanced() is not { } focused) return;
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (!focused.IsVisible && AdvancedExpander.IsVisible) AdvancedExpander.FocusHeader();
+        }, System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    /// <summary>
+    /// Tab from the address box lands in Password and starts the lookup, which can find a provider that
+    /// signs in on its own page and takes no password. The box stays while focus is in it and goes when
+    /// focus leaves. Someone may still be typing: with focus moved to a button, WPF would take each
+    /// letter of the password as an access key and press Add Account or whatever else has it.
+    /// The window's own focused element, so being in another window still counts as being in the box.
+    /// </summary>
+    private void ShowOrHidePassword()
+    {
+        // The label and the sign-in buttons share a letter, and are only on screen together while the box
+        // is being kept. The letter is the button's then. The label's text, and so the box's name, is the same.
+        if (LblPassword.Content is string label)
+            _passwordLabel ??= label;
+        LblPassword.Content = _vm.IsPasswordAuth ? _passwordLabel : _passwordLabel?.Replace("_", "", StringComparison.Ordinal);
+
+        var show = _vm.IsPasswordAuth || ReferenceEquals(FocusManager.GetFocusedElement(this), PasswordBox);
+        if (!show && PasswordPanel.IsVisible && Mouse.LeftButton == MouseButtonState.Pressed)
+            HidePasswordOnceTheMouseIsUp();
+        else
+            PasswordPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>The label as written, with its access key.</summary>
+    private string? _passwordLabel;
+
+    private bool _hidingPasswordOnMouseUp;
+
+    /// <summary>
+    /// A button takes focus when the mouse goes down and clicks when it comes up. Hiding the box in
+    /// between would move everything below it out from under the pointer, and the click would be lost.
+    /// The clicked control captures the mouse, so the release is seen outside the window too; losing the
+    /// capture, or the mouse coming back with its button up, ends the wait as well.
+    /// </summary>
+    private void HidePasswordOnceTheMouseIsUp()
+    {
+        if (_hidingPasswordOnMouseUp) return;
+        _hidingPasswordOnMouseUp = true;
+        MouseEventHandler onMouse = null!;
+        MouseButtonEventHandler onButton = (_, e) => onMouse(this, e);
+        onMouse = (_, e) =>
+        {
+            var captureLost = e.RoutedEvent == Mouse.LostMouseCaptureEvent && Mouse.Captured is null;
+            if (e.LeftButton == MouseButtonState.Pressed && !captureLost) return;
+
+            RemoveHandler(Mouse.PreviewMouseUpEvent, onButton);
+            RemoveHandler(Mouse.PreviewMouseMoveEvent, onMouse);
+            RemoveHandler(Mouse.LostMouseCaptureEvent, onMouse);
+            _hidingPasswordOnMouseUp = false;
+            // After this event has finished, since the click comes at the end of it.
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (!_vm.IsPasswordAuth && !ReferenceEquals(FocusManager.GetFocusedElement(this), PasswordBox))
+                    PasswordPanel.Visibility = Visibility.Collapsed;
+            }, System.Windows.Threading.DispatcherPriority.Input);
+        };
+        AddHandler(Mouse.PreviewMouseUpEvent, onButton, handledEventsToo: true);
+        AddHandler(Mouse.PreviewMouseMoveEvent, onMouse, handledEventsToo: true);
+        AddHandler(Mouse.LostMouseCaptureEvent, onMouse, handledEventsToo: true);
+    }
+
+    // LostFocus, not LostKeyboardFocus: it is raised when focus goes elsewhere in this window, and not
+    // when the user switches to another one.
+    private void PasswordBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        // Only here, where a box the account does not need was being kept. Choosing another way to sign
+        // in under Advanced settings hides the box too, and what was typed is there if they change back.
+        if (!_vm.IsPasswordAuth) DropPassword();
+        ShowOrHidePassword();
+    }
+
+    private void DropPassword()
+    {
+        PasswordBox.Clear();
+        _vm.Password = string.Empty;
+    }
+
+    /// <summary>
+    /// A lookup can fill the server field the user has just reached. Its text is selected, so typing
+    /// replaces it instead of joining on to it.
+    /// </summary>
+    private void SelectAServerFieldFilledUnderFocus()
+    {
+        if (FocusManager.GetFocusedElement(this) is TextBox box
+            && (box == ImapHostBox || box == ImapPortBox || box == Pop3HostBox || box == Pop3PortBox
+                || box == SmtpHostBox || box == SmtpPortBox))
+            box.SelectAll();
     }
 
     /// <summary>
@@ -338,6 +457,10 @@ public partial class AddAccountDialog : Window
         // repeated Enter in that gap must not save the account a second time.
         if (_vm.IsAdded) return;
 
+        // The box can still be there with something typed in it (ShowOrHidePassword). An account that
+        // does not sign in with a password must not have one stored.
+        if (!_vm.IsPasswordAuth) DropPassword();
+
         if (CommitAccount is null)
         {
             DialogResult = true;
@@ -394,6 +517,7 @@ public partial class AddAccountDialog : Window
         _vm.SignInIdentityMismatch -= WarnIdentityMismatch;
         _vm.ProviderApplied -= OnProviderApplied;
         _vm.PasswordCleared -= OnPasswordCleared;
+        _vm.DiscoveredSettingsFilled -= SelectAServerFieldFilledUnderFocus;
         // Cancels any in-flight settings lookup. ToAccountModel() (read by the caller after
         // ShowDialog returns) touches none of the disposed state.
         _vm.Dispose();

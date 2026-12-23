@@ -115,11 +115,12 @@ public class GroupsTabFocusTests
     {
         // Drive the WPF focus pipeline: with focus on the groups list,
         // pressing Tab should move past the NewGroupNameBox (which is
-        // IsTabStop=False) and land on the New button — not on the
-        // name box. This catches regressions where the name box would
+        // IsTabStop=False) — to the members list, a stop even with no
+        // members (#1425), then the New button, and never the name
+        // box. This catches regressions where the name box would
         // re-appear in the tab order, or where the New button's
         // position in the order changes.
-        EnsureApplication();
+        WpfTestHost.EnsureStyles("AccessibleStyles", "ThemedControls");   // the empty list's stop is in the shared style
 
         var (vm, window, dir) = BuildWindowWithOneContactAndOneGroup(out var cleanup);
         try
@@ -160,14 +161,16 @@ public class GroupsTabFocusTests
             // land on (members list, New button, etc.) — the invariant
             // we care about is "the name box is never in the chain".
             Assert.NotSame(nameBox, Keyboard.FocusedElement);
-            // And specifically, the next focusable element is the New
-            // button (or the members list, depending on tab order).
+            // And specifically, the next stops are the empty members
+            // list and then the New button.
             // Use a direct call to walk the visual tree for the first
-            // IsTabStop=True element after the list to make this
+            // IsTabStop=True element after each list to make this
             // assertion robust.
             var firstTabStop = FindFirstTabStopAfter(window!, list);
             Assert.NotSame(nameBox, firstTabStop);
-            Assert.Same(newButton, firstTabStop);
+            var members = (ListView)window!.FindName("GroupMembersList")!;
+            Assert.Same(members, firstTabStop);
+            Assert.Same(newButton, FindFirstTabStopAfter(window!, members));
         }
         finally
         {
