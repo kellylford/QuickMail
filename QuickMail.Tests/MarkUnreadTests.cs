@@ -294,6 +294,24 @@ public class MarkUnreadTests
         Assert.Contains("_focusGoesToMovedMessage = _vm.OpenMessageTab(showing, vm.MessageDetail);", source);
         foreach (var method in new[] { "FocusActiveMessagePanel", "ReturnFocusToMessageList" })
             Assert.Matches($@"private void {method}\(\)\s*\{{\s*LogService\.Debug\([^\n]*\n\s*if \(FocusMessageIfListIsHidden\(\)\) return;", source);
+        Assert.Matches(@"if \(_vm\.IsMessageListAreaVisible\) return false;\s*if \(_webViewReady\) ReturnFocusToMessageBody\(\);\s*else FocusLastHeaderField\(\);", source);
+        // The view model's request can come late, so it does nothing while the list is hidden.
+        Assert.Contains("vm.MessageListFocusRequested += () => { if (_vm.IsMessageListAreaVisible) ReturnFocusToMessageList(); };", source);
+        Assert.Single(Regex.Matches(source, @"MessageListFocusRequested \+="));
+    }
+
+    [Fact]
+    public async Task TheListIsHiddenOnlyWhileATabShowsAMessageInTabMode()
+    {
+        var f = await Fixture.CreateAsync();
+        f.UseTabs();
+        Assert.True(f.Vm.IsMessageListAreaVisible);
+
+        f.Vm.OpenMessageTab(f.Row("a"));
+        Assert.False(f.Vm.IsMessageListAreaVisible);
+
+        f.Vm.ActivateMessageListTab();
+        Assert.True(f.Vm.IsMessageListAreaVisible);
     }
 
     [Fact]

@@ -349,7 +349,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // way in (toolbar, File menu, palette) goes to Add Account instead, as first run does (#834).
         vm.ManageAccountsRequested += () => { if (_vm.Accounts.Count == 0) OpenFirstAccountSetup(); else OpenAccountManager(); };
         vm.OpenAccountSettingsRequested += OpenAccountManagerForAccount;
-        vm.MessageListFocusRequested += ReturnFocusToMessageList;
+        // It can come late, after a question answered over another window, so it never pulls focus into a message.
+        vm.MessageListFocusRequested += () => { if (_vm.IsMessageListAreaVisible) ReturnFocusToMessageList(); };
         // An opened .eml file or attached email (#939) gets its own message window.
         vm.OpenedMessageRequested += detail => OpenMessageInNewWindow(detail, detail);
         vm.MessageListFocusNowRequested += FocusSelectedMessageRowNow;
@@ -5549,7 +5550,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private bool FocusMessageIfListIsHidden()
     {
         if (_vm.IsMessageListAreaVisible) return false;
-        ReturnFocusToMessageBody();
+        if (_webViewReady) ReturnFocusToMessageBody();
+        else FocusLastHeaderField();   // no body to focus yet, as for Shift+Tab from the account list
         return true;
     }
 
