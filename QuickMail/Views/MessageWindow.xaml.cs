@@ -604,13 +604,10 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     private EmbeddedPictureHost? _pictureHost;
 
     /// <summary>The message the user chose Load Pictures for (#508); it lasts while that message is open.</summary>
-    private string? _webPicturesAllowedFor;
+    private readonly WebPicturePermission _webPictures = new();
 
     /// <summary>How many pictures from the web the document on show left out.</summary>
     private int _blockedWebPictures;
-
-    private static string PictureKey(MailMessageDetail detail) =>
-        $"{detail.AccountId:N}|{detail.FolderName}|{detail.MessageId}";
 
     /// <summary>
     /// Builds the message document off the UI thread, with the pictures this message may show: its
@@ -621,7 +618,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     private async Task<string> BuildMessageDocumentAsync(MailMessageDetail detail, bool plainText, int version)
     {
         var cfg = _configService?.Load();
-        var web = (cfg?.LoadWebPictures ?? false) || _webPicturesAllowedFor == PictureKey(detail);
+        var web = (cfg?.LoadWebPictures ?? false) || _webPictures.IsAllowedFor(detail);
         var sources = _pictureHost?.BeginMessage(cfg?.ShowEmbeddedPictures ?? true, web, plainText, detail,
                           () => EmbeddedPictureLoader.LoadAsync(_imap, detail))
                       ?? PictureSources.None;
@@ -662,13 +659,13 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             text = "No message is open.";
         else if (ReadAsPlainText())
             text = "Pictures are not shown in plain text view.";
-        else if ((_configService?.Load().LoadWebPictures ?? false) || _webPicturesAllowedFor == PictureKey(detail))
+        else if ((_configService?.Load().LoadWebPictures ?? false) || _webPictures.IsAllowedFor(detail))
             text = "Pictures from the web are already shown.";
         else if (_blockedWebPictures == 0)
             text = "This message has no pictures from the web.";
         else
         {
-            _webPicturesAllowedFor = PictureKey(detail);
+            _webPictures.Allow(detail);
             RerenderInPlace();
             text = "Loading pictures.";
         }
@@ -803,7 +800,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         var opened = System.Diagnostics.Stopwatch.StartNew();
         var plainText = ReadAsPlainText();
         // A newly shown message starts with its pictures from the web blocked again.
-        if (_webPicturesAllowedFor != PictureKey(detail)) _webPicturesAllowedFor = null;
+        _webPictures.OnShowing(detail);
         // The builder prepends the calendar invite event card when this message is an invitation.
         var html = await BuildMessageDocumentAsync(detail, plainText, version);
         if (version != _renderVersion) return;

@@ -26,6 +26,13 @@ public partial class MainViewModel
     /// </summary>
     public event Action<FolderRename>? FolderRenamed;
 
+    /// <summary>
+    /// Raised as soon as the messages in memory have the folder's new name, inside a picker too. Message
+    /// windows listen: one left with the old name could not reach its message on the server. A handler
+    /// must only rename what it holds.
+    /// </summary>
+    public event Action<FolderRename>? LoadedMessagesRenamed;
+
     // Renames made inside a modal picker, announced once it has closed.
     private readonly List<FolderRename> _pendingFolderRenames = [];
 
@@ -418,6 +425,8 @@ public partial class MainViewModel
         foreach (var m in held.Distinct(ReferenceEqualityComparer.Instance).Cast<MailMessageSummary>())
             if (m.AccountId == rename.AccountId && rename.Map(m.FolderName) is { } mapped)
                 m.FolderName = mapped;
+
+        LoadedMessagesRenamed?.Invoke(rename);
     }
 
     /// <summary>

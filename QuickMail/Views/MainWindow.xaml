@@ -606,7 +606,7 @@
                     <MenuItem.Style>
                         <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding HasReadStateTarget}" Value="False">
+                                <DataTrigger Binding="{Binding HasMarkReadTarget}" Value="False">
                                     <Setter Property="Foreground" Value="{DynamicResource Theme.TextDisabled}"/>
                                 </DataTrigger>
                             </Style.Triggers>
@@ -619,7 +619,7 @@
                     <MenuItem.Style>
                         <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding HasReadStateTarget}" Value="False">
+                                <DataTrigger Binding="{Binding HasMarkUnreadTarget}" Value="False">
                                     <Setter Property="Foreground" Value="{DynamicResource Theme.TextDisabled}"/>
                                 </DataTrigger>
                             </Style.Triggers>

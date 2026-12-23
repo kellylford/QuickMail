@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using QuickMail.Helpers;
 using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.ViewModels;
@@ -577,16 +578,27 @@ public class RenameFolderTests
         rig.Vm.OpenMessageTab(inTab, Body("2"));
         var tab = Assert.IsType<MessageTabViewModel>(rig.Vm.ActiveTab);
         var window = new MessageWindowViewModel { SelectedMessage = inWindow, MessageDetail = Body("3") };
-        rig.Vm.FolderRenamed += window.ApplyFolderRename;
+        rig.Vm.LoadedMessagesRenamed += window.ApplyFolderRename;
+        var pictures = new WebPicturePermission();   // Load Pictures was chosen in the reading pane
+        pictures.Allow(rig.Vm.MessageDetail);
+        pictures.OnShowing(rig.Vm.MessageDetail = Body("1"));   // the same message, loaded again
+        var whenDeactivated = rig.Vm.MessageDetail;
 
-        Assert.True((await rig.Vm.RenameFolderAsync(Cached(rig.Vm, Work, "Projects"), "Clients")).Succeeded);
+        // From inside a picker: what waits for it to close doesn't include the messages.
+        Assert.True((await rig.Vm.RenameFolderAsync(Cached(rig.Vm, Work, "Projects"), "Clients", insideModal: true)).Succeeded);
 
+        Assert.True(pictures.IsAllowedFor(rig.Vm.MessageDetail));
+        Assert.True(MainViewModel.IsDetailOf(rig.Vm.MessageDetail, whenDeactivated));   // focus stays in it
+        Assert.Equal("Clients/2026", window.MessageDetail?.FolderName);
         Assert.Equal("Clients/2026", inTab.FolderName);
         Assert.Same(rig.Vm.MessageDetail, rig.Vm.LoadedDetailFor(inPane));
         Assert.NotNull(tab.Detail);
         Assert.True(MainViewModel.IsDetailOf(tab.Detail, tab.Summary));
         rig.Vm.OpenMessageTab(inWindow, window.MessageDetail);   // Move to Main Window
         Assert.False(Assert.IsType<MessageTabViewModel>(rig.Vm.ActiveTab).IsOpening);
+
+        pictures.OnShowing(Body("4"));
+        Assert.False(pictures.IsAllowedFor(rig.Vm.MessageDetail));   // another message was opened
 
         static MailMessageSummary Row(string id) => new() { AccountId = Work, FolderName = "Projects/2026", MessageId = id };
         static MailMessageDetail Body(string id) => new() { AccountId = Work, FolderName = "Projects/2026", MessageId = id };

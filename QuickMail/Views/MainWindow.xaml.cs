@@ -365,7 +365,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             AccessibilityHelper.Announce(_announceTarget ?? this, args.Text,
                                          interrupt: false, category: args.Category);
         vm.OpenInviteCardStatus += OnOpenInviteCardStatus;
-        vm.FolderRenamed += OnFolderRenamed;   // #1083: message windows and the Rules window follow
+        vm.LoadedMessagesRenamed += OnLoadedMessagesRenamed;   // #1083: message windows follow
+        vm.FolderRenamed += OnFolderRenamed;   // and the Rules window
         // #1083: a rename from the modeless Rename Folder window can finish while a modal dialog is
         // open. The ViewModel then defers the tree rebuild, and it is committed here once the last
         // modal loop has ended, the way each folder picker's caller commits its own.
@@ -4319,7 +4320,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         _vm.RefreshWatchTarget();
         _vm.RefreshMessageTarget();
-        _vm.RefreshReadStateTarget(TargetBehindMenu());
+        _vm.RefreshReadStateTargets(TargetBehindMenu());
 
         // SubmenuOpened bubbles: opening the Move to Folder submenu itself raises it here too, and
         // refilling that submenu as it opens would replace the items being shown.
@@ -4847,13 +4848,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private EmbeddedPictureHost? _pictureHost;
 
     /// <summary>The message the user chose Load Pictures for (#508); it lasts while that message is open.</summary>
-    private string? _webPicturesAllowedFor;
+    private readonly WebPicturePermission _webPictures = new();
 
     /// <summary>How many pictures from the web the document on show left out.</summary>
     private int _blockedWebPictures;
-
-    private static string PictureKey(MailMessageDetail detail) =>
-        $"{detail.AccountId:N}|{detail.FolderName}|{detail.MessageId}";
 
     /// <summary>
     /// Builds the message document off the UI thread, with the pictures this message may show: its
@@ -4865,7 +4863,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         int renderVersion)
     {
         var cfg = _configService.Load();
-        var web = cfg.LoadWebPictures || _webPicturesAllowedFor == PictureKey(detail);
+        var web = cfg.LoadWebPictures || _webPictures.IsAllowedFor(detail);
         var sources = _pictureHost?.BeginMessage(cfg.ShowEmbeddedPictures, web, plainText, detail,
                           () => _vm.LoadEmbeddedPicturesAsync(detail))
                       ?? PictureSources.None;
@@ -4888,13 +4886,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             text = "No message is open.";
         else if (_vm.ReadAsPlainText)
             text = "Pictures are not shown in plain text view.";
-        else if (_configService.Load().LoadWebPictures || _webPicturesAllowedFor == PictureKey(detail))
+        else if (_configService.Load().LoadWebPictures || _webPictures.IsAllowedFor(detail))
             text = "Pictures from the web are already shown.";
         else if (_blockedWebPictures == 0)
             text = "This message has no pictures from the web.";
         else
         {
-            _webPicturesAllowedFor = PictureKey(detail);
+            _webPictures.Allow(detail);
             _ = RerenderReadingPaneAsync();
             text = "Loading pictures.";
         }
@@ -4912,7 +4910,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var themeCss = BuildReadingPaneThemeCss();
         var plainText = _vm.ReadAsPlainText;
         // A newly opened message starts with its pictures from the web blocked again.
-        if (_webPicturesAllowedFor != PictureKey(detail)) _webPicturesAllowedFor = null;
+        _webPictures.OnShowing(detail);
         // The builder prepends the calendar invite event card when this message is an invitation.
         var html = await BuildMessageDocumentAsync(detail, themeCss, plainText, renderVersion);
         if (renderVersion != _messageBodyRenderVersion)
@@ -5391,6 +5389,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private void ReturnFocusToMessageList()
     {
         LogService.Debug($"[FOCUS] ReturnFocusToMessageList viewMode={_vm.ViewMode} {FocusInfo()}");
+        if (FocusMessageIfListIsHidden()) return;
 
         // When the calendar view is active, return focus to the calendar list,
         // not the (collapsed) message list.
@@ -5434,7 +5433,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private void OnDeactivated(object? sender, EventArgs e)
     {
         _paneIndexBeforeDeactivation = GetFocusedPaneIndex();
-        _messageBeforeDeactivation = _vm.IsMessageOpen && _vm.MessageDetail is { } open ? PictureKey(open) : null;
+        _messageBeforeDeactivation = _vm.IsMessageOpen && _vm.MessageDetail is { } open ? open : null;
         // IsWithin and the focused window measure whether GetFocus sees the browser's window from this thread (#1237).
         if (LogService.DebugMode)
             LogService.Debug($"[FOCUS] Deactivated pane={_paneIndexBeforeDeactivation} bodyFocused={IsMessageBodyFocused} " +
@@ -5442,8 +5441,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                              $"host=0x{MessageBody.Handle:X} wpfFocused={Keyboard.FocusedElement?.GetType().Name ?? "null"}");
     }
 
-    /// <summary>Which message was open when the window was last deactivated (its <see cref="PictureKey"/>), if any.</summary>
-    private string? _messageBeforeDeactivation;
+    /// <summary>Which message was open when the window was last deactivated if any. The message, not a key: a folder
+    /// rename changes its folder.</summary>
+    private MailMessageDetail? _messageBeforeDeactivation;
 
     // Restores keyboard focus when the window re-activates after Alt+Tab, or after a window it opened
     // closes (any reason the window regains foreground). See ActivationFocusPolicy.
@@ -5467,6 +5467,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         LogService.Debug($"[FOCUS] Activated lastPane={_paneIndexBeforeDeactivation} {FocusInfo()}");
         if (_paletteRestoresFocus) return;   // OpenCommandPalette is putting focus back into the message (#676)
+        if (_focusGoesToMovedMessage) return;   // the closed message window's message is on show here
         if (_menuEnteredFromBody)
         {
             // A dialog opened from a menu entered with Alt while reading has closed: back to the message.
@@ -5475,7 +5476,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }
 
         var sameMessage = _messageBeforeDeactivation is { } before
-                          && _vm.MessageDetail is { } now && PictureKey(now) == before;
+                          && _vm.MessageDetail is { } now && MainViewModel.IsDetailOf(now, before);
         var decision = ActivationFocusPolicy.Decide(_paneIndexBeforeDeactivation, _vm.IsMessageOpen, sameMessage);
         if (LogService.DebugMode)
             LogService.Debug($"[FOCUS] Activated decision={decision} sameMessage={sameMessage} " +
@@ -5541,10 +5542,22 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }
     }
 
+    /// <summary>Set from Move to Main Window, when the message is already on show, until the message has focus.</summary>
+    private bool _focusGoesToMovedMessage;
+
+    /// <summary>In Tab mode an open message covers the list, so focus for the list goes to the message.</summary>
+    private bool FocusMessageIfListIsHidden()
+    {
+        if (_vm.IsMessageListAreaVisible) return false;
+        ReturnFocusToMessageBody();
+        return true;
+    }
+
     // Routes focus to whichever message panel is currently visible.
     private void FocusActiveMessagePanel()
     {
         LogService.Debug($"[FOCUS] FocusActiveMessagePanel viewMode={_vm.ViewMode} {FocusInfo()}");
+        if (FocusMessageIfListIsHidden()) return;
         if (_vm.IsCalendarView)
             FocusCalendarList();
         else if (_vm.IsConversationsView)
@@ -7712,7 +7725,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         {
             // The message on show, which Previous and Next may have changed since the window opened.
             if (vm.IsInMailbox && vm.SelectedMessage is { } showing)
-                _vm.OpenMessageTab(showing, vm.MessageDetail);
+                _focusGoesToMovedMessage = _vm.OpenMessageTab(showing, vm.MessageDetail);
         };
         win.Closed += (_, _) =>
         {
@@ -7742,6 +7755,15 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // Restore focus to the originating message list item (issue 46).
             Dispatcher.InvokeAsync(() =>
             {
+                if (_focusGoesToMovedMessage)
+                {
+                    _focusGoesToMovedMessage = false;
+                    if (_vm.IsMessageOpen)
+                    {
+                        ReturnFocusToMessageBody();
+                        return;
+                    }
+                }
                 FocusActiveMessagePanel();
                 if (originatingIndex >= 0 && originatingIndex < MessageList.Items.Count)
                     MessageList.ScrollIntoView(MessageList.Items[originatingIndex]);
@@ -8361,10 +8383,14 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }));
 
     /// <summary>Follows a folder renamed anywhere (#1083) in the windows that hold folder names of their own.</summary>
-    private void OnFolderRenamed(FolderRename rename)
+    private void OnLoadedMessagesRenamed(FolderRename rename)
     {
         foreach (var w in _openMessageWindows.ToList())
             w.ApplyFolderRename(rename);
+    }
+
+    private void OnFolderRenamed(FolderRename rename)
+    {
         _rulesVm?.ApplyFolderRenameAsync(rename).LogFaults("Rules window: follow folder rename");
     }
 

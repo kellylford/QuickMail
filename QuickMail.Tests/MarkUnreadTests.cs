@@ -252,9 +252,48 @@ public class MarkUnreadTests
         var changes = 0;
         f.Vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.ActiveTab)) changes++; };
 
-        f.Vm.OpenMessageTab(f.Row("a"), f.Vm.MessageDetail);
+        Assert.True(f.Vm.OpenMessageTab(f.Row("a"), f.Vm.MessageDetail));   // so the window gives it focus
 
         Assert.Equal(0, changes);
+        f.Vm.IsMessageOpen = false;
+        Assert.False(f.Vm.OpenMessageTab(f.Row("a"), f.Vm.MessageDetail));   // loading it gives it focus
+    }
+
+    [Fact]
+    public async Task MovingAMessageToATabWhoseFirstLoadWasOvertakenIsNotOpeningIt()
+    {
+        var f = await Fixture.CreateAsync();
+        MailMessageSummary unread = f.Row("unread"), b = f.Row("b");
+        f.Vm.OpenMessageTab(unread);
+        var tab = Assert.IsType<MessageTabViewModel>(f.Vm.ActiveTab);
+        var body = f.Server.HoldBody = new TaskCompletionSource();
+        var first = f.Vm.ShowTabMessageAsync(tab);
+        f.Server.HoldBody = null;
+        f.Vm.OpenMessageTab(b);
+        await f.Vm.ShowTabMessageAsync(Assert.IsType<MessageTabViewModel>(f.Vm.ActiveTab));
+        body.SetResult();
+        await first;
+        Assert.True(tab.IsOpening);
+        Assert.False(unread.IsRead);
+        f.Server.Marks.Clear();
+
+        var onShow = new MailMessageDetail { AccountId = Work, FolderName = "INBOX", MessageId = "unread" };
+        f.Vm.OpenMessageTab(unread, onShow);
+        await f.Vm.ShowTabMessageAsync(tab);
+
+        Assert.Same(onShow, f.Vm.MessageDetail);
+        Assert.False(unread.IsRead);
+        Assert.Empty(f.Server.Marks);
+    }
+
+    [Fact]
+    public void AMovedMessageGetsFocusAndAHiddenListNeverDoes()
+    {
+        // The windows can't be opened here; the VM pass covers the behavior.
+        var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
+        Assert.Contains("_focusGoesToMovedMessage = _vm.OpenMessageTab(showing, vm.MessageDetail);", source);
+        foreach (var method in new[] { "FocusActiveMessagePanel", "ReturnFocusToMessageList" })
+            Assert.Matches($@"private void {method}\(\)\s*\{{\s*LogService\.Debug\([^\n]*\n\s*if \(FocusMessageIfListIsHidden\(\)\) return;", source);
     }
 
     [Fact]
@@ -291,7 +330,6 @@ public class MarkUnreadTests
         // The windows can't be opened here. What each move hands over decides whether it is opening.
         var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
         Assert.Contains("OpenMessageInNewWindow(tab.Summary, onShow: tab.IsOpening ? null : tab.Detail);", source);
-        Assert.Contains("_vm.OpenMessageTab(showing, vm.MessageDetail);", source);
         Assert.Contains("await _vm.ShowTabMessageAsync(msgTab);", source);
         Assert.Contains("_vm.OpenMessageTab(msg, target.OnShow);", source);
         Assert.Contains("OpenMessageInNewWindow(msg, onShow: target.OnShow);", source);
@@ -322,16 +360,29 @@ public class MarkUnreadTests
     {
         var f = await Fixture.CreateAsync();
         f.Vm.SelectedMessage = null;
-        f.Vm.RefreshReadStateTarget(f.Target(focusInMessage: false));
-        Assert.False(f.Vm.HasReadStateTarget);
+        f.Vm.RefreshReadStateTargets(f.Target(focusInMessage: false));
+        Assert.False(f.Vm.HasMarkReadTarget);
+        Assert.False(f.Vm.HasMarkUnreadTarget);
 
         await f.Vm.SelectMessageCommand.ExecuteAsync(f.Row("a"));
         f.Vm.SelectedMessage = null;   // a refresh or a filter took its row away
         f.Vm.RefreshMessageTarget();
-        f.Vm.RefreshReadStateTarget(f.Target(focusInMessage: true));
+        f.Vm.RefreshReadStateTargets(f.Target(focusInMessage: true));
 
-        Assert.True(f.Vm.HasReadStateTarget);
+        Assert.True(f.Vm.HasMarkReadTarget);
+        Assert.True(f.Vm.HasMarkUnreadTarget);
         Assert.False(f.Vm.HasMessageTarget);   // Move to Folder and the rest act on the selection
+    }
+
+    [Fact]
+    public async Task FromTheFolderTreeOnlyMarkAsReadIsAvailable()
+    {
+        var f = await Fixture.CreateAsync();
+
+        f.Vm.RefreshReadStateTargets(f.Vm.ReadStateTargetFor(false, null, () => [], folderTreeFocused: true));
+
+        Assert.True(f.Vm.HasMarkReadTarget);   // it marks the whole folder
+        Assert.False(f.Vm.HasMarkUnreadTarget);
     }
 
     [Fact]
@@ -339,10 +390,10 @@ public class MarkUnreadTests
     {
         var views = Path.Combine(RepoRoot(), "QuickMail", "Views");
         var xaml = File.ReadAllText(Path.Combine(views, "MainWindow.xaml"));
-        foreach (var click in new[] { "MenuMarkRead_Click", "MenuMarkUnread_Click" })
-            Assert.Matches($@"Click=""{click}""\s+sc:CommandShortcut\.Id=""[\w.]+"">\s*<MenuItem\.Style>\s*<Style [^>]*>\s*<Style\.Triggers>\s*<DataTrigger Binding=""\{{Binding HasReadStateTarget\}}""", xaml);
+        foreach (var (click, flag) in new[] { ("MenuMarkRead_Click", "HasMarkReadTarget"), ("MenuMarkUnread_Click", "HasMarkUnreadTarget") })
+            Assert.Matches($@"Click=""{click}""\s+sc:CommandShortcut\.Id=""[\w.]+"">\s*<MenuItem\.Style>\s*<Style [^>]*>\s*<Style\.Triggers>\s*<DataTrigger Binding=""\{{Binding {flag}\}}""", xaml);
         var source = File.ReadAllText(Path.Combine(views, "MainWindow.xaml.cs"));
-        Assert.Contains("_vm.RefreshReadStateTarget(TargetBehindMenu());", source);
+        Assert.Contains("_vm.RefreshReadStateTargets(TargetBehindMenu());", source);
         Assert.Matches(@"id: ""mail\.openInNewTab""[^;]*;[^;]*isAvailable: \(\) => !CalendarHasFocus && CurrentReadStateTarget\(\)\.Messages\.Count > 0", source);
     }
 
@@ -762,6 +813,7 @@ public class MarkUnreadTests
         public int FolderRequests { get; private set; }
         public TaskCompletionSource? Hold { get; set; }
         public Exception? Failure { get; set; }
+        public TaskCompletionSource? HoldBody { get; set; }
 
         public override Task MarkReadAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default) =>
             MarkReadBatchAsync(accountId, folderName, [messageId], ct);
@@ -772,10 +824,11 @@ public class MarkUnreadTests
             return Task.CompletedTask;
         }
 
-        public override Task<MailMessageDetail> GetMessageDetailAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
+        public override async Task<MailMessageDetail> GetMessageDetailAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
         {
             BodiesFetched.Add(messageId);
-            return Task.FromResult(new MailMessageDetail { AccountId = accountId, FolderName = folderName, MessageId = messageId });
+            if (HoldBody is { } hold) await hold.Task;
+            return new MailMessageDetail { AccountId = accountId, FolderName = folderName, MessageId = messageId };
         }
 
         public static MailFolderModel Inbox(int unread = 0) => new()

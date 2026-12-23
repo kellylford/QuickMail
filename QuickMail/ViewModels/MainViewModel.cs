@@ -1799,7 +1799,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     /// <param name="onShow">When the message is being moved here from the reading pane or a window, what
     /// that was showing. Null when it is being opened.</param>
-    public void OpenMessageTab(MailMessageSummary summary, MailMessageDetail? onShow = null)
+    /// <returns>True when the message moved here was already on show in its tab. Nothing is loaded then, so
+    /// giving the message focus is left to the caller.</returns>
+    public bool OpenMessageTab(MailMessageSummary summary, MailMessageDetail? onShow = null)
     {
         EnsureMessageListTab(); // no-op unless Tab mode is active
         // A window moved before its message had loaded has not opened it yet.
@@ -1813,12 +1815,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
                                                  && t.Summary.FolderName == summary.FolderName);
         if (existing != null)
         {
-            if (onShow == null) existing.IsOpening = true;
+            // A message moved here has been opened, even if this tab's own first load never finished.
+            existing.IsOpening = onShow == null;
+            if (onShow != null) existing.Detail = onShow;
             if (!ReferenceEquals(ActiveTab, existing)) ActiveTab = existing;
             // Already the active tab, but the reading pane may be showing another message, or nothing if this one
             // was in a window. The window loads a tab on this change.
             else if (onShow == null || !IsMessageOpen || LoadedDetailFor(summary) == null) OnPropertyChanged(nameof(ActiveTab));
-            return;
+            else return true;
+            return false;
         }
 
         var tab = new MessageTabViewModel(summary)
@@ -1834,6 +1839,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ShowTabStrip));
         var msgTabCount = OpenTabs.OfType<MessageTabViewModel>().Count();
         Announce($"Opened tab: {tab.Title}. {msgTabCount} tab{(msgTabCount == 1 ? "" : "s")} open.");
+        return false;
     }
 
     public void CloseTab(TabSessionViewModel tab)
@@ -7618,13 +7624,22 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private bool _hasMessageTarget;
 
     /// <summary>
-    /// Backs the dimming of the Message menu's Mark as Read and Mark as Unread, which act on the message being
-    /// read even when nothing is selected in the list (#1416). Recomputed as the menu opens.
+    /// Backs the dimming of the Message menu's Mark as Unread, which acts on the message being read even when
+    /// nothing is selected in the list (#1416). Recomputed as the menu opens.
     /// </summary>
     [ObservableProperty]
-    private bool _hasReadStateTarget;
+    private bool _hasMarkUnreadTarget;
 
-    internal void RefreshReadStateTarget(ReadStateTarget target) => HasReadStateTarget = target.Messages.Count > 0;
+    /// <summary>As <see cref="HasMarkUnreadTarget"/>, for Mark as Read, which from the folder tree can also mark
+    /// the whole folder.</summary>
+    [ObservableProperty]
+    private bool _hasMarkReadTarget;
+
+    internal void RefreshReadStateTargets(ReadStateTarget target)
+    {
+        HasMarkUnreadTarget = target.Messages.Count > 0;
+        HasMarkReadTarget   = target.ForMarkAsRead(LoadedMessages).Count > 0;
+    }
 
     /// <summary>Recomputes <see cref="HasMessageTarget"/> from the View's resolver.</summary>
     public void RefreshMessageTarget()
