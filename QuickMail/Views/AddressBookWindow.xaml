@@ -30,9 +30,10 @@
     </Window.Resources>
 
     <DockPanel Margin="10">
-        <TabControl x:Name="MainTabs"
-                    KeyboardNavigation.TabNavigation="Local"
-                    TabIndex="0">
+        <!-- No KeyboardNavigation.TabNavigation here. A TabControl remembers its headers as the place
+             to enter it, and WPF goes there when the control is a Tab group of its own. Shift+Tab from
+             a header then came straight back to the header, for good (#1470). -->
+        <TabControl x:Name="MainTabs">
             <TabItem Header="Contacts"
                      AutomationProperties.Name="Contacts"
                      KeyboardNavigation.TabNavigation="Local">

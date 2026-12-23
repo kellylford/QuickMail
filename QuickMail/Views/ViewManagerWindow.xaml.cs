@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
+using QuickMail.Helpers;
 using QuickMail.ViewModels;
 
 namespace QuickMail.Views;
@@ -74,8 +75,15 @@ public partial class ViewManagerWindow : Window
     private void OnLoadedManageMode(object sender, RoutedEventArgs e)
     {
         // Land focus in the views list so the user can arrow-key through saved views immediately.
-        ViewsList.Focus();
+        FocusViewsList();
     }
+
+    /// <summary>
+    /// Focus on the selected view, else the first one, without selecting it. Focus on the list itself
+    /// made it two Tab stops: Tab went from the list to the row (#1470). With no views it does go to
+    /// the list, which is the stop then.
+    /// </summary>
+    private void FocusViewsList() => ListRowFocus.FocusRow(ViewsList, Math.Max(0, ViewsList.SelectedIndex));
 
     // ── Create-mode setup ─────────────────────────────────────────────────────────
 
@@ -159,6 +167,7 @@ public partial class ViewManagerWindow : Window
         if (_createMode) return;
         if (why == FocusReason.StateChanged && FocusedControl() is UIElement { IsVisible: true, IsEnabled: true }) return;
         if (FocusTarget(why) is not UIElement target) return;
+        if (ReferenceEquals(target, ViewsList)) { FocusViewsList(); return; }
         target.Focus();
         if (ReferenceEquals(target, NameBox)) NameBox.SelectAll();
     }
