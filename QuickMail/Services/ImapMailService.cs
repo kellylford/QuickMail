@@ -1278,7 +1278,13 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
             await CopyFolderCoreAsync(client, sub.FullName, newFolder.FullName, ct);
     }
 
-    public async Task<int> EmptyTrashAsync(Guid accountId, CancellationToken ct = default)
+    public Task<int> EmptyTrashAsync(Guid accountId, CancellationToken ct = default) =>
+        EmptyTrashAsync(accountId, askedAbout: null, ct);
+
+    public Task<int> EmptyTrashFolderAsync(Guid accountId, string folderName, CancellationToken ct = default) =>
+        EmptyTrashAsync(accountId, folderName, ct);
+
+    private async Task<int> EmptyTrashAsync(Guid accountId, string? askedAbout, CancellationToken ct)
     {
         using var lease = await RentClientAsync(accountId, ImapLeasePriority.Foreground, ct);
         var client = lease.Client;
@@ -1292,6 +1298,11 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         {
             LogService.Log($"EmptyTrash: no Trash folder found for account {accountId}");
             throw new TrashFolderNotFoundException();
+        }
+        if (askedAbout != null && !string.Equals(trash.FullName, askedAbout, StringComparison.Ordinal))
+        {
+            LogService.Log($"EmptyTrash: asked about {askedAbout}, but the Trash folder of account {accountId} is now {trash.FullName}");
+            throw new TrashFolderChangedException();
         }
 
         await trash.OpenAsync(FolderAccess.ReadWrite, ct);

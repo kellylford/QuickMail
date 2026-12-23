@@ -403,27 +403,167 @@ public class MouseClickInputTests
             app.WaitUntil(() => app.FocusedTreeItemLabel == "Clients",
                           "End did not move to Clients; focus is on " + app.FocusedTreeItemLabel);
             Assert.True(app.SelectedFolderIs(app.Inbox), "setup: arrowing to Clients opened it.");
-            var asked = app.RecordQuestionsAndAnswerNo();
+            var asked = app.RecordQuestions(answer: false);
 
             OsInput.PressKeyWith(OsInput.VK_E, ctrl: true, shift: true);
             app.WaitUntil(() => asked.Count == 1, "Ctrl+Shift+E in the folder tree asked nothing");
             Assert.Contains("the Trash of Nested.", asked.Last(), StringComparison.Ordinal);
             app.Settle();
-
             Assert.Equal("Clients", app.FocusedTreeItemLabel);
-            app.RunCommand("mail.emptyTrash");
-            app.WaitUntil(() => asked.Count == 2, "the command asked nothing");
-            Assert.Contains("the Trash of Work.", asked.Last(), StringComparison.Ordinal);
-            app.Settle();
+        });
+    }
 
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("key")]
+    [InlineData("menu")]
+    [InlineData("toolbar")]
+    [InlineData("palette")]
+    public void EveryWayToEmptyTrashGoesByTheFolderTreeOnlyWhenTheUserWasThere(string way)
+    {
+        // One rule however it is asked for: with the question turned off, nothing else would say that
+        // the menu had emptied a different account's Trash than the key would (#1278 review).
+        Run(app =>
+        {
+            app.ClickFolderLabel(app.Inbox);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
+            app.Settle();
+            app.AddAnotherAccountsFolder("Nested", "Clients");
             app.ListTheMessages();
             app.Settle();
+            var asked = app.RecordQuestions(answer: false);
+
+            void Ask()
+            {
+                switch (way)
+                {
+                    case "key":
+                        OsInput.PressKeyWith(OsInput.VK_E, ctrl: true, shift: true);
+                        break;
+                    case "menu":
+                        OsInput.PressAltKey(OsInput.VK_M);
+                        app.Settle();
+                        OsInput.PressKey(OsInput.VK_T);
+                        break;
+                    case "toolbar":
+                        app.FocusEmptyTrashButton();
+                        app.Settle();
+                        OsInput.PressKey(OsInput.VK_SPACE);
+                        break;
+                    default:
+                        OsInput.PressKeyWith(OsInput.VK_P, ctrl: true, shift: true);
+                        app.WaitUntil(() => app.HasOwnedWindow, "the command palette did not open");
+                        app.Settle();
+                        Type("empty trash");
+                        app.Settle();
+                        OsInput.PressKey(OsInput.VK_RETURN);
+                        break;
+                }
+            }
+
             app.FocusMessageRow(app.Messages[0]);
             app.Settle();
-            OsInput.PressKeyWith(OsInput.VK_E, ctrl: true, shift: true);
-            app.WaitUntil(() => asked.Count == 3, "Ctrl+Shift+E in the message list asked nothing");
+            Ask();
+            app.WaitUntil(() => asked.Count == 1, () => "from the message list nothing was asked; focus is on " + app.FocusedDescription);
             Assert.Contains("the Trash of Work.", asked.Last(), StringComparison.Ordinal);
+            app.Settle();
+
+            app.FocusFolder(app.Inbox);
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_END);
+            app.WaitUntil(() => app.FocusedTreeItemLabel == "Clients",
+                          () => "End did not move to Clients; focus is on " + app.FocusedTreeItemLabel);
+            app.Settle();
+            Ask();
+            app.WaitUntil(() => asked.Count == 2, () => "from the folder tree nothing was asked; focus is on " + app.FocusedDescription);
+            Assert.Contains("the Trash of Nested.", asked.Last(), StringComparison.Ordinal);
         });
+    }
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void EmptyTrashInTheFolderTreeWithNothingSelectedIsRefused()
+    {
+        Run(app =>
+        {
+            app.ClickFolderLabel(app.Inbox);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
+            app.Settle();
+            app.FocusFolder(app.Inbox);
+            app.Settle();
+            var asked = app.RecordQuestions(answer: true);
+            var told = app.RecordInformation();
+            app.DeselectFolder(app.Inbox);
+
+            OsInput.PressKeyWith(OsInput.VK_E, ctrl: true, shift: true);
+
+            app.WaitUntil(() => told.Count == 1, () => "nothing was said; focus is on " + app.FocusedDescription);
+            Assert.Equal(MainViewModel.EmptyTrashNoScope, told.Last());
+            Assert.Empty(asked);
+        });
+    }
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void EmptyingTheTrashOnShowFromTheFolderTreeLeavesFocusInTheTree()
+    {
+        Run(app =>
+        {
+            var trash = app.AddFolder("Trash", SpecialFolderKind.Trash);
+            app.Settle();
+            app.ClickFolderLabel(trash);
+            app.WaitUntil(() => app.SelectedFolderIs(trash), "the click did not open Trash");
+            app.Settle();
+            app.ListTheMessages();
+            app.Settle();
+            app.FocusFolder(trash);
+            app.Settle();
+            Assert.Equal("Trash", app.FocusedTreeItemLabel);
+            var asked = app.RecordQuestions(answer: true);
+
+            OsInput.PressKeyWith(OsInput.VK_E, ctrl: true, shift: true);
+
+            app.WaitUntil(() => asked.Count == 1 && app.ListedCount == 0,
+                          () => $"the Trash on show was not emptied; asked {asked.Count}, {app.ListedCount} rows left");
+            app.Settle();
+            Assert.Equal("Trash", app.FocusedTreeItemLabel);
+            // And the next key goes to the tree.
+            Type("i");
+            app.WaitUntil(() => app.FocusedTreeItemLabel == app.Inbox.Label,
+                          () => "typing did not reach the folder tree; focus is on " + app.FocusedDescription);
+        });
+    }
+
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("old notes", "Old Notes")]
+    [InlineData("llc", "LLC")]
+    [InlineData("old m\bnotes", "Old Notes")]   // Backspace takes back the m
+    public void AFoldersWholeNameCanBeTypedInTheFolderTree(string typed, string expected)
+    {
+        Run(app =>
+        {
+            app.ClickFolderLabel(app.Inbox);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
+            app.Settle();
+            foreach (var name in (string[])["Labels", "Lists", "LLC", "Old Mail", "Old Notes"]) app.AddFolder(name);
+            app.Settle();
+            app.FocusFolder(app.Inbox);
+            app.Settle();
+
+            Type(typed);
+
+            app.WaitUntil(() => app.FocusedTreeItemLabel == expected,
+                          () => $"typing did not land on {expected}; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal(expected, app.FocusedTreeItemLabel);
+        });
+    }
+
+    /// <summary>Presses the key of each letter, digit, space or Backspace.</summary>
+    private static void Type(string text)
+    {
+        foreach (var c in text) OsInput.PressKey(char.ToUpperInvariant(c));
     }
 
     // -- The account list (#1354) ---------------------------------------------
@@ -1410,16 +1550,55 @@ public class MouseClickInputTests
             return node;
         });
 
+        /// <summary>Adds a folder of the seeded account, as the last item in the folder tree.</summary>
+        public FolderTreeNode AddFolder(string name, SpecialFolderKind kind = SpecialFolderKind.None) => On(() =>
+        {
+            var node = new FolderTreeNode
+            {
+                Label = name,
+                Folder = new MailFolderModel { FullName = name, DisplayName = name, AccountId = AccountId, Kind = kind },
+            };
+            _vm.FolderTree!.Add(node);
+            FolderTree.UpdateLayout();
+            return node;
+        });
+
+        /// <summary>Leaves the folder tree with focus and nothing selected.</summary>
+        public void DeselectFolder(FolderTreeNode node) => On(() =>
+        {
+            RowFor(node).IsSelected = false;
+            Assert.Null(FolderTree.SelectedItem);
+            Assert.True(FolderTree.IsKeyboardFocusWithin, "deselecting took focus out of the tree");
+        });
+
+        /// <summary>Puts focus on the toolbar's Empty Trash button, as the arrow keys in the toolbar do.</summary>
+        public void FocusEmptyTrashButton() => On(() =>
+        {
+            var button = ((ToolBar)_window.FindName("MainToolbar")).Items.OfType<Button>()
+                .Single(b => Equals(b.Content, "Empty Trash"));
+            Assert.True(button.Focus(), "the toolbar's Empty Trash button did not take focus");
+        });
+
+        public bool HasOwnedWindow => On(() => _window.OwnedWindows.Count > 0);
+
         /// <summary>
-        /// Records each question that needs a Yes to go ahead, and answers it No. Every Trash holds mail
+        /// Records each question that needs a Yes to go ahead, and answers it. Every Trash holds mail
         /// from here on: Empty Trash says an empty one is empty, and asks nothing.
         /// </summary>
-        public System.Collections.Concurrent.ConcurrentQueue<string> RecordQuestionsAndAnswerNo() => On(() =>
+        public System.Collections.Concurrent.ConcurrentQueue<string> RecordQuestions(bool answer) => On(() =>
         {
             _mail.TrashCount = 2;
             var asked = new System.Collections.Concurrent.ConcurrentQueue<string>();
-            _vm.DestructiveConfirmationRequested = (message, _) => { asked.Enqueue(message); return false; };
+            _vm.DestructiveConfirmationRequested = (message, _) => { asked.Enqueue(message); return answer; };
             return asked;
+        });
+
+        /// <summary>Records what the OK boxes would say, in place of showing them.</summary>
+        public System.Collections.Concurrent.ConcurrentQueue<string> RecordInformation() => On(() =>
+        {
+            var told = new System.Collections.Concurrent.ConcurrentQueue<string>();
+            _vm.InformationRequested = (message, _) => told.Enqueue(message);
+            return told;
         });
 
         public bool IsFolderMenuOpen => On(() => ((ContextMenu)_window.FindResource("FolderContextMenu")).IsOpen);

@@ -14,22 +14,24 @@ namespace QuickMail.Services;
 /// </summary>
 internal sealed class PreviewImapClient : ImapClient
 {
-    protected override ImapFolder CreateImapFolder(ImapFolderConstructorArgs args) => new PreviewImapFolder(args);
+    protected override ImapFolder CreateImapFolder(ImapFolderConstructorArgs args) => new PreviewImapFolder(args, this);
 
-    private sealed class PreviewImapFolder(ImapFolderConstructorArgs args) : ImapFolder(args)
+    private sealed class PreviewImapFolder(ImapFolderConstructorArgs args, ImapClient client) : ImapFolder(args)
     {
         // What MailKit asks for at most when it makes an HTML preview. Anything longer is a message or
         // an attachment being read, and is not kept hold of here.
         private const int MostFetchedForAPreview = 16384;
 
-        // The part start fetched last. MailKit reports a message's preview right after fetching its part.
-        private (UniqueId Uid, string Section, Stream Stream)? _last;
+        // The part start being fetched. MailKit fills the stream and then reports the message's preview,
+        // before it reads anything else. The UID is null when the server sends it after the body, which
+        // is why this takes the stream here and not from CommitStream: that is called only with a UID.
+        private (UniqueId? Uid, string Section, Stream Stream)? _last;
 
-        protected override Stream CommitStream(Stream stream, UniqueId uid, string section, long offset, long length)
+        protected override Stream CreateStream(UniqueId? uid, string section, long offset, long length)
         {
-            var committed = base.CommitStream(stream, uid, section, offset, length);
-            _last = offset == 0 && length <= MostFetchedForAPreview ? (uid, section, committed) : null;
-            return committed;
+            var stream = base.CreateStream(uid, section, offset, length);
+            _last = offset == 0 && length <= MostFetchedForAPreview ? (uid, section, stream) : null;
+            return stream;
         }
 
         protected override void OnMessageSummaryFetched(IMessageSummary message)
@@ -37,9 +39,11 @@ internal sealed class PreviewImapClient : ImapClient
             var last = _last;
             _last = null;
             // MailKit previews the plain-text part when there is one. An empty preview is left empty:
-            // the sync fills those in from the whole body.
-            if (last is { } fetched && message is MessageSummary { TextBody: null, HtmlBody: { } html } summary
-                && fetched.Uid == summary.UniqueId && !string.IsNullOrEmpty(summary.PreviewText)
+            // the sync fills those in from the whole body. A server that has PREVIEW wrote its own, and
+            // the last part fetched then has nothing to do with this message.
+            if (last is { } fetched && !client.Capabilities.Contains(ImapCapability.Preview)
+                && message is MessageSummary { TextBody: null, HtmlBody: { } html } summary
+                && (fetched.Uid is null || fetched.Uid == summary.UniqueId) && !string.IsNullOrEmpty(summary.PreviewText)
                 && string.Equals(fetched.Section, html.PartSpecifier is { Length: > 0 } part ? part : "TEXT", StringComparison.OrdinalIgnoreCase))
             {
                 try

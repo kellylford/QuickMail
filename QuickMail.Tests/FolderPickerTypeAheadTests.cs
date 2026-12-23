@@ -41,8 +41,8 @@ public class FolderPickerTypeAheadTests
             Accounts,
             new Dictionary<Guid, List<MailFolderModel>>
             {
-                [Home] = Folders(Home, "INBOX", "Bills", "Clients", "Clients/2024", "Old Mail 2023"),
-                [Club] = Folders(Club, "INBOX", "Old - Notes", "Old Mail"),
+                [Home] = Folders(Home, "INBOX", "Bills", "Clients", "Clients/2024", "Labels", "Old Mail 2023"),
+                [Club] = Folders(Club, "INBOX", "Lists", "LLC", "Old - Notes", "Old Mail"),
             },
             useTreeView: tree) { Topmost = true };
         window.Show();
@@ -59,6 +59,7 @@ public class FolderPickerTypeAheadTests
                 ' ' => 0x20,
                 '-' => 0xBD,
                 '/' => 0xBF,
+                '\b' => OsInput.VK_BACK,
                 _ => char.ToUpperInvariant(c),
             });
     }
@@ -69,6 +70,9 @@ public class FolderPickerTypeAheadTests
     [InlineData("Club - Old Mail", "Club - Old Mail")]
     [InlineData("old mail", "Club - Old Mail")]
     [InlineData("Home - Clients/2024", "Home - Clients/2024")]
+    [InlineData("2024", "Home - Clients/2024")]                 // its own last name
+    [InlineData("llc", "Club - LLC")]                           // the first letter twice
+    [InlineData("old m\b- notes", "Club - Old - Notes")]        // Backspace takes back the m
     public void RealKeysOfAWholeNameLandOnTheFolderInTheList(string typed, string expected)
     {
         var window = Picker(tree: false);
@@ -92,6 +96,7 @@ public class FolderPickerTypeAheadTests
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
     [InlineData("old mail")]
     [InlineData("old - notes")]
+    [InlineData("llc")]
     public void RealKeysOfAWholeNameLandOnTheFolderInTheTree(string typed)
     {
         var window = Picker(tree: true);
@@ -111,9 +116,11 @@ public class FolderPickerTypeAheadTests
         finally { window.Close(); }
     }
 
-    [StaFact(Skip = InputTests.SkipReason,
-             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
-    public void SlashStillGoesToTheSearchBoxWhenNoNameIsBeingTyped()
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("/")]
+    [InlineData("bills/")]   // no folder is inside Bills
+    public void SlashGoesToTheSearchBoxUnlessItCarriesOnAPath(string typed)
     {
         var window = Picker(tree: false);
         try
@@ -124,7 +131,7 @@ public class FolderPickerTypeAheadTests
             Assert.NotNull(search);
             Assert.True(InputTestWindow.PumpUntil(() => list!.IsKeyboardFocusWithin), "setup: the list never got focus");
 
-            Type("/");
+            Type(typed);
 
             Assert.True(InputTestWindow.PumpUntil(() => search!.IsKeyboardFocused), "/ did not go to the search box");
         }

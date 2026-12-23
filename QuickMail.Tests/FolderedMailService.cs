@@ -122,6 +122,18 @@ internal sealed class FolderedMailService : IMailService
     /// </summary>
     public HashSet<Guid> TrashAppearsBeforeEmptying { get; } = new();
 
+    /// <summary>The Trash folders emptied by name, in order.</summary>
+    public List<string> EmptiedFolders { get; } = new();
+
+    // As ImapMailService does: only the folder asked about, and only while it is still the Trash.
+    public Task<int> EmptyTrashFolderAsync(Guid accountId, string folderName, CancellationToken ct = default)
+    {
+        if (TrashFolders.TryGetValue(accountId, out var now) && now.FullName != folderName)
+            throw new TrashFolderChangedException();
+        EmptiedFolders.Add(folderName);
+        return EmptyTrashAsync(accountId, ct);
+    }
+
     /// <summary>When set, emptying Trash waits for it, as a slow server would.</summary>
     public TaskCompletionSource? HoldEmptyTrash { get; set; }
 

@@ -677,25 +677,24 @@ public partial class FolderPickerWindow : Window
         // Space inside a name being typed. The list box takes the key to select the focused item, so it
         // never arrives as text; one that doesn't follow typed letters is left to the list box.
         if (e.Key == Key.Space && Keyboard.Modifiers is ModifierKeys.None or ModifierKeys.Shift &&
-            _typeAhead.TryAppend(" ", FolderListBox, out var withSpace, spaceExtends: true))
+            _typeAhead.IsTyping(FolderListBox))
         {
-            SelectInList(withSpace);
+            _typeAhead.TrySelect(" ", FolderListBox, SelectInList);
             e.Handled = true;
             return;
         }
+
+        if (TreeViewFocusHelper.TryTypeAheadBackspace(e, _typeAhead, FolderListBox)) return;
 
         if (IsSearchGesture(e))
         {
             // "/" goes to the search box, unless it carries on a folder path being typed, such as
             // "Clients/2024".
-            if (_typeAhead.TryPeek("/", FolderListBox, out var path) && path.Length > 1 && SelectInList(path))
-            {
-                _typeAhead.Commit(path, FolderListBox);
-                e.Handled = true;
-                return;
-            }
-
             e.Handled = true;
+            if (_typeAhead.IsTyping(FolderListBox) &&
+                _typeAhead.TrySelect("/", FolderListBox, SelectInList, recordUnmatched: false))
+                return;
+
             BeginSearch();
         }
     }
@@ -703,8 +702,7 @@ public partial class FolderPickerWindow : Window
     private void FolderListBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
     {
         if (TreeViewFocusHelper.ModifiersAllowTypeAhead &&
-            _typeAhead.TryAppend(e.Text, FolderListBox, out var prefix, spaceExtends: true) &&
-            SelectInList(prefix))
+            _typeAhead.TrySelect(e.Text, FolderListBox, SelectInList))
             e.Handled = true;
     }
 
@@ -725,10 +723,12 @@ public partial class FolderPickerWindow : Window
 
     /// <summary>
     /// The folder for the typed text (#1429): by its path first, so typing a folder's own name works
-    /// whichever account it is in, then by the name it is shown by, "Club - INBOX".
+    /// whichever account it is in, then by the name it is shown by, "Club - INBOX", then by its own last
+    /// name, so "Old Mail" finds "Clients/Old Mail". A name typed whole comes before one that only
+    /// starts that way, and among whole names the same order holds.
     /// </summary>
     internal static int FindByTypedName(IReadOnlyList<FolderPickerItem> items, int selected, string typed) =>
-        TypeAheadMatcher.FindNextName(items, selected, typed, i => i.FolderPath, i => i.DisplayName);
+        TypeAheadMatcher.FindNextName(items, selected, typed, i => i.FolderPath, i => i.DisplayName, i => i.Folder.DisplayName);
 
     private static bool IsSearchGesture(KeyEventArgs e)
     {
@@ -751,7 +751,10 @@ public partial class FolderPickerWindow : Window
         {
             e.Handled = true;
             Commit();
+            return;
         }
+
+        TreeViewFocusHelper.TryTypeAheadBackspace(e, _typeAhead, FolderTreeView);
     }
 
     // Type-ahead over the visible tree, same behavior as the main window's folder tree
@@ -763,8 +766,8 @@ public partial class FolderPickerWindow : Window
             return;
 
         if (FolderTreeView.ItemsSource is IEnumerable<FolderTreeNode> roots &&
-            _typeAhead.TryAppend(e.Text, FolderTreeView, out var prefix, spaceExtends: true) &&
-            TreeViewFocusHelper.TrySelectNextMatch(FolderTreeView, roots, prefix))
+            _typeAhead.TrySelect(e.Text, FolderTreeView,
+                prefix => TreeViewFocusHelper.TrySelectNextMatch(FolderTreeView, roots, prefix)))
             e.Handled = true;
     }
 

@@ -74,6 +74,18 @@ public static class TreeViewFocusHelper
     }
 
     /// <summary>
+    /// Backspace while a name is being typed takes back its last character, and is then handled.
+    /// At any other time the key is left alone.
+    /// </summary>
+    public static bool TryTypeAheadBackspace(KeyEventArgs e, TypeAheadPrefixTracker typeAhead, object scope)
+    {
+        if (e.Key != Key.Back || Keyboard.Modifiers != ModifierKeys.None || !typeAhead.TryBackspace(scope))
+            return false;
+        e.Handled = true;
+        return true;
+    }
+
+    /// <summary>
     /// Whether the currently held modifiers are compatible with type-ahead text input: none,
     /// Shift (capital letters), or Ctrl+Alt (AltGr, which produces ordinary characters on
     /// many non-US layouts). Bare Ctrl or Alt combinations are shortcut/menu territory and

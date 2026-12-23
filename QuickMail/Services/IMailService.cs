@@ -75,6 +75,15 @@ public interface IMailService : IDisposable
     Task<int> EmptyTrashAsync(Guid accountId, CancellationToken ct = default);
 
     /// <summary>
+    /// <see cref="EmptyTrashAsync"/> for the Trash folder the user was asked about, as
+    /// <see cref="FindTrashFolderAsync"/> named it. Throws <see cref="TrashFolderChangedException"/>,
+    /// and deletes nothing, when that folder is no longer the account's Trash. The default is for
+    /// backends whose Trash is fixed, which name no folder.
+    /// </summary>
+    Task<int> EmptyTrashFolderAsync(Guid accountId, string folderName, CancellationToken ct = default) =>
+        EmptyTrashAsync(accountId, ct);
+
+    /// <summary>
     /// Whether a cached id absent from this backend's listings means the message was deleted
     /// elsewhere, and so may be dropped from the local cache. True for every backend that lists a
     /// server-side mailbox.

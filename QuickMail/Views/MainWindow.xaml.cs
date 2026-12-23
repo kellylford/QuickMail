@@ -130,6 +130,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // AND whenever Win32 focus sits inside the WebView2's child HWND — the two states this has to
     // tell apart (issue #672).
     private bool _messageBodyHasFocus;
+
+    // True while focus is in a menu or the toolbar that was entered from the message body.
+    private bool _barUsedFromMessageBody;
     private CoreWebView2Environment? _webViewEnvironment;
 
     /// <summary>Pairs the reading pane's navigations with the links the user activated (#728 review).</summary>
@@ -302,7 +305,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // focus landing on a control that marks the event handled must still reset the flag, and a
         // flag left set while another pane holds focus is the staleness the guards below reject.
         AddHandler(UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(
-            (_, e) => _messageBodyHasFocus = MessageBodyFocusFlag.AfterWpfFocus(e.NewFocus, MessageBody)),
+            (_, e) =>
+            {
+                _barUsedFromMessageBody = MessageBodyFocusFlag.BarUsedFromBody(
+                    _barUsedFromMessageBody, _messageBodyHasFocus, IsInMenuOrToolbar(e.NewFocus));
+                _messageBodyHasFocus = MessageBodyFocusFlag.AfterWpfFocus(e.NewFocus, MessageBody);
+            }),
             handledEventsToo: true);
         // The setting half's other source (#1244). GotKeyboardFocus names the body only when something
         // calls Focus() on it (Enter on a message, F6). Tab from the Date field, and the Shift+Tab that
@@ -423,6 +431,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // window, the one whose folder tree the command came from; when the box closes, Windows
         // reactivates it and WPF gives focus back to the tree item it was on, which keeps it
         // (FolderList_GotKeyboardFocus, #1273).
+        // Empty Trash goes by the folder tree's selection from the key, the menu, the toolbar and the
+        // palette alike, when the tree is where the user was (#1278).
+        vm.FolderTreePlaceRequested = () => (IsFolderTreeLogicallyFocused(), FolderList.SelectedItem as FolderTreeNode);
         vm.InformationRequested = (message, title) =>
             SafeModal.MessageBox(SafeModal.OwnerFor(this), message, title, MessageBoxButton.OK, MessageBoxImage.Warning);
         // Win32 file dialogs are View-layer (CLAUDE.md MVVM rules); the VM requests a
@@ -2865,12 +2876,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 // runs after that returns: see MessageWindow.DispatchRegistryGesture.
                 if (ReferenceEquals(e.OriginalSource, MessageBody))
                     RelayCommandFromBody(() => { if (cmd.IsAvailable?.Invoke() ?? true) cmd.Execute(); });
-                // In the folder tree, Empty Trash is for the account of the folder the user is on, not the
-                // open one (#1278). Only for the key: the menu, the toolbar and the palette have taken focus
-                // out of the tree, and a palette command runs after focus is back on it, so the command
-                // itself can't tell.
-                else if (cmd.Id == "mail.emptyTrash" && FolderList.IsKeyboardFocusWithin)
-                    _vm.EmptyTrashCommand.Execute(FolderList.SelectedItem as FolderTreeNode);
                 else cmd.Execute();
                 e.Handled = true;
             }
@@ -3097,14 +3102,15 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // Account-group nodes (IsHeader=true) and intermediate path nodes (Folder=null) are skipped.
     private async void FolderList_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        // Unmatched text is not recorded here: the same keystroke comes again as text input.
         if (TryGetTypeAheadKeyText(e, out var searchText) &&
-            TryPeekTypeAheadPrefix(searchText, FolderList, out var peeked) &&
-            TreeViewFocusHelper.TrySelectNextMatch(FolderList, FolderList.Items.OfType<FolderTreeNode>(), peeked))
+            _typeAhead.TrySelect(searchText, FolderList, SelectFolderByTypedName, recordUnmatched: false))
         {
-            CommitTypeAheadPrefix(peeked, FolderList);
             e.Handled = true;
             return;
         }
+
+        if (TreeViewFocusHelper.TryTypeAheadBackspace(e, _typeAhead, FolderList)) return;
 
         if (e.Key == Key.Enter &&
             FolderList.SelectedItem is FolderTreeNode node &&
@@ -3169,10 +3175,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // items — never the visible tree as a whole (see TreeViewFocusHelper.TrySelectNextMatch).
     private void FolderList_PreviewTextInput(object sender, System.Windows.Input.TextCompositionEventArgs e)
     {
-        if (TryBuildTypeAheadPrefix(e.Text, FolderList, out var prefix, spaceExtends: true) &&
-            TreeViewFocusHelper.TrySelectNextMatch(FolderList, FolderList.Items.OfType<FolderTreeNode>(), prefix))
+        if (TreeViewFocusHelper.ModifiersAllowTypeAhead &&
+            _typeAhead.TrySelect(e.Text, FolderList, SelectFolderByTypedName))
             e.Handled = true;
     }
+
+    private bool SelectFolderByTypedName(string typed) =>
+        TreeViewFocusHelper.TrySelectNextMatch(FolderList, FolderList.Items.OfType<FolderTreeNode>(), typed);
 
     private void MessageList_PreviewTextInput(object sender, TextCompositionEventArgs e)
     {
@@ -3305,10 +3314,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     }
 
     // Commit route (PreviewTextInput): records the keystroke so the next one extends the prefix.
-    private bool TryBuildTypeAheadPrefix(string? text, object scope, out string prefix, bool spaceExtends = false)
+    private bool TryBuildTypeAheadPrefix(string? text, object scope, out string prefix)
     {
         prefix = string.Empty;
-        return TreeViewFocusHelper.ModifiersAllowTypeAhead && _typeAhead.TryAppend(text, scope, out prefix, spaceExtends);
+        return TreeViewFocusHelper.ModifiersAllowTypeAhead && _typeAhead.TryAppend(text, scope, out prefix);
     }
 
     // Peek route (PreviewKeyDown): computes the prefix without recording it. The KeyDown site
@@ -8322,12 +8331,18 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // Where the move commands act: the Accounts list, or the folder tree.
     private bool IsArrangeScope() => AccountList.IsKeyboardFocusWithin || FolderList.IsKeyboardFocusWithin;
 
+    // A menu or the toolbar, which borrow keyboard focus and leave the window's logical focus alone:
+    // each is a focus scope of its own.
+    private bool IsInMenuOrToolbar(object? focused) =>
+        focused is DependencyObject element && FocusManager.GetFocusScope(element) is { } scope && !ReferenceEquals(scope, this);
+
     // The folder tree has keyboard focus, or had it when the menu bar or the Command Palette took it
     // for a moment: the window's logical focus survives both. The message body is checked first:
     // while the WebView2 has focus WPF reports nothing focused, and the window's logical focus can
-    // still name the tree item the user left (#672).
+    // still name the tree item the user left (#672). A menu or the toolbar used from the message body
+    // clears that focus flag, so where it was used from is remembered as well (#1278).
     private bool IsFolderTreeLogicallyFocused() =>
-        !IsMessageBodyFocused &&
+        !IsMessageBodyFocused && !(_barUsedFromMessageBody && _vm.IsMessageOpen) &&
         (FolderList.IsKeyboardFocusWithin ||
          (FocusManager.GetFocusedElement(this) is DependencyObject logical && IsDescendantOf(FolderList, logical)));
 
