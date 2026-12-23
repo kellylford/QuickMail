@@ -1392,13 +1392,12 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
                     else if (s.HtmlBody != null)
                     {
                         var part = await folder.GetBodyPartAsync(s.UniqueId, s.HtmlBody, ct);
-                        // HtmlStripper, not a tag-stripping regex: it decodes entities and skips
+                        // HtmlPreview, over HtmlStripper, not a tag-stripping regex: it decodes entities and skips
                         // script/style/head content, which the regex left in — HTML mail routinely
                         // previewed as a run of CSS. It is what the POP3 backend already builds
                         // previews with, so the same message reads the same way whichever fetched it.
-                        // includeLinkTargets: false because this is a preview — see HtmlStripper.
                         if (part is TextPart tp)
-                            text = Helpers.HtmlStripper.ToPlainText(MimeText.Read(tp), includeLinkTargets: false);
+                            text = Helpers.HtmlPreview.ToText(MimeText.Read(tp));
                     }
 
                     var preview = ExtractPreviewLines(text, maxLines);
@@ -1893,7 +1892,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
     private async Task<ImapClient> CreateAuthenticatedClientAsync(
         AccountModel account, string? password, CancellationToken ct)
     {
-        var client = new ImapClient();
+        var client = new PreviewImapClient();   // table cells kept apart in previews (#1430)
         var sw = Stopwatch.StartNew();
         var connected = false;
         try
@@ -2794,11 +2793,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
     /// <summary>Shared with <see cref="Pop3MailService"/>: the message list shows both backends'
     /// messages side by side, so the preview text has to be built the same way in both.</summary>
     internal static string ExtractPreviewLines(string text, int maxLines) =>
-        string.Join(" ", text
-            .Split('\n')
-            .Select(l => l.Trim())
-            .Where(l => l.Length > 0)
-            .Take(maxLines));
+        Helpers.HtmlPreview.FirstLines(text, maxLines);
 
     // #613: top-level folders Exchange creates that are not the user's mail. Calendar, Contacts and
     // Tasks report their items over IMAP but cannot be opened as mail; Suggested Contacts and

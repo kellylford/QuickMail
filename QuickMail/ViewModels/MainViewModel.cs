@@ -13167,24 +13167,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         return preview.Length <= limit ? preview : preview[..limit].TrimEnd();
     }
 
-    private static string ExtractPreview(string plainText, string htmlText, int maxLines)
+    internal static string ExtractPreview(string plainText, string htmlText, int maxLines)
     {
         if (maxLines <= 0) return string.Empty;
-        var source = !string.IsNullOrWhiteSpace(plainText) ? plainText : StripHtml(htmlText);
-        var lines  = source
-            .Split('\n')
-            .Select(l => l.Trim())
-            .Where(l => l.Length > 0)
-            .Take(maxLines);
-        return string.Join(" ", lines);
-    }
-
-    private static string StripHtml(string html)
-    {
-        if (string.IsNullOrEmpty(html)) return string.Empty;
-        return System.Text.RegularExpressions.Regex.Replace(html, "<[^>]+>", " ")
-            .Replace("&nbsp;", " ").Replace("&amp;", "&").Replace("&lt;", "<").Replace("&gt;", ">")
-            .Trim();
+        // As the backends build it, so a preview filled in by opening the message reads the same (#1430).
+        var source = !string.IsNullOrWhiteSpace(plainText) ? plainText : Helpers.HtmlPreview.ToText(htmlText);
+        return Helpers.HtmlPreview.FirstLines(source, maxLines);
     }
 
     // ── Calendar invite commands ─────────────────────────────────────────────────
