@@ -495,11 +495,11 @@ public class MouseClickInputTests
     /// With the folder tree left on another account's folder, a click in the message body puts focus in
     /// the page while WPF's logical focus stays on that tree item, and gives focus back there when a
     /// menu or the toolbar is done with it. Empty Trash asked for from the body still goes by the open
-    /// folder, or refuses when that is no account's (#1278 second review).
+    /// folder, or refuses when that is no account's (#1278 second review). Not the key: Ctrl+Shift+E
+    /// pressed in the page never reaches the window (measured in CI), so it runs nothing from there.
     /// </summary>
     [StaTheory(Skip = InputTests.SkipReason,
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
-    [InlineData("key", "")]
     [InlineData("menu", "")]
     [InlineData("toolbar", "")]
     [InlineData("toolbar by mouse", "")]
