@@ -19,9 +19,12 @@ public partial class MailMessageSummary : ObservableObject
         return text.Length > 0 ? text : "Message";
     }
 
-    public string MessageId { get; set; } = string.Empty;
-    public Guid AccountId { get; set; }
-    public string FolderName { get; set; } = string.Empty;
+    // Who this is, for as long as the object lives (#1385). The list, a delete under way and a message
+    // window all hold on to it, and a server call pairs the id with the folder: an object that changed
+    // either could have them name some other message. A message found elsewhere gets a new object.
+    public string MessageId { get; init; } = string.Empty;
+    public Guid AccountId { get; init; }
+    public string FolderName { get; init; } = string.Empty;
 
     /// <summary>Human-readable source location for the row's accessible name, populated only in
     /// aggregate/virtual views (All Mail, All Inboxes, saved views, From/To groups) so the row can say
@@ -192,16 +195,13 @@ public partial class MailMessageSummary : ObservableObject
 
     /// <summary>
     /// Brings this row up to date from a reload of the same message, keeping the instance: the
-    /// selection, the row's container and any open tab all hold on to it. The identity fields are
-    /// copied too, since an aggregate view can move a row onto another folder's copy of the message.
+    /// selection, the row's container and any open tab all hold on to it. It must be the same copy of
+    /// the message: where the message is (<see cref="MessageId"/>) is not copied, and cannot be.
     /// Not <see cref="IsWatched"/> or <see cref="FolderDisplayName"/>: a loaded message has had neither
     /// stamped yet, and the load stamps the row afterwards.
     /// </summary>
     public void CopyLoadedStateFrom(MailMessageSummary fresh)
     {
-        MessageId         = fresh.MessageId;
-        AccountId         = fresh.AccountId;
-        FolderName        = fresh.FolderName;
         InternetMessageId = fresh.InternetMessageId;
         From              = fresh.From;
         FromEmail         = fresh.FromEmail;
@@ -224,6 +224,22 @@ public partial class MailMessageSummary : ObservableObject
             FlagColorHex = fresh.FlagColorHex;
         }
         FlagId = fresh.FlagId;
+    }
+
+    /// <summary>The same message under another folder and id, as a new object: this one keeps its own.</summary>
+    public virtual MailMessageSummary CopyAt(string folderName, string messageId)
+    {
+        var copy = new MailMessageSummary { AccountId = AccountId, FolderName = folderName, MessageId = messageId };
+        copy.TakeStateOf(this);
+        return copy;
+    }
+
+    protected void TakeStateOf(MailMessageSummary other)
+    {
+        CopyLoadedStateFrom(other);
+        FolderDisplayName = other.FolderDisplayName;
+        IsWatched         = other.IsWatched;
+        AttachmentsKnown  = other.AttachmentsKnown;
     }
 
     // ── Computed display ──────────────────────────────────────────────────────

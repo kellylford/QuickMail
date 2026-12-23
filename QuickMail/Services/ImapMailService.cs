@@ -443,6 +443,10 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
                 var sinceUid = uint.Parse(sinceMessageId, CultureInfo.InvariantCulture);
                 var range = new UniqueIdRange(new UniqueId(sinceUid + 1), UniqueId.MaxValue);
                 summaries = await folder.FetchAsync((IList<UniqueId>)range, items, _mailingListHeaders, ct);
+
+                // The range goes out as "n+1:*". A UID range has no direction and * is the folder's last UID,
+                // so when nothing is newer the server answers with the last message, which is not new (#1385).
+                summaries = summaries.Where(s => s.UniqueId.Id > sinceUid).ToList();
             }
 
             return summaries.Select(s => SummaryToModel(s, accountId, folderName)).ToList();
@@ -1320,6 +1324,24 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
             if (folder.Count == 0) return (IList<string>)Array.Empty<string>();
             var uids = await folder.SearchAsync(SearchQuery.All, ct);
             return (IList<string>)uids.Select(u => u.Id.ToString(CultureInfo.InvariantCulture)).ToList();
+        }
+        finally { await folder.CloseAsync(false, ct); }
+    }
+
+    public async Task<FolderListing> ListFolderAsync(Guid accountId, string folderName, CancellationToken ct = default)
+    {
+        using var lease = await RentClientAsync(accountId, ImapLeasePriority.Background, ct);
+        var client = lease.Client;
+        var folder = await client.GetFolderAsync(folderName, ct);
+        await folder.OpenAsync(FolderAccess.ReadOnly, ct);
+        try
+        {
+            if (folder.Count == 0) return new FolderListing([], new HashSet<string>());
+            // Two searches in one visit: ids alone, so it stays small however big the folder is.
+            var all    = await folder.SearchAsync(SearchQuery.All, ct);
+            var unread = await folder.SearchAsync(SearchQuery.NotSeen, ct);
+            static string Id(UniqueId u) => u.Id.ToString(CultureInfo.InvariantCulture);
+            return new FolderListing(all.Select(Id).ToList(), unread.Select(Id).ToHashSet(StringComparer.Ordinal));
         }
         finally { await folder.CloseAsync(false, ct); }
     }

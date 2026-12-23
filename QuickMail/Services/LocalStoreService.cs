@@ -336,6 +336,9 @@ public partial class LocalStoreService : ILocalStoreService
         RunMigration(conn, "ALTER TABLE MessageSummary ADD COLUMN att_checked INTEGER NOT NULL DEFAULT 0;");
         RunMigration(conn, "CREATE INDEX IF NOT EXISTS idx_summary_att_unchecked ON MessageSummary(account_id, folder_name) WHERE att_checked = 0;");
 
+        // For finding a message's other copies (#1385). AFTER RunDataMigrations, which rebuilds the table.
+        RunMigration(conn, "CREATE INDEX IF NOT EXISTS idx_summary_message_id ON MessageSummary(account_id, internet_message_id);");
+
         // Where arriving mail begins, per folder (#712): the highest id and the newest date client rules have settled.
         // Kept apart from MessageSummary so it can't go backwards. A rule that moves mail out deletes those rows, and a
         // line worked out from the rows left would drop with them — for someone who files everything by rule, to
@@ -694,6 +697,28 @@ public partial class LocalStoreService : ILocalStoreService
             "FROM MessageSummary WHERE account_id=$aid ORDER BY date_ticks DESC;";
         cmd.Parameters.AddWithValue("$aid", accountId.ToString());
         return await ReadSummariesAsync(cmd);
+    }
+
+    public async Task<List<MailMessageSummary>> LoadCopiesAsync(
+        Guid accountId, IReadOnlyCollection<string> internetMessageIds)
+    {
+        var copies = new List<MailMessageSummary>();
+        if (internetMessageIds.Count == 0) return copies;
+        await using var conn = await OpenAsync();
+        foreach (var chunk in internetMessageIds.Distinct(StringComparer.Ordinal).Chunk(500))
+        {
+            await using var cmd = conn.CreateCommand();
+            var names = chunk.Select((_, i) => $"$m{i}").ToList();
+#pragma warning disable CA2100 // the text varies only in how many numbered parameters it lists
+            cmd.CommandText =
+                "SELECT unique_id, account_id, folder_name, from_disp, to_addr, subject, date_ticks, is_read, preview_text, is_replied, is_forwarded, has_attachments, is_mailing_list, flag_id, internet_message_id, from_email, cc_addr " +
+                $"FROM MessageSummary WHERE account_id=$aid AND internet_message_id IN ({string.Join(",", names)});";
+#pragma warning restore CA2100
+            cmd.Parameters.AddWithValue("$aid", accountId.ToString());
+            for (var i = 0; i < chunk.Length; i++) cmd.Parameters.AddWithValue(names[i], chunk[i]);
+            copies.AddRange(await ReadSummariesAsync(cmd));
+        }
+        return copies;
     }
 
     public async Task<List<MailMessageSummary>> LoadFolderSummariesAsync(Guid accountId, string folderName, int? limit = null)

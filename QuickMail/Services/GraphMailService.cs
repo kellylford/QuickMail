@@ -360,22 +360,31 @@ public class GraphMailService : IMailService, IConnectionProbe
     }
 
     public async Task<IList<string>> GetFolderMessageIdsAsync(Guid accountId, string folderName, CancellationToken ct = default)
+        => (await ListFolderAsync(accountId, folderName, ct)).Ids;
+
+    public async Task<FolderListing> ListFolderAsync(Guid accountId, string folderName, CancellationToken ct = default)
     {
+        var pages = 0;
         var msgs = await _client.GetAllPagesAsync<GraphMessage>(
             Account(accountId), $"/me/mailFolders/{folderName}/messages?$select=id&$top=999",
-            scopes: null, silentOnly: false, GraphHeaders.ImmutableId, ct);
-        return msgs.Select(m => m.Id).ToList();
+            scopes: null, silentOnly: false, GraphHeaders.ImmutableId, onPage: page => pages = page, ct);
+        return new FolderListing(msgs.Select(m => m.Id).ToList(), UnreadIds: null, Paged: pages > 1);
     }
 
     public async Task<IReadOnlyList<(string Id, DateTimeOffset ReceivedUtc, bool IsRead)>> GetFolderMessageIdDatesAsync(
         Guid accountId, string folderName, CancellationToken ct = default)
+        => (await ListFolderDatesAsync(accountId, folderName, ct)).Messages;
+
+    public async Task<(IReadOnlyList<(string Id, DateTimeOffset ReceivedUtc, bool IsRead)> Messages, bool Paged)> ListFolderDatesAsync(
+        Guid accountId, string folderName, CancellationToken ct = default)
     {
-        // Same paged id-listing as GetFolderMessageIdsAsync, with receivedDateTime and isRead added to the
+        // Same paged id-listing as ListFolderAsync, with receivedDateTime and isRead added to the
         // projection so the sweep can window-filter and reconcile read state without a message fetch (#462).
+        var pages = 0;
         var msgs = await _client.GetAllPagesAsync<GraphMessage>(
             Account(accountId), $"/me/mailFolders/{folderName}/messages?$select=id,receivedDateTime,isRead&$top=999",
-            scopes: null, silentOnly: false, GraphHeaders.ImmutableId, ct);
-        return msgs.Select(m => (m.Id, m.ReceivedDateTime.ToUniversalTime(), m.IsRead ?? false)).ToList();
+            scopes: null, silentOnly: false, GraphHeaders.ImmutableId, onPage: page => pages = page, ct);
+        return (msgs.Select(m => (m.Id, m.ReceivedDateTime.ToUniversalTime(), m.IsRead ?? false)).ToList(), pages > 1);
     }
 
     public Task<string?> FindDraftsFolderNameAsync(Guid accountId, CancellationToken ct = default)

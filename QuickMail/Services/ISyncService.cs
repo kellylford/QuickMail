@@ -143,4 +143,11 @@ public interface ISyncService
     /// or null if the account has never been synced in this session.
     /// </summary>
     DateTimeOffset? LastSyncedUtc(Guid accountId);
+
+    /// <summary>What the user is taking out, which a sync must not put back. Null when this service has none
+    /// to share.</summary>
+    RemovalGate? Removals => null;
+
+    /// <summary>Whether the folder's mail was compared with the server's full id list this recently.</summary>
+    bool WasReconciledWithin(Guid accountId, string folderName, TimeSpan age) => false;
 }

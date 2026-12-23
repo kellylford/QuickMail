@@ -86,6 +86,7 @@ public partial class MainViewModel
     private async Task FetchOutboxAsync()
     {
         var loadVersion = Interlocked.Increment(ref _folderLoadVersion);
+        using var reading = _removals.BeginLoad();
         var expectedFolder = SelectedFolder;
         ClearMessagesUnlessReloading();
         StatusText = "Loading Outbox…";

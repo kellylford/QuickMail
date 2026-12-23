@@ -716,6 +716,9 @@ public class ReloadKeepsPlaceTests
         // A field added to the row and missed here keeps its old value through every reload, quietly.
         string[] deliberatelyNotCopied =
         [
+            nameof(MailMessageSummary.MessageId),          // which message the row is, never copied (#1385)
+            nameof(MailMessageSummary.AccountId),
+            nameof(MailMessageSummary.FolderName),
             nameof(MailMessageSummary.IsWatched),          // derived; a loaded message has not been stamped
             nameof(MailMessageSummary.FolderDisplayName),  // stamped by the load afterwards
         ];
@@ -736,8 +739,31 @@ public class ReloadKeepsPlaceTests
         }
     }
 
+    [Theory]
+    [InlineData(typeof(MailMessageSummary))]
+    [InlineData(typeof(MailMessageDetail))]
+    public void CopyAt_ChangesWhereTheMessageIs_AndNothingElse(Type type)
+    {
+        var message = (MailMessageSummary)Activator.CreateInstance(type)!;
+        foreach (var field in Settable()) field.SetValue(message, SampleOf(field.PropertyType));
+
+        var copy = message.CopyAt("Archive", "10");
+
+        Assert.IsType(type, copy);
+        Assert.Equal((message.AccountId, "Archive", "10"), (copy.AccountId, copy.FolderName, copy.MessageId));
+        Assert.Equal(("sample", "sample"), (message.FolderName, message.MessageId));
+        string[] place = [nameof(copy.FolderName), nameof(copy.MessageId)];
+        foreach (var field in Settable().Where(p => !place.Contains(p.Name)))
+            Assert.True(Equals(field.GetValue(message), field.GetValue(copy)), $"{field.Name} was not copied");
+
+        IEnumerable<PropertyInfo> Settable() => type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.CanWrite);
+    }
+
     private static object SampleOf(Type type)
     {
+        if (type == typeof(List<AttachmentModel>)) return new List<AttachmentModel> { new() };
+        if (type == typeof(IcsModel)) return new IcsModel();
+        if (type == typeof(ComposeMode)) return ComposeMode.Html;
         if (type == typeof(string)) return "sample";
         if (type == typeof(bool)) return true;
         if (type == typeof(Guid)) return Work;

@@ -343,6 +343,30 @@ public class GraphMailServiceTests
             c => Assert.Equal("IdType=\"ImmutableId\"", c.Prefer));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AFolderListing_SaysWhetherItTookMoreThanOnePage(bool paged)
+    {
+        var (svc, _) = Make(url =>
+              url.Contains("/me?")      ? (HttpStatusCode.OK, MeJson)
+            : url.Contains("skiptoken") ? (HttpStatusCode.OK, """{"value":[{"id":"x2"}]}""")
+            : (HttpStatusCode.OK, paged
+                ? """{"value":[{"id":"x1"}],"@odata.nextLink":"https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages?$skiptoken=P2"}"""
+                : """{"value":[{"id":"x1"}]}"""));
+        var account = GraphAccount();
+        var ct = TestContext.Current.CancellationToken;
+        await svc.ConnectAsync(account, ct: ct);
+
+        var ids   = await svc.ListFolderAsync(account.Id, "inbox", ct);
+        var dated = await svc.ListFolderDatesAsync(account.Id, "inbox", ct);
+
+        string[] expected = paged ? ["x1", "x2"] : ["x1"];
+        Assert.Equal(expected, ids.Ids);
+        Assert.Equal(expected, dated.Messages.Select(m => m.Id));
+        Assert.Equal((paged, paged), (ids.Paged, dated.Paged));
+    }
+
     [Fact]
     public async Task GetMessageSummariesAsync_MapsFields()
     {

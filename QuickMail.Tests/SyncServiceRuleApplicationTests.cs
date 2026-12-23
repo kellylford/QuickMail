@@ -1188,8 +1188,7 @@ public class SyncServiceRuleApplicationTests : IDisposable
         // record holds only what was just downloaded. Mail a rule filed earlier is still cached, and tells a first
         // collection apart.
         await _store.AddPop3CollectedUidlsAsync(_accountId, ["UIDL-NEW"]);
-        var filed = Message("UIDL-FILED");
-        filed.FolderName = "Receipts";
+        var filed = Message("UIDL-FILED").CopyAt("Receipts", "UIDL-FILED");
         await CacheAsProcessedAsync([filed]);
         await _store.UpsertSummariesAsync([Message("UIDL-NEW")]);
         var rules = new CapturingRuleService();
@@ -1205,8 +1204,7 @@ public class SyncServiceRuleApplicationTests : IDisposable
     {
         // Sent mail is stored and recorded done, but it was written here, not collected: the backlog opening the Inbox
         // downloads is still a first collection.
-        var sent = Message("local-sent-1");
-        sent.FolderName = "Sent";
+        var sent = Message("local-sent-1").CopyAt("Sent", "local-sent-1");
         await CacheAsProcessedAsync([sent]);
         await _store.AddPop3CollectedUidlsAsync(_accountId, ["UIDL-1"]);
         await _store.UpsertSummariesAsync([Message("UIDL-1")]);
@@ -1270,8 +1268,7 @@ public class SyncServiceRuleApplicationTests : IDisposable
     [Fact]
     public async Task WaitingMailOutsideTheInbox_IsRecordedDone_WithoutRules() // #712, #336
     {
-        var filed = Message("filed");
-        filed.FolderName = "Archive";
+        var filed = Message("filed").CopyAt("Archive", "filed");
         await _store.UpsertSummariesAsync([filed]);
         var rules = new CapturingRuleService();
         var archive = new MailFolderModel { FullName = "Archive", DisplayName = "Archive" };

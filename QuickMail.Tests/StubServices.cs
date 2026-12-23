@@ -284,6 +284,9 @@ class StubLocalStoreService : ILocalStoreService
     public virtual Task<List<MailMessageSummary>> LoadFolderSummariesAsync(Guid accountId, string folderName, int? limit = null)
         => Task.FromResult(SeededSummaries.TryGetValue((accountId, folderName), out var rows)
             ? Newest(rows) : []);
+    public virtual Task<List<MailMessageSummary>> LoadCopiesAsync(Guid accountId, IReadOnlyCollection<string> internetMessageIds)
+        => Task.FromResult(SeededSummaries.Where(kv => kv.Key.AccountId == accountId).SelectMany(kv => kv.Value)
+            .Where(m => internetMessageIds.Contains(m.InternetMessageId)).ToList());
     public virtual Task<List<MailMessageSummary>> LoadFolderSummariesSinceAsync(Guid accountId, string folderName, DateTimeOffset since)
         => Task.FromResult(SeededSummaries.TryGetValue((accountId, folderName), out var rows)
             ? Newest(rows.Where(m => m.Date >= since)) : []);
@@ -460,12 +463,8 @@ class StubLocalStoreService : ILocalStoreService
         foreach (var m in moving)
         {
             destination.RemoveAll(d => d.MessageId == m.MessageId);
-            destination.Add(m);
-            if (!copy)
-            {
-                source.Remove(m);
-                m.FolderName = toFolder;
-            }
+            destination.Add(copy ? m : m.CopyAt(toFolder, m.MessageId));
+            if (!copy) source.Remove(m);
         }
         return Task.FromResult(moving.Count);
     }

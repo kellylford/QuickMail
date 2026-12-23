@@ -13,7 +13,7 @@ public sealed partial class MessageTabViewModel : TabSessionViewModel
 {
     private const int MaxTitleLength = 60;
 
-    public MailMessageSummary Summary { get; }
+    public MailMessageSummary Summary { get; private set; }
 
     [ObservableProperty]
     private MailMessageDetail? _detail;
@@ -36,6 +36,13 @@ public sealed partial class MessageTabViewModel : TabSessionViewModel
     {
         Summary = summary;
         Title   = Model.Title;
+    }
+
+    /// <summary>Holds the message's new object, if it has one.</summary>
+    internal void Follow(MessageCopyMap copies)
+    {
+        Summary = copies.Follow(Summary);
+        if (Detail is { } detail) Detail = copies.Follow(detail);
     }
 
     partial void OnDetailChanged(MailMessageDetail? value)

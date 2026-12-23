@@ -323,12 +323,16 @@ public class RenameFolderTests
         var inSub = new MailMessageSummary { AccountId = Work, FolderName = "Projects/2026", MessageId = "1" };
         var elsewhere = new MailMessageSummary { AccountId = Home, FolderName = "Projects", MessageId = "2" };
         rig.Vm.MessageClipboard.Copy([inSub, elsewhere]);
+        rig.Vm.OpenMessageTab(inSub);
+        rig.Vm.SelectedMessage = inSub;
         rig.Vm.SelectedFolder = Cached(rig.Vm, Work, "Projects/2026");
 
         await rig.Vm.RenameFolderAsync(Cached(rig.Vm, Work, "Projects"), "Clients");
 
-        Assert.Equal("Clients/2026", inSub.FolderName);
-        Assert.Equal("Projects", elsewhere.FolderName);
+        Assert.Equal(["Clients/2026", "Projects"], rig.Vm.MessageClipboard.Messages.Select(m => m.FolderName));
+        Assert.Equal("Clients/2026", rig.Vm.OpenTabs.OfType<MessageTabViewModel>().Single().Summary.FolderName);
+        Assert.Equal("Clients/2026", rig.Vm.SelectedMessage!.FolderName);
+        Assert.Equal("Projects/2026", inSub.FolderName);   // whoever still holds it has what it was given
         Assert.Equal("Clients/2026", rig.Vm.SelectedFolder!.FullName);
         Assert.Same(Cached(rig.Vm, Work, "Clients/2026"), rig.Vm.SelectedFolder);
     }
@@ -561,7 +565,7 @@ public class RenameFolderTests
 
         vm.ApplyFolderRename(new FolderRename(Work, "Projects", "Clients", '/', "Projects", "Clients"));
 
-        Assert.Equal("Clients", shown.FolderName);
+        Assert.Equal("Clients", vm.OriginalSummary.FolderName);
         Assert.Equal("Clients/2026", vm.MessageList[0].FolderName);
     }
 
