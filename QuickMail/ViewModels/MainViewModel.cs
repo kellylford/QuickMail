@@ -1815,8 +1815,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             if (onShow == null) existing.IsOpening = true;
             if (!ReferenceEquals(ActiveTab, existing)) ActiveTab = existing;
-            // Already the active tab, with the list showing beside it: the window loads a tab on this change.
-            else if (onShow == null) OnPropertyChanged(nameof(ActiveTab));
+            // Already the active tab, but the reading pane may be showing another message, or nothing if this one
+            // was in a window. The window loads a tab on this change.
+            else if (onShow == null || !IsMessageOpen || LoadedDetailFor(summary) == null) OnPropertyChanged(nameof(ActiveTab));
             return;
         }
 
@@ -7616,6 +7617,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private bool _hasMessageTarget;
 
+    /// <summary>
+    /// Backs the dimming of the Message menu's Mark as Read and Mark as Unread, which act on the message being
+    /// read even when nothing is selected in the list (#1416). Recomputed as the menu opens.
+    /// </summary>
+    [ObservableProperty]
+    private bool _hasReadStateTarget;
+
+    internal void RefreshReadStateTarget(ReadStateTarget target) => HasReadStateTarget = target.Messages.Count > 0;
+
     /// <summary>Recomputes <see cref="HasMessageTarget"/> from the View's resolver.</summary>
     public void RefreshMessageTarget()
     {
@@ -9546,7 +9556,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>True when <paramref name="detail"/> is <paramref name="summary"/>'s message: same account,
     /// folder and id.</summary>
-    private static bool IsDetailOf(MailMessageDetail detail, MailMessageSummary summary) =>
+    internal static bool IsDetailOf(MailMessageDetail detail, MailMessageSummary summary) =>
         detail.MessageId  == summary.MessageId
         && detail.AccountId  == summary.AccountId
         && detail.FolderName == summary.FolderName;

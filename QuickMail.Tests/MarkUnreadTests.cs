@@ -219,6 +219,44 @@ public class MarkUnreadTests
         Assert.Empty(f.Server.Marks);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MovingAMessageBackToTheActiveTabShowsItThere(bool anotherInTheReadingPane)
+    {
+        var f = await Fixture.CreateAsync();
+        f.ActAsWindow();
+        MailMessageSummary a = f.Row("a"), b = f.Row("b");
+        f.Vm.OpenMessageTab(a);
+        var onShow = f.Vm.MessageDetail;
+        f.Vm.IsMessageOpen = false;   // Open in New Window: the tab stays, and the pane hides
+        if (anotherInTheReadingPane) await f.Vm.SelectMessageCommand.ExecuteAsync(b);
+        await f.Vm.MarkMessagesUnreadAsync([a]);
+        f.Server.Marks.Clear();
+
+        f.Vm.OpenMessageTab(a, onShow);   // Move to Main Window
+
+        Assert.True(f.Vm.IsMessageOpen);
+        Assert.Same(a, f.Vm.OpenMessage);
+        Assert.Equal("a", f.Vm.MessageDetail?.MessageId);
+        Assert.False(a.IsRead);
+        Assert.Empty(f.Server.Marks);
+    }
+
+    [Fact]
+    public async Task MovingTheMessageAlreadyOnShowInTheActiveTabDoesNotReloadIt()
+    {
+        var f = await Fixture.CreateAsync();
+        f.ActAsWindow();
+        f.Vm.OpenMessageTab(f.Row("a"));
+        var changes = 0;
+        f.Vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.ActiveTab)) changes++; };
+
+        f.Vm.OpenMessageTab(f.Row("a"), f.Vm.MessageDetail);
+
+        Assert.Equal(0, changes);
+    }
+
     [Fact]
     public async Task AWindowMovedBeforeItsMessageLoadedHasNotOpenedIt()
     {
@@ -258,6 +296,9 @@ public class MarkUnreadTests
         Assert.Contains("_vm.OpenMessageTab(msg, target.OnShow);", source);
         Assert.Contains("OpenMessageInNewWindow(msg, onShow: target.OnShow);", source);
         Assert.Contains("winVm.MarkReadOnOpenAction = _vm.MarkOpened;", source);
+        // A body that is not the message's own is neither handed to a window nor kept on a tab.
+        Assert.Matches(@"if \(onShow != null && MainViewModel\.IsDetailOf\(onShow, summary\)\)\s*\{\s*winVm\.MessageDetail = onShow;", source);
+        Assert.Matches(@"if \(MainViewModel\.IsDetailOf\(_vm\.MessageDetail, msgTab\.Summary\)\)\s*\{\s*msgTab\.Detail   = _vm\.MessageDetail;", source);
     }
 
     // ── What the command acts on ─────────────────────────────────────────────
@@ -274,6 +315,35 @@ public class MarkUnreadTests
         Assert.Equal([a], f.Target(focusInMessage: true, group: [b, f.Row("unread")]).Messages);
         Assert.Equal([b], f.Target(focusInMessage: false).Messages);
         Assert.Equal([b], f.Target(focusInMessage: true, listOnly: true).Messages);
+    }
+
+    [Fact]
+    public async Task WhileReadingTheMarkItemsAreAvailableWithNothingSelected()
+    {
+        var f = await Fixture.CreateAsync();
+        f.Vm.SelectedMessage = null;
+        f.Vm.RefreshReadStateTarget(f.Target(focusInMessage: false));
+        Assert.False(f.Vm.HasReadStateTarget);
+
+        await f.Vm.SelectMessageCommand.ExecuteAsync(f.Row("a"));
+        f.Vm.SelectedMessage = null;   // a refresh or a filter took its row away
+        f.Vm.RefreshMessageTarget();
+        f.Vm.RefreshReadStateTarget(f.Target(focusInMessage: true));
+
+        Assert.True(f.Vm.HasReadStateTarget);
+        Assert.False(f.Vm.HasMessageTarget);   // Move to Folder and the rest act on the selection
+    }
+
+    [Fact]
+    public void WhatIsAvailableIsJudgedOnWhatTheCommandActsOn()
+    {
+        var views = Path.Combine(RepoRoot(), "QuickMail", "Views");
+        var xaml = File.ReadAllText(Path.Combine(views, "MainWindow.xaml"));
+        foreach (var click in new[] { "MenuMarkRead_Click", "MenuMarkUnread_Click" })
+            Assert.Matches($@"Click=""{click}""\s+sc:CommandShortcut\.Id=""[\w.]+"">\s*<MenuItem\.Style>\s*<Style [^>]*>\s*<Style\.Triggers>\s*<DataTrigger Binding=""\{{Binding HasReadStateTarget\}}""", xaml);
+        var source = File.ReadAllText(Path.Combine(views, "MainWindow.xaml.cs"));
+        Assert.Contains("_vm.RefreshReadStateTarget(TargetBehindMenu());", source);
+        Assert.Matches(@"id: ""mail\.openInNewTab""[^;]*;[^;]*isAvailable: \(\) => !CalendarHasFocus && CurrentReadStateTarget\(\)\.Messages\.Count > 0", source);
     }
 
     [Fact]

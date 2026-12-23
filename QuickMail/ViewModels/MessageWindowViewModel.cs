@@ -39,6 +39,7 @@ public sealed partial class MessageWindowViewModel : ObservableObject
         var held = new System.Collections.Generic.List<MailMessageSummary>(MessageList);
         if (SelectedMessage is { } selected) held.Add(selected);
         if (OriginalSummary is { } original) held.Add(original);
+        if (MessageDetail is { } body) held.Add(body);   // matched to its message by folder
         foreach (var m in held)
             if (m.AccountId == rename.AccountId && rename.Map(m.FolderName) is { } mapped)
                 m.FolderName = mapped;

@@ -1785,7 +1785,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         _registry.Register(new CommandDefinition(
             id: "mail.openInNewTab", category: "Mail", title: "Open in New Tab",
             execute: () => { if (MessageToOpen() is { Message: { } msg } target) _vm.OpenMessageTab(msg, target.OnShow); },
-            isAvailable: CanActOnSelectionOutsideCalendar));
+            // The message being read counts, with nothing selected in the list.
+            isAvailable: () => !CalendarHasFocus && CurrentReadStateTarget().Messages.Count > 0));
 
         _registry.Register(new CommandDefinition(
             id: "mail.openInWindow", category: "Mail", title: "Open in New Window",
@@ -2887,7 +2888,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         var palette = new CommandPaletteWindow(_registry) { Owner = this };
         // From the View menu, focus was already in the menu bar: what matters is where it was before that.
-        _targetBeforeOpening = Keyboard.FocusedElement is MenuItem || _menuEnteredFromBody ? _targetAtMenuEntry : CurrentReadStateTarget();
+        _targetBeforeOpening = TargetBehindMenu();
         // Queued behind a chosen command, which the palette queues before it closes.
         palette.Closed += (_, _) => Dispatcher.InvokeAsync(() => _targetBeforeOpening = null, DispatcherPriority.Input);
 
@@ -4318,6 +4319,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         _vm.RefreshWatchTarget();
         _vm.RefreshMessageTarget();
+        _vm.RefreshReadStateTarget(TargetBehindMenu());
 
         // SubmenuOpened bubbles: opening the Move to Folder submenu itself raises it here too, and
         // refilling that submenu as it opens would replace the items being shown.
@@ -6546,6 +6548,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <summary>The target when focus last went into the menu bar.</summary>
     private ReadStateTarget? _targetAtMenuEntry;
 
+    /// <summary>The target where the user was before the menu bar took focus, or is if it hasn't.</summary>
+    private ReadStateTarget TargetBehindMenu() =>
+        (Keyboard.FocusedElement is MenuItem or MenuBase ? _targetAtMenuEntry : null) ?? CurrentReadStateTarget();
+
     /// <param name="listOnly">For the list's context menu, which is about the rows.</param>
     private ReadStateTarget CurrentReadStateTarget(bool listOnly = false) =>
         _vm.ReadStateTargetFor(
@@ -7423,8 +7429,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (_vm.MessageDetail != null)
         {
             _vm.IsMessageOpen = true;
-            msgTab.Detail   = _vm.MessageDetail;
-            msgTab.IsLoaded = true;
+            // Another message may have been opened while this one loaded.
+            if (MainViewModel.IsDetailOf(_vm.MessageDetail, msgTab.Summary))
+            {
+                msgTab.Detail   = _vm.MessageDetail;
+                msgTab.IsLoaded = true;
+            }
             await ShowMessageBodyAsync(_vm.MessageDetail);
         }
         if (version != _tabChangedVersion) return;
@@ -7489,7 +7499,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // Pre-populate detail if this message is showing in the reading pane or a tab (issue 48). A window
             // that loads for itself marks the message read once it has; this one doesn't load, so that is
             // done here, unless the message is only being moved.
-            if (onShow != null)
+            if (onShow != null && MainViewModel.IsDetailOf(onShow, summary))
             {
                 winVm.MessageDetail = onShow;
             }

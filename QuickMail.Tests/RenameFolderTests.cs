@@ -565,6 +565,33 @@ public class RenameFolderTests
         Assert.Equal("Clients/2026", vm.MessageList[0].FolderName);
     }
 
+    /// <summary>A loaded body is matched to its message by folder, so after a rename it must still match: if
+    /// not, moving the message to a tab or window counted as opening it and marked it read (#1416).</summary>
+    [Fact]
+    public async Task AnOpenMessageIsStillOnShowAfterItsFolderIsRenamed()
+    {
+        var rig = await MakeAsync();
+        MailMessageSummary inPane = Row("1"), inTab = Row("2"), inWindow = Row("3");
+        rig.Vm.SelectedMessage = inPane;
+        rig.Vm.MessageDetail = Body("1");
+        rig.Vm.OpenMessageTab(inTab, Body("2"));
+        var tab = Assert.IsType<MessageTabViewModel>(rig.Vm.ActiveTab);
+        var window = new MessageWindowViewModel { SelectedMessage = inWindow, MessageDetail = Body("3") };
+        rig.Vm.FolderRenamed += window.ApplyFolderRename;
+
+        Assert.True((await rig.Vm.RenameFolderAsync(Cached(rig.Vm, Work, "Projects"), "Clients")).Succeeded);
+
+        Assert.Equal("Clients/2026", inTab.FolderName);
+        Assert.Same(rig.Vm.MessageDetail, rig.Vm.LoadedDetailFor(inPane));
+        Assert.NotNull(tab.Detail);
+        Assert.True(MainViewModel.IsDetailOf(tab.Detail, tab.Summary));
+        rig.Vm.OpenMessageTab(inWindow, window.MessageDetail);   // Move to Main Window
+        Assert.False(Assert.IsType<MessageTabViewModel>(rig.Vm.ActiveTab).IsOpening);
+
+        static MailMessageSummary Row(string id) => new() { AccountId = Work, FolderName = "Projects/2026", MessageId = id };
+        static MailMessageDetail Body(string id) => new() { AccountId = Work, FolderName = "Projects/2026", MessageId = id };
+    }
+
     [Fact]
     public async Task RenameWindowViewModel_ARefusalIsSaid_AndTheNameIsSelectedAgain()
     {
