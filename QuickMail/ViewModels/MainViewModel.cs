@@ -10298,22 +10298,27 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private static IEnumerable<FolderTreeNode> FlattenFolderNodes(IEnumerable<FolderTreeNode> nodes) =>
         nodes.SelectMany(n => FlattenFolderNodes(n.Children).Prepend(n));
 
-    /// <summary>
-    /// Ends the question that Settings does not turn off, in place of the sentence that says it can be.
-    /// </summary>
-    internal const string EmptyTrashAlwaysAsks =
-        "QuickMail always asks when the folder tree is on a different account from the folder you have open.";
+    /// <summary>Ends the question with no folder open, in place of the sentence that says Settings turns it off.</summary>
+    internal const string EmptyTrashAsksWithNoFolder = "QuickMail always asks when no folder is open.";
+
+    /// <summary>The same, when the folder tree would empty other accounts than the open folder would.</summary>
+    internal const string EmptyTrashAsksForAnotherAccount =
+        "QuickMail always asks when the folder tree and the folder you have open are for different accounts.";
 
     /// <summary>
-    /// Whether the accounts the folder tree's selection would empty are not exactly the ones the open
-    /// folder would. No folder open counts as different. With one account there is no other to mistake it for.
+    /// Why Empty Trash asks whatever Settings says, or null when Settings decides: with more than one
+    /// account, no folder is open to say which is meant, or the folder tree's selection would empty not
+    /// exactly the accounts the open folder would.
     /// </summary>
-    private bool IsAnotherAccountThanTheOpenFolders(IEnumerable<AccountModel> accountsToEmpty)
+    private string? WhyEmptyTrashAlwaysAsks(bool inTree, IEnumerable<AccountModel> accountsToEmpty)
     {
-        if (Accounts.Count < 2) return false;
-        var open = SelectedFolder is null ? null : EmptyTrashScope(SelectedFolder, null, SavedViews, Accounts);
-        return open is null
-            || !Accounts.Select(a => a.Id).Where(open.Contains).ToHashSet().SetEquals(accountsToEmpty.Select(a => a.Id));
+        if (Accounts.Count < 2) return null;
+        if (SelectedFolder is null) return EmptyTrashAsksWithNoFolder;
+        if (!inTree) return null;
+        var open = EmptyTrashScope(SelectedFolder, null, SavedViews, Accounts);
+        return open is not null
+            && Accounts.Select(a => a.Id).Where(open.Contains).ToHashSet().SetEquals(accountsToEmpty.Select(a => a.Id))
+            ? null : EmptyTrashAsksForAnotherAccount;
     }
 
     private async Task EmptyTrashOnceAsync()
@@ -10350,7 +10355,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var goesByAnotherAccount = inTree && IsAnotherAccountThanTheOpenFolders(accountsToEmpty);
+        var alwaysAsks = WhyEmptyTrashAlwaysAsks(inTree, accountsToEmpty);
 
         // The folder on show when the key was pressed: the server's answer, the question and the
         // emptying can each take a moment, and another folder can be open after any of them.
@@ -10377,10 +10382,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // The result names whose Trash it was whenever there is another account it could have been.
         Func<AccountModel, string>? nameInResult = Accounts.Count > 1 ? NameOf : null;
 
-        // Confirmation dialog (if enabled in settings). Always asked when the folder tree is on another
-        // account than the open folder: focus can end up in the tree without the user having gone there
-        // (#1473), and then only the question says whose mail would go. With no one to ask, that is a No.
-        if (goesByAnotherAccount || (_configService.Load().ConfirmEmptyTrash && DestructiveConfirmationRequested != null))
+        // Confirmation dialog (if enabled in settings). Always asked when no folder is open, or the folder
+        // tree is on another account than the open folder: nothing else says whose mail would go, and focus
+        // can end up in the tree without the user having gone there (#1473). With no one to ask, that is a No.
+        if (alwaysAsks is not null || (_configService.Load().ConfirmEmptyTrash && DestructiveConfirmationRequested != null))
         {
             // The server's count first (below). Failing that: when the user is already viewing a trash
             // folder, _rawMessages contains exactly what is displayed — use that count. Otherwise the
@@ -10452,7 +10457,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             }
             var confirmed = DestructiveConfirmationRequested?.Invoke(
                     EmptyTrashQuestion(perAccount) + NestedTrashNote(lookups) + "\n\n"
-                        + (goesByAnotherAccount ? EmptyTrashAlwaysAsks : "You can turn off this confirmation in Settings."),
+                        + (alwaysAsks ?? "You can turn off this confirmation in Settings."),
                     "Empty Trash") == true;
             if (!confirmed) return;
             asked = true;

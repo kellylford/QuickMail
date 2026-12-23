@@ -1347,7 +1347,7 @@ Deleting a folder works the same way. Its messages normally go to Trash. In an a
 
 These are the same folders **Rename** won't rename. A folder that only has a standard folder's name is yours, and can be deleted and renamed like any other. Examples are a folder called Archive inside another folder, a Gmail label called Spam, or a second Deleted Messages folder the account doesn't use.
 
-Before emptying, QuickMail tells you how many messages will be permanently deleted and asks you to confirm, since this cannot be undone. When the account's Trash folder is inside another folder, such as "Clients/Trash", the question names it. **No** is the default answer, so pressing Enter keeps your messages; press **Y** to empty the Trash. To skip the question, clear **Confirm before emptying trash** under **Mail Actions** in **Settings → General**. With it off, QuickMail still asks when you use Empty Trash from the folder tree on a different account from the folder you have open, or with no folder open and more than one account. The question names the account.
+Before emptying, QuickMail tells you how many messages will be permanently deleted and asks you to confirm, since this cannot be undone. When the account's Trash folder is inside another folder, such as "Clients/Trash", the question names it. **No** is the default answer, so pressing Enter keeps your messages; press **Y** to empty the Trash. To skip the question, clear **Confirm before emptying trash** under **Mail Actions** in **Settings → General**. With it off and more than one account, QuickMail still asks if no folder is open, or if you use Empty Trash from the folder tree and the tree and the folder you have open are for different accounts. All Inboxes, a contact's mail and the Outbox count as different. The question names the account.
 
 ### Archiving Messages
 
@@ -2909,7 +2909,7 @@ Press **Ctrl+,** to open Settings. Move between its tabs with **Ctrl+Tab** and *
 - **Sync range** — how far back mail is kept on this computer; see [Sync Range](#sync-range).
 - **Initial fetch count** — how many messages QuickMail fetches from a folder the first time it checks it.
 - **Check for new mail every** — the regular check behind the server's own notice of new mail; **Off (server push only)** relies on the server alone.
-- **Confirm before emptying trash** (**Mail Actions**) — on by default. Even when it is off, QuickMail asks when the folder tree is on a different account from the folder you have open.
+- **Confirm before emptying trash** (**Mail Actions**) — on by default. When it is off and you have more than one account, QuickMail still asks if no folder is open, or if the folder tree and the folder you have open are for different accounts.
 - **Recent folders on Move and Copy menus** (**Mail Actions**) — how many recently used folders the Move to Folder and Copy to Folder submenus list: Off, 5, 10, 15 or 20. Default 10. **Clear Recent Folders…** below it empties the list for every account. See [Recent folders](#recent-folders).
 - **Default compose mode** — Plain Text, Markdown, or HTML
 - **Reply in the original message's format** — on by default. A reply to a message that has formatting opens in HTML mode, with the original quoted as a quote block instead of every quoted line beginning with `>`. A reply to a plain-text message opens in Plain Text, or in Markdown if that is your default. Off, replies use the default compose mode. See [Editing Modes](#editing-modes).

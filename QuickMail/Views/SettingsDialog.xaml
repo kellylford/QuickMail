@@ -211,8 +211,9 @@
                             <StackPanel>
                                 <CheckBox Content="Confirm before emptying _trash"
                                           IsChecked="{Binding ConfirmEmptyTrash, Mode=TwoWay}"
-                                          AutomationProperties.Name="Confirm before emptying trash"/>
-                                <TextBlock Text="Recommended: emptying trash cannot be undone. QuickMail always asks when the folder tree is on a different account from the folder you have open."
+                                          AutomationProperties.Name="Confirm before emptying trash"
+                                          AutomationProperties.HelpText="With more than one account, QuickMail still asks if no folder is open, or if the folder tree and the folder you have open are for different accounts."/>
+                                <TextBlock Text="Recommended: emptying trash cannot be undone. With more than one account, QuickMail still asks if no folder is open, or if the folder tree and the folder you have open are for different accounts."
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}"
                                            TextWrapping="Wrap" Margin="0,3,0,0"/>
                                 <!-- Recent folders on the Move to Folder and Copy to Folder submenus. No access key: every

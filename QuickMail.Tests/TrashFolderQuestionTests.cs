@@ -1150,7 +1150,9 @@ public class TrashFolderQuestionTests
 
         var (message, _) = Assert.Single(f.Asked);
         Assert.Contains(" the Trash of Home.", message, StringComparison.Ordinal);
-        Assert.EndsWith(MainViewModel.EmptyTrashAlwaysAsks, message, StringComparison.Ordinal);
+        Assert.EndsWith(open == "nothing" ? "QuickMail always asks when no folder is open."
+            : "QuickMail always asks when the folder tree and the folder you have open are for different accounts.",
+            message, StringComparison.Ordinal);
         Assert.Equal(yes ? [Home] : [], f.Mail.EmptiedTrash);
     }
 
@@ -1166,6 +1168,27 @@ public class TrashFolderQuestionTests
         await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
 
         Assert.Empty(f.Mail.EmptiedTrash);
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]    // no account selected either: the first one is only a guess
+    [InlineData(false, false)]
+    public async Task WithNoFolderOpenItAsksAwayFromTheTreeToo(bool accountSelected, bool yes)
+    {
+        var f = await Fixture.CreateAsync(Work, Home);
+        f.Config.Load().ConfirmEmptyTrash = false;
+        f.Vm.SelectedFolder = null;
+        f.Vm.SelectedAccount = accountSelected ? f.Vm.Accounts.Single(a => a.Id == Home) : null;
+        f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return yes; };
+
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        var (message, _) = Assert.Single(f.Asked);
+        Assert.Contains(accountSelected ? " the Trash of Home." : " the Trash of Work.", message, StringComparison.Ordinal);
+        Assert.EndsWith(MainViewModel.EmptyTrashAsksWithNoFolder, message, StringComparison.Ordinal);
+        Assert.Equal(!yes ? [] : accountSelected ? [Home] : [Work], f.Mail.EmptiedTrash);
     }
 
     [Theory]
@@ -1199,7 +1222,7 @@ public class TrashFolderQuestionTests
 
         Assert.Equal(2, f.Asked.Count);
         Assert.DoesNotContain("turn off", f.Asked[0].Message, StringComparison.Ordinal);
-        Assert.EndsWith(MainViewModel.EmptyTrashAlwaysAsks, f.Asked[0].Message, StringComparison.Ordinal);
+        Assert.EndsWith(MainViewModel.EmptyTrashAsksForAnotherAccount, f.Asked[0].Message, StringComparison.Ordinal);
         Assert.EndsWith("You can turn off this confirmation in Settings.", f.Asked[1].Message, StringComparison.Ordinal);
     }
 
