@@ -1339,8 +1339,9 @@ Press `Ctrl+Q` to mark the selected message or messages as read. Messages are al
 Press `Ctrl+U` to mark the selected message or messages as unread again.
 
 - With a conversation, or a sender or recipient group, selected, both commands mark all of its messages.
-- While you are reading a message, `Ctrl+U` marks that message unread and leaves it open. It stays unread until you open it again.
-- **Mark as Read** and **Mark as Unread** are also on the **Message** menu, in a message's context menu (**Shift+F10**), and in the command palette.
+- While you are reading a message, both commands act on that message, whatever is selected in the message list. `Ctrl+U` leaves the message open, and it stays unread until you open it again. If it is open in a tab, switching to another tab and back leaves it unread.
+- QuickMail says what was marked. If there is nothing to mark, it says why, such as "The message is already unread."
+- **Mark as Read** and **Mark as Unread** are also on the **Message** menu, in a message's context menu (**Shift+F10**), and in the command palette. From the **Message** menu and the command palette, they act on whatever the key would have acted on before you opened it.
 - For IMAP and Microsoft 365 accounts, the change is made on the server too, so your other mail programs show it. For POP3 accounts it is kept on this computer.
 
 When you are writing a message, `Ctrl+U` is Underline.

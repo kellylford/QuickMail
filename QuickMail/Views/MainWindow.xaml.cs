@@ -292,6 +292,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         DataContext = vm;
         CommandShortcut.SetRegistry(this, _registry);
         PreviewGotKeyboardFocus += (_, _) => _focusChanges++;
+        PreviewGotKeyboardFocus += CaptureTargetOnMenuEntry;
         // The region's own Visibility, not IsVisible: IsVisible also changes when the window hides to the tray, and
         // does not change at all when the region empties while the window is hidden (review of #806).
         SenderAddressRegionVisibility.AddValueChanged(SenderAddressStatusItem, SenderAddressStatusItem_VisibilityChanged);
@@ -353,8 +354,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         vm.OpenedMessageRequested += detail => OpenMessageInNewWindow(detail, detail);
         vm.MessageListFocusNowRequested += FocusSelectedMessageRowNow;
         vm.MessageListHasFocusQuery += () => IsActive && MessageList.IsKeyboardFocusWithin;
-        vm.ReadingPaneHasFocusQuery += () => IsActive && (IsMessageBodyFocused
-            || (DateField.Parent as UIElement)?.IsKeyboardFocusWithin == true || ReadingPaneAttachmentList.IsKeyboardFocusWithin);
+        vm.ReadingPaneHasFocusQuery += () => IsActive && IsReadingPaneFocused;
         // Normally the main window is where a VM announcement belongs. _announceTarget redirects it
         // for the duration of a call made on behalf of another window — a UIA notification raised on
         // a background window's peer is not what the user is looking at.
@@ -2886,6 +2886,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var fromMessageBody = IsMessageBodyFocused;
 
         var palette = new CommandPaletteWindow(_registry) { Owner = this };
+        // From the View menu, focus was already in the menu bar: what matters is where it was before that.
+        _targetBeforeOpening = Keyboard.FocusedElement is MenuItem || _menuEnteredFromBody ? _targetAtMenuEntry : CurrentReadStateTarget();
+        // Queued behind a chosen command, which the palette queues before it closes.
+        palette.Closed += (_, _) => Dispatcher.InvokeAsync(() => _targetBeforeOpening = null, DispatcherPriority.Input);
 
         if (!(fromMessageBody && _vm.IsMessageOpen))
         {
@@ -6522,36 +6526,59 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     // ── Mark as Read, Mark as Unread ─────────────────────────────────────────
 
-    private async Task MarkReadCommand()
-    {
-        var targets = ReadStateTargets();
-        // Nothing selected and the folder tree focused → mark all loaded messages in the folder/view.
-        if (targets.Count == 0 && FolderList.IsKeyboardFocusWithin && _vm.SelectedFolder != null)
-            targets = _vm.LoadedMessages;
+    private Task MarkReadCommand() =>
+        _vm.MarkMessagesReadAsync((_targetBeforeOpening ?? CurrentReadStateTarget()).ForMarkAsRead(_vm.LoadedMessages));
 
-        await _vm.MarkMessagesReadAsync(targets);
+    private Task MarkUnreadCommand() =>
+        _vm.MarkMessagesUnreadAsync((_targetBeforeOpening ?? CurrentReadStateTarget()).Messages);
+
+    /// <summary>Set only while a command chosen from the menu bar or the Command Palette runs: the target when
+    /// that opened, so key, menu and palette act on the same messages.</summary>
+    private ReadStateTarget? _targetBeforeOpening;
+
+    /// <summary>The target when focus last went into the menu bar.</summary>
+    private ReadStateTarget? _targetAtMenuEntry;
+
+    /// <param name="ignoreOpenMessage">For the list's context menu, which is about the rows.</param>
+    private ReadStateTarget CurrentReadStateTarget(bool ignoreOpenMessage = false)
+    {
+        // The calendar hides the mail selection, and a command must not act on what can't be seen (#1014).
+        if (_vm.IsCalendarView && !_vm.IsMessageOpen) return new ReadStateTarget([], FolderTreeFocused: false);
+
+        // Reading: anywhere in the reading pane, or a message tab, which covers the list.
+        var reading = !ignoreOpenMessage && _vm.IsMessageOpen
+                      && (IsReadingPaneFocused || _menuEnteredFromBody || !_vm.IsMessageListAreaVisible);
+        return ReadStateTarget.Choose(
+            reading ? _vm.SelectedMessage : null,
+            SelectedGroupTarget()?.Messages,
+            GetSelectedMessages,
+            FolderList.IsKeyboardFocusWithin);
     }
 
-    // Not a whole folder from the folder tree, as Mark as Read does: which of its messages had been
-    // read could not be got back (#1416).
-    private async Task MarkUnreadCommand() => await _vm.MarkMessagesUnreadAsync(ReadStateTargets());
+    private bool IsReadingPaneFocused =>
+        IsMessageBodyFocused
+        || (DateField.Parent as UIElement)?.IsKeyboardFocusWithin == true
+        || ReadingPaneAttachmentList.IsKeyboardFocusWithin;
 
-    /// <summary>
-    /// What Mark as Read and Mark as Unread act on: a selected group header's messages, else the open
-    /// message when the key came from its body, else every selected message.
-    /// </summary>
-    private IReadOnlyList<MailMessageSummary> ReadStateTargets()
+    /// <summary>Runs before focus moves, so everything still says where the user was.</summary>
+    private void CaptureTargetOnMenuEntry(object sender, KeyboardFocusChangedEventArgs e)
     {
-        if (SelectedGroupTarget() is { } group) return group.Messages;
-        if (IsMessageBodyFocused && _vm.SelectedMessage is { } open) return [open];
-        return GetSelectedMessages();
+        if (e.NewFocus is MenuItem or MenuBase && Keyboard.FocusedElement is not (MenuItem or MenuBase))
+            _targetAtMenuEntry = CurrentReadStateTarget();
     }
 
-    private void MenuMarkRead_Click(object sender, RoutedEventArgs e) =>
-        _registry.FindById("mail.markRead")?.Execute();
+    private void MenuMarkRead_Click(object sender, RoutedEventArgs e) => RunFromMenu("mail.markRead", sender);
 
-    private void MenuMarkUnread_Click(object sender, RoutedEventArgs e) =>
-        _registry.FindById("mail.markUnread")?.Execute();
+    private void MenuMarkUnread_Click(object sender, RoutedEventArgs e) => RunFromMenu("mail.markUnread", sender);
+
+    private void RunFromMenu(string commandId, object menuItem)
+    {
+        _targetBeforeOpening = menuItem is MenuItem item && item.Parent is ContextMenu
+            ? CurrentReadStateTarget(ignoreOpenMessage: true)
+            : _targetAtMenuEntry;
+        try { _registry.FindById(commandId)?.Execute(); }
+        finally { _targetBeforeOpening = _targetAtMenuEntry = null; }
+    }
 
     // ── Message-level focus helpers for grouped views ────────────────────────
 
@@ -7385,7 +7412,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 TabStrip.ScrollIntoView(TabStrip.SelectedItem);
         }, System.Windows.Threading.DispatcherPriority.Loaded);
 
-        // Load via SelectMessageCommand (handles SelectedMessage, IsRead, cache, etc.)
+        // Load via SelectMessageCommand (handles SelectedMessage, cache, and marking read the first time)
         await _vm.SelectMessageCommand.ExecuteAsync(msgTab.Summary);
         if (version != _tabChangedVersion) return;
 
@@ -7553,17 +7580,20 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         };
         winVm.MarkReadAction = () =>
         {
-            if (winVm.SelectedMessage != null)
-                _ = _vm.MarkMessagesReadAsync([winVm.SelectedMessage]);
+            _vm.MarkMessagesReadAsync(WindowMessage(), SayInWindow).LogFaults("MessageWindow mark read");
         };
-        // Mark as Unread (#1416). Said in the message window, where the user is.
         winVm.MarkUnreadAction = () =>
         {
-            if (winVm.IsInMailbox && winVm.SelectedMessage is { } toMark)
-                _vm.MarkMessagesUnreadAsync([toMark],
-                        text => AccessibilityHelper.Announce(win, text, category: AnnouncementCategory.Status))
-                    .LogFaults("MessageWindow mark unread");
+            _vm.MarkMessagesUnreadAsync(WindowMessage(), SayInWindow).LogFaults("MessageWindow mark unread");
         };
+        // Opening a message is not a command to report on.
+        winVm.MarkReadOnOpenAction = () =>
+        {
+            _vm.MarkMessagesReadAsync(WindowMessage(), _ => { }).LogFaults("MessageWindow mark read on open");
+        };
+        // Mark as Read and Mark as Unread (#1416) act on this window's message and say so here, where the user is.
+        IReadOnlyList<MailMessageSummary> WindowMessage() => winVm.SelectedMessage is { } shown ? [shown] : [];
+        void SayInWindow(string text) => AccessibilityHelper.Announce(win, text, category: AnnouncementCategory.Result);
         // Move to Archive (#1010): the window's own message, and the window closes as after Delete. When
         // there is nothing to do (no Archive folder, or already in it) it says why, here, and stays open.
         winVm.ArchiveAction = () =>

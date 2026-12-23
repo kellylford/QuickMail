@@ -1305,6 +1305,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     // ── Search ───────────────────────────────────────────────────────────────────
 
+    /// <summary>Which messages were marked read or unread here lately. Every fetched or cached message is
+    /// checked against it as it enters the list (#1416).</summary>
+    private readonly ReadStateLedger _readStates;
+
     // Raw messages before search filtering; repopulated by SetMessages().
     private List<MailMessageSummary> _rawMessages = [];
 
@@ -1990,8 +1994,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         IClipboardService? clipboard = null,
         ClipboardStaging? clipboardStaging = null,
         OpenedMessageService? openedMessages = null,
-        ISoundGalleryService? soundGallery = null)
+        ISoundGalleryService? soundGallery = null,
+        ReadStateLedger? readStates = null)
     {
+        _readStates = readStates ?? new ReadStateLedger();
         _openedMessages = openedMessages;
         _soundGallery = soundGallery;
         _sounds = soundService;
@@ -2889,6 +2895,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Same reason, same rows: these bypass SetMessages, so the derived watch flag has to be
             // stamped here too or the newest rows speak no watch state while the cached ones do.
             StampWatchedFlags(newMessages);
+            _readStates.BringUpToDate(newMessages);
 
             // A saved view can span folders (and Gmail copies), so key by global message identity
             // to collapse duplicate copies against what is already shown (issue #220).
@@ -4195,6 +4202,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // screen readers don't re-announce the focused message on every insert.
         if (_suppressFolderSyncUpdates) return;
 
+        // This was posted from the sync's thread, some time after the server was asked (#1416).
+        _readStates.BringUpToDate(incoming);
+
         // Update sync time whenever any folder syncs (targeted IDLE syncs, manual refreshes, etc.)
         LastSyncText = $"Synced {DateTime.Now:t}";
 
@@ -4307,9 +4317,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     // web — must not keep showing the stale state here. IsRead is observable, so this
                     // refreshes the row; folder unread counts reconcile via the debounced,
                     // STATUS-authoritative refresh already scheduled on the sync path.
-                    if (existing.IsRead != msg.IsRead)
+                    var isRead = ReadStateFor(existing, msg);
+                    if (existing.IsRead != isRead)
                     {
-                        existing.IsRead = msg.IsRead;
+                        existing.IsRead = isRead;
                         readReconciled.Add(existing); // its filter membership may have changed
                     }
 
@@ -4357,6 +4368,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (rowsChanged || ActiveSort == MessageSort.FlaggedFirst) RebuildActiveGroupView();
     }
 
+    /// <summary>
+    /// The read state a shown row takes from a fetched message already checked against the ledger. In an
+    /// aggregate view that can be the copy in another folder, which knows nothing of a mark made on the shown one.
+    /// </summary>
+    private bool ReadStateFor(MailMessageSummary shown, MailMessageSummary fetched) =>
+        MessageDeduplicator.PerFolderKeyFor(shown) == MessageDeduplicator.PerFolderKeyFor(fetched)
+            ? fetched.IsRead
+            : _readStates.RecordedStateOf(shown) ?? fetched.IsRead;
+
     // ── Read/unread reconcile (#462) ──────────────────────────────────────────────
     // Called on the UI thread by SyncService when the periodic sweep finds a cached message whose
     // read/unread state was changed by another client (e.g. read on the phone). The store is already
@@ -4367,6 +4387,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (_suppressFolderSyncUpdates) return;
         if (changed.Count == 0) return;
+        _readStates.BringUpToDate(changed);
 
         // Refresh the matching visible rows when a folder is selected. Match by per-folder identity
         // (account, folder, uid) — which the changed summaries carry — so a real-folder view and an
@@ -4735,6 +4756,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void SetMessages(IEnumerable<MailMessageSummary> messages)
     {
         var list = messages as List<MailMessageSummary> ?? messages.ToList();
+        _readStates.BringUpToDate(list);
         // Aggregate/virtual views union multiple folders, so one physical message can arrive as
         // several per-folder copies (notably Gmail: INBOX + All Mail + labels). Collapse them to one
         // representative here (issue #220). Single real-folder views show their own contents as-is.
@@ -5255,9 +5277,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     // Copies server-fresh mutable state onto an existing message already in the list.
     // Observable properties fire PropertyChanged automatically so the UI updates in place
     // without removing and re-inserting the row (which would lose selection/focus).
-    private static void ReconcileMessageState(MailMessageSummary existing, MailMessageSummary fresh)
+    private void ReconcileMessageState(MailMessageSummary existing, MailMessageSummary fresh)
     {
-        existing.IsRead         = fresh.IsRead;
+        existing.IsRead         = ReadStateFor(existing, fresh);
         existing.IsReplied      = fresh.IsReplied;
         existing.IsForwarded    = fresh.IsForwarded;
         existing.HasAttachments = fresh.HasAttachments;
@@ -6634,6 +6656,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
             SelectedAccount = Accounts.FirstOrDefault(a => a.Id == summary.AccountId) ?? SelectedAccount;
         if (SelectedAccount == null) return;
 
+        // A tab loads its message each time it is switched to. Only the first time is opening it: a message
+        // marked unread since stays unread (#1416).
+        var tab = ActiveTab is MessageTabViewModel active && ReferenceEquals(active.Summary, summary) ? active : null;
+        var returningToTab = tab?.IsLoaded == true;
+
         var loadVersion = Interlocked.Increment(ref _messageLoadVersion);
         SelectedMessage = summary;
         MessageDetail   = null;
@@ -6645,10 +6672,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
             ReplaceCts(ref _messageLoadCts, out var token);
 
             MailMessageDetail detail;
-            if (OnlineMode)
+            if (returningToTab && tab!.Detail is { } inTab && IsDetailOf(inTab, summary))
             {
-                detail = await _imap.GetMessageDetailAsync(
-                    summary.AccountId, summary.FolderName, summary.MessageId, token);
+                detail = inTab;
+            }
+            else if (OnlineMode)
+            {
+                detail = await FetchDetailAsync();
             }
             else
             {
@@ -6671,8 +6701,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 }
                 else
                 {
-                    detail = await _imap.GetMessageDetailAsync(
-                        summary.AccountId, summary.FolderName, summary.MessageId, token);
+                    detail = await FetchDetailAsync();
                     NoteFetchReachable(summary.AccountId, null, "message-loaded");
                 }
                 // A pre-from_addr cache row carries a bare display name where the sender's address
@@ -6687,37 +6716,43 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 catch (Exception ex) { LogService.Log("SelectMessage: cache write failed", ex); }
             }
 
+            // Fetching the body marks the message read on an IMAP server, so a tab being returned to uses
+            // the fetch that doesn't.
+            Task<MailMessageDetail> FetchDetailAsync() => returningToTab
+                ? _imap.PrefetchMessageDetailAsync(summary.AccountId, summary.FolderName, summary.MessageId, token)
+                : _imap.GetMessageDetailAsync(summary.AccountId, summary.FolderName, summary.MessageId, token);
+
             if (loadVersion != _messageLoadVersion || SelectedMessage != summary)
                 return;
 
             MessageDetail = detail;
             // Window mode shows messages in standalone windows; never open the reading pane there.
             IsMessageOpen = MessageOpenMode != MessageOpenMode.Window;
-            var wasUnread = !summary.IsRead;
-            summary.IsRead = true;
+            if (tab != null) tab.Detail = detail;   // which makes the tab loaded
+            var markRead = !returningToTab;
+            var wasUnread = markRead && !summary.IsRead;
+            if (markRead) summary.IsRead = true;
             summary.HasAttachments = detail.Attachments.Count > 0;
-            // Opening a message marks it read here (not via MarkMessagesReadAsync), so refresh the
-            // folder unread counts on this path too — otherwise they stay stale until the next
-            // manual refresh (issue #227 follow-up).
+            // Opening a message marks it read here (not via MarkMessagesReadAsync); the send refreshes the
+            // folder unread counts on this path too, or they stay stale until the next manual refresh
+            // (issue #227 follow-up).
             if (wasUnread)
             {
-                ScheduleFolderCountRefresh(summary.AccountId);
-
                 // Mark read on the server explicitly rather than relying on the body fetch's
                 // \Seen side effect. In cached mode the detail is usually served from the local
                 // store — prefetched messages are cached without \Seen (PrefetchMessageDetailAsync
                 // uses markRead: false) — so GetMessageDetailAsync, the only thing that flags the
                 // server, never runs and the message stays unread in other clients (issue #225).
-                // AddFlags(\Seen) is idempotent, so re-flagging on the cache-miss path is harmless.
-                // Online mode already flagged it during the GetMessageDetailAsync fetch above.
-                if (!OnlineMode)
-                    _imap.MarkReadAsync(summary.AccountId, summary.FolderName, summary.MessageId)
-                        .LogFaults("mark read on open");
+                // AddFlags(\Seen) is idempotent, so re-flagging on the cache-miss path, and in online
+                // mode, is harmless. It also records the mark, so a list fetched before this message was
+                // opened doesn't show it unread again (#1416).
+                SendReadStateAsync([summary], isRead: true).LogFaults("mark read on open");
             }
             if (!OnlineMode)
             {
-                _localStore.UpdateIsReadAsync(summary.AccountId, summary.FolderName, summary.MessageId, true)
-                    .LogFaults("local store: update is-read");
+                if (markRead)
+                    _localStore.UpdateIsReadAsync(summary.AccountId, summary.FolderName, summary.MessageId, true)
+                        .LogFaults("local store: update is-read");
 
                 // Extract preview and persist if not already set.
                 if (string.IsNullOrEmpty(summary.Preview))
@@ -7025,6 +7060,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Same reason, same rows: these bypass SetMessages, so the derived watch flag has to be
             // stamped here too or the newest rows speak no watch state while the cached ones do.
             StampWatchedFlags(newMessages);
+            _readStates.BringUpToDate(newMessages);
 
             if (needsRecipientRepair)
             {
@@ -8041,6 +8077,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Same reason, same rows: these bypass SetMessages, so the derived watch flag has to be
             // stamped here too or the newest rows speak no watch state while the cached ones do.
             StampWatchedFlags(newMessages);
+            _readStates.BringUpToDate(newMessages);
 
             if (OnlineMode)
             {
@@ -8294,77 +8331,114 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     // ── Delete / Trash ───────────────────────────────────────────────────────────
 
-    public Task MarkMessagesReadAsync(IReadOnlyList<MailMessageSummary> messages)
+    /// <param name="messages">What the command acts on.</param>
+    /// <param name="report">Says the outcome in another window, for a message window's own message.
+    /// Null says it here.</param>
+    public Task MarkMessagesReadAsync(IReadOnlyList<MailMessageSummary> messages, Action<string>? report = null)
     {
-        SetReadState(messages.Where(m => !m.IsRead).ToList(), isRead: true, report: null);
+        SetReadState(messages, isRead: true, report);
         return Task.CompletedTask;
     }
 
     /// <summary>
     /// Mark as Unread (#1416), the reverse of <see cref="MarkMessagesReadAsync"/>. A message that is open
-    /// stays open and unread: only opening it again marks it read. Outbox rows and opened email files are
-    /// on no server, so they are left alone.
+    /// stays open and unread: only opening it again marks it read.
     /// </summary>
-    /// <param name="report">Says the outcome in another window, for a message window's own message.
-    /// Null says it here, as Mark as Read does.</param>
+    /// <inheritdoc cref="MarkMessagesReadAsync"/>
     public Task MarkMessagesUnreadAsync(IReadOnlyList<MailMessageSummary> messages, Action<string>? report = null)
     {
-        var read = messages
-            .Where(m => m.IsRead && !IsOutboxRow(m) && !OpenedMessageService.IsOpenedMessage(m))
-            .ToList();
-        SetReadState(read, isRead: false, report);
-        if (read.Count > 0) UpdateListRowsMarkedUnread(read);
+        SetReadState(messages, isRead: false, report);
         return Task.CompletedTask;
     }
 
-    private void SetReadState(List<MailMessageSummary> changing, bool isRead, Action<string>? report)
+    /// <summary>
+    /// Marks messages here, in the store and on the server, and says the outcome once, a refusal included.
+    /// The list's own row decides whether a message needs marking: a window or tab can hold an older copy,
+    /// from before the list was reloaded. Every copy is brought into line. Outbox rows and opened email
+    /// files are on no server, so they are left alone.
+    /// </summary>
+    private void SetReadState(IReadOnlyList<MailMessageSummary> messages, bool isRead, Action<string>? report)
     {
-        if (changing.Count == 0) return;
-
-        foreach (var m in changing)
-            m.IsRead = isRead;
-
         var state = isRead ? "read" : "unread";
-        var label = changing.Count == 1 ? "message" : $"{changing.Count} messages";
-        var text = $"Marked {label} as {state}.";
-        if (report is null) StatusText = text;
-        else
+        var targets = messages.Where(m => !IsOutboxRow(m) && !OpenedMessageService.IsOpenedMessage(m)).ToList();
+        if (targets.Count == 0)
         {
-            SetStatusSilently(text);
-            report(text);
+            Say(messages.Count == 0 ? "No message is selected."
+                : messages.Any(m => IsOutboxRow(m)) ? $"Messages in the Outbox cannot be marked as {state}."
+                : "This message is not in any of your accounts.");
+            return;
         }
 
+        var asked = targets.Select(MessageDeduplicator.PerFolderKeyFor).ToHashSet(StringComparer.Ordinal);
+        // Messages as well: a server pass of All Mail or a saved view adds its rows to that alone.
+        var rows = _rawMessages.Union(Messages, ReferenceEqualityComparer.Instance).Cast<MailMessageSummary>()
+            .Where(m => asked.Contains(MessageDeduplicator.PerFolderKeyFor(m))).ToList();
+
+        var changing = rows.Concat(targets)
+            .DistinctBy(MessageDeduplicator.PerFolderKeyFor)
+            .Where(m => m.IsRead != isRead)
+            .ToList();
+        foreach (var m in rows.Concat(targets))
+            m.IsRead = isRead;
+
+        if (changing.Count == 0)
+        {
+            Say(targets.Count == 1 ? $"The message is already {state}." : $"The messages are already {state}.");
+            return;
+        }
+
+        // The server first: that records the mark, before anything else can apply an older state (#1416).
+        SendReadStateAsync(changing, isRead).LogFaults($"mark {state}");
         _localStore.UpdateIsReadBatchAsync(
                 changing.Select(m => (m.AccountId, m.FolderName, m.MessageId)), isRead)
             .LogFaults("local store: update is-read batch");
+        if (!isRead) ReturnUnreadRowsToTheList(rows);
 
-        foreach (var group in changing.GroupBy(m => (m.AccountId, m.FolderName)))
+        Say($"Marked {(changing.Count == 1 ? "message" : $"{changing.Count} messages")} as {state}.");
+
+        void Say(string text)
         {
-            var uids = group.Select(m => m.MessageId).ToList();
-            var sent = isRead
-                ? _imap.MarkReadBatchAsync(group.Key.AccountId, group.Key.FolderName, uids)
-                : _imap.MarkUnreadBatchAsync(group.Key.AccountId, group.Key.FolderName, uids);
-            sent.LogFaults($"mark {state} batch ({group.Key.FolderName}, {uids.Count} messages)");
+            if (report is null)
+            {
+                SetStatusAndAnnounce(text);
+                return;
+            }
+            SetStatusSilently(text);
+            report(text);
         }
-
-        // Refresh folder unread counts once the server has the change (issue #227). Debounced and
-        // server-authoritative so Gmail's cross-label \Seen propagation is reflected in every folder.
-        foreach (var accountId in changing.Select(m => m.AccountId).Distinct())
-            ScheduleFolderCountRefresh(accountId);
     }
 
     /// <summary>
-    /// A message open in a window or tab can outlive its row: the list may have been reloaded since, or
-    /// the Unread filter may have dropped the row once it was read. The row is brought into line, and
-    /// back into the list if the view shows it now. Nothing is taken out, as with Mark as Read.
+    /// Sends the marks, one request for each folder, and then refreshes the folders' unread counts: asked for
+    /// sooner, the server would give the old ones. Debounced and server-authoritative, so Gmail's cross-label
+    /// \Seen propagation is reflected in every folder (issue #227).
     /// </summary>
-    private void UpdateListRowsMarkedUnread(List<MailMessageSummary> unread)
-    {
-        var keys = unread.Select(MessageDeduplicator.PerFolderKeyFor).ToHashSet(StringComparer.Ordinal);
-        var rows = _rawMessages.Where(m => keys.Contains(MessageDeduplicator.PerFolderKeyFor(m))).ToList();
-        foreach (var row in rows)
-            row.IsRead = false;
+    private Task SendReadStateAsync(List<MailMessageSummary> messages, bool isRead) =>
+        Task.WhenAll(messages.GroupBy(m => m.AccountId).Select(async account =>
+        {
+            await Task.WhenAll(account.GroupBy(m => m.FolderName).Select(async folder =>
+            {
+                var ids = folder.Select(m => m.MessageId).ToList();
+                try
+                {
+                    await (!isRead ? _imap.MarkUnreadBatchAsync(account.Key, folder.Key, ids)
+                        : ids.Count == 1 ? _imap.MarkReadAsync(account.Key, folder.Key, ids[0])
+                        : _imap.MarkReadBatchAsync(account.Key, folder.Key, ids));
+                }
+                catch (Exception ex)
+                {
+                    LogService.Log($"mark {(isRead ? "read" : "unread")} ({folder.Key}, {ids.Count} messages)", ex);
+                }
+            }));
+            ScheduleFolderCountRefresh(account.Key);
+        }));
 
+    /// <summary>
+    /// The Unread filter drops a row once its message is read. Marked unread, it comes back if the view shows
+    /// it now. Nothing is taken out, as with Mark as Read.
+    /// </summary>
+    private void ReturnUnreadRowsToTheList(List<MailMessageSummary> rows)
+    {
         var shown = new HashSet<MailMessageSummary>(Messages, ReferenceEqualityComparer.Instance);
         var comingBack = rows.Where(m => !shown.Contains(m) && ShouldShowInList(m)).ToList();
         if (comingBack.Count > 0 && ApplyArrivalsAndStateChanges([], comingBack))

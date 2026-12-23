@@ -422,7 +422,10 @@ public partial class App : Application
             // The local store is built before the backends because the POP3 backend reads and writes
             // it directly: a POP3 mailbox has no server-side state to consult, so the store is not a
             // cache of the account but the account itself.
-            var localStore = new LocalStoreService(profile);
+            // One ledger for the store, the router, the sync and the view model: a read or unread mark one of
+            // them sends has to be known to all that apply fetched state (#1416).
+            var readStates = new ReadStateLedger();
+            var localStore = new LocalStoreService(profile, readStates);
             if (!onlineMode)
             {
                 localStore.Initialize();
@@ -451,7 +454,7 @@ public partial class App : Application
             // BackendFor is also handed to the router so an account it has never been told about —
             // the throwaway probe account Test Connection builds, for instance — is routed by its
             // BackendKind rather than defaulting to IMAP.
-            var mailRouter = new MailServiceRouter(new IMailService[] { imapBackend, graphBackend, pop3Backend }, BackendFor);
+            var mailRouter = new MailServiceRouter(new IMailService[] { imapBackend, graphBackend, pop3Backend }, BackendFor, readStates);
             // Opened .eml files and attached emails live under one reserved account id (#939), so every
             // path that reads a message through the router (pictures, attachments, Save, Print, Forward)
             // works on them unchanged.
@@ -600,7 +603,7 @@ public partial class App : Application
             // Server-side (Exchange/Graph) Inbox rules — read/manage a Graph account's messageRules.
             // Reuses the shared GraphClient (no own disposables), so no disposal wiring needed.
             var serverRuleService = new GraphServerRuleService(accountService, graphBackend.Client);
-            var syncService = new SyncService(effectiveMail, localStore, configService, ruleService, probeMode: probeMode, connectivity: _connectivity);
+            var syncService = new SyncService(effectiveMail, localStore, configService, ruleService, probeMode: probeMode, connectivity: _connectivity, readStates: readStates);
             // The Outbox (#637): mail written while the server could not be reached. Drains through the
             // same router and send service as a live send, so a queued message leaves exactly as an
             // online one would have. It drains on reconnect, after the startup connect, on the fallback
@@ -763,6 +766,7 @@ public partial class App : Application
                 clipboard: probeMode ? null : ClipboardService.Default,
                 clipboardStaging: _clipboardStaging,
                 openedMessages: probeMode ? null : _openedMessages,
+                readStates: readStates,
                 soundGallery: probeMode ? null : SoundGallery);   // #971: the daily check for scheme updates
             mainVm.RegisterAccountBackend = a => { if (!probeMode) mailRouter.RegisterAccount(a.Id, BackendFor(a)); };
             // #31: a credential-less shared mailbox borrows its parent account's token. The resolver runs

@@ -8,11 +8,13 @@
 
 - Mark as Read is now on the main window's Message menu and a message's context menu. Its key is still Ctrl+Q.
 - On the main window's Message menu, the access key for Create Rule from Message is now L. U is now Mark as Unread.
+- Mark as Read says its outcome each time you use it, and says why when there is nothing to mark. In a message window, that window says it.
 - Ctrl+F4 closes a message window, as Ctrl+W and Escape do. It works from the message body too.
 
 ## Fixed
 
 - With several messages selected, Ctrl+Q marks all of them as read. It marked only one.
+- Ctrl+Q while you are reading a message marks that message as read. With a conversation or group selected in the message list, it marked the whole group.
 - In Settings, the group headings no longer have access keys. On the General tab, pressing a letter that a heading shared, such as Alt+A, could stop at one setting and never reach the others. On the Advanced tab, Alt+S and Alt+C now reach Save and Cancel, and Alt+L and Alt+D reach every setting with those letters. No setting in Settings shares a letter with Save or Cancel now, so some settings on the General tab have new letters: Initial fetch count, Announce loading and sync status, Announce spelling errors while navigating, Announce spelling suggestions, and Show field labels in the calendar event list. The General tab has more settings than letters, so some letters are shared. Press the letter again to move to the next setting with it.
 - In the calendar, Shift+Tab no longer gets stuck going back and forth between the account list and the event list. Tab also reaches the event list when it is empty.
 - The calendar's Agenda, Day, Week and Month views are now radio buttons, so screen readers report which view is chosen. They are one Tab stop, and the arrow keys choose a view.

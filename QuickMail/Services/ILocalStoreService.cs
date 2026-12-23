@@ -75,6 +75,10 @@ public interface ILocalStoreService
     Task PurgeFoldersForUnknownAccountsAsync(IReadOnlyCollection<Guid> knownAccountIds);
     Task UpdateIsReadAsync(Guid accountId, string folderName, string messageId, bool isRead);
     Task UpdateIsReadBatchAsync(IEnumerable<(Guid AccountId, string FolderName, string MessageId)> items, bool isRead);
+    /// <summary>The same for a state the server reported, asked for at <paramref name="askedAt"/>. A message marked
+    /// here since keeps its mark (#1416, <see cref="ReadStateLedger"/>).</summary>
+    Task UpdateIsReadFromServerAsync(IEnumerable<(Guid AccountId, string FolderName, string MessageId)> items, bool isRead, long askedAt)
+        => UpdateIsReadBatchAsync(items, isRead);
     Task UpdatePreviewAsync(Guid accountId, string folderName, string messageId, string preview);
 
     /// <summary>

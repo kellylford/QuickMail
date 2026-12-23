@@ -57,6 +57,8 @@ public sealed partial class MessageWindowViewModel : ObservableObject
     /// <summary>Move to Archive (#1010): the main window's Ctrl+Shift+M, on this window's message.</summary>
     public Action? ArchiveAction     { get; set; }
     public Action? MarkReadAction    { get; set; }
+    /// <summary>Marks the message read because this window has just opened it. Says nothing.</summary>
+    public Action? MarkReadOnOpenAction { get; set; }
     /// <summary>Mark as Unread (#1416), on this window's message. The window stays open.</summary>
     public Action? MarkUnreadAction  { get; set; }
     public Action? GrabAddressesAction { get; set; }
