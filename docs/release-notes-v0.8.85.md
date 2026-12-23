@@ -6,6 +6,8 @@
 
 ## Fixed
 
+- Text copied from a message no longer has extra blank lines between paragraphs when you paste it into a new message or another app.
+- Lines that were sent close together, such as a name under "Thanks,", are now shown that way when you read an HTML message. Before, each one had a gap after it. Saved and printed messages match.
 - In Settings, the group headings no longer have access keys. On the General tab, pressing a letter that a heading shared, such as Alt+A, could stop at one setting and never reach the others. On the Advanced tab, Alt+S and Alt+C now reach Save and Cancel, and Alt+L and Alt+D reach every setting with those letters. No setting in Settings shares a letter with Save or Cancel now, so some settings on the General tab have new letters: Initial fetch count, Announce loading and sync status, Announce spelling errors while navigating, Announce spelling suggestions, and Show field labels in the calendar event list. The General tab has more settings than letters, so some letters are shared. Press the letter again to move to the next setting with it.
 - In the calendar, Shift+Tab no longer gets stuck going back and forth between the account list and the event list. Tab also reaches the event list when it is empty.
 - The calendar's Agenda, Day, Week and Month views are now radio buttons, so screen readers report which view is chosen. They are one Tab stop, and the arrow keys choose a view.
@@ -19,6 +21,8 @@
 - In the calendar, Alt+Y chooses the Day view and Alt+O chooses the Month view. Their old keys, Alt+D and Alt+M, opened the Folder and Message menus instead.
 - In Add Account, when QuickMail finds that your address signs in with Microsoft, it now says that no password is needed. If you are in the Password box at the time, the box stays until you leave it. Before, it disappeared and focus was lost.
 - In the Address Book, Shift+Tab goes all the way around the window. Before, it got stuck on the Contacts or Groups tab.
+- In IMAP accounts, a folder's newest message no longer shows for a moment and then disappears from All Mail, an account's own All Mail or a saved view that covers several folders. This could happen when QuickMail started, when you opened one of these views, or when you pressed F5. It could hide more than one message. The messages were still on the server and in their own folders. Messages you delete in another mail program leave these views the next time QuickMail checks the folder they were in.
+- Moving messages could, in rare cases, act on a different message. If All Mail or another view of several folders was refreshed during the move, a move to another account could put an unrelated message in Trash, and a move of messages from several folders at once could move an unrelated message along with them. The first could happen in 0.8.69 and later.
 
 ## Reporting Issues
 
