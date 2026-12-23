@@ -443,6 +443,10 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
                 var sinceUid = uint.Parse(sinceMessageId, CultureInfo.InvariantCulture);
                 var range = new UniqueIdRange(new UniqueId(sinceUid + 1), UniqueId.MaxValue);
                 summaries = await folder.FetchAsync((IList<UniqueId>)range, items, _mailingListHeaders, ct);
+
+                // The range goes out as "n+1:*". A UID range has no direction and * is the folder's last UID,
+                // so when nothing is newer the server answers with the last message, which is not new (#1385).
+                summaries = summaries.Where(s => s.UniqueId.Id > sinceUid).ToList();
             }
 
             return summaries.Select(s => SummaryToModel(s, accountId, folderName)).ToList();

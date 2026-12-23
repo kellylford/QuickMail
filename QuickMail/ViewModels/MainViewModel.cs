@@ -2818,14 +2818,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (!OnlineMode)
             {
                 // ── Phase 1: show cache immediately ──────────────────────────────────
-                var cached = new List<MailMessageSummary>();
-                foreach (var vf in view.Folders)
-                {
-                    // Guard: skip any sentinel folder names accidentally stored in older views.
-                    if (vf.FolderFullName.StartsWith('\x00')) continue;
-                    var msgs = await _localStore.LoadFolderSummariesAsync(vf.AccountId, vf.FolderFullName);
-                    cached.AddRange(msgs);
-                }
+                var cached = await LoadCachedViewMessagesAsync(view);
                 if (!IsCurrentFolderLoad(loadVersion, expectedFolder)) return;
 
                 await ResolveFlagNamesAsync(cached);
@@ -2839,7 +2832,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // ── Phase 2: IMAP fetch ────────────────────────────────────────────────
             ct.ThrowIfCancellationRequested();
             IsBusy = true;
-            var newMessages = new List<MailMessageSummary>();
+            var fetched = new AggregateFetch();
+            var newMessages = fetched.Messages;
             foreach (var vf in view.Folders)
             {
                 if (vf.FolderFullName.StartsWith('\x00')) continue;
@@ -2853,19 +2847,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
                             ? await _imap.GetMessagesSinceDateAsync(
                                 vf.AccountId, vf.FolderFullName, DateTime.UtcNow.AddDays(-_syncDays), ct)
                             : await _imap.GetMessageSummariesAsync(vf.AccountId, vf.FolderFullName, 50000, ct);
+                        fetched.Listed.Add((vf.AccountId, vf.FolderFullName));
                     }
                     else
                     {
-                        var maxKey = await _localStore.GetMaxMessageKeyAsync(vf.AccountId, vf.FolderFullName);
-                        if (maxKey == "0" && _syncDays > 0)
-                            msgs = await _imap.GetMessagesSinceDateAsync(
-                                vf.AccountId, vf.FolderFullName, DateTime.UtcNow.AddDays(-_syncDays), ct);
-                        else
-                        {
-                            var initialCount = _configService.Load().InitialSyncCount;
-                            msgs = await _imap.GetMessagesSinceAsync(
-                                vf.AccountId, vf.FolderFullName, maxKey, initialCount, ct);
-                        }
+                        msgs = await FetchFolderNewMessagesAsync(vf.AccountId, vf.FolderFullName, fetched, ct);
                     }
                     // Aggregate view — stamp each message with the stored view's plain folder name as a
                     // fallback; ApplyFolderDisplayNames below overwrites it with the account-qualified
@@ -2909,7 +2895,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 existingById[key] = msg;
             }
 
-            RemoveVanishedMessages(newMessages);
+            RemoveVanishedMessages(fetched);
 
             if (!IsCurrentFolderLoad(loadVersion, expectedFolder)) return;
 
@@ -2924,6 +2910,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             RebuildActiveGroupView();
 
             StartPrefetchTopOfFolder();
+
+            RemoveDeletedElsewhereAsync(fetched, () => LoadCachedViewMessagesAsync(view), loadVersion, expectedFolder, ct)
+                .LogFaults("reconcile after saved view load");
         }
         catch (OperationCanceledException)
         {
@@ -2941,6 +2930,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (loadVersion == _folderLoadVersion)
                 IsBusy = false;
         }
+    }
+
+    private async Task<List<MailMessageSummary>> LoadCachedViewMessagesAsync(SavedView view)
+    {
+        var cached = new List<MailMessageSummary>();
+        foreach (var vf in view.Folders)
+        {
+            // Guard: skip any sentinel folder names accidentally stored in older views.
+            if (vf.FolderFullName.StartsWith('\x00')) continue;
+            cached.AddRange(await _localStore.LoadFolderSummariesAsync(vf.AccountId, vf.FolderFullName));
+        }
+        return cached;
     }
 
     internal void ApplySettings(ConfigModel cfg)
@@ -5271,8 +5272,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// Removes messages that vanished from the server within the fetched range (deleted in another
     /// client). Scoped per folder to the returned date range so messages older than the fetch window
     /// — simply not returned — are not wrongly dropped. Call after an aggregate/virtual merge.
+    /// <para>Only folders in <see cref="AggregateFetch.Listed"/> count. A reply to "what is newer than
+    /// this?" leaves out everything already cached, so a cached message missing from it proves nothing,
+    /// and treating it as a listing dropped mail that is still on the server (#1385). Those folders are
+    /// checked against the server's own list by <see cref="RemoveDeletedElsewhereAsync"/>.</para>
     /// </summary>
-    private void RemoveVanishedMessages(IReadOnlyList<MailMessageSummary> newMessages)
+    private void RemoveVanishedMessages(AggregateFetch fetched)
     {
         // Key by global message identity, not per-folder UID: in a deduped aggregate view the shown
         // row is one representative copy, but a sibling copy in another folder keeps the message
@@ -5288,9 +5293,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var fetchedKeys = new HashSet<string>(StringComparer.Ordinal);
         var minDateByFolder = new Dictionary<(Guid, string), DateTimeOffset>();
         var authoritative = new Dictionary<Guid, bool>();
-        foreach (var m in newMessages)
+        foreach (var m in fetched.Messages)
         {
             fetchedKeys.Add(MessageDeduplicator.CollapseKeyFor(m));
+            if (!fetched.Listed.Contains((m.AccountId, m.FolderName))) continue;
             if (!authoritative.TryGetValue(m.AccountId, out var proves))
                 authoritative[m.AccountId] = proves = _imap.ListingIsAuthoritativeForDeletions(m.AccountId);
             if (!proves) continue;
@@ -5318,6 +5324,90 @@ public partial class MainViewModel : ObservableObject, IDisposable
             Messages.Remove(m);
 
         UpdateAccountCountsAfterRemoval(vanished);
+    }
+
+    /// <summary>
+    /// Drops messages deleted or moved by another client from the folders an aggregate view asked only
+    /// for newer mail. Their replies cannot show a deletion, so each folder's full id listing is compared
+    /// with the cache, the same check opening the folder makes (#366). Runs after the view has loaded,
+    /// on that load's token, so new mail does not wait for it and navigating away stops it.
+    /// </summary>
+    private async Task RemoveDeletedElsewhereAsync(
+        AggregateFetch fetched, Func<Task<List<MailMessageSummary>>> loadCached,
+        int loadVersion, MailFolderModel? expectedFolder, CancellationToken ct)
+    {
+        // Accounts is UI-thread-owned, so resolve before the first await.
+        var perAccount = fetched.Incremental
+            .GroupBy(f => f.AccountId)
+            .Where(g => _imap.ListingIsAuthoritativeForDeletions(g.Key))
+            .Select(g => (Account: Accounts.FirstOrDefault(a => a.Id == g.Key), Folders: g.Select(f => f.FolderName).ToList()))
+            .Where(g => g.Account != null)
+            .ToList();
+
+        int[] removed;
+        try
+        {
+            removed = await Task.WhenAll(perAccount.Select(g => ReconcileFoldersAsync(g.Account!, g.Folders, ct)));
+        }
+        catch (OperationCanceledException) { return; }
+        if (removed.Sum() == 0 || !IsCurrentFolderLoad(loadVersion, expectedFolder)) return;
+
+        // The sync has taken the deleted copies out of the list. One of them may have stood for a message
+        // that is still in another folder, such as Gmail mail archived elsewhere: gone from the Inbox, still
+        // in All Mail (#220). The cache has that copy, so show it.
+        var cached = await loadCached();
+        if (!IsCurrentFolderLoad(loadVersion, expectedFolder)) return;
+        var held = _rawMessages.Concat(Messages).Select(MessageDeduplicator.CollapseKeyFor).ToHashSet(StringComparer.Ordinal);
+        if (cached.All(m => held.Contains(MessageDeduplicator.CollapseKeyFor(m)))) return;
+
+        await ResolveFlagNamesAsync(cached);
+        if (!IsCurrentFolderLoad(loadVersion, expectedFolder)) return;
+        SetMessages(cached.OrderByDescending(m => m.Date));
+    }
+
+    private async Task<int> ReconcileFoldersAsync(AccountModel account, List<string> folderNames, CancellationToken ct)
+    {
+        var removed = 0;
+        foreach (var name in folderNames)
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                var folder = new MailFolderModel { AccountId = account.Id, FullName = name, DisplayName = name };
+                removed += await _syncService.ReconcileFolderAsync(account, folder, ct);
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex)
+            {
+                LogService.Log($"Reconcile after aggregate load {account.AccountLabel}/{name}", ex);
+            }
+        }
+        return removed;
+    }
+
+    /// <summary>What the server returned for an aggregate view, and what each folder's reply can prove.</summary>
+    private sealed class AggregateFetch
+    {
+        public List<MailMessageSummary> Messages { get; init; } = [];
+
+        /// <summary>Folders whose reply lists everything in its date range, so a cached message in that
+        /// range that is missing from it is gone from the folder.</summary>
+        public HashSet<(Guid AccountId, string FolderName)> Listed { get; } = [];
+
+        /// <summary>Folders asked only for mail newer than the cache holds.</summary>
+        public List<(Guid AccountId, string FolderName)> Incremental { get; } = [];
+
+        public static AggregateFetch Combine(IEnumerable<AggregateFetch> parts)
+        {
+            var all = new AggregateFetch();
+            foreach (var part in parts)
+            {
+                all.Messages.AddRange(part.Messages);
+                all.Listed.UnionWith(part.Listed);
+                all.Incremental.AddRange(part.Incremental);
+            }
+            return all;
+        }
     }
 
     // ── Account / folder selection ───────────────────────────────────────────────
@@ -7014,8 +7104,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     ? FetchAccountAllFoldersAsync(account, ct)
                     : FetchAccountNewMessagesAsync(account, ct));
 
-            var accountResults = await Task.WhenAll(perAccountTasks);
-            var newMessages = accountResults.SelectMany(r => r).ToList();
+            var fetched = AggregateFetch.Combine(await Task.WhenAll(perAccountTasks));
+            var newMessages = fetched.Messages;
             if (!IsCurrentFolderLoad(loadVersion, AllMailFolder))
                 return;
 
@@ -7088,7 +7178,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 existingById[key] = msg;
             }
 
-            RemoveVanishedMessages(newMessages);
+            RemoveVanishedMessages(fetched);
 
             if (!IsCurrentFolderLoad(loadVersion, AllMailFolder))
                 return;
@@ -7104,6 +7194,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
             RebuildActiveGroupView();
 
             StartPrefetchTopOfFolder();
+
+            RemoveDeletedElsewhereAsync(
+                    fetched, async () => ExcludeSharedMail(await _localStore.LoadAllSummariesAsync()),
+                    loadVersion, AllMailFolder, ct)
+                .LogFaults("reconcile after All Mail load");
         }
         catch (OperationCanceledException)
         {
@@ -7123,10 +7218,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    private async Task<List<MailMessageSummary>> FetchAccountAllFoldersAsync(
+    private async Task<AggregateFetch> FetchAccountAllFoldersAsync(
         AccountModel account, CancellationToken ct)
     {
-        var result = new List<MailMessageSummary>();
+        var result = new AggregateFetch();
         if (!_cachedFolders.TryGetValue(account.Id, out var folders)) return result;
 
         foreach (var folder in folders)
@@ -7135,7 +7230,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             ct.ThrowIfCancellationRequested();
             try
             {
-                result.AddRange(await FetchFolderListAsync(account.Id, folder.FullName, ct));
+                result.Messages.AddRange(await FetchFolderListAsync(account.Id, folder.FullName, ct));
+                result.Listed.Add((account.Id, folder.FullName));
             }
             catch (OperationCanceledException) { throw; }
             catch (Exception ex)
@@ -7151,10 +7247,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// non-excluded folder belonging to <paramref name="account"/>.  Used by the
     /// Phase 2 incremental update in <see cref="FetchAllMailAsync"/>.
     /// </summary>
-    private async Task<List<MailMessageSummary>> FetchAccountNewMessagesAsync(
+    private async Task<AggregateFetch> FetchAccountNewMessagesAsync(
         AccountModel account, CancellationToken ct)
     {
-        var result = new List<MailMessageSummary>();
+        var result = new AggregateFetch();
         if (!_cachedFolders.TryGetValue(account.Id, out var folders)) return result;
 
         foreach (var folder in folders)
@@ -7163,20 +7259,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             ct.ThrowIfCancellationRequested();
             try
             {
-                var maxKey = await _localStore.GetMaxMessageKeyAsync(account.Id, folder.FullName);
-                List<MailMessageSummary> msgs;
-                if (maxKey == "0" && _syncDays > 0)
-                {
-                    // Fresh start with a date filter: use SEARCH SINCE rather than last-500 fallback.
-                    msgs = await _imap.GetMessagesSinceDateAsync(account.Id, folder.FullName, DateTime.UtcNow.AddDays(-_syncDays), ct);
-                }
-                else
-                {
-                    // Incremental sync: key-based is correct (fetch everything newer than last seen).
-                    var initialCount = _configService.Load().InitialSyncCount;
-                    msgs = await _imap.GetMessagesSinceAsync(account.Id, folder.FullName, maxKey, initialCount, ct);
-                }
-                result.AddRange(msgs);
+                result.Messages.AddRange(await FetchFolderNewMessagesAsync(account.Id, folder.FullName, result, ct));
             }
             catch (OperationCanceledException) { throw; }
             catch (Exception ex)
@@ -7185,6 +7268,26 @@ public partial class MainViewModel : ObservableObject, IDisposable
             }
         }
         return result;
+    }
+
+    /// <summary>
+    /// Fetches one folder's mail newer than the cache holds, and records in <paramref name="fetched"/>
+    /// what the reply can prove. A folder with no numeric high-water mark (every Graph folder, and any
+    /// folder with nothing cached) is answered with a listing; the rest with new mail only.
+    /// </summary>
+    private async Task<List<MailMessageSummary>> FetchFolderNewMessagesAsync(
+        Guid accountId, string folderFullName, AggregateFetch fetched, CancellationToken ct)
+    {
+        var maxKey = await _localStore.GetMaxMessageKeyAsync(accountId, folderFullName);
+        // Fresh start with a date filter: use SEARCH SINCE rather than the last-N fallback.
+        // Otherwise key-based is correct (fetch everything newer than last seen).
+        var messages = maxKey == "0" && _syncDays > 0
+            ? await _imap.GetMessagesSinceDateAsync(accountId, folderFullName, DateTime.UtcNow.AddDays(-_syncDays), ct)
+            : await _imap.GetMessagesSinceAsync(accountId, folderFullName, maxKey, _configService.Load().InitialSyncCount, ct);
+
+        if (maxKey == "0") fetched.Listed.Add((accountId, folderFullName));
+        else fetched.Incremental.Add((accountId, folderFullName));
+        return messages;
     }
 
 
@@ -8028,9 +8131,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // ── Phase 2: IMAP fetch ────────────────────────────────────────────────
             ct.ThrowIfCancellationRequested();
             IsBusy = true;
-            var newMessages = OnlineMode
+            var fetched = OnlineMode
                 ? await FetchAccountAllFoldersAsync(account, ct)
                 : await FetchAccountNewMessagesAsync(account, ct);
+            var newMessages = fetched.Messages;
             if (!IsCurrentFolderLoad(loadVersion, expectedFolder)) return;
 
             // #423: per-account All Mail's incremental adds go through InsertMessageSorted (not
@@ -8077,7 +8181,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 existingById[key] = msg;
             }
 
-            RemoveVanishedMessages(newMessages);
+            RemoveVanishedMessages(fetched);
 
             if (!IsCurrentFolderLoad(loadVersion, expectedFolder)) return;
 
@@ -8090,6 +8194,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 : $"{count} messages in {account.AccountLabel}.";
 
             RebuildActiveGroupView();
+
+            RemoveDeletedElsewhereAsync(
+                    fetched, () => _localStore.LoadAllSummariesAsync(accountId), loadVersion, expectedFolder, ct)
+                .LogFaults("reconcile after account load");
         }
         catch (OperationCanceledException)
         {
