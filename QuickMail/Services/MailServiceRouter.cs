@@ -178,15 +178,15 @@ public class MailServiceRouter : IMailService, IConnectionProbe
 
     public Task MarkReadAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
         => _readStates.SendAsync(accountId, folderName, [messageId], isRead: true,
-            () => For(accountId).MarkReadAsync(accountId, folderName, messageId, ct), ct);
+            token => For(accountId).MarkReadAsync(accountId, folderName, messageId, token), ct);
 
     public Task MarkReadBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
         => _readStates.SendAsync(accountId, folderName, messageIds, isRead: true,
-            () => For(accountId).MarkReadBatchAsync(accountId, folderName, messageIds, ct), ct);
+            token => For(accountId).MarkReadBatchAsync(accountId, folderName, messageIds, token), ct);
 
     public Task MarkUnreadBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
         => _readStates.SendAsync(accountId, folderName, messageIds, isRead: false,
-            () => For(accountId).MarkUnreadBatchAsync(accountId, folderName, messageIds, ct), ct);
+            token => For(accountId).MarkUnreadBatchAsync(accountId, folderName, messageIds, token), ct);
 
     public Task SetMessageFlaggedAsync(Guid accountId, string folderName, string messageId, bool flagged, CancellationToken ct = default)
         => For(accountId).SetMessageFlaggedAsync(accountId, folderName, messageId, flagged, ct);

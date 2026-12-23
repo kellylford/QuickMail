@@ -205,6 +205,22 @@ public class GraphMailServiceMutationTests : IDisposable
             () => svc.MarkUnreadBatchAsync(acct.Id, "inbox", new[] { "boom" }));
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.NotFound, "m1,m2,m3", "m2")]              // about that message: the rest are still marked
+    [InlineData(HttpStatusCode.InternalServerError, "m1,m2,m3", "m2")]
+    [InlineData(HttpStatusCode.Unauthorized, "m1,m2", "m2,m3")]          // about the account: the rest would fail too
+    public async Task ABatchSaysWhichMessagesWereNotMarked(HttpStatusCode status, string tried, string notMarked)
+    {
+        var (svc, h, acct) = await ConnectedAsync(url =>
+            url.EndsWith("/me/messages/m2", StringComparison.Ordinal) ? (status, "{}") : Ok());
+
+        var ex = await Assert.ThrowsAsync<MarksNotSentException>(
+            () => svc.MarkUnreadBatchAsync(acct.Id, "inbox", ["m1", "m2", "m3"], TestContext.Current.CancellationToken));
+
+        Assert.Equal(notMarked.Split(','), ex.MessageIds);
+        Assert.Equal(tried.Split(','), h.Calls.Where(c => c.Method == "PATCH").Select(c => c.Url[(c.Url.LastIndexOf('/') + 1)..]).Distinct());
+    }
+
     [Fact]
     public async Task CountTrashMessagesAsync_ReadsDeletedItemsTotal()
     {

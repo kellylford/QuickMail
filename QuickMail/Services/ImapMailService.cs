@@ -596,15 +596,8 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
 
     // ── Mutations ────────────────────────────────────────────────────────────────
 
-    public async Task MarkReadAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
-    {
-        using var lease = await RentClientAsync(accountId, ImapLeasePriority.Foreground, ct);
-        var client = lease.Client;
-        var folder = await client.GetFolderAsync(folderName, ct);
-        await folder.OpenAsync(FolderAccess.ReadWrite, ct);
-        try   { await folder.AddFlagsAsync(ToUid(messageId), MessageFlags.Seen, true, ct); }
-        finally { await folder.CloseAsync(false, ct); }
-    }
+    public Task MarkReadAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
+        => SetSeenBatchAsync(accountId, folderName, [messageId], seen: true, ct);
 
     public Task MarkReadBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
         => SetSeenBatchAsync(accountId, folderName, messageIds, seen: true, ct);
@@ -615,17 +608,20 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
     private async Task SetSeenBatchAsync(Guid accountId, string folderName, IList<string> messageIds, bool seen, CancellationToken ct)
     {
         if (messageIds.Count == 0) return;
-        using var lease = await RentClientAsync(accountId, ImapLeasePriority.Foreground, ct);
-        var client = lease.Client;
-        var folder = await client.GetFolderAsync(folderName, ct);
-        await folder.OpenAsync(FolderAccess.ReadWrite, ct);
-        try
+        var uids = messageIds.Select(ToUid).ToList();
+        // Retry once on a fresh connection if the pooled one was silently dropped (#311): the mark has
+        // already been reported as done. Setting or clearing a flag twice does no harm.
+        await ExecuteWithReconnectAsync(accountId, ImapLeasePriority.Foreground, async (client, token) =>
         {
-            var uids = messageIds.Select(ToUid).ToList();
-            if (seen) await folder.AddFlagsAsync(uids, MessageFlags.Seen, true, ct);
-            else      await folder.RemoveFlagsAsync(uids, MessageFlags.Seen, true, ct);
-        }
-        finally { await folder.CloseAsync(false, ct); }
+            var folder = await client.GetFolderAsync(folderName, token);
+            await folder.OpenAsync(FolderAccess.ReadWrite, token);
+            try
+            {
+                if (seen) await folder.AddFlagsAsync(uids, MessageFlags.Seen, true, token);
+                else      await folder.RemoveFlagsAsync(uids, MessageFlags.Seen, true, token);
+            }
+            finally { await folder.CloseAsync(false, token); }
+        }, ct);
     }
 
     public async Task SetMessageFlaggedAsync(Guid accountId, string folderName, string messageId, bool flagged, CancellationToken ct = default)
@@ -1868,7 +1864,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
     /// to the user — e.g. issue #311's "Delete may not have completed." The dead client is discarded
     /// when its lease returns, so the retry gets a newly created/authenticated connection.
     /// Use only for operations that are safe to repeat (moves/deletes by UID are: a UID already gone
-    /// from the source folder is simply ignored on the retry).
+    /// from the source folder is simply ignored on the retry; so are flag changes).
     /// </summary>
     private async Task ExecuteWithReconnectAsync(
         Guid accountId, ImapLeasePriority priority,

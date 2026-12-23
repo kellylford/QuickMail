@@ -1339,10 +1339,11 @@ Press `Ctrl+Q` to mark the selected message or messages as read. Messages are al
 Press `Ctrl+U` to mark the selected message or messages as unread again.
 
 - With a conversation, or a sender or recipient group, selected, both commands mark all of its messages.
-- While you are reading a message, both commands act on that message, whatever is selected in the message list. `Ctrl+U` leaves the message open, and it stays unread until you open it again. If it is open in a tab, switching to another tab and back leaves it unread.
+- While you are reading a message, both commands act on that message, whatever is selected in the message list. `Ctrl+U` leaves the message open, and it stays unread until you open it again. Opening it from the message list marks it read, also when it already has a tab. Switching to another tab and back, or moving the message between the reading pane, a tab, and a window, leaves it unread.
 - QuickMail says what was marked. If there is nothing to mark, it says why, such as "The message is already unread."
 - **Mark as Read** and **Mark as Unread** are also on the **Message** menu, in a message's context menu (**Shift+F10**), and in the command palette. From the **Message** menu and the command palette, they act on whatever the key would have acted on before you opened it.
 - For IMAP and Microsoft 365 accounts, the change is made on the server too, so your other mail programs show it. For POP3 accounts it is kept on this computer.
+- The server can only be told while QuickMail is connected to it. A change made offline is not sent later, and the message goes back to the server's state the next time QuickMail checks for mail. Mark it again once you are connected.
 
 When you are writing a message, `Ctrl+U` is Underline.
 
@@ -2509,7 +2510,7 @@ When you open a folder offline the status bar reads "Offline — showing 12 cach
 
 - A message that was never downloaded: "This message is not available offline." Reply and Forward on it say the same and open nothing.
 - Attachments: "Attachments are not available offline."
-- New mail, folder changes, and everything else a server has to do. Marking read, flagging, moving and deleting are not queued: offline they fail with a message, and the next sync after the connection returns puts the message back the way the server has it. Only composing waits for you.
+- New mail, folder changes, and everything else a server has to do. Marking as read or unread, flagging, moving and deleting are not queued, and the next sync after the connection returns puts the message back the way the server has it. Marking as read or unread offline still changes the message list and says it was marked, so mark the message again once you are connected. Only composing waits for you.
 
 ### Reading messages without a connection
 

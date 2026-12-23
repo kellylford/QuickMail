@@ -579,10 +579,9 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             // the reading pane and tabs do. Loading here is cache-first, so relying on the body
             // fetch's \Seen side effect would leave prefetched (cache-hit) messages unread in
             // other clients (issue #225). MainWindow wires MarkReadOnOpenAction to
-            // MainViewModel.MarkMessagesReadAsync — that updates the summary, the local store, and
+            // MainViewModel.MarkOpened — that updates the summary, the local store, and
             // the server. Runs after the body is shown so a load failure never marks an unread message.
-            if (summary.IsRead == false)
-                _vm.MarkReadOnOpenAction?.Invoke();
+            _vm.MarkReadOnOpenAction?.Invoke(summary);
         }
         catch (OperationCanceledException) { /* window closed mid-load — normal */ }
         catch (Exception ex)

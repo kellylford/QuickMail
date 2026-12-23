@@ -1784,7 +1784,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // asked for (issue #566).
         _registry.Register(new CommandDefinition(
             id: "mail.openInNewTab", category: "Mail", title: "Open in New Tab",
-            execute: () => { if (TargetMessage() is { } msg) _vm.OpenMessageTab(msg); },
+            execute: () => { if (MessageToOpen() is { Message: { } msg } target) _vm.OpenMessageTab(msg, target.OnShow); },
             isAvailable: CanActOnSelectionOutsideCalendar));
 
         _registry.Register(new CommandDefinition(
@@ -4331,18 +4331,25 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// </summary>
     private void OpenTargetInNewWindow()
     {
-        if (TargetMessage() is not { } msg) return;
+        if (MessageToOpen() is not { Message: { } msg } target) return;
         if (_vm.IsSelectedFolderOutbox || _vm.IsSelectedFolderDrafts)
             _ = ReportOpenFailureAsync(OpenMessageFromListAsync(msg), "draft window");
         else
-            OpenMessageInNewWindow(msg);
+            OpenMessageInNewWindow(msg, onShow: target.OnShow);
     }
 
-    private void MenuOpenInWindow_Click(object sender, RoutedEventArgs e) =>
-        _registry.FindById("mail.openInWindow")?.Execute();
+    /// <summary>
+    /// What Open in New Tab and Open in New Window act on. While reading it is the open message, which is
+    /// moved rather than opened, so it comes with what is on show (see <see cref="MainViewModel.OpenMessageTab"/>).
+    /// </summary>
+    private (MailMessageSummary? Message, MailMessageDetail? OnShow) MessageToOpen() =>
+        (_targetBeforeOpening ?? CurrentReadStateTarget()) is { IsOpenMessage: true, Messages: [var open] }
+            ? (open, _vm.MessageDetail)
+            : (TargetMessage(), null);
 
-    private void MenuOpenInNewTab_Click(object sender, RoutedEventArgs e) =>
-        _registry.FindById("mail.openInNewTab")?.Execute();
+    private void MenuOpenInWindow_Click(object sender, RoutedEventArgs e) => RunFromMenu("mail.openInWindow", sender);
+
+    private void MenuOpenInNewTab_Click(object sender, RoutedEventArgs e) => RunFromMenu("mail.openInNewTab", sender);
 
     private void MenuWatchConversation_Click(object sender, RoutedEventArgs e) =>
         _vm.ToggleWatchConversation();
@@ -6539,21 +6546,14 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <summary>The target when focus last went into the menu bar.</summary>
     private ReadStateTarget? _targetAtMenuEntry;
 
-    /// <param name="ignoreOpenMessage">For the list's context menu, which is about the rows.</param>
-    private ReadStateTarget CurrentReadStateTarget(bool ignoreOpenMessage = false)
-    {
-        // The calendar hides the mail selection, and a command must not act on what can't be seen (#1014).
-        if (_vm.IsCalendarView && !_vm.IsMessageOpen) return new ReadStateTarget([], FolderTreeFocused: false);
-
-        // Reading: anywhere in the reading pane, or a message tab, which covers the list.
-        var reading = !ignoreOpenMessage && _vm.IsMessageOpen
-                      && (IsReadingPaneFocused || _menuEnteredFromBody || !_vm.IsMessageListAreaVisible);
-        return ReadStateTarget.Choose(
-            reading ? _vm.SelectedMessage : null,
+    /// <param name="listOnly">For the list's context menu, which is about the rows.</param>
+    private ReadStateTarget CurrentReadStateTarget(bool listOnly = false) =>
+        _vm.ReadStateTargetFor(
+            focusInMessage: IsReadingPaneFocused || _menuEnteredFromBody,
             SelectedGroupTarget()?.Messages,
             GetSelectedMessages,
-            FolderList.IsKeyboardFocusWithin);
-    }
+            FolderList.IsKeyboardFocusWithin,
+            listOnly);
 
     private bool IsReadingPaneFocused =>
         IsMessageBodyFocused
@@ -6574,7 +6574,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private void RunFromMenu(string commandId, object menuItem)
     {
         _targetBeforeOpening = menuItem is MenuItem item && item.Parent is ContextMenu
-            ? CurrentReadStateTarget(ignoreOpenMessage: true)
+            ? CurrentReadStateTarget(listOnly: true)
             : _targetAtMenuEntry;
         try { _registry.FindById(commandId)?.Execute(); }
         finally { _targetBeforeOpening = _targetAtMenuEntry = null; }
@@ -7412,8 +7412,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 TabStrip.ScrollIntoView(TabStrip.SelectedItem);
         }, System.Windows.Threading.DispatcherPriority.Loaded);
 
-        // Load via SelectMessageCommand (handles SelectedMessage, cache, and marking read the first time)
-        await _vm.SelectMessageCommand.ExecuteAsync(msgTab.Summary);
+        // Handles SelectedMessage and the cache, and marks the message read if this is opening it.
+        await _vm.ShowTabMessageAsync(msgTab);
         if (version != _tabChangedVersion) return;
 
         // Use MessageDetail directly rather than IsMessageOpen: IsMessageOpen is set by
@@ -7457,7 +7457,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// the list, so there is nothing to step through, the reading pane is left alone, and Reply, Reply All
     /// and Forward go to it directly instead of through the list's selection.
     /// </param>
-    private void OpenMessageInNewWindow(MailMessageSummary summary, MailMessageDetail? opened = null)
+    /// <param name="onShow">When the message is being moved here from the reading pane or a tab, what that was
+    /// showing. Null when it is being opened, which marks it read (see <see cref="MainViewModel.OpenMessageTab"/>).</param>
+    private void OpenMessageInNewWindow(MailMessageSummary summary, MailMessageDetail? opened = null, MailMessageDetail? onShow = null)
     {
         var winVm = new MessageWindowViewModel
         {
@@ -7484,11 +7486,18 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             foreach (var msg in _vm.Messages)
                 winVm.MessageList.Add(msg);
 
-            // Pre-populate detail if this message is showing in the reading pane or a tab (issue 48). Only
-            // when it is showing: a window that loads for itself also marks the message read, and
-            // MessageDetail left over from anything else is no reason to skip that (#1016).
-            if (_vm.IsMessageOpen && _vm.LoadedDetailFor(summary) is { } loaded)
+            // Pre-populate detail if this message is showing in the reading pane or a tab (issue 48). A window
+            // that loads for itself marks the message read once it has; this one doesn't load, so that is
+            // done here, unless the message is only being moved.
+            if (onShow != null)
+            {
+                winVm.MessageDetail = onShow;
+            }
+            else if (_vm.IsMessageOpen && _vm.LoadedDetailFor(summary) is { } loaded)
+            {
                 winVm.MessageDetail = loaded;
+                _vm.MarkOpened(summary);
+            }
 
             // The reading pane must not show while the message is in a separate window.
             _vm.IsMessageOpen = false;
@@ -7587,10 +7596,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             _vm.MarkMessagesUnreadAsync(WindowMessage(), SayInWindow).LogFaults("MessageWindow mark unread");
         };
         // Opening a message is not a command to report on.
-        winVm.MarkReadOnOpenAction = () =>
-        {
-            _vm.MarkMessagesReadAsync(WindowMessage(), _ => { }).LogFaults("MessageWindow mark read on open");
-        };
+        winVm.MarkReadOnOpenAction = _vm.MarkOpened;
         // Mark as Read and Mark as Unread (#1416) act on this window's message and say so here, where the user is.
         IReadOnlyList<MailMessageSummary> WindowMessage() => winVm.SelectedMessage is { } shown ? [shown] : [];
         void SayInWindow(string text) => AccessibilityHelper.Announce(win, text, category: AnnouncementCategory.Result);
@@ -7694,8 +7700,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         win.MoveToMainWindowRequested += (_, vm) =>
         {
-            if (vm.OriginalSummary != null)
-                _vm.OpenMessageTab(vm.OriginalSummary);
+            // The message on show, which Previous and Next may have changed since the window opened.
+            if (vm.IsInMailbox && vm.SelectedMessage is { } showing)
+                _vm.OpenMessageTab(showing, vm.MessageDetail);
         };
         win.Closed += (_, _) =>
         {
@@ -7747,7 +7754,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private void PromoteTabToWindow(MessageTabViewModel tab)
     {
         _vm.CloseTab(tab);
-        OpenMessageInNewWindow(tab.Summary);
+        OpenMessageInNewWindow(tab.Summary, onShow: tab.IsOpening ? null : tab.Detail);
     }
 
     // ── Tab strip keyboard navigation (issue 52 Bug 1) ─────────────────────────

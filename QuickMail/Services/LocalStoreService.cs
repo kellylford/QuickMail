@@ -1081,20 +1081,8 @@ public partial class LocalStoreService : ILocalStoreService
         LogService.Log($"LocalStoreService: purged calendar events for {orphans.Count} unknown account(s).");
     }
 
-    public async Task UpdateIsReadAsync(Guid accountId, string folderName, string messageId, bool isRead)
-    {
-        isRead = _readStates.NoteLocalChange(accountId, folderName, messageId, isRead);
-        await using var conn = await OpenAsync();
-        await using var cmd = conn.CreateCommand();
-        cmd.CommandText =
-            "UPDATE MessageSummary SET is_read=$read " +
-            "WHERE unique_id=$uid AND account_id=$aid AND folder_name=$fn;";
-        cmd.Parameters.AddWithValue("$read", isRead ? 1 : 0);
-        cmd.Parameters.AddWithValue("$uid",  messageId);
-        cmd.Parameters.AddWithValue("$aid",  accountId.ToString());
-        cmd.Parameters.AddWithValue("$fn",   folderName);
-        await cmd.ExecuteNonQueryAsync();
-    }
+    public Task UpdateIsReadAsync(Guid accountId, string folderName, string messageId, bool isRead)
+        => UpdateIsReadBatchAsync([(accountId, folderName, messageId)], isRead);
 
     public Task UpdateIsReadBatchAsync(IEnumerable<(Guid AccountId, string FolderName, string MessageId)> items, bool isRead)
         => WriteIsReadAsync(items, (accountId, folderName, messageId) =>

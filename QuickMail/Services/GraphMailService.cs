@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Runtime.ExceptionServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -408,8 +409,32 @@ public class GraphMailService : IMailService, IConnectionProbe
     private async Task SetIsReadBatchAsync(Guid accountId, IList<string> messageIds, bool isRead, CancellationToken ct)
     {
         var account = Account(accountId);
-        foreach (var id in messageIds)
-            await _client.PatchAsync(account, $"/me/messages/{id}", new { isRead }, GraphHeaders.ImmutableId, ct);
+        var notSent = new List<string>();
+        Exception? firstError = null;
+        for (var i = 0; i < messageIds.Count; i++)
+        {
+            try
+            {
+                await _client.PatchAsync(account, $"/me/messages/{messageIds[i]}", new { isRead }, GraphHeaders.ImmutableId, ct);
+            }
+            catch (Exception ex)
+            {
+                firstError ??= ex;
+                notSent.Add(messageIds[i]);
+                if (IsAboutOneMessage(ex)) continue;
+                notSent.AddRange(messageIds.Skip(i + 1));
+                break;
+            }
+        }
+        if (firstError is null) return;
+        if (notSent.Count == messageIds.Count) ExceptionDispatchInfo.Throw(firstError);
+        throw new MarksNotSentException(notSent, firstError);
+
+        // Sign-in, throttling (after the client's own retries), no connection or being told to stop would meet
+        // every message after this one too.
+        static bool IsAboutOneMessage(Exception ex) =>
+            ex is HttpRequestException { StatusCode: { } status }
+            && status is not (HttpStatusCode.Unauthorized or HttpStatusCode.TooManyRequests);
     }
 
     public Task MoveToTrashAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)

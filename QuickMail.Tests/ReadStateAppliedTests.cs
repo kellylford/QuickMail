@@ -128,6 +128,32 @@ public sealed class ReadStateAppliedTests : IDisposable
     }
 
     [Fact]
+    public async Task AReadMarkWaitingForTheStoreGivesWayToANewerUnreadMark()
+    {
+        // Opening a message stores that it is read. If the store is busy, Ctrl+U can come before that is written.
+        var ct = TestContext.Current.CancellationToken;
+        var ledger = new ReadStateLedger();
+        var store = new LocalStoreService(new ProfileContext(_dir), ledger);
+        store.Initialize();
+        await store.UpsertSummariesAsync([new MailMessageSummary { MessageId = "w1", AccountId = Work, FolderName = "INBOX", Date = DateTimeOffset.UtcNow, IsRead = true }]);
+
+        Task storing;
+        await using (var busy = new SqliteConnection($"Data Source={Directory.GetFiles(_dir, "*.db", SearchOption.AllDirectories).Single()}"))
+        {
+            await busy.OpenAsync(ct);
+            await using var writing = busy.BeginTransaction();
+            storing = Task.Run(() => store.UpdateIsReadAsync(Work, "INBOX", "w1", true), ct);
+            await Task.Delay(300, ct);   // it is waiting by now
+            Assert.False(storing.IsCompleted);
+            _ = ledger.SendAsync(Work, "INBOX", ["w1"], isRead: false, _ => new TaskCompletionSource().Task, ct);
+            await writing.RollbackAsync(ct);
+        }
+        await storing.WaitAsync(TimeSpan.FromSeconds(20), ct);
+
+        Assert.False((await store.LoadFolderReadStatesAsync(Work, "INBOX"))["w1"]);
+    }
+
+    [Fact]
     public async Task ReadOnAPhoneSinceTheMarkShowsAsRead()
     {
         var f = await Fixture.CreateAsync(_dir);

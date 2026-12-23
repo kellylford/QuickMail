@@ -24,7 +24,9 @@ namespace QuickMail.Services;
 /// than any answer. A server answer asked for after the mark landed replaces it, so a message read since on
 /// a phone still shows as read, and an older answer still held somewhere can't undo that either.</para>
 ///
-/// <para>A mark that fails is forgotten: the server's state is then the true one, and the next sync shows it.</para>
+/// <para>A mark that fails is forgotten: the server's state is then the true one, and the next sync shows it. A
+/// send that never finishes fails when its time is up (<see cref="SendLimit"/>), so it can't hold up the marks
+/// and moves behind it for good.</para>
 /// </summary>
 public sealed class ReadStateLedger
 {
@@ -44,6 +46,10 @@ public sealed class ReadStateLedger
     private readonly Dictionary<(Guid AccountId, string Folder, string Id), Task> _lastSend = [];
     private long _clock;
 
+    /// <summary>The longest a send of so many messages may take. A large batch is one request for each message
+    /// on Microsoft Graph, so it gets longer.</summary>
+    internal Func<int, TimeSpan> SendLimit { get; init; } = messages => TimeSpan.FromSeconds(60 + messages);
+
     /// <summary>The time to put on a question to the server, taken before asking it.</summary>
     public long AskNow() { lock (_lock) return ++_clock; }
 
@@ -51,8 +57,10 @@ public sealed class ReadStateLedger
     /// Records a mark at once, and sends it when every earlier mark on the same messages has finished,
     /// however it finished. Cancelling stops the wait; a later mark still doesn't pass the earlier one.
     /// </summary>
+    /// <param name="send">Given a token that is also cancelled when the time is up. Throws
+    /// <see cref="MarksNotSentException"/> when only some of the messages were marked.</param>
     public async Task SendAsync(Guid accountId, string folderName, IList<string> messageIds, bool isRead,
-                                Func<Task> send, CancellationToken ct = default)
+                                Func<CancellationToken, Task> send, CancellationToken ct = default)
     {
         var keys = messageIds.Distinct(StringComparer.Ordinal).Select(id => (accountId, folderName, id)).ToList();
         var record = new Record(isRead);
@@ -69,22 +77,26 @@ public sealed class ReadStateLedger
             }
         }
 
-        var landed = false;
+        IEnumerable<string> notSent = messageIds;
         try
         {
             await earlier.WaitAsync(ct).ConfigureAwait(false);   // never faults: these are other calls' TaskCompletionSources
-            await send().ConfigureAwait(false);
-            landed = true;
+            await SendInTimeAsync(send, keys.Count, ct).ConfigureAwait(false);
+            notSent = [];
+        }
+        catch (MarksNotSentException ex)
+        {
+            notSent = ex.MessageIds;
+            throw;
         }
         finally
         {
             lock (_lock)
             {
-                if (landed) Settle(record);
-                else
-                    foreach (var key in keys)
-                        if (_records.TryGetValue(key, out var current) && ReferenceEquals(current, record))
-                            _records.Remove(key);
+                foreach (var id in notSent)
+                    if (_records.TryGetValue((accountId, folderName, id), out var current) && ReferenceEquals(current, record))
+                        _records.Remove((accountId, folderName, id));
+                Settle(record);   // for the messages that were marked; nothing else refers to it now
             }
             if (earlier.IsCompleted) Finish();
             else _ = earlier.ContinueWith(_ => Finish(), CancellationToken.None,
@@ -98,6 +110,33 @@ public sealed class ReadStateLedger
                     if (_lastSend.TryGetValue(key, out var last) && ReferenceEquals(last, finished.Task))
                         _lastSend.Remove(key);
             finished.SetResult();
+        }
+    }
+
+    private async Task SendInTimeAsync(Func<CancellationToken, Task> send, int messages, CancellationToken ct)
+    {
+        var limit = SendLimit(messages);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        stop.CancelAfter(limit);
+        var sending = send(stop.Token);
+        try
+        {
+            await sending.WaitAsync(stop.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested)
+        {
+            // Told to stop, it usually does at once, and can then say which messages it had marked.
+            var grace = TimeSpan.FromSeconds(5);
+            await Task.WhenAny(sending, Task.Delay(limit < grace ? limit : grace, CancellationToken.None)).ConfigureAwait(false);
+            if (sending.IsFaulted || sending.IsCompletedSuccessfully)
+            {
+                await sending.ConfigureAwait(false);
+                return;
+            }
+            _ = sending.ContinueWith(t => LogService.Log("A read or unread mark failed after it was given up on", t.Exception!),
+                CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+            if (ct.IsCancellationRequested) throw;
+            throw new TimeoutException($"Marking {messages} message(s) took longer than {limit.TotalSeconds:0.#}s.");
         }
     }
 

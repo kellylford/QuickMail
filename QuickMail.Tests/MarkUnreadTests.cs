@@ -106,50 +106,262 @@ public class MarkUnreadTests
         Assert.True(f.Server.FolderRequests > before, "the folder counts were never refreshed");
     }
 
-    // ── Message tabs ─────────────────────────────────────────────────────────
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AMarkTheServerNeverGotIsSentAgainWhenAskedAgain(bool onlySome)
+    {
+        var f = await Fixture.CreateAsync();
+        MailMessageSummary a = f.Row("a"), b = f.Row("b");
+        f.Server.Failure = onlySome ? new MarksNotSentException(["b"], new IOException()) : new IOException("the connection was lost");
+        await f.Vm.MarkMessagesUnreadAsync([a, b]);
+        f.Server.Marks.Clear();
+        f.Said.Clear();
+
+        f.Server.Failure = null;
+        await f.Vm.MarkMessagesUnreadAsync([a, b]);
+        await f.Vm.MarkMessagesUnreadAsync([a, b]);   // it has them all now
+
+        Assert.Equal([onlySome ? "unread INBOX b" : "unread INBOX a,b"], f.Server.Marks);
+        Assert.Equal([onlySome ? "Marked message as unread." : "Marked 2 messages as unread.", "The messages are already unread."],
+                     f.Said.Select(s => s.Text));
+    }
+
+    // ── Opening a message, and only showing it again ─────────────────────────
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ComingBackToATabLeavesTheMessageUnread(bool onlineMode)
+    public async Task SwitchingBackToATabLeavesTheMessageUnread(bool onlineMode)
     {
         var f = await Fixture.CreateAsync(onlineMode);
-        MailMessageSummary a = f.Row("unread"), b = f.Row("b");
+        f.UseTabs();
+        var a = f.Row("unread");
         f.Vm.OpenMessageTab(a);
-        await f.Vm.SelectMessageCommand.ExecuteAsync(a);   // what the window does as a tab becomes active
-        Assert.True(a.IsRead);                             // its first load is opening it
+        var tab = f.Vm.ActiveTab;
+        Assert.True(a.IsRead);   // its first load is opening it
+        await f.Vm.MarkMessagesUnreadAsync([a]);
+        f.Vm.OpenMessageTab(f.Row("b"));
+        f.Server.Marks.Clear();
+
+        f.Vm.ActiveTab = tab;
+        Assert.Equal("unread", f.Vm.MessageDetail?.MessageId);
+        f.Vm.ActivateMessageListTab();
+        f.Vm.ActiveTab = tab;
+
+        Assert.Equal("unread", f.Vm.MessageDetail?.MessageId);
+        Assert.False(a.IsRead);
+        Assert.Empty(f.Server.Marks);
+        Assert.Equal(1, f.Server.BodiesFetched.Count(id => id == "unread"));   // fetching a body marks it read on IMAP
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OpeningAMessageThatHasATabAlreadyMarksItRead(bool listReloaded)
+    {
+        var f = await Fixture.CreateAsync();
+        f.UseTabs();
+        f.Vm.OpenMessageTab(f.Row("a"));
+        f.Vm.ActivateMessageListTab();
+        // After a reload the tab holds an older copy of the message, which may still say read.
+        if (listReloaded) await f.ReloadAsync();
+        await f.Vm.MarkMessagesUnreadAsync([f.Row("a")]);
+        f.Server.Marks.Clear();
+
+        f.Vm.OpenMessageTab(f.Row("a"));
+
+        Assert.Single(f.Vm.OpenTabs.OfType<MessageTabViewModel>());
+        Assert.True(f.Row("a").IsRead);
+        Assert.Equal(["read INBOX a"], f.Server.Marks);
+    }
+
+    [Fact]
+    public async Task OpeningTheActiveTabsMessageFromTheListMarksItRead()
+    {
+        // In Reading Pane mode the list stays beside a tab, so its message can be opened again from there.
+        var f = await Fixture.CreateAsync();
+        f.ActAsWindow();
+        var a = f.Row("a");
+        f.Vm.OpenMessageTab(a);
+        await f.Vm.MarkMessagesUnreadAsync([a]);
+        f.Vm.OpenMessageTab(a);
+        Assert.True(a.IsRead);
+
+        await f.Vm.MarkMessagesUnreadAsync([a]);
+        await f.Vm.SelectMessageCommand.ExecuteAsync(a);
+        Assert.True(a.IsRead);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MovingAMessageToATabIsNotOpeningIt(bool hasATab)
+    {
+        // From the reading pane or a window: it is already on show.
+        var f = await Fixture.CreateAsync();
+        f.ActAsWindow();
+        var a = f.Row("a");
+        if (hasATab)
+        {
+            f.Vm.OpenMessageTab(a);
+            f.Vm.OpenMessageTab(f.Row("b"));
+        }
+        await f.Vm.SelectMessageCommand.ExecuteAsync(a);
         await f.Vm.MarkMessagesUnreadAsync([a]);
         f.Server.Marks.Clear();
 
-        f.Vm.OpenMessageTab(b);
-        await f.Vm.SelectMessageCommand.ExecuteAsync(b);
-        f.Vm.OpenMessageTab(a);
-        await f.Vm.SelectMessageCommand.ExecuteAsync(a);
+        f.Vm.OpenMessageTab(a, f.Vm.MessageDetail);
 
+        Assert.Equal("a", f.Vm.MessageDetail?.MessageId);
+        Assert.Same(a, Assert.IsType<MessageTabViewModel>(f.Vm.ActiveTab).Summary);
         Assert.False(a.IsRead);
-        Assert.NotNull(f.Vm.MessageDetail);
         Assert.Empty(f.Server.Marks);
-        Assert.Equal(1, f.Server.BodiesFetched.Count(id => id == "unread"));   // fetching a body marks it read on IMAP
+    }
+
+    [Fact]
+    public async Task AWindowMovedBeforeItsMessageLoadedHasNotOpenedIt()
+    {
+        var f = await Fixture.CreateAsync();
+        f.ActAsWindow();
+        await f.Vm.SelectMessageCommand.ExecuteAsync(f.Row("a"));
+
+        f.Vm.OpenMessageTab(f.Row("unread"), f.Vm.MessageDetail);   // still showing the message before it
+
+        Assert.Equal("unread", f.Vm.MessageDetail?.MessageId);
+        Assert.True(f.Row("unread").IsRead);
+    }
+
+    [Fact]
+    public async Task AnotherFoldersMessageWithTheSameIdHasItsOwnTab()
+    {
+        var f = await Fixture.CreateAsync();
+        f.UseTabs();
+        var elsewhere = Msg("a", 9, read: false);
+        elsewhere.FolderName = "Projects";
+
+        f.Vm.OpenMessageTab(f.Row("a"));
+        f.Vm.OpenMessageTab(elsewhere);
+
+        Assert.Equal(2, f.Vm.OpenTabs.OfType<MessageTabViewModel>().Count());
+        Assert.Equal(["read Projects a"], f.Server.Marks);
+    }
+
+    [Fact]
+    public void TheWindowMovesWhatIsOnShowAndOpensTheRest()
+    {
+        // The windows can't be opened here. What each move hands over decides whether it is opening.
+        var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
+        Assert.Contains("OpenMessageInNewWindow(tab.Summary, onShow: tab.IsOpening ? null : tab.Detail);", source);
+        Assert.Contains("_vm.OpenMessageTab(showing, vm.MessageDetail);", source);
+        Assert.Contains("await _vm.ShowTabMessageAsync(msgTab);", source);
+        Assert.Contains("_vm.OpenMessageTab(msg, target.OnShow);", source);
+        Assert.Contains("OpenMessageInNewWindow(msg, onShow: target.OnShow);", source);
+        Assert.Contains("winVm.MarkReadOnOpenAction = _vm.MarkOpened;", source);
     }
 
     // ── What the command acts on ─────────────────────────────────────────────
 
     [Fact]
-    public void InAMessageItIsThatMessageWhateverIsSelectedBehindIt()
+    public async Task WhileReadingItIsTheOpenMessageWhateverIsSelectedInTheList()
     {
-        MailMessageSummary open = Msg("open", 0, true), x = Msg("x", 1, true), y = Msg("y", 2, true);
+        var f = await Fixture.CreateAsync();
+        MailMessageSummary a = f.Row("a"), b = f.Row("b");
+        await f.Vm.SelectMessageCommand.ExecuteAsync(a);
+        f.Vm.SelectedMessage = b;   // F6 to the list, an arrow key, and F6 back
 
-        Assert.Equal([open], ReadStateTarget.Choose(open, selectedGroup: [x, y], () => [x, y], folderTreeFocused: false).Messages);
-        Assert.Equal([open], ReadStateTarget.Choose(open, selectedGroup: null, () => [x, y], folderTreeFocused: false).Messages);
+        Assert.Equal([a], f.Target(focusInMessage: true).Messages);
+        Assert.Equal([a], f.Target(focusInMessage: true, group: [b, f.Row("unread")]).Messages);
+        Assert.Equal([b], f.Target(focusInMessage: false).Messages);
+        Assert.Equal([b], f.Target(focusInMessage: true, listOnly: true).Messages);
     }
 
     [Fact]
-    public void InTheListItIsTheGroupElseEverySelectedMessage()
+    public async Task WhileReadingItIsTheOpenMessageAfterItsRowHasGone()
     {
+        // Opened in the Unread filter, it is read, so a refresh takes its row out and selects nothing.
+        var f = await Fixture.CreateAsync();
+        f.Vm.SetFilterCommand.Execute("unread");
+        await f.SettleAsync();
+        var open = f.Row("unread");
+        await f.Vm.SelectMessageCommand.ExecuteAsync(open);
+        f.Server.Mail.Single(m => m.MessageId == "unread").IsRead = true;
+        f.Server.Mail.Single(m => m.MessageId == "b").IsRead = false;
+        await f.Vm.RefreshCommand.ExecuteAsync(null);
+        await f.SettleAsync();
+        Assert.DoesNotContain(f.Vm.Messages, m => m.MessageId == "unread");
+        Assert.Null(f.Vm.SelectedMessage);
+        Assert.True(f.Vm.IsMessageOpen);
+
+        var target = f.Target(focusInMessage: true, group: [f.Row("b")]);
+        Assert.Equal(["unread"], target.Messages.Select(m => m.MessageId));
+        await f.Vm.MarkMessagesUnreadAsync(target.Messages);
+
+        Assert.False(f.Row("unread").IsRead);   // and it is back
+    }
+
+    [Fact]
+    public async Task WhileReadingItIsTheOpenMessageAfterTheListIsReloaded()
+    {
+        var f = await Fixture.CreateAsync();
+        await f.Vm.SelectMessageCommand.ExecuteAsync(f.Row("a"));
+        var detail = f.Vm.MessageDetail;
+        var before = f.Vm.Messages;
+        for (var i = 0; i < 200; i++) f.Server.Mail.Add(Msg($"new{i}", 3 + i, read: true));
+        await f.Vm.RefreshCommand.ExecuteAsync(null);
+        await f.SettleAsync();
+        Assert.NotSame(before, f.Vm.Messages);   // too many changes to make in place
+        f.Vm.SelectedMessage = f.Row("b");
+        Assert.Same(detail, f.Vm.MessageDetail);
+
+        await f.Vm.MarkMessagesUnreadAsync(f.Target(focusInMessage: true).Messages);
+
+        Assert.False(f.Row("a").IsRead);
+        Assert.Equal(["unread INBOX a"], f.Server.Marks);
+    }
+
+    [Fact]
+    public async Task InATabItIsTheTabsMessageWithoutFocusInTheBody()
+    {
+        var f = await Fixture.CreateAsync();
+        f.UseTabs();
+        MailMessageSummary a = f.Row("a"), b = f.Row("b");
+        f.Vm.OpenMessageTab(a);
+        var tab = f.Vm.ActiveTab;
+        f.Vm.OpenMessageTab(b);
+        f.Vm.SelectedMessage = null;
+        Assert.Equal([b], f.Target(focusInMessage: false).Messages);
+
+        f.Vm.ActiveTab = tab;
+        f.Vm.SelectedMessage = b;
+        Assert.Equal([a], f.Target(focusInMessage: false).Messages);
+
+        f.Vm.ActivateMessageListTab();
+        f.Vm.SelectedMessage = b;
+        Assert.Equal([b], f.Target(focusInMessage: false).Messages);
+    }
+
+    [Fact]
+    public async Task ClosingTheMessageForgetsIt()
+    {
+        var f = await Fixture.CreateAsync();
+        await f.Vm.SelectMessageCommand.ExecuteAsync(f.Row("a"));
+        Assert.Same(f.Row("a"), f.Vm.OpenMessage);
+
+        f.Vm.IsMessageOpen = false;
+        f.Vm.MessageDetail = null;
+
+        Assert.Null(f.Vm.OpenMessage);
+    }
+
+    [Fact]
+    public async Task InTheListItIsTheGroupElseEverySelectedMessage()
+    {
+        var f = await Fixture.CreateAsync();
         MailMessageSummary x = Msg("x", 1, true), y = Msg("y", 2, true);
 
-        Assert.Equal([x, y], ReadStateTarget.Choose(null, selectedGroup: [x, y], () => [x], folderTreeFocused: false).Messages);
-        Assert.Equal([x, y], ReadStateTarget.Choose(null, selectedGroup: null, () => [x, y], folderTreeFocused: false).Messages);
+        Assert.Equal([x, y], f.Vm.ReadStateTargetFor(false, [x, y], () => [x], folderTreeFocused: false).Messages);
+        Assert.Equal([x, y], f.Vm.ReadStateTargetFor(false, null, () => [x, y], folderTreeFocused: false).Messages);
     }
 
     [Fact]
@@ -158,10 +370,10 @@ public class MarkUnreadTests
         MailMessageSummary x = Msg("x", 1, true), y = Msg("y", 2, true);
         IReadOnlyList<MailMessageSummary> folder = [x, y];
 
-        Assert.Equal(folder, ReadStateTarget.Choose(null, null, () => [], folderTreeFocused: true).ForMarkAsRead(folder));
-        Assert.Equal([x], ReadStateTarget.Choose(null, null, () => [x], folderTreeFocused: true).ForMarkAsRead(folder));
-        Assert.Empty(ReadStateTarget.Choose(null, null, () => [], folderTreeFocused: false).ForMarkAsRead(folder));
-        Assert.Empty(ReadStateTarget.Choose(null, null, () => [], folderTreeFocused: true).Messages);   // Mark as Unread
+        Assert.Equal(folder, new ReadStateTarget([], FolderTreeFocused: true).ForMarkAsRead(folder));
+        Assert.Equal([x], new ReadStateTarget([x], FolderTreeFocused: true).ForMarkAsRead(folder));
+        Assert.Empty(new ReadStateTarget([], FolderTreeFocused: false).ForMarkAsRead(folder));
+        Assert.Empty(new ReadStateTarget([], FolderTreeFocused: true).Messages);   // Mark as Unread
     }
 
     [Theory]
@@ -208,7 +420,7 @@ public class MarkUnreadTests
     {
         // As for Mark as Read: logged, and the next sync shows what the server has.
         var f = await Fixture.CreateAsync();
-        f.Server.Fails = true;
+        f.Server.Failure = new IOException("the connection was lost");
 
         await f.Vm.MarkMessagesUnreadAsync([f.Row("a")]);
 
@@ -418,6 +630,41 @@ public class MarkUnreadTests
             return f;
         }
 
+        /// <summary>Loads what the window loads as a tab becomes active, which here finishes at once.</summary>
+        public void ActAsWindow() => Vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(MainViewModel.ActiveTab)) return;
+            if (Vm.ActiveTab is MessageTabViewModel tab)
+            {
+                Assert.True(Vm.ShowTabMessageAsync(tab).IsCompletedSuccessfully);
+                Vm.IsMessageOpen = true;
+            }
+            else
+            {
+                Vm.IsMessageOpen = false;
+                Vm.MessageDetail = null;
+            }
+        };
+
+        public void UseTabs()
+        {
+            Vm.ApplySettings(new ConfigModel { Windowing = new WindowingPreferences { MessageOpenMode = MessageOpenMode.Tab } });
+            ActAsWindow();
+        }
+
+        /// <summary>New row objects for the same messages.</summary>
+        public async Task ReloadAsync()
+        {
+            var before = Row("a");
+            await Vm.SelectFolderCommand.ExecuteAsync(RecordingServer.Inbox());
+            await SettleAsync();
+            Assert.NotSame(before, Row("a"));
+        }
+
+        /// <summary>What the command acts on, with the list's selection being the selected message.</summary>
+        public ReadStateTarget Target(bool focusInMessage, IReadOnlyList<MailMessageSummary>? group = null, bool listOnly = false) =>
+            Vm.ReadStateTargetFor(focusInMessage, group, () => Vm.SelectedMessage is { } m ? [m] : [], folderTreeFocused: false, listOnly);
+
         public async Task SettleAsync()
         {
             for (var i = 0; i < 200 && (Vm.IsBusy || Vm.Messages.Count == 0); i++)
@@ -444,7 +691,7 @@ public class MarkUnreadTests
         public List<string> BodiesFetched { get; } = [];
         public int FolderRequests { get; private set; }
         public TaskCompletionSource? Hold { get; set; }
-        public bool Fails { get; set; }
+        public Exception? Failure { get; set; }
 
         public override Task MarkReadAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default) =>
             MarkReadBatchAsync(accountId, folderName, [messageId], ct);
@@ -469,7 +716,7 @@ public class MarkUnreadTests
         public override Task MarkUnreadBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
         {
             Marks.Add($"unread {folderName} {string.Join(',', messageIds)}");
-            return Fails ? Task.FromException(new IOException("the connection was lost")) : Hold?.Task ?? Task.CompletedTask;
+            return Failure is { } failure ? Task.FromException(failure) : Hold?.Task ?? Task.CompletedTask;
         }
 
         public override Task<List<MailFolderModel>> GetFoldersAsync(Guid accountId, CancellationToken ct = default) =>

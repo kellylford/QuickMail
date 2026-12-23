@@ -152,7 +152,7 @@ public class ReadStateLedgerTests
         var ledger = new ReadStateLedger();
         var landed = new TaskCompletionSource();
         var before = ledger.AskNow();
-        var mark = ledger.SendAsync(Account, "INBOX", ["1"], isRead: false, () => landed.Task, TestContext.Current.CancellationToken);
+        var mark = ledger.SendAsync(Account, "INBOX", ["1"], isRead: false, _ => landed.Task, TestContext.Current.CancellationToken);
         var during = ledger.AskNow();
         Assert.False(Resolve(ledger, true, during));
 
@@ -172,7 +172,7 @@ public class ReadStateLedgerTests
         var ledger = new ReadStateLedger();
         var ct = TestContext.Current.CancellationToken;
         var held = ledger.AskNow();
-        await ledger.SendAsync(Account, "INBOX", ["1", "2"], isRead: false, () => Task.CompletedTask, ct);
+        await ledger.SendAsync(Account, "INBOX", ["1", "2"], isRead: false, _ => Task.CompletedTask, ct);
         var after = ledger.AskNow();
 
         Assert.True(Resolve(ledger, true, after));
@@ -186,9 +186,60 @@ public class ReadStateLedgerTests
         var ledger = new ReadStateLedger();
         var asked = ledger.AskNow();
         await Assert.ThrowsAsync<InvalidOperationException>(() => ledger.SendAsync(Account, "INBOX", ["1"], isRead: false,
-            () => Task.FromException(new InvalidOperationException()), TestContext.Current.CancellationToken));
+            _ => Task.FromException(new InvalidOperationException()), TestContext.Current.CancellationToken));
 
         Assert.True(Resolve(ledger, true, asked));
+    }
+
+    [Fact]
+    public async Task OnlyTheMessagesThatWereNotMarkedAreForgotten()
+    {
+        var ledger = new ReadStateLedger();
+        var asked = ledger.AskNow();
+        await Assert.ThrowsAsync<MarksNotSentException>(() => ledger.SendAsync(Account, "INBOX", ["1", "2"], isRead: false,
+            _ => Task.FromException(new MarksNotSentException(["2"], new InvalidOperationException())), TestContext.Current.CancellationToken));
+
+        Assert.False(Resolve(ledger, true, asked));
+        Assert.True(ledger.Resolve(Account, "INBOX", "2", isRead: true, asked));
+        Assert.True(Resolve(ledger, true, ledger.AskNow()));   // settled, so a later answer is believed
+    }
+
+    [Fact]
+    public async Task ASendThatNeverFinishesDoesNotHoldTheNextForGood()
+    {
+        var ledger = new ReadStateLedger { SendLimit = _ => TimeSpan.FromMilliseconds(50) };
+        var ct = TestContext.Current.CancellationToken;
+        var asked = ledger.AskNow();
+        var told = false;
+
+        var hung = ledger.SendAsync(Account, "INBOX", ["1"], isRead: true, token =>
+        {
+            token.Register(() => told = true);
+            return new TaskCompletionSource().Task;
+        }, ct);
+        var next = ledger.SendAsync(Account, "INBOX", ["1"], isRead: false, _ => Task.CompletedTask, ct);
+
+        await Assert.ThrowsAsync<TimeoutException>(() => hung.WaitAsync(TimeSpan.FromSeconds(10), ct));
+        await next.WaitAsync(TimeSpan.FromSeconds(10), ct);
+        Assert.True(told);
+        Assert.False(Resolve(ledger, true, asked));
+    }
+
+    [Fact]
+    public async Task ABatchStoppedPartWayKeepsWhatItMarked()
+    {
+        var ledger = new ReadStateLedger { SendLimit = _ => TimeSpan.FromMilliseconds(50) };
+        var ct = TestContext.Current.CancellationToken;
+        var asked = ledger.AskNow();
+
+        await Assert.ThrowsAsync<MarksNotSentException>(() => ledger.SendAsync(Account, "INBOX", ["1", "2"], isRead: false, async token =>
+        {
+            try { await Task.Delay(Timeout.Infinite, token); }
+            catch (OperationCanceledException ex) { throw new MarksNotSentException(["2"], ex); }
+        }, ct).WaitAsync(TimeSpan.FromSeconds(10), ct));
+
+        Assert.False(Resolve(ledger, true, asked));
+        Assert.True(ledger.Resolve(Account, "INBOX", "2", isRead: true, asked));
     }
 
     [Fact]
@@ -196,12 +247,12 @@ public class ReadStateLedgerTests
     {
         var ledger = new ReadStateLedger();
         var ct = TestContext.Current.CancellationToken;
-        await ledger.SendAsync(Account, "INBOX", ["1"], isRead: true, () => Task.CompletedTask, ct);
+        await ledger.SendAsync(Account, "INBOX", ["1"], isRead: true, _ => Task.CompletedTask, ct);
         Assert.False(ledger.NoteLocalChange(Account, "INBOX", "1", isRead: false));   // a rule's Mark as Unread
         Assert.False(Resolve(ledger, true, askedAt: 0));
 
         var landed = new TaskCompletionSource();
-        var mark = ledger.SendAsync(Account, "INBOX", ["1"], isRead: false, () => landed.Task, ct);
+        var mark = ledger.SendAsync(Account, "INBOX", ["1"], isRead: false, _ => landed.Task, ct);
         Assert.False(ledger.NoteLocalChange(Account, "INBOX", "1", isRead: true));   // a rule storing its own older mark
         Assert.False(Resolve(ledger, true, askedAt: 0));
         landed.SetResult();

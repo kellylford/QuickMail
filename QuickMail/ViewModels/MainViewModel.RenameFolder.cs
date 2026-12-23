@@ -410,6 +410,7 @@ public partial class MainViewModel
             .Concat(OpenTabs.OfType<MessageTabViewModel>().Select(t => t.Summary))
             .Concat(MessageClipboard.Messages);
         if (SelectedMessage is { } selected) held = held.Append(selected);
+        if (OpenMessage is { } reading) held = held.Append(reading);
 
         foreach (var m in held.Distinct(ReferenceEqualityComparer.Instance).Cast<MailMessageSummary>())
             if (m.AccountId == rename.AccountId && rename.Map(m.FolderName) is { } mapped)

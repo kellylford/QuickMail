@@ -106,6 +106,31 @@ public partial class ImapDraftReplaceOrderTests
         Assert.DoesNotContain(verbs, c => c.StartsWith("UID EXPUNGE", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("read")]
+    [InlineData("read batch")]
+    [InlineData("unread")]
+    public async Task AMarkOnADroppedConnectionIsSentAgainOnANewOne(string mark)
+    {
+        // #1416: the mark has already been announced, so losing it to a dead pooled connection is silent.
+        using var server = new ScriptedImapServer(appendSucceeds: true) { DropOnStore = 1 };
+        using var service = new ImapMailService(new StubOAuthService());
+        var account = Account(server.Port);
+        var ct = TestContext.Current.CancellationToken;
+        await service.ConnectAsync(account, "pw", ct);
+
+        await (mark switch
+        {
+            "read"       => service.MarkReadAsync(account.Id, "INBOX", "7", ct),
+            "read batch" => service.MarkReadBatchAsync(account.Id, "INBOX", ["7", "8"], ct),
+            _            => service.MarkUnreadBatchAsync(account.Id, "INBOX", ["7", "8"], ct),
+        });
+
+        var stores = server.Commands.Where(c => c.StartsWith("UID STORE", StringComparison.Ordinal)).ToList();
+        Assert.Equal(2, stores.Count);
+        Assert.All(stores, c => Assert.Contains(mark == "unread" ? "-FLAGS.SILENT (\\Seen)" : "+FLAGS.SILENT (\\Seen)", c));
+    }
+
     /// <summary>
     /// Just enough IMAP for a login, a folder list with a \Drafts folder, SELECT, APPEND, UID STORE
     /// and UID EXPUNGE. Records each command without its tag; anything else gets a plain OK.
@@ -144,6 +169,9 @@ public partial class ImapDraftReplaceOrderTests
 
         /// <summary>The UIDs a UID SEARCH answers with, space-separated; none when null.</summary>
         public string? SearchUids { get; set; }
+
+        /// <summary>How many more UID STORE commands to answer by dropping the connection.</summary>
+        public int DropOnStore { get; set; }
 
         /// <summary>Answer EXAMINE with NO, as for a folder that can't be opened just now.</summary>
         public bool RefuseExamine { get; set; }
@@ -266,6 +294,9 @@ public partial class ImapDraftReplaceOrderTests
                             await Send("* FLAGS (\\Seen \\Deleted \\Draft)");
                             await Send($"{tag} OK [READ-WRITE] selected");
                             break;
+                        case "UID" when DropOnStore > 0 && command.StartsWith("UID STORE", StringComparison.Ordinal):
+                            DropOnStore--;
+                            return;
                         case "UID" when !_storeSucceeds && command.StartsWith("UID STORE", StringComparison.Ordinal):
                             await Send($"{tag} NO store refused");
                             break;
