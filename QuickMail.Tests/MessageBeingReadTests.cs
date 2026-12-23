@@ -253,6 +253,56 @@ public class MessageBeingReadTests
         Assert.Empty(f.Focused);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task InATabSoItIsWhenTheMessageMovedIsTheSelectedOne(bool inAnotherPane)
+    {
+        var f = await Fixture.ReadingAsync(inATab: true);
+        f.Vm.SelectedMessage = f.Row("read");   // as it is after opening it from the list
+        var landed = f.Server.Hold = new TaskCompletionSource();
+        var move = f.RunAsync("move");
+        f.InSidePane = inAnotherPane;
+
+        landed.SetResult();
+        await move;
+
+        Assert.False(f.Vm.IsMessageOpen);
+        Assert.Equal(["first", "next", "chosen", "last"], f.Ids);
+        Assert.Equal("next", f.Vm.SelectedMessage?.MessageId);   // never the one that has gone
+        Assert.Equal(inAnotherPane ? [] : ["next"], f.Focused);
+    }
+
+    /// <summary>
+    /// The folder is open before its rows are listed, so the last folder's are still there to press Enter on: in
+    /// online mode until the server answers, otherwise until the store is read.
+    /// </summary>
+    [Fact]
+    public async Task AReceivedMessageOpenedWhileDraftsLoadsIsNotADraft()
+    {
+        var f = await Fixture.ReadingAsync(inATab: false, onlineMode: true);
+        var composed = new List<ComposeModel>();
+        f.Vm.ComposeRequested += composed.Add;
+        MailMessageSummary received = f.Row("next");
+        var loaded = f.Server.HoldDrafts = new TaskCompletionSource();
+
+        await f.Vm.SelectFolderCommand.ExecuteAsync(Server.Folder("Drafts", SpecialFolderKind.Drafts));
+        Assert.True(f.Vm.IsSelectedFolderDrafts);
+        Assert.Contains(received, f.Vm.Messages);
+
+        Assert.False(f.Vm.ReopensInCompose(new MessageTarget([received], FolderTreeFocused: false)));
+        await f.Vm.OpenDraftCommand.ExecuteAsync(received);
+        Assert.Empty(composed);
+
+        loaded.SetResult();
+        for (var i = 0; i < 200 && f.Vm.Messages.All(m => m.MessageId != "draft"); i++)
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        MailMessageSummary draft = f.Row("draft");
+        Assert.True(f.Vm.ReopensInCompose(new MessageTarget([draft], FolderTreeFocused: false)));
+        await f.Vm.ReopenInComposeAsync(draft);
+        Assert.Equal("draft", Assert.Single(composed).DraftMessageId);
+    }
+
     [Fact]
     public async Task OpeningItInAWindowWithTheDraftsFolderOpenDoesNotMakeItADraft()
     {
@@ -284,9 +334,12 @@ public class MessageBeingReadTests
         ComposeModel? composed = null;
         f.Vm.ComposeRequested += m => composed = m;
 
-        await f.Vm.ReopenInComposeAsync(f.Row("next"));
+        MailMessageSummary draft = Msg("draft", 0);
+        draft.FolderName = "Drafts";
 
-        Assert.Equal("next", composed?.DraftMessageId);
+        await f.Vm.ReopenInComposeAsync(draft);
+
+        Assert.Equal("draft", composed?.DraftMessageId);
         Assert.Equal("chosen", f.Vm.SelectedMessage?.MessageId);
     }
 
@@ -324,13 +377,13 @@ public class MessageBeingReadTests
             Group is null ? null : (new ConversationGroup { NormalizedSubject = "Thread", Messages = Group }, Group),
             () => Several ?? (Vm.SelectedMessage is { } m ? [m] : []), folderTreeFocused: false);
 
-        public static async Task<Fixture> ReadingAsync(bool inATab)
+        public static async Task<Fixture> ReadingAsync(bool inATab, bool onlineMode = false)
         {
             var server = new Server();
             var vm = new MainViewModel(
                 server, new StubAccountService(), new StubCredentialService(), new StubLocalStoreService(), new StubOAuthService(),
                 new StubSyncService(), new StubConfigService(), new StubCommandRegistry(), new StubViewService(),
-                new StubRuleService(), new StubSmtpService());
+                new StubRuleService(), new StubSmtpService(), onlineMode: onlineMode);
             // Not a password account: the stub has none, and without a connection no folder is known.
             vm.Accounts.Add(new AccountModel
             {
@@ -385,6 +438,8 @@ public class MessageBeingReadTests
         /// <summary>What was asked for, and of which messages.</summary>
         public List<string> Actions { get; } = [];
         public TaskCompletionSource? Hold { get; set; }
+        /// <summary>Set, listing the Drafts folder waits for it, and then finds one draft.</summary>
+        public TaskCompletionSource? HoldDrafts { get; set; }
 
         public static MailFolderModel Folder(string name, SpecialFolderKind kind = SpecialFolderKind.None) =>
             new() { AccountId = Work, FullName = name, DisplayName = name, Kind = kind };
@@ -414,9 +469,18 @@ public class MessageBeingReadTests
                                                     Folder("Projects")]);
 
         public override Task<List<MailMessageSummary>> GetMessageSummariesAsync(Guid accountId, string folderName, int maxMessages, CancellationToken ct = default) =>
-            Task.FromResult(_mail.Select(Copy).ToList());
+            ListAsync(folderName);
 
         public override Task<List<MailMessageSummary>> GetMessagesSinceDateAsync(Guid accountId, string folderName, DateTime since, CancellationToken ct = default) =>
-            Task.FromResult(_mail.Select(Copy).ToList());
+            ListAsync(folderName);
+
+        private async Task<List<MailMessageSummary>> ListAsync(string folderName)
+        {
+            if (folderName != "Drafts" || HoldDrafts is null) return _mail.Select(Copy).ToList();
+            await HoldDrafts.Task;
+            MailMessageSummary draft = Msg("draft", 0);
+            draft.FolderName = folderName;
+            return [draft];
+        }
     }
 }

@@ -170,6 +170,12 @@ public partial class MainViewModel
     {
         var id = item?.MessageId;
         if (id == null || _outbox == null) return;
+        if (!IsOutboxRow(item))
+        {
+            // Another folder's row, still listed while the Outbox loads.
+            SetStatus("That message is not in the Outbox.", AnnouncementCategory.Result);
+            return;
+        }
 
         ComposeModel? compose;
         try { compose = await _outbox.LoadComposeAsync(id); }

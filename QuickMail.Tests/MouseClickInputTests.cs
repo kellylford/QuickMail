@@ -601,6 +601,88 @@ public class MouseClickInputTests
     }
 
     /// <summary>
+    /// A search box keeps the keys it edits with, though a message is selected and a command has the key: its
+    /// own (Delete), or one the user gave it (the rest) (#1469).
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("Delete", false, "essage")]
+    [InlineData("Backspace", false, "messag")]
+    [InlineData("Shift+Delete", false, "essage")]
+    [InlineData("Ctrl+Delete", false, "")]
+    [InlineData("Ctrl+Backspace", false, "")]
+    [InlineData("K", false, "kmessage")]
+    [InlineData("Shift+Comma", false, "<message")]
+    [InlineData("Delete", true, "essage")]
+    [InlineData("Backspace", true, "messag")]
+    [InlineData("K", true, "kmessage")]
+    public void AKeyThatEditsTextInASearchBoxRunsNoCommand(string key, bool inTheCalendar, string left)
+    {
+        Run(app =>
+        {
+            app.SearchFor("message", inTheCalendar);
+            var (vk, shortcut, modifiers) = key switch
+            {
+                "Delete"         => (OsInput.VK_DELETE, System.Windows.Input.Key.Delete, System.Windows.Input.ModifierKeys.None),
+                "Shift+Delete"   => (OsInput.VK_DELETE, System.Windows.Input.Key.Delete, System.Windows.Input.ModifierKeys.Shift),
+                "Ctrl+Delete"    => (OsInput.VK_DELETE, System.Windows.Input.Key.Delete, System.Windows.Input.ModifierKeys.Control),
+                "Backspace"      => (OsInput.VK_BACK, System.Windows.Input.Key.Back, System.Windows.Input.ModifierKeys.None),
+                "Ctrl+Backspace" => (OsInput.VK_BACK, System.Windows.Input.Key.Back, System.Windows.Input.ModifierKeys.Control),
+                "K"              => (OsInput.VK_K, System.Windows.Input.Key.K, System.Windows.Input.ModifierKeys.None),
+                _                => (OsInput.VK_OEM_COMMA, System.Windows.Input.Key.OemComma, System.Windows.Input.ModifierKeys.Shift),
+            };
+            // Delete is left to the command that ships with it, for a message; the calendar has to be given one.
+            if (key != "Delete" || inTheCalendar) app.GiveACommandTheKey(shortcut, modifiers);
+            if (vk != OsInput.VK_BACK) OsInput.PressKey(OsInput.VK_HOME);
+            if (key == "Shift+Delete") OsInput.PressKey(OsInput.VK_RIGHT, shift: true);   // cuts what is selected
+            app.Settle();
+
+            OsInput.PressKeyWith(vk, ctrl: modifiers.HasFlag(System.Windows.Input.ModifierKeys.Control),
+                                 shift: modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift));
+            app.Settle();
+
+            Assert.Empty(app.Mail.Trashed);
+            Assert.Equal(0, app.TimesTheCommandRan);
+            Assert.Equal(left, app.SearchTextIn(inTheCalendar));
+        }, withCalendar: inTheCalendar);
+    }
+
+    /// <summary>A key a text box has no use for still runs its command from the search box.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("Ctrl+U")]
+    [InlineData("Ctrl+J")]
+    [InlineData("F7")]
+    public void AnyOtherKeyInTheSearchBoxStillRunsItsCommand(string key)
+    {
+        Run(app =>
+        {
+            app.SearchFor("message", inTheCalendar: false);
+            switch (key)
+            {
+                case "Ctrl+U":
+                    var selected = Assert.IsType<MailMessageSummary>(app.TheSelectedMessage);
+                    app.On(() => { selected.IsRead = true; });
+                    app.Settle();
+                    OsInput.PressCtrlKey(OsInput.VK_U);
+                    app.WaitUntil(() => app.On(() => !selected.IsRead), "Ctrl+U did not mark the selected message as unread");
+                    break;
+                case "Ctrl+J":
+                    app.GiveACommandTheKey(System.Windows.Input.Key.J, System.Windows.Input.ModifierKeys.Control);
+                    OsInput.PressCtrlKey(OsInput.VK_J);
+                    app.WaitUntil(() => app.TimesTheCommandRan == 1, "Ctrl+J did not run its command");
+                    break;
+                default:
+                    app.GiveACommandTheKey(System.Windows.Input.Key.F7, System.Windows.Input.ModifierKeys.None);
+                    OsInput.PressKey(OsInput.VK_F7);
+                    app.WaitUntil(() => app.TimesTheCommandRan == 1, "F7 did not run its command");
+                    break;
+            }
+            Assert.Equal("message", app.SearchTextIn(theCalendar: false));
+        });
+    }
+
+    /// <summary>
     /// With one message being read and another selected in the list, Delete takes the one being read, however
     /// it is asked for, and the selection stays and gets focus (#1469).
     /// </summary>
@@ -1456,7 +1538,7 @@ public class MouseClickInputTests
 
     // -- Harness --------------------------------------------------------------
 
-    private static void Run(Action<AppUnderMouse> test)
+    private static void Run(Action<AppUnderMouse> test, bool withCalendar = false)
     {
         // A locked screen or a UAC prompt puts the secure desktop in front: input goes there instead,
         // and the test would fail for a reason that has nothing to do with the code.
@@ -1474,7 +1556,7 @@ public class MouseClickInputTests
             // mouse test on "another top-level window is in front" and takes the other windowed
             // classes in this collection with it. One seeding regression, a whole-suite failure that
             // looks nothing like its cause.
-            using var app = new AppUnderMouse();
+            using var app = new AppUnderMouse(withCalendar);
             test(app);
         }
         finally
@@ -1534,8 +1616,11 @@ public class MouseClickInputTests
         public FolderTreeNode Subfolder => Inbox.Children[0];
         public List<MailMessageSummary> Messages { get; } = BuildMessages();
 
-        public AppUnderMouse()
+        private readonly bool _withCalendar;
+
+        public AppUnderMouse(bool withCalendar = false)
         {
+            _withCalendar = withCalendar;
             // The Application itself stays on the shared host thread (issue #211); only the window
             // is ours.
             WpfTestHost.EnsureStyles("AccessibleStyles", "ThemedControls");
@@ -1656,7 +1741,8 @@ public class MouseClickInputTests
 
             _vm = new MainViewModel(imap, accounts, creds, Store, new StubOAuthService(),
                 new StubSyncService(), config, registry, new StubViewService(), new StubRuleService(),
-                new StubSmtpService(), rowLayoutService: new StubRowLayoutService(), flagService: new StubFlagService());
+                new StubSmtpService(), rowLayoutService: new StubRowLayoutService(), flagService: new StubFlagService(),
+                calendarService: _withCalendar ? new StubCalendarService() : null);
 
             // Before the window exists, because its start-up reads _vm.Accounts directly and opens
             // the modal Account Manager over itself when that is empty - the ViewModel does not fill
@@ -2161,6 +2247,51 @@ public class MouseClickInputTests
             Assert.True(SelectedMessageIs(Messages[2]), "setup: the third message is not selected. " + MessageListState);
             Assert.True(BodyHasFocus, "setup: focus is not in the message body.");
         }
+
+        // -- The search boxes (#1469) -----------------------------------------
+
+        /// <summary>Opens search with its key and types in it. A message is selected in the list then.</summary>
+        public void SearchFor(string text, bool inTheCalendar)
+        {
+            if (inTheCalendar)
+            {
+                On(() => { _ = _vm.SelectFolderCommand.ExecuteAsync(MainViewModel.CalendarFolder); });
+                WaitUntil(() => On(() => _vm.IsCalendarView && _vm.CalendarVm is not null), "setup: the calendar did not open");
+            }
+            else
+            {
+                // From the server, not ListTheMessages: a search looks through what the folder loaded.
+                On(() => { _mail.Listed = Messages; });
+                ClickFolderLabel(Inbox);
+                WaitUntil(() => SelectedFolderIs(Inbox), "setup: the click did not open Inbox");
+                WaitUntil(() => On(() => !_vm.IsBusy && _vm.Messages.Count == Messages.Count), "setup: Inbox did not list its messages");
+                Settle();
+                FocusMessageRow(Messages[1]);
+                WaitUntil(() => FocusedMessage == Messages[1], () => "setup: the message did not take focus; it is on " + FocusedDescription);
+            }
+            Settle();
+            OsInput.PressKeyWith(OsInput.VK_S, ctrl: true, shift: true);
+            WaitUntil(() => On(() => Find<TextBox>(inTheCalendar ? "CalendarSearchBox" : "SearchBox").IsKeyboardFocused),
+                      () => "setup: Ctrl+Shift+S did not go to the search box; focus is on " + FocusedDescription);
+            Settle();
+            Type(text);
+            Settle();
+            Assert.Equal(text, SearchTextIn(inTheCalendar));
+            // Typing selects the first message found.
+            if (!inTheCalendar) Assert.True(TheSelectedMessage is not null, "setup: no message is selected. " + MessageListState);
+        }
+
+        public MailMessageSummary? TheSelectedMessage => On(() => _vm.SelectedMessage);
+
+        public string SearchTextIn(bool theCalendar) => On(() => Find<TextBox>(theCalendar ? "CalendarSearchBox" : "SearchBox").Text);
+
+        private int _commandRuns;
+        public int TimesTheCommandRan => Volatile.Read(ref _commandRuns);
+
+        /// <summary>A command available everywhere, on this key, as the user can set in keyboard customizations.</summary>
+        public void GiveACommandTheKey(System.Windows.Input.Key key, System.Windows.Input.ModifierKeys modifiers) =>
+            On(() => _registry.Register(new CommandDefinition("test.key", "Test", "Test",
+                execute: () => Interlocked.Increment(ref _commandRuns), defaultKey: key, defaultModifiers: modifiers)));
 
         public void AlsoSelect(MailMessageSummary message) => On(() => { MessageList.SelectedItems.Add(message); });
 

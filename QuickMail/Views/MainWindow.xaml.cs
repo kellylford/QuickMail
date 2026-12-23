@@ -2868,6 +2868,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             e.Handled = true;
             return;
         }
+        // A text box keeps the keys it edits with, whatever command has them: Delete in the search box takes a
+        // character, not the selected message (#1469). Not a read-only one, such as a message's header fields.
+        if (e.OriginalSource is TextBoxBase { IsReadOnly: false } && TextBoxKeys.Uses(key, modifiers)) return;
+
         // ── Registry-based action commands ───────────────────────────────────────
         var cmd = _registry.FindByGesture(key, modifiers);
         if (cmd != null)
@@ -7369,15 +7373,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// </summary>
     private async Task OpenMessageFromListAsync(MailMessageSummary summary)
     {
-        // An Outbox row is a message that has not gone anywhere yet; it reopens in compose (#637).
-        if (_vm.IsSelectedFolderOutbox)
+        // An Outbox row is a message that has not gone anywhere yet; it reopens in compose (#637), as a draft does.
+        // The row is judged, not only the open folder: the last folder's rows show until the next one's arrive.
+        if (_vm.ReopensInCompose(new MessageTarget([summary], FolderTreeFocused: false)))
         {
-            await _vm.OpenOutboxItemCommand.ExecuteAsync(summary);
-            return;
-        }
-        if (_vm.IsSelectedFolderDrafts)
-        {
-            await _vm.OpenDraftCommand.ExecuteAsync(summary);
+            await _vm.ReopenInComposeAsync(summary);
             return;
         }
 

@@ -10091,23 +10091,37 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// Whether opening <paramref name="target"/> in a window means compose, since it is a draft or in the Outbox.
-    /// A row goes by the folder it is listed in. The message being read goes by its own: opened in compose, any
-    /// other message would be taken for the server copy of a draft, which saving or sending it removes (#1469).
+    /// It goes by the message's own folder: opened in compose, any other message would be taken for the server
+    /// copy of a draft, which saving or sending it removes (#1469). The folder that is open can't say, with a
+    /// message in a tab, or while its list still shows the last folder's rows. A draft listed anywhere but a
+    /// Drafts folder, All Mail say, opens to read.
     /// </summary>
     internal bool ReopensInCompose(MessageTarget target) =>
-        !target.IsOpenMessage ? IsSelectedFolderOutbox || IsSelectedFolderDrafts
-        : target.One is { } open
-          && (IsOutboxRow(open) || CachedFolder(open.AccountId, open.FolderName)?.Kind == SpecialFolderKind.Drafts);
+        target.One is { } message
+        && (IsOutboxRow(message) || (IsDraft(message) && (target.IsOpenMessage || IsSelectedFolderDrafts)));
+
+    /// <summary>True when <paramref name="message"/> is in a Drafts folder. The open folder counts for its own rows
+    /// even if the folder list isn't known yet.</summary>
+    private bool IsDraft(MailMessageSummary message) =>
+        CachedFolder(message.AccountId, message.FolderName)?.Kind == SpecialFolderKind.Drafts
+        || (SelectedFolder is { Kind: SpecialFolderKind.Drafts } open && open.AccountId == message.AccountId
+            && string.Equals(open.FullName, message.FolderName, StringComparison.Ordinal));
 
     /// <summary>Opens a draft, or an Outbox item, in compose.</summary>
     internal Task ReopenInComposeAsync(MailMessageSummary message) =>
         IsOutboxRow(message) ? OpenOutboxItemCommand.ExecuteAsync(message) : OpenDraftCommand.ExecuteAsync(message);
 
-    /// <summary>Opens <paramref name="summary"/>, a draft, in compose.</summary>
+    /// <summary>Opens <paramref name="summary"/>, a draft, in compose. Refuses any other message, since compose
+    /// deletes the message it was opened from.</summary>
     [RelayCommand]
     private async Task OpenDraftAsync(MailMessageSummary? summary)
     {
         if (summary == null || SelectedAccount == null) return;
+        if (!IsDraft(summary))
+        {
+            SetStatus("That message is not a draft.", AnnouncementCategory.Result);
+            return;
+        }
 
         IsBusy = true;
         StatusText = "Opening draft…";
@@ -12212,20 +12226,22 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var openLeaving = IsOpenMessageAmong(leaving);
         var keep = SelectionToKeep(leaving);
         var leavingTheMessage = openLeaving && !selectionLeaving && IsReadingHere();
+        // In a tab the user was in the message, not on its row, so they have moved on once they are in another pane.
+        var besideTheMessage = openLeaving && !IsMessageListAreaVisible && SidePaneHasFocusQuery?.Invoke() == true;
         if (selectionLeaving || openLeaving)
         {
             MessageDetail = null;
             IsMessageOpen = false;
         }
-        var landFocus = (selectionLeaving || leavingTheMessage) && moveFocus;
+        var landFocus = (selectionLeaving || leavingTheMessage) && moveFocus && !besideTheMessage;
 
         // Land focus on the surviving row before the moved rows leave, as delete does (#670): removing the
         // row that holds keyboard focus is what a screen reader describes as "unavailable". Only when the
         // selection is among them: this runs after the server move, and the user may have moved on.
-        // With moveFocus false (a paste from the folder tree, #929) focus stays where the user is, and only the
-        // selection moves off the rows that are leaving.
+        // With moveFocus false (a paste from the folder tree, #929), or the user in another pane, focus stays
+        // where they are, and only the selection moves off the rows that are leaving.
         var landed = landFocus ? LandFocusBeforeRemoval(leaving, parkOnEmptyList: true, keep) : null;
-        if (selectionLeaving && !moveFocus && ViewMode == ViewMode.Messages)
+        if (selectionLeaving && !landFocus && ViewMode == ViewMode.Messages)
             SelectedMessage = FindSurvivorOf(leaving);
         foreach (var msg in leaving)
             Messages.Remove(msg);
