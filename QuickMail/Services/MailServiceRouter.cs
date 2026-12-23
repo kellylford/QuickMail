@@ -202,9 +202,9 @@ public class MailServiceRouter : IMailService, IConnectionProbe
     public Task<FolderListing> ListFolderAsync(Guid accountId, string folderName, CancellationToken ct = default)
         => For(accountId).ListFolderAsync(accountId, folderName, ct);
 
-    public Task<IReadOnlyList<string>> ConfirmGoneAsync(
-        Guid accountId, string folderName, IReadOnlyList<string> messageIds, CancellationToken ct = default)
-        => For(accountId).ConfirmGoneAsync(accountId, folderName, messageIds, ct);
+    public Task<(IReadOnlyList<(string Id, DateTimeOffset ReceivedUtc, bool IsRead)> Messages, bool Paged)> ListFolderDatesAsync(
+        Guid accountId, string folderName, CancellationToken ct = default)
+        => For(accountId).ListFolderDatesAsync(accountId, folderName, ct);
 
     public Task<List<MailMessageSummary>> SearchServerAsync(Guid accountId, MessageSearchQuery query, IReadOnlyList<string> folderNames, int maxResults, CancellationToken ct = default)
         => For(accountId).SearchServerAsync(accountId, query, folderNames, maxResults, ct);

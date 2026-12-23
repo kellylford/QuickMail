@@ -366,7 +366,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                                          interrupt: false, category: args.Category);
         vm.OpenInviteCardStatus += OnOpenInviteCardStatus;
         vm.FolderRenamed += OnFolderRenamed;   // #1083: message windows and the Rules window follow
-        vm.MessageCopyChanged += OnMessageCopyChanged;
+        vm.MessageCopiesChanged += OnMessageCopiesChanged;
+        vm.RowsReplacing += copies => ReplacedRows.Carry(MessageList, copies, FocusSelectedMessageRowNow);
         // #1083: a rename from the modeless Rename Folder window can finish while a modal dialog is
         // open. The ViewModel then defers the tree rebuild, and it is committed here once the last
         // modal loop has ended, the way each folder picker's caller commits its own.
@@ -1244,7 +1245,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var place = _placeBeforeRebuild;
         if (place != null && (place.Tree != tree || !IsSameFolder(place.Folder, _vm.SelectedFolder)))
             place = null;
-        var item = place?.Item;
+        var item = place?.Item is MailMessageSummary was ? _vm.CurrentRowFor(was) : place?.Item;
         var index = place?.Index ?? 0;
         var messageOpen = _vm.IsMessageOpen;
 
@@ -8295,10 +8296,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         _rulesVm?.ApplyFolderRenameAsync(rename).LogFaults("Rules window: follow folder rename");
     }
 
-    private void OnMessageCopyChanged(string oldKey, MailMessageSummary copy)
+    private void OnMessageCopiesChanged(MessageCopyMap copies)
     {
         foreach (var w in _openMessageWindows.ToList())
-            w.ApplyCopyChange(oldKey, copy);
+            w.Follow(copies);
     }
 
     // ── Calendar context menu handlers (issue #497) ──────────────────────────

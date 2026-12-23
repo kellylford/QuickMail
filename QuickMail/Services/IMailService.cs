@@ -139,13 +139,11 @@ public interface IMailService : IDisposable
     async Task<FolderListing> ListFolderAsync(Guid accountId, string folderName, CancellationToken ct = default)
         => new(await GetFolderMessageIdsAsync(accountId, folderName, ct).ConfigureAwait(false), UnreadIds: null);
 
-    /// <summary>
-    /// Of these ids, missing from the folder's latest listing, the ones that really are not in the folder.
-    /// A listing read in one go is its own proof, so the answer is all of them unless a backend pages.
-    /// </summary>
-    Task<IReadOnlyList<string>> ConfirmGoneAsync(
-        Guid accountId, string folderName, IReadOnlyList<string> messageIds, CancellationToken ct = default)
-        => Task.FromResult(messageIds);
+    /// <summary>As <see cref="GetFolderMessageIdDatesAsync"/>, with whether it took more than one page; see
+    /// <see cref="FolderListing.Paged"/>.</summary>
+    async Task<(IReadOnlyList<(string Id, DateTimeOffset ReceivedUtc, bool IsRead)> Messages, bool Paged)> ListFolderDatesAsync(
+        Guid accountId, string folderName, CancellationToken ct = default)
+        => (await GetFolderMessageIdDatesAsync(accountId, folderName, ct).ConfigureAwait(false), Paged: false);
 
     /// <summary>
     /// Asks the server for messages matching <paramref name="query"/> (#717, phase 3), newest first, at most
@@ -344,5 +342,9 @@ public interface IMailService : IDisposable
     Task CopyFolderAsync(Guid accountId, string folderName, string? destinationParentName, CancellationToken ct = default);
 }
 
-/// <summary>What a folder holds on the server. <see cref="UnreadIds"/> is null when the backend did not say.</summary>
-public sealed record FolderListing(IList<string> Ids, IReadOnlySet<string>? UnreadIds);
+/// <summary>
+/// What a folder holds on the server. <see cref="UnreadIds"/> is null when the backend did not say.
+/// <see cref="Paged"/> is true when it was read in more than one page: mail moving in or out meanwhile can
+/// shift a message past a page boundary, so that no page lists it.
+/// </summary>
+public sealed record FolderListing(IList<string> Ids, IReadOnlySet<string>? UnreadIds, bool Paged = false);

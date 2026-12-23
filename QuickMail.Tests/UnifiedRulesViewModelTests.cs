@@ -1300,7 +1300,7 @@ public class UnifiedRulesViewModelTests
 
     // ── Test Rule (#488 review) ─────────
 
-    private static MailMessageSummary Msg(string id, string from = "a@b.com") => new() { MessageId = id, Subject = "hello", From = from };
+    private static MailMessageSummary Msg(string id, string from = "a@b.com", Guid account = default) => new() { MessageId = id, AccountId = account, Subject = "hello", From = from };
 
     [Fact]
     public async Task TestRule_ClientRule_ReportsRealMatchCount_AsResultAnnouncement()
@@ -1315,10 +1315,10 @@ public class UnifiedRulesViewModelTests
             rules.SaveRules([new MailRule { Name = "From Alice", AccountId = a, FromContains = "alice", Action = RuleAction.MarkAsRead }]);
 
             // A third message, from another account, matches the rule's condition but is not counted (#687).
-            var messages = new[] { Msg("1", "alice@example.com"), Msg("2", "bob@example.com"), Msg("3", "alice@example.com") };
-            messages[0].AccountId = a;
-            messages[1].AccountId = a;
-            messages[2].AccountId = Guid.NewGuid();
+            var messages = new[]
+            {
+                Msg("1", "alice@example.com", a), Msg("2", "bob@example.com", a), Msg("3", "alice@example.com", Guid.NewGuid()),
+            };
             var vm = new UnifiedRulesViewModel(rules, new FakeServerRules(), [Graph(a)],
                 preferredAccountId: a, selectedMessagesForTest: messages);
             await vm.RefreshCommand.ExecuteAsync(TestContext.Current.CancellationToken);
@@ -1375,8 +1375,7 @@ public class UnifiedRulesViewModelTests
         // accounts' mail. "0 of 3" would count messages the rule can never act on.
         var a = Guid.NewGuid();
         var client = new StubRuleService { LoadedRules = [Client("C1", a)] };
-        var others = new[] { Msg("1"), Msg("2"), Msg("3") };
-        foreach (var m in others) m.AccountId = Guid.NewGuid();
+        var others = new[] { "1", "2", "3" }.Select(id => Msg(id, account: Guid.NewGuid())).ToArray();
         var vm = new UnifiedRulesViewModel(client, new FakeServerRules(), [Graph(a)],
             preferredAccountId: a, selectedMessagesForTest: others);
         await vm.RefreshCommand.ExecuteAsync(TestContext.Current.CancellationToken);
@@ -1393,8 +1392,7 @@ public class UnifiedRulesViewModelTests
         // "1 of the 1 messages" reads badly.
         var a = Guid.NewGuid();
         var client = new StubRuleService { LoadedRules = [Client("C1", a)] };   // the stub matches everything
-        var one = Msg("1");
-        one.AccountId = a;
+        var one = Msg("1", account: a);
         var vm = new UnifiedRulesViewModel(client, new FakeServerRules(), [Graph(a)],
             preferredAccountId: a, selectedMessagesForTest: [one]);
         await vm.RefreshCommand.ExecuteAsync(TestContext.Current.CancellationToken);
@@ -1415,8 +1413,7 @@ public class UnifiedRulesViewModelTests
         {
             var rules = new RuleService(new StubImapMailService(), new StubLocalStoreService(), dir);
             rules.SaveRules([new MailRule { Name = "From Alice", AccountId = a, FromContains = "alice", Action = RuleAction.MarkAsRead }]);
-            var bob = Msg("1", "bob@example.com");
-            bob.AccountId = a;
+            var bob = Msg("1", "bob@example.com", a);
             var vm = new UnifiedRulesViewModel(rules, new FakeServerRules(), [Graph(a)],
                 preferredAccountId: a, selectedMessagesForTest: [bob]);
             await vm.RefreshCommand.ExecuteAsync(TestContext.Current.CancellationToken);

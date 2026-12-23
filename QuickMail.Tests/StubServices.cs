@@ -463,12 +463,8 @@ class StubLocalStoreService : ILocalStoreService
         foreach (var m in moving)
         {
             destination.RemoveAll(d => d.MessageId == m.MessageId);
-            destination.Add(m);
-            if (!copy)
-            {
-                source.Remove(m);
-                m.FolderName = toFolder;
-            }
+            destination.Add(copy ? m : m.CopyAt(toFolder, m.MessageId));
+            if (!copy) source.Remove(m);
         }
         return Task.FromResult(moving.Count);
     }

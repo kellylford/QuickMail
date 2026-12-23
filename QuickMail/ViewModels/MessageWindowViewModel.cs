@@ -26,41 +26,45 @@ public sealed partial class MessageWindowViewModel : ObservableObject
     private bool _isLoading;
 
     public ObservableCollection<MailMessageSummary> MessageList { get; } = [];
-    public MailMessageSummary? OriginalSummary { get; init; }
+    public MailMessageSummary? OriginalSummary { get; set; }
 
     /// <summary>
     /// Follows a folder rename (#1083): every message this window holds that is in the renamed
     /// folder, or a folder inside it, gets the folder's new name, so Delete, Move to Archive and the
-    /// rest still reach it on the server. The messages are usually the main window's own objects,
-    /// already updated, but the window may hold ones the list has since let go of.
+    /// rest still reach it on the server. The main window has already passed on its own rows through
+    /// <see cref="Follow"/>; this is for the ones the list has since let go of.
     /// </summary>
     public void ApplyFolderRename(FolderRename rename)
     {
         var held = new System.Collections.Generic.List<MailMessageSummary>(MessageList);
         if (SelectedMessage is { } selected) held.Add(selected);
         if (OriginalSummary is { } original) held.Add(original);
-        foreach (var m in held)
-            if (m.AccountId == rename.AccountId && rename.Map(m.FolderName) is { } mapped)
-                m.FolderName = mapped;
+        if (MessageDetail is { } detail) held.Add(detail);
+        Follow(MessageCopyMap.ForRename(rename, held));
     }
 
     /// <summary>
-    /// The copy this window's message was, <paramref name="oldKey"/>, has left its folder, and <paramref
-    /// name="copy"/> is where the message still is (#1385). Delete and the rest act on that one.
+    /// Holds the new objects of messages that are now to be reached somewhere else (#1385): the copy this
+    /// window's message was has left its folder, say. Delete and the rest then act on the one that exists.
     /// </summary>
-    public void ApplyCopyChange(string oldKey, MailMessageSummary copy)
+    public void Follow(MessageCopyMap copies)
     {
-        var held = new System.Collections.Generic.List<MailMessageSummary>(MessageList);
-        if (SelectedMessage is { } selected) held.Add(selected);
-        if (OriginalSummary is { } original) held.Add(original);
-        if (MessageDetail is { } detail) held.Add(detail);
-        // Matched first: one object can be held in several of these.
-        foreach (var m in held.FindAll(m => Services.MessageDeduplicator.PerFolderKeyFor(m) == oldKey))
-        {
-            m.MessageId  = copy.MessageId;
-            m.FolderName = copy.FolderName;
-        }
+        if (copies.IsEmpty) return;
+        copies.ReplaceIn(MessageList);
+        if (OriginalSummary is { } original) OriginalSummary = copies.Follow(original);
+        if (SelectedMessage is not { } selected) return;
+
+        // The message on show is the same one, so it is not loaded again. One still loading is, from where
+        // it is now.
+        var isShown = MessageDetail is { } open && MessageClipboard.KeyOf(open) == MessageClipboard.KeyOf(selected);
+        if (MessageDetail is { } detail) MessageDetail = copies.Follow(detail);
+        IsSameMessageElsewhere = isShown;
+        SelectedMessage = copies.Follow(selected);
+        IsSameMessageElsewhere = false;
     }
+
+    /// <summary>True while <see cref="SelectedMessage"/> changes to another object for the message on show.</summary>
+    public bool IsSameMessageElsewhere { get; private set; }
 
     // Action callbacks wired by the window opener (MainWindow) so mail operations
     // execute against the correct MainViewModel state.

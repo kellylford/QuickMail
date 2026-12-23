@@ -57,8 +57,8 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     /// <summary>Follows a folder renamed in the main window (#1083); see <see cref="MessageWindowViewModel.ApplyFolderRename"/>.</summary>
     internal void ApplyFolderRename(FolderRename rename) => _vm.ApplyFolderRename(rename);
 
-    /// <summary>Follows its message to another copy; see <see cref="MessageWindowViewModel.ApplyCopyChange"/>.</summary>
-    internal void ApplyCopyChange(string oldKey, MailMessageSummary copy) => _vm.ApplyCopyChange(oldKey, copy);
+    /// <summary>Follows its messages to where they are now; see <see cref="MessageWindowViewModel.Follow"/>.</summary>
+    internal void Follow(MessageCopyMap copies) => _vm.Follow(copies);
 
     public MessageWindow(
         MessageWindowViewModel vm,
@@ -85,7 +85,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         vm.RequestMoveToMainWindow += OnMoveToMainWindowRequested;
         _vmPropertyChangedHandler   = async (_, e) =>
         {
-            if (e.PropertyName == nameof(MessageWindowViewModel.SelectedMessage))
+            if (e.PropertyName == nameof(MessageWindowViewModel.SelectedMessage) && !vm.IsSameMessageElsewhere)
                 await LoadSelectedMessageAsync();
         };
         vm.PropertyChanged += _vmPropertyChangedHandler;

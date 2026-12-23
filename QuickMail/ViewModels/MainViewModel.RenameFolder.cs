@@ -386,9 +386,9 @@ public partial class MainViewModel
     /// <summary>
     /// Brings what is in memory up to date without waiting for a reload: the account's folder models
     /// (which the tree, the selection, any open picker and anything else holding one share), and the
-    /// folder of every message held anywhere — the list, open tabs, the message clipboard. Updating
-    /// the shared objects is what keeps a Move or Delete on a message already in hand from going to
-    /// the old name. Nothing here raises a change notification, so it is safe inside a modal picker.
+    /// messages held anywhere — the list, open tabs, message windows, the message clipboard — which get
+    /// new objects under the folder's new name, so that a Move or Delete on one does not go to the old
+    /// name. The folder tree is not touched here, so it is safe inside a modal picker.
     /// </summary>
     private void RemapLoadedState(FolderRename rename, IReadOnlyList<MailFolderModel> accountFolders)
     {
@@ -411,9 +411,12 @@ public partial class MainViewModel
             .Concat(MessageClipboard.Messages);
         if (SelectedMessage is { } selected) held = held.Append(selected);
 
-        foreach (var m in held.Distinct(ReferenceEqualityComparer.Instance).Cast<MailMessageSummary>())
-            if (m.AccountId == rename.AccountId && rename.Map(m.FolderName) is { } mapped)
-                m.FolderName = mapped;
+        // Not one on its way out: the move under way knows it by the object it was given.
+        var renamed = MessageCopyMap.ForRename(rename, held.Where(m => !_removals.IsLeaving(m)));
+        if (renamed.IsEmpty) return;
+        ReplaceRows(renamed);
+        MessageClipboard.FollowRename(renamed);
+        RebuildActiveGroupView();
     }
 
     /// <summary>

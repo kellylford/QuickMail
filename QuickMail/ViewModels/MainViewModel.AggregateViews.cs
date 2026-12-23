@@ -87,16 +87,18 @@ public partial class MainViewModel
     /// <summary>
     /// Online mode, which has no cache to compare with: the view becomes what the server listed, plus what
     /// that listing cannot speak for. Those are rows that arrived while it was being fetched, and, on a
-    /// reload, the rows of a folder that did not answer or of an account that could not be asked.
+    /// reload, the rows of a folder that did not answer or of an account that could not be asked, if the
+    /// view still lists them: a saved view may have been changed since.
     /// </summary>
     private void ShowServerListing(AggregateFetch fetched, HashSet<MailMessageSummary> shownBefore, bool isReload)
     {
         var listed = fetched.Messages.Select(MessageDeduplicator.PerFolderKeyFor).ToHashSet(StringComparer.Ordinal);
         var asked = fetched.Answered.Concat(fetched.Failed).Select(f => f.AccountId).ToHashSet();
         var disconnected = Accounts.Select(a => a.Id).Where(id => !asked.Contains(id)).ToHashSet();
+        var stillListed = SelectedFolder is { } shown ? CopiesListedIn(shown) : null;
         var kept = _rawMessages.Where(m =>
             (!shownBefore.Contains(m)
-                || (isReload && (disconnected.Contains(m.AccountId) || fetched.Failed.Contains((m.AccountId, m.FolderName)))))
+                || (isReload && stillListed?.Invoke(m) != false && (disconnected.Contains(m.AccountId) || fetched.Failed.Contains((m.AccountId, m.FolderName)))))
             && !listed.Contains(MessageDeduplicator.PerFolderKeyFor(m)));
         SetMessages(fetched.Messages.Concat(kept).OrderByDescending(m => m.Date).ToList());
     }
@@ -116,14 +118,34 @@ public partial class MainViewModel
     private bool ShowsMessagesNotCopies =>
         SelectedFolder is { } shown && IsVirtualFolder(shown) && !IsFolderScopedAggregate(shown.FullName);
 
+    /// <summary>Gmail shows one message in every folder whose label it has. Elsewhere a copy in another
+    /// folder is a message of its own.</summary>
+    private bool IsGmail(Guid accountId) =>
+        Accounts.FirstOrDefault(a => a.Id == accountId) is { BackendKind: BackendKind.ImapSmtp } account
+        && string.Equals(account.ImapHost, "imap.gmail.com", StringComparison.OrdinalIgnoreCase);
+
     private bool IsInTrash(MailMessageSummary m) => ResolveFolderKind(m) == SpecialFolderKind.Trash;
 
     /// <summary>The server has taken these out. A row that got back meanwhile, by a reload or by going away
     /// and coming back, goes with them.</summary>
-    private void RemovalDone(RemovalGate.Removal removal, IReadOnlyCollection<MailMessageSummary> done)
+    /// <param name="onlyTheseCopies">The server took out these copies and kept the message's others.</param>
+    private void RemovalDone(RemovalGate.Removal removal, List<MailMessageSummary> done, bool onlyTheseCopies = false)
     {
-        removal.Done(done);
+        removal.Done(done, onlyTheseCopies);
         DropRowsTakenBy(removal);
+    }
+
+    /// <summary>Rows whose copy left its folder while the user's own move of it was under way.</summary>
+    private readonly List<MailMessageSummary> _leftWhileMoving = [];
+
+    /// <summary>A move has ended, whichever way. A row that was left alone for it, and is still here because
+    /// the move failed, is dealt with now.</summary>
+    private void SettleRowsLeftWhileMoving()
+    {
+        if (_leftWhileMoving.Count == 0) return;
+        var left = _leftWhileMoving.ToList();
+        _leftWhileMoving.Clear();
+        OnMessagesRemoved(left);
     }
 
     private void DropRowsTakenBy(RemovalGate.Removal removal)
@@ -140,13 +162,12 @@ public partial class MainViewModel
     /// <summary>
     /// In Gmail a message is one message with labels: putting it in Trash takes it out of every other
     /// folder. The cache still has a copy for each, which would stand in for the one deleted until each
-    /// folder was next checked.
+    /// folder was next checked. Only for a message that did go to Trash: deleting one for good takes it out
+    /// of its own folder alone, and a copy dropped here would not come back, being older than the newest.
     /// </summary>
     private async Task ForgetGmailCopiesAsync(Guid accountId, IReadOnlyCollection<MailMessageSummary> trashed)
     {
-        var account = Accounts.FirstOrDefault(a => a.Id == accountId);
-        if (account is not { BackendKind: BackendKind.ImapSmtp }
-            || !string.Equals(account.ImapHost, "imap.gmail.com", StringComparison.OrdinalIgnoreCase)) return;
+        if (!IsGmail(accountId)) return;
         var ids = trashed.Select(m => m.InternetMessageId).Where(id => id.Length > 0).ToHashSet(StringComparer.Ordinal);
         var copies = await _localStore.LoadCopiesAsync(accountId, ids);
         foreach (var folder in copies.Where(c => !IsInTrash(c)).GroupBy(c => c.FolderName))
@@ -239,8 +260,8 @@ public partial class MainViewModel
     /// <summary>
     /// These copies have left their folders. A row standing for one goes too, unless the view also lists
     /// another copy of the message that is still there, as when Gmail mail is archived elsewhere: out of
-    /// the Inbox, still in All Mail. The row then becomes that copy, and keeps its place, the selection
-    /// and the open message.
+    /// the Inbox, still in All Mail. A row for that copy then takes its place, with the selection and the
+    /// open message.
     /// </summary>
     private async Task LetGoAsync(IReadOnlyList<MailMessageSummary> removed)
     {
@@ -280,22 +301,24 @@ public partial class MainViewModel
         }
 
         var gone    = new List<MailMessageSummary>();
-        var swapped = new List<MailMessageSummary>();
+        var swapped = new List<(MailMessageSummary Old, MailMessageSummary Now)>();
         foreach (var row in held)
         {
-            if (copies.Remove(MessageDeduplicator.CollapseKeyFor(row), out var copy))
-            {
-                BecomeCopy(row, copy);
-                swapped.Add(row);
-            }
+            // The user is moving it, and the move knows it by this row. It says when it has ended.
+            if (_removals.IsLeaving(row)) _leftWhileMoving.Add(row);
+            else if (copies.Remove(MessageDeduplicator.CollapseKeyFor(row), out var copy)) swapped.Add((row, copy));
             else gone.Add(row);
         }
 
         if (swapped.Count > 0)
         {
-            ApplyFolderDisplayNames(swapped);
-            StampWatchedFlags(swapped);
-            ApplyArrivalsAndStateChanges([], swapped);
+            var now = swapped.Select(s => s.Now).ToList();
+            ApplyFolderDisplayNames(now);
+            StampWatchedFlags(now);
+            foreach (var copy in now)
+                copy.Preview = _showPreview ? TruncatePreview(copy.Preview, _previewLines) : string.Empty;
+            ReplaceRows(new MessageCopyMap(swapped));
+            ApplyArrivalsAndStateChanges([], now);
         }
 
         UpdateAccountCountsAfterRemoval(gone);
@@ -367,11 +390,14 @@ public partial class MainViewModel
         var openKey = MessageDeduplicator.PerFolderKeyFor(open);
         if (!removedKeys.Contains(openKey)) return;
 
+        // Being moved by the user, so left for the move to settle.
+        if (_leftWhileMoving.Exists(m => MessageDeduplicator.PerFolderKeyFor(m) == openKey)) return;
+
         var collapseKey = MessageDeduplicator.CollapseKeyFor(open);
         if (IsVirtualFolder(SelectedFolder)
             && _rawMessages.FirstOrDefault(m => MessageDeduplicator.CollapseKeyFor(m) == collapseKey) is { } copy)
         {
-            PointAt(openKey, copy);
+            FollowCopies(new MessageCopyMap([(open, copy)]));
             return;
         }
 
@@ -383,45 +409,66 @@ public partial class MainViewModel
         if (focusIsHere && ViewMode == ViewMode.Messages) MessageListFocusNowRequested?.Invoke();
     }
 
-    /// <summary>Points a row at another copy of its message, along with everything else holding the old one.</summary>
-    private void BecomeCopy(MailMessageSummary row, MailMessageSummary copy)
-    {
-        PointAt(MessageDeduplicator.PerFolderKeyFor(row), copy);
-        // The row has what the user, or the last check, did to the message. The other copy was cached
-        // whenever its folder was last read, and may be from before that.
-        copy.IsRead          = row.IsRead;
-        copy.IsReplied       = row.IsReplied;
-        copy.IsForwarded     = row.IsForwarded;
-        copy.IsServerFlagged = row.IsServerFlagged;
-        copy.FlagId          = row.FlagId;
-        copy.FlagName        = row.FlagName;
-        copy.FlagColorHex    = row.FlagColorHex;
-        copy.Preview = _showPreview ? TruncatePreview(copy.Preview, _previewLines) : string.Empty;
-        row.CopyLoadedStateFrom(copy);
-    }
+    // ── A message that is now to be reached somewhere else ───────────────────────
 
     /// <summary>
-    /// The open message, message tabs and the message clipboard hold their own objects. Any for
-    /// <paramref name="oldKey"/> now name <paramref name="copy"/>, so that Delete, Archive, Paste and an
-    /// attachment download go to the copy that exists. Message windows are told through
-    /// <see cref="MessageCopyChanged"/>, as they are of a renamed folder.
+    /// Puts new rows in the places of old ones, for messages that are now to be reached somewhere else: as
+    /// another copy, or under a renamed folder's new name. This is the one place that happens. A row never
+    /// changes which message it names (see <see cref="MailMessageSummary.MessageId"/>), so everything that
+    /// follows the row is carried over here: the selection, focus, the open message, tabs and message windows.
     /// </summary>
-    private void PointAt(string oldKey, MailMessageSummary copy)
+    private void ReplaceRows(MessageCopyMap copies)
     {
-        var holders = OpenTabs.OfType<MessageTabViewModel>().Select(t => t.Summary)
-            .Concat(MessageClipboard.Messages);
-        if (MessageDetail is { } open) holders = holders.Append(open);
-        foreach (var held in holders.Where(m => MessageDeduplicator.PerFolderKeyFor(m) == oldKey).ToList())
-        {
-            held.MessageId  = copy.MessageId;
-            held.FolderName = copy.FolderName;
-        }
-        MessageCopyChanged?.Invoke(oldKey, copy);
+        var finish = RowsReplacing?.Invoke(copies);
+        foreach (var (old, _) in copies.Changes) _replacedBy.AddOrUpdate(old, copies.Follow(old));
+        copies.ReplaceIn(_rawMessages);
+
+        var selected = SelectedMessage;
+        var keep = selected == null ? null : copies.Follow(selected);
+        var places = new List<int>();
+        for (var i = 0; i < Messages.Count; i++)
+            if (copies.TryGet(Messages[i], out _)) places.Add(i);
+        // In place, so that the focused row keeps its container; many as one replacement.
+        if (places.Count <= MaxInPlaceListEdits)
+            foreach (var i in places) Messages[i] = copies.Follow(Messages[i]);
+        else
+            ReplaceMessagesKeepingPosition(
+                new BatchObservableCollection<MailMessageSummary>(Messages.Select(copies.Follow)), keep);
+        // The list drops a replaced row from its selection, which the binding brings here.
+        SelectedMessage = keep;
+
+        FollowCopies(copies);
+        finish?.Invoke();
     }
 
-    /// <summary>A message now stands for another copy: the key it had (<see
-    /// cref="MessageDeduplicator.PerFolderKeyFor"/>), and the copy.</summary>
-    public event Action<string, MailMessageSummary>? MessageCopyChanged;
+    /// <summary>The open message, tabs and message windows. Not the message clipboard: what was cut or copied is
+    /// the message where it was then.</summary>
+    private void FollowCopies(MessageCopyMap copies)
+    {
+        foreach (var tab in OpenTabs.OfType<MessageTabViewModel>()) tab.Follow(copies);
+        if (MessageDetail is { } open) MessageDetail = copies.Follow(open);
+        MessageCopiesChanged?.Invoke(copies);
+    }
+
+    /// <summary>Which row took a replaced one's place. Kept only as long as something holds the old row.</summary>
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<MailMessageSummary, MailMessageSummary> _replacedBy = [];
+
+    /// <summary>
+    /// The row standing for this one's message now. For what was begun with a row before it was replaced: a
+    /// message still loading, or a grouped tree whose items are about to be rebuilt.
+    /// </summary>
+    public MailMessageSummary CurrentRowFor(MailMessageSummary row)
+    {
+        while (_replacedBy.TryGetValue(row, out var now)) row = now;
+        return row;
+    }
+
+    /// <summary>Raised before rows are replaced, for the View to note what a list view loses over it. What it
+    /// returns is run once they have been.</summary>
+    public event Func<MessageCopyMap, Action?>? RowsReplacing;
+
+    /// <summary>Messages are now to be reached somewhere else, for the message windows, which hold their own.</summary>
+    public event Action<MessageCopyMap>? MessageCopiesChanged;
 
     /// <summary>
     /// Adds what the live sync cached for a saved view while its folders were being fetched, one after

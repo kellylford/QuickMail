@@ -81,11 +81,20 @@ public sealed class AggregateViewDeletionTests : IDisposable
         public Func<string, Task>? BeforeFetchReturns { get; set; }
         public Func<string, Task>? BeforeListingReturns { get; set; }
         public Task DeleteAnswers { get; set; } = Task.CompletedTask;
-        /// <summary>Messages a listing left out though they are still there, as a paged one can.</summary>
-        public HashSet<string> StillThere { get; } = [];
-        public Task<IReadOnlyList<string>> ConfirmGoneAsync(
-            Guid accountId, string folderName, IReadOnlyList<string> messageIds, CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<string>>([.. messageIds.Where(id => !StillThere.Contains(id))]);
+        /// <summary>Messages the next listing leaves out though they are still there, as one read page by
+        /// page can. The one after that has them.</summary>
+        public HashSet<string> SlipsOnce { get; } = [];
+        public bool Paged { get; set; }
+        public bool HasNoTrash { get; set; }
+        /// <summary>What was asked to be deleted, moved or copied out: the call, folder and ids.</summary>
+        public List<string> Asked { get; } = [];
+        public Func<Task>? DuringCopyOut { get; set; }
+        public Task DetailAnswers { get; set; } = Task.CompletedTask;
+        public override async Task<MailMessageDetail> GetMessageDetailAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
+        {
+            await DetailAnswers;
+            return new MailMessageDetail { AccountId = accountId, FolderName = folderName, MessageId = messageId };
+        }
         public Task MoveAnswers { get; set; } = Task.CompletedTask;
         /// <summary>An account whose folder list cannot be read.</summary>
         public Guid? NoFoldersFor { get; set; }
@@ -107,7 +116,9 @@ public sealed class AggregateViewDeletionTests : IDisposable
         {
             var held = Folders[(accountId, folderName)];
             var answer = new FolderListing(
-                held.Select(m => m.MessageId).ToList(), held.Where(m => !m.IsRead).Select(m => m.MessageId).ToHashSet());
+                held.Select(m => m.MessageId).Where(id => !SlipsOnce.Contains(id)).ToList(),
+                held.Where(m => !m.IsRead).Select(m => m.MessageId).ToHashSet(), Paged);
+            SlipsOnce.Clear();
             lock (Listed) { Listed.Add(folderName); ListingThreads.Add(Environment.CurrentManagedThreadId); }
             if (ListingFails.Contains(folderName)) throw new IOException("The connection dropped.");
             if (BeforeListingReturns != null) await BeforeListingReturns(folderName);
@@ -116,12 +127,34 @@ public sealed class AggregateViewDeletionTests : IDisposable
 
         public override async Task MoveToTrashBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
         {
+            Asked.Add($"trash {folderName} {string.Join(",", messageIds)}");
             await DeleteAnswers;
+            if (HasNoTrash) throw new TrashFolderNotFoundException();
             Folders[(accountId, folderName)].RemoveAll(m => messageIds.Contains(m.MessageId));
         }
 
+        public override Task PermanentlyDeleteBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
+        {
+            Asked.Add($"delete {folderName} {string.Join(",", messageIds)}");
+            Folders[(accountId, folderName)].RemoveAll(m => messageIds.Contains(m.MessageId));
+            return Task.CompletedTask;
+        }
+
+        bool IMailService.CanAppendMessages(Guid accountId) => true;
+
+        async Task IMailService.CopyOriginalMessageToAsync(Guid accountId, string folderName, string messageId, Stream destination, CancellationToken ct)
+        {
+            Asked.Add($"copy {folderName} {messageId}");
+            if (DuringCopyOut != null) await DuringCopyOut();
+            destination.WriteByte(1);
+        }
+
+        Task IMailService.AppendMessageAsync(Guid accountId, string folderName, Stream original, bool isRead, bool isFlagged,
+            DateTimeOffset received, CancellationToken ct) => Task.CompletedTask;
+
         public override async Task MoveMessagesAsync(Guid accountId, string folderName, IList<string> messageIds, string destinationFolder, CancellationToken ct = default)
         {
+            Asked.Add($"move {folderName} {string.Join(",", messageIds)}");
             await MoveAnswers;
             Folders[(accountId, folderName)].RemoveAll(m => messageIds.Contains(m.MessageId));
         }
@@ -387,9 +420,11 @@ public sealed class AggregateViewDeletionTests : IDisposable
         // As the background check finds it, with no refresh.
         await f.Sync.ReconcileFolderAsync(f.Vm.Accounts.Single(), new MailFolderModel { AccountId = Work, FullName = "INBOX" }, default);
 
-        await Until(() => row.FolderName == "Archive", "the row to become the other copy");
-        Assert.Same(row, f.Vm.SelectedMessage);
-        Assert.Equal(place, f.Vm.Messages.IndexOf(row));
+        await Until(() => Lists(f, Work, "10"), "the other copy to take the row's place");
+        var now = Row(f, "Archive 10");
+        Assert.Same(now, f.Vm.SelectedMessage);
+        Assert.Equal(place, f.Vm.Messages.IndexOf(now));
+        Assert.Equal(("2", "INBOX"), (row.MessageId, row.FolderName));   // whoever still holds it can trust it
         Assert.True(f.Vm.IsMessageOpen);
         // Delete and Archive act on the open message: it has to name the copy that exists.
         Assert.Equal(("10", "Archive"), (f.Vm.MessageDetail!.MessageId, f.Vm.MessageDetail.FolderName));
@@ -841,8 +876,9 @@ public sealed class AggregateViewDeletionTests : IDisposable
         var f = await SyncedAsync(TwoInboxes(answersWithTheLastMessage: false));
         await OpenAsync(f, View.AllMail);
         await Settled(f);
-        f.Server.Folders[(Work, "INBOX")].RemoveAll(m => m.MessageId is "2" or "3");
-        f.Server.StillThere.Add("3");
+        f.Server.Folders[(Work, "INBOX")].RemoveAll(m => m.MessageId == "2");
+        f.Server.Paged = true;
+        f.Server.SlipsOnce.Add("3");
 
         await f.Vm.RefreshCommand.ExecuteAsync(null);
         await Until(() => !Lists(f, Work, "2"), "the deleted message to leave");
@@ -859,6 +895,7 @@ public sealed class AggregateViewDeletionTests : IDisposable
         var other = server.Folders[(Work, "Archive")][0];
         server.Folders[(Work, "Archive")].Clear();
         var f = await SyncedAsync(server);
+        AccountOf(f, Work).ImapHost = "imap.gmail.com";
         await OpenAsync(f, View.AllMail);
         var (deleting, answer) = DeleteHeld(f);
         server.Folders[(Work, "Archive")].AddRange([other, Msg(Work, "Archive", "11", 0)]);
@@ -977,17 +1014,15 @@ public sealed class AggregateViewDeletionTests : IDisposable
     });
 
     [Fact]
-    public Task ADeleteTheServerNeverAnswers_DoesNotHideTheMessageForGood_AndTakesItWhenItDoes() => _ui.RunAsync(async () =>
+    public Task ASlowDelete_StaysHiddenHoweverLongTheServerTakes() => _ui.RunAsync(async () =>
     {
         var f = await SyncedAsync(TwoInboxes(answersWithTheLastMessage: false));
         await OpenAsync(f, View.AllMail);
         var (deleting, answer) = DeleteHeld(f);
+
+        _clock.Ahead = RemovalGate.GiveUpAfter * 3;
         await f.Vm.RefreshCommand.ExecuteAsync(null);
         Assert.False(Lists(f, Work, "2"));
-
-        _clock.Ahead = RemovalGate.GiveUpAfter + TimeSpan.FromSeconds(1);
-        await f.Vm.RefreshCommand.ExecuteAsync(null);
-        Assert.True(Lists(f, Work, "2"));
 
         answer.SetResult();
         await deleting;
@@ -1057,6 +1092,20 @@ public sealed class AggregateViewDeletionTests : IDisposable
         }
         Assert.False(Hidden(inbox, byMessage: true));          // never reported done
 
+        // Done, with a load that never ends: the time runs from the server's answer.
+        var stuck = gate.BeginLoad();
+        using (var removal = gate.Begin([inbox], RemovalKind.Delete, everyCopy: _ => true))
+        {
+            _clock.Ahead += RemovalGate.GiveUpAfter * 2;
+            Assert.True(Hidden(archive, byMessage: true));
+            removal.Done([inbox], onlyTheseCopies: true);
+        }
+        Assert.True(Hidden(inbox, byMessage: true));
+        Assert.False(Hidden(archive, byMessage: true));        // deleted for good, from its own folder only
+        _clock.Ahead += RemovalGate.GiveUpAfter + TimeSpan.FromSeconds(1);
+        Assert.False(Hidden(inbox, byMessage: true));
+        stuck.Dispose();
+
         using (gate.Begin([inbox], RemovalKind.Move))
         {
             Assert.False(Hidden(inbox, byMessage: true));
@@ -1066,47 +1115,244 @@ public sealed class AggregateViewDeletionTests : IDisposable
 
     // ── A row that becomes another copy ──────────────────────────────────────────
 
-    [Fact]
-    public Task ARowThatBecomesAnotherCopy_KeepsItsReadAndFlagState() => _ui.RunAsync(async () =>
+    /// <summary>Another client archives the message, and the check of the Inbox finds it gone.</summary>
+    private static async Task ArchivedElsewhereAsync(Fixture f)
     {
-        var f = await SyncedAsync(SharedMessage());
-        await OpenAsync(f, View.AllMail);
-        var row = Row(f, "INBOX 2");
-        row.IsRead = true;
-        row.IsReplied = true;
-        row.FlagId = "mine";
-        row.FlagName = "Mine";
         f.Server.Folders[(Work, "INBOX")].RemoveAll(m => m.MessageId == "2");
+        await f.Sync.ReconcileFolderAsync(AccountOf(f, Work), Inbox(Work), default);
+        await Task.Delay(200, TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public Task ManyMessagesArchivedElsewhereAtOnce_AllStay_AndSoDoesTheSelection() => _ui.RunAsync(async () =>
+    {
+        // More than are changed one row at a time.
+        static string Id(int i) => $"<many{i}@example.com>";
+        var server = new Server
+        {
+            Folders =
+            {
+                [(Work, "INBOX")]   = [.. Enumerable.Range(1, 30).Select(i => Msg(Work, "INBOX", $"{i}", i, Id(i)))],
+                [(Work, "Archive")] = [.. Enumerable.Range(1, 30).Select(i => Msg(Work, "Archive", $"{100 + i}", i, Id(i)))],
+            },
+        };
+        var f = await SyncedAsync(server);
+        await OpenAsync(f, View.AllMail);
+        OpenMessage(f, Row(f, "INBOX 7"));
+        // What the window goes by to put focus back when the whole list is replaced.
+        MailMessageSummary? keptByReplacement = null;
+        f.Vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.Messages)) keptByReplacement = f.Vm.RowKeptByReplacement;
+        };
+        server.Folders[(Work, "INBOX")].RemoveAll(m => m.MessageId != "1");
 
         await f.Sync.ReconcileFolderAsync(AccountOf(f, Work), Inbox(Work), default);
 
-        await Until(() => row.FolderName == "Archive", "the row to become the other copy");
-        Assert.Equal((true, true, "mine", "Mine"), (row.IsRead, row.IsReplied, row.FlagId, row.FlagName));
+        await Until(() => Lists(f, Work, "107"), "the other copies");
+        Assert.Equal(30, f.Vm.Messages.Count);
+        Assert.Same(Row(f, "Archive 107"), f.Vm.SelectedMessage);
+        Assert.Same(f.Vm.SelectedMessage, keptByReplacement);
+        Assert.Equal(6, f.Vm.Messages.IndexOf(f.Vm.SelectedMessage!));
     });
 
     [Fact]
-    public Task AMessageWindow_FollowsItsMessageToTheOtherCopy_SoDeleteActsOnIt() => _ui.RunAsync(async () =>
+    public Task TheOtherCopysRow_HasThatCopysOwnState() => _ui.RunAsync(async () =>
+    {
+        var server = SharedMessage();
+        server.Folders[(Work, "Archive")][0].IsRead = true;
+        var f = await SyncedAsync(server);
+        await OpenAsync(f, View.AllMail);
+        Assert.False(Row(f, "INBOX 2").IsRead);
+
+        await ArchivedElsewhereAsync(f);
+
+        Assert.True(Row(f, "Archive 10").IsRead);
+    });
+
+    [Fact]
+    public Task MessageWindowsAndTabs_FollowTheMessageToTheOtherCopy_AndTheClipboardDoesNot() => _ui.RunAsync(async () =>
     {
         var f = await SyncedAsync(SharedMessage());
         await OpenAsync(f, View.AllMail);
         var row = Row(f, "INBOX 2");
+        f.Vm.OpenMessageTab(row);
+        f.Vm.MessageClipboard.Cut([row]);
         // Its own objects, as after the main list has been elsewhere and back.
-        MailMessageSummary Own() => Msg(Work, "INBOX", "2", 1, Shared);
+        static MailMessageSummary Own() => Msg(Work, "INBOX", "2", 1, Shared);
         var window = new MessageWindowViewModel
         {
             SelectedMessage = Own(), OriginalSummary = Own(),
-            MessageDetail = new MailMessageDetail { AccountId = Work, FolderName = "INBOX", MessageId = "2" },
+            MessageDetail = new MailMessageDetail { AccountId = Work, FolderName = "INBOX", MessageId = "2", HtmlBody = "body" },
         };
-        f.Vm.MessageCopyChanged += window.ApplyCopyChange;   // as MainWindow does for each open window
-        f.Server.Folders[(Work, "INBOX")].RemoveAll(m => m.MessageId == "2");
-        await f.Sync.ReconcileFolderAsync(AccountOf(f, Work), Inbox(Work), default);
-        await Until(() => row.FolderName == "Archive", "the row to become the other copy");
+        window.MessageList.Add(Own());
+        var loadsAgain = false;
+        window.PropertyChanged += (_, e) =>
+            loadsAgain |= e.PropertyName == nameof(window.SelectedMessage) && !window.IsSameMessageElsewhere;
+        f.Vm.MessageCopiesChanged += window.Follow;   // as MainWindow does for each open window
 
-        Assert.Equal(("10", "Archive"), (window.MessageDetail.MessageId, window.MessageDetail.FolderName));
+        await ArchivedElsewhereAsync(f);
+
+        var now = Row(f, "Archive 10");
+        Assert.All([window.SelectedMessage, window.OriginalSummary, window.MessageList[0],
+            f.Vm.OpenTabs.OfType<MessageTabViewModel>().Single().Summary], m => Assert.Same(now, m));
+        Assert.Equal(("10", "Archive", "body"),
+            (window.MessageDetail.MessageId, window.MessageDetail.FolderName, window.MessageDetail.HtmlBody));
+        Assert.False(loadsAgain);
+        Assert.Equal("INBOX", f.Vm.MessageClipboard.Messages.Single().FolderName);
+
         await f.Vm.DeleteMessagesAsync([window.SelectedMessage]);
 
         Assert.Empty(f.Server.Folders[(Work, "Archive")]);
         Assert.DoesNotContain(f.Vm.Messages, m => m.InternetMessageId == Shared);
+    });
+
+    [Fact]
+    public Task AMessageStillLoading_OpensAsItsOtherCopy() => _ui.RunAsync(async () =>
+    {
+        var f = await SyncedAsync(SharedMessage());
+        await OpenAsync(f, View.AllMail);
+        var loaded = new TaskCompletionSource();
+        f.Server.DetailAnswers = loaded.Task;
+        var opening = f.Vm.SelectMessageCommand.ExecuteAsync(Row(f, "INBOX 2"));
+
+        await ArchivedElsewhereAsync(f);
+        loaded.SetResult();
+        await opening;
+
+        Assert.True(f.Vm.IsMessageOpen);
+        Assert.Equal(("10", "Archive"), (f.Vm.MessageDetail!.MessageId, f.Vm.MessageDetail.FolderName));
+        Assert.True(Row(f, "Archive 10").IsRead);
+    });
+
+    // ── What the server is asked to take out ─────────────────────────────────────
+
+    /// <summary>As <see cref="SharedMessage"/>, with an unrelated message in the Inbox under the id the
+    /// other copy has, and a second account to move to.</summary>
+    private static Server SharedMessageAndAnUnrelatedOne()
+    {
+        var server = SharedMessage();
+        server.Folders[(Work, "INBOX")].Add(Msg(Work, "INBOX", "10", 7));
+        server.Folders[(Work, "Trash")] = [Msg(Work, "Trash", "50", 6)];
+        server.Folders[(Home, "INBOX")] = [Msg(Home, "INBOX", "1", 2)];
+        return server;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task MovingToAnotherAccount_TheMessageIsArchivedMeanwhile_NothingElseIsTouched(bool reloadedToo) => _ui.RunAsync(async () =>
+    {
+        var f = await SyncedAsync(SharedMessageAndAnUnrelatedOne());
+        await OpenAsync(f, View.AllMail);
+        var row = Row(f, "INBOX 2");
+        f.Server.DuringCopyOut = async () =>
+        {
+            await ArchivedElsewhereAsync(f);
+            if (reloadedToo) await f.Vm.RefreshCommand.ExecuteAsync(null);
+            Assert.Contains(row, f.Vm.Messages);   // left alone while the move is under way
+        };
+
+        await f.Vm.MoveSelectedMessagesToFolderAsync([row], Inbox(Home));
+
+        Assert.Equal(["copy INBOX 2", "trash INBOX 2"], f.Server.Asked);
+        Assert.Contains(f.Server.Folders[(Work, "INBOX")], m => m.MessageId == "10");
+        Assert.True(Lists(f, Work, "1"));
+        Assert.DoesNotContain(row, f.Vm.Messages);
+        Assert.Contains("10", await f.Store.GetAllMessageIdsAsync(Work, "INBOX"));
+    });
+
+    [Fact]
+    public Task AMoveThatFails_ThenShowsTheOtherCopyOfAMessageArchivedMeanwhile() => _ui.RunAsync(async () =>
+    {
+        var f = await SyncedAsync(SharedMessageAndAnUnrelatedOne());
+        await OpenAsync(f, View.AllMail);
+        f.Server.DuringCopyOut = async () => { await ArchivedElsewhereAsync(f); throw new IOException("Gone."); };
+
+        await f.Vm.MoveSelectedMessagesToFolderAsync([Row(f, "INBOX 2")], Inbox(Home));
+
+        await Until(() => f.Shown.Contains("Archive 10"), "the other copy");
+        Assert.DoesNotContain("INBOX 2", f.Shown);
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task DeletingFromSeveralFolders_AsksForWhatWasChosen_WhateverChangesMeanwhile(bool noTrash) => _ui.RunAsync(async () =>
+    {
+        var f = await SyncedAsync(SharedMessageAndAnUnrelatedOne());
+        await OpenAsync(f, View.AllMail);
+        f.Vm.DestructiveConfirmationRequested = (_, _) => true;
+        f.Server.HasNoTrash = noTrash;
+        var answer = new TaskCompletionSource();
+        f.Server.DeleteAnswers = answer.Task;
+        var trashed = Msg(Work, "Trash", "50", 6);   // from a list of Trash: this one goes for good
+        var home = f.Vm.Messages.Single(m => m.AccountId == Home);
+        var chosen = new List<MailMessageSummary> { home, Row(f, "INBOX 2"), trashed };
+
+        var deleting = f.Vm.DeleteMessagesAsync(chosen);
+        await ArchivedElsewhereAsync(f);
+        chosen.Clear();   // the caller's list is its own
+        answer.SetResult();
+        await deleting;
+
+        string[] expected = noTrash
+            ? ["trash INBOX 1", "delete INBOX 1", "trash INBOX 2", "delete INBOX 2", "delete Trash 50"]
+            : ["trash INBOX 1", "trash INBOX 2", "delete Trash 50"];
+        Assert.Equal(expected, f.Server.Asked);
+        Assert.Contains(f.Server.Folders[(Work, "INBOX")], m => m.MessageId == "10");
+        Assert.Contains("10", await f.Store.GetAllMessageIdsAsync(Work, "INBOX"));
+    });
+
+    [Fact]
+    public Task InGmail_WithTrashHidden_DeletingOneLabelKeepsTheOtherCopy() => _ui.RunAsync(async () =>
+    {
+        // Deleting for good takes a Gmail message out of that folder only. The copy in All Mail is older than
+        // the newest there, so a fetch of what is newer would never bring it back to the cache.
+        var server = SharedMessage("[Gmail]/All Mail");
+        server.Folders[(Work, "[Gmail]/All Mail")].Add(Msg(Work, "[Gmail]/All Mail", "11", 2));
+        var f = await SyncedAsync(server);
+        AccountOf(f, Work).ImapHost = "imap.gmail.com";
+        f.Vm.DestructiveConfirmationRequested = (_, _) => true;
+        server.HasNoTrash = true;
+        await OpenAsync(f, View.AllMail);
+        var (deleting, answer) = DeleteHeld(f);
+        // A refresh that began before the server said what it had done is still waiting when the view is
+        // next opened, so what the delete hides is still being hidden.
+        var fetchAnswers = new TaskCompletionSource();
+        var fetching = false;
+        server.BeforeFetchReturns = _ => { fetching = true; return fetchAnswers.Task; };
+        var refreshing = f.Vm.RefreshCommand.ExecuteAsync(null);
+        await Until(() => fetching, "the refresh to ask the server");
+        server.BeforeFetchReturns = null;
+
+        answer.SetResult();
+        await deleting;
+        Assert.Contains("10", await f.Store.GetAllMessageIdsAsync(Work, "[Gmail]/All Mail"));
+        await OpenAsync(f, View.AllMail);
+        Assert.Contains("[Gmail]/All Mail 10", f.Shown);
+        fetchAnswers.SetResult();
+        await refreshing;
+        await Settled(f);
+
+        Assert.Contains("[Gmail]/All Mail 10", f.Shown);
+    });
+
+    [Fact]
+    public Task OutsideGmail_DeletingOneCopyLeavesTheOneInAnotherFolderOnShow() => _ui.RunAsync(async () =>
+    {
+        var f = await SyncedAsync(SharedMessage());
+        await OpenAsync(f, View.AllMail);
+        var (deleting, answer) = DeleteHeld(f);
+
+        await f.Vm.RefreshCommand.ExecuteAsync(null);
+        Assert.Contains("Archive 10", f.Shown);
+        answer.SetResult();
+        await deleting;
+        await Settled(f);
+
+        Assert.Contains("Archive 10", f.Shown);
+        Assert.Contains("10", await f.Store.GetAllMessageIdsAsync(Work, "Archive"));
     });
 
     [Fact]
@@ -1119,13 +1365,12 @@ public sealed class AggregateViewDeletionTests : IDisposable
         });
         await f.Vm.SelectFolderCommand.ExecuteAsync(MainViewModel.CreateSearchResultsFolder("marmalade", [Work]));
         await Until(() => f.Vm.Messages.Count == 1, "the search");
-        var row = f.Vm.Messages[0];
         f.Server.Folders[(Work, "INBOX")].RemoveAll(m => m.MessageId == "2");
 
         await f.Sync.ReconcileFolderAsync(AccountOf(f, Work), Inbox(Work), default);
 
-        await Until(() => row.FolderName == "Archive", "the result to become the other copy");
-        Assert.Same(row, Assert.Single(f.Vm.Messages));
+        await Until(() => Lists(f, Work, "10"), "the result to become the other copy");
+        Assert.Single(f.Vm.Messages);
     });
 
     // ── What is asked of the server ──────────────────────────────────────────────
@@ -1156,6 +1401,20 @@ public sealed class AggregateViewDeletionTests : IDisposable
 
         await Until(() => !Lists(f, Work, "2"), "the deleted message to leave");
         Assert.Equal(4, f.Vm.Messages.Count(m => m.AccountId == Home));
+    });
+
+    [Fact]
+    public Task InOnlineMode_AFolderTakenOutOfASavedView_LeavesItOnReload() => _ui.RunAsync(async () =>
+    {
+        var f = await SyncedAsync(TwoInboxes(answersWithTheLastMessage: false), onlineMode: true);
+        await OpenAsync(f, View.SavedView);
+        Assert.Equal(f.OnServer(Work, Home), f.Shown);
+        f.Vm.SavedViews.Single().Folders.RemoveAll(v => v.AccountId == Home);
+
+        await f.Vm.RefreshCommand.ExecuteAsync(null);
+        await Settled(f);
+
+        Assert.Equal(f.OnServer(Work), f.Shown);
     });
 
     [Fact]

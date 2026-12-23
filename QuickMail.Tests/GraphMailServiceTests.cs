@@ -346,29 +346,25 @@ public class GraphMailServiceTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task ConfirmGone_AsksByIdOnlyAfterAPagedListing(bool paged)
+    public async Task AFolderListing_SaysWhetherItTookMoreThanOnePage(bool paged)
     {
-        const string inbox = "/me/mailFolders/inbox/messages";
-        var (svc, h) = Make(url =>
-              url.Contains("/me?")             ? (HttpStatusCode.OK, MeJson)
-            : url.Contains("skiptoken")        ? (HttpStatusCode.OK, """{"value":[{"id":"x2"}]}""")
-            : url.Contains(inbox)              ? (HttpStatusCode.OK, paged
+        var (svc, _) = Make(url =>
+              url.Contains("/me?")      ? (HttpStatusCode.OK, MeJson)
+            : url.Contains("skiptoken") ? (HttpStatusCode.OK, """{"value":[{"id":"x2"}]}""")
+            : (HttpStatusCode.OK, paged
                 ? """{"value":[{"id":"x1"}],"@odata.nextLink":"https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages?$skiptoken=P2"}"""
-                : """{"value":[{"id":"x1"}]}""")
-            : url.Contains("/messages/slipped") ? (HttpStatusCode.OK, """{"id":"slipped","parentFolderId":"F1"}""")
-            : url.Contains("/messages/moved")   ? (HttpStatusCode.OK, """{"id":"moved","parentFolderId":"F2"}""")
-            : url.Contains("/messages/deleted") ? (HttpStatusCode.NotFound, """{"error":{"code":"ErrorItemNotFound"}}""")
-            : (HttpStatusCode.OK, """{"id":"F1"}"""));
+                : """{"value":[{"id":"x1"}]}"""));
         var account = GraphAccount();
         var ct = TestContext.Current.CancellationToken;
         await svc.ConnectAsync(account, ct: ct);
-        await svc.GetFolderMessageIdsAsync(account.Id, "inbox", ct);
 
-        var gone = await svc.ConfirmGoneAsync(account.Id, "inbox", ["slipped", "moved", "deleted"], ct);
+        var ids   = await svc.ListFolderAsync(account.Id, "inbox", ct);
+        var dated = await svc.ListFolderDatesAsync(account.Id, "inbox", ct);
 
-        string[] expected = paged ? ["moved", "deleted"] : ["slipped", "moved", "deleted"];
-        Assert.Equal(expected, gone);
-        Assert.Equal(paged, h.Requests.Any(u => u.Contains("/messages/slipped")));
+        string[] expected = paged ? ["x1", "x2"] : ["x1"];
+        Assert.Equal(expected, ids.Ids);
+        Assert.Equal(expected, dated.Messages.Select(m => m.Id));
+        Assert.Equal((paged, paged), (ids.Paged, dated.Paged));
     }
 
     [Fact]

@@ -74,4 +74,19 @@ public partial class MailMessageDetail : MailMessageSummary
     /// QuickMail draft. PlainText for messages not authored by QuickMail or authored before 0.7.2.
     /// </summary>
     public ComposeMode DraftComposeMode { get; set; } = ComposeMode.PlainText;
+
+    /// <summary>As the base, with the body. The attachment list is the same list: the reading pane is
+    /// bound to it, and what has been downloaded into it stays.</summary>
+    public override MailMessageSummary CopyAt(string folderName, string messageId)
+    {
+        var copy = new MailMessageDetail
+        {
+            AccountId = AccountId, FolderName = folderName, MessageId = messageId,
+            ReplyTo = ReplyTo, Bcc = Bcc, PlainTextBody = PlainTextBody, HtmlBody = HtmlBody,
+            Attachments = Attachments, InlineImages = InlineImages,
+            CalendarInvite = CalendarInvite, CalendarIcs = CalendarIcs, DraftComposeMode = DraftComposeMode,
+        };
+        copy.TakeStateOf(this);
+        return copy;
+    }
 }

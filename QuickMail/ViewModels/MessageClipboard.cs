@@ -77,6 +77,11 @@ public sealed class MessageClipboard
         _messages = kept;
         Changed?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>The folder these are in has been renamed (#1083), so they are the same messages under its new
+    /// name. Nothing else changes where a cut or copied message is pasted from.</summary>
+    internal void FollowRename(MessageCopyMap renamed) => _messages = _messages.Select(renamed.Follow).ToList();
+
     /// <summary>
     /// What pasting into <paramref name="destination"/> would do.
     /// <paramref name="isVirtual"/> tells real folders from the app's virtual ones (All Inboxes,

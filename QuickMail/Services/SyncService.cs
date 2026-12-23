@@ -864,7 +864,7 @@ public partial class SyncService : ISyncService
             return await SurfaceArrivalsAsync(account, folder, initial, ct);
         }
 
-        var serverIdDates = await _imap.GetFolderMessageIdDatesAsync(account.Id, folder.FullName, ct);
+        var (serverIdDates, paged) = await _imap.ListFolderDatesAsync(account.Id, folder.FullName, ct);
 
         // Fetch only when the server lists a WITHIN-WINDOW id we don't yet hold — old mail the cache never
         // captured (older than the window) is not a reason to fetch.
@@ -894,7 +894,7 @@ public partial class SyncService : ISyncService
         // already have (no second server round-trip).
         var localIds = new HashSet<string>(cacheReadStates.Keys);
         var serverIds = serverIdDates.Select(m => m.Id).ToList();
-        await ReconcileDeletionsAsync(account, folder, localIds, serverIds, ct);
+        await ReconcileDeletionsAsync(account, folder, localIds, serverIds, paged, ct);
         NoteReconciled(account, folder);
 
         return incoming;
@@ -994,7 +994,7 @@ public partial class SyncService : ISyncService
         if (listing.UnreadIds is { } unread)
             await ReconcileReadStatesAsync(
                 account, folder, listing.Ids.Where(id => !unread.Contains(id)).Select(id => (id, true)), cached, justFetchedIds: null);
-        var removed = await ReconcileDeletionsAsync(account, folder, [.. cached.Keys], listing.Ids, ct);
+        var removed = await ReconcileDeletionsAsync(account, folder, [.. cached.Keys], listing.Ids, listing.Paged, ct);
         NoteReconciled(account, folder);
         return removed;
     }
@@ -1007,7 +1007,8 @@ public partial class SyncService : ISyncService
     /// the _probeMode guard and the empty-cache no-op.
     /// </summary>
     private async Task<int> ReconcileDeletionsAsync(
-        AccountModel account, MailFolderModel folder, HashSet<string> localIds, IList<string> serverIds, CancellationToken ct)
+        AccountModel account, MailFolderModel folder, HashSet<string> localIds, IList<string> serverIds,
+        bool paged, CancellationToken ct)
     {
         // A backend whose listing is not authoritative for deletions (POP3: the server drops a
         // message from its listing the moment it is collected, and the cache is then the only copy)
@@ -1017,8 +1018,12 @@ public partial class SyncService : ISyncService
 
         var serverSet  = new HashSet<string>(serverIds);
         var deletedIds = localIds.Where(id => !serverSet.Contains(id)).ToList();
-        if (deletedIds.Count > 0)
-            deletedIds = [.. await _imap.ConfirmGoneAsync(account.Id, folder.FullName, deletedIds, ct)];
+        if (deletedIds.Count > 0 && paged)
+        {
+            // Read page by page, a listing can miss a message that is there. Missing twice, it has gone.
+            var again = (await _imap.ListFolderAsync(account.Id, folder.FullName, ct)).Ids.ToHashSet(StringComparer.Ordinal);
+            deletedIds.RemoveAll(again.Contains);
+        }
 
         if (deletedIds.Count == 0) return 0;
 

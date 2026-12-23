@@ -23,8 +23,8 @@ public enum RemovalKind
 /// the list, and every fetched message passes <see cref="HidesCopy"/> on its way into the cache.
 ///
 /// <para>A removal that is done stays marked until every load begun before that has ended. One that fails
-/// is forgotten, and none is remembered past <see cref="GiveUpAfter"/>: a server that never answers must
-/// not hide mail for good. Safe on any thread, since syncs ask it off the UI thread.</para>
+/// is forgotten, and one that is done is not remembered past <see cref="GiveUpAfter"/>, whatever load has
+/// still not ended. Safe on any thread, since syncs ask it off the UI thread.</para>
 /// </summary>
 public sealed class RemovalGate(TimeProvider? clock = null)
 {
@@ -40,7 +40,8 @@ public sealed class RemovalGate(TimeProvider? clock = null)
     internal sealed class Mark
     {
         public RemovalKind Kind { get; init; }
-        public DateTimeOffset Since { get; set; }
+        /// <summary>When the server's answer came. Until then the mark stands, however long that takes.</summary>
+        public DateTimeOffset? Since { get; set; }
         /// <summary>Set when the removal is done: the newest load that had begun by then.</summary>
         public long? DoneDuring { get; set; }
     }
@@ -67,7 +68,7 @@ public sealed class RemovalGate(TimeProvider? clock = null)
             var removal = new Removal(this);
             foreach (var m in messages)
             {
-                var mark = new Mark { Kind = kind, Since = _clock.GetUtcNow() };
+                var mark = new Mark { Kind = kind };
                 var copy = MessageDeduplicator.PerFolderKeyFor(m);
                 var message = MessageDeduplicator.CollapseKeyFor(m);
                 _copies[copy] = mark;
@@ -75,7 +76,7 @@ public sealed class RemovalGate(TimeProvider? clock = null)
                 _messages.Remove(message);
                 var all = kind == RemovalKind.Delete && everyCopy?.Invoke(m) == true;
                 if (all) _messages[message] = mark;
-                removal.Marks[copy] = (mark, all ? message : null);
+                removal.Marks[m] = (mark, copy, all ? message : null);
             }
             return removal;
         }
@@ -105,7 +106,8 @@ public sealed class RemovalGate(TimeProvider? clock = null)
     public bool IsLeaving(MailMessageSummary m)
     {
         lock (_lock)
-            return _copies.TryGetValue(MessageDeduplicator.PerFolderKeyFor(m), out var mark) && !Expired(mark);
+            return _copies.Count > 0
+                && _copies.TryGetValue(MessageDeduplicator.PerFolderKeyFor(m), out var mark) && !Expired(mark);
     }
 
     private bool IsHiding(Dictionary<string, Mark> marks, string key) =>
@@ -119,7 +121,12 @@ public sealed class RemovalGate(TimeProvider? clock = null)
     {
         // Only its own: a later removal of the same message has a mark of its own by now.
         if (_copies.TryGetValue(copy, out var held) && ReferenceEquals(held, mark)) _copies.Remove(copy);
-        if (message != null && _messages.TryGetValue(message, out held) && ReferenceEquals(held, mark)) _messages.Remove(message);
+        if (message != null) ForgetMessage(message, mark);
+    }
+
+    private void ForgetMessage(string message, Mark mark)
+    {
+        if (_messages.TryGetValue(message, out var held) && ReferenceEquals(held, mark)) _messages.Remove(message);
     }
 
     private void ForgetSettled()
@@ -146,22 +153,24 @@ public sealed class RemovalGate(TimeProvider? clock = null)
         private readonly HashSet<string> _doneMessages = new(StringComparer.Ordinal);
         private readonly HashSet<string> _doneCopies = new(StringComparer.Ordinal);
 
-        internal Dictionary<string, (Mark Mark, string? Message)> Marks { get; } = new(StringComparer.Ordinal);
+        /// <summary>By the object handed to <see cref="Begin"/>, with the keys it had then.</summary>
+        internal Dictionary<MailMessageSummary, (Mark Mark, string Copy, string? Message)> Marks { get; } =
+            new(ReferenceEqualityComparer.Instance);
 
         internal Removal(RemovalGate gate) => _gate = gate;
 
         /// <summary>The server has taken these out.</summary>
-        public void Done(IEnumerable<MailMessageSummary> messages)
+        /// <param name="onlyTheseCopies">Their other copies are still there, whatever was expected.</param>
+        public void Done(IEnumerable<MailMessageSummary> messages, bool onlyTheseCopies = false)
         {
             lock (_gate._lock)
             {
                 foreach (var m in messages)
                 {
-                    var copy = MessageDeduplicator.PerFolderKeyFor(m);
-                    if (!Marks.Remove(copy, out var held)) continue;
-                    _doneCopies.Add(copy);
-                    if (held.Message != null) _doneMessages.Add(held.Message);
-                    // From now, not from when it was asked for: it may have outlived the first allowance.
+                    if (!Marks.Remove(m, out var held)) continue;
+                    _doneCopies.Add(held.Copy);
+                    if (held.Message != null && onlyTheseCopies) _gate.ForgetMessage(held.Message, held.Mark);
+                    else if (held.Message != null) _doneMessages.Add(held.Message);
                     held.Mark.Since = _gate._clock.GetUtcNow();
                     held.Mark.DoneDuring = _gate._lastLoad;
                 }
@@ -179,7 +188,7 @@ public sealed class RemovalGate(TimeProvider? clock = null)
         {
             lock (_gate._lock)
             {
-                foreach (var (copy, (mark, message)) in Marks) _gate.Forget(copy, mark, message);
+                foreach (var (mark, copy, message) in Marks.Values) _gate.Forget(copy, mark, message);
                 Marks.Clear();
             }
         }
