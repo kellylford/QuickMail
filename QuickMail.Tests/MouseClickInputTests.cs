@@ -1928,7 +1928,7 @@ public class MouseClickInputTests
         private TreeViewItem RowFor(FolderTreeNode node)
         {
             // A child row's container belongs to its parent row, not to the tree.
-            ItemsControl parent = ReferenceEquals(node, Inbox) ? FolderTree : RowFor(Inbox);
+            ItemsControl parent = _vm.FolderTree!.Contains(node) ? FolderTree : RowFor(Inbox);
             parent.UpdateLayout();
             var row = parent.ItemContainerGenerator.ContainerFromItem(node) as TreeViewItem;
             Assert.True(row is not null, "no row was realized for '" + node.Label + "'.");
