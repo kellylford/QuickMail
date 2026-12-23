@@ -139,14 +139,66 @@ public partial class AddAccountDialog : Window
     /// </summary>
     private void ShowOrHidePassword()
     {
+        // The label and the sign-in buttons share a letter, and are only on screen together while the box
+        // is being kept. The letter is the button's then. The label's text, and so the box's name, is the same.
+        if (LblPassword.Content is string label)
+            _passwordLabel ??= label;
+        LblPassword.Content = _vm.IsPasswordAuth ? _passwordLabel : _passwordLabel?.Replace("_", "", StringComparison.Ordinal);
+
         var show = _vm.IsPasswordAuth || ReferenceEquals(FocusManager.GetFocusedElement(this), PasswordBox);
-        PasswordPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        if (!show) DropPassword();
+        if (!show && PasswordPanel.IsVisible && Mouse.LeftButton == MouseButtonState.Pressed)
+            HidePasswordOnceTheMouseIsUp();
+        else
+            PasswordPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>The label as written, with its access key.</summary>
+    private string? _passwordLabel;
+
+    private bool _hidingPasswordOnMouseUp;
+
+    /// <summary>
+    /// A button takes focus when the mouse goes down and clicks when it comes up. Hiding the box in
+    /// between would move everything below it out from under the pointer, and the click would be lost.
+    /// The clicked control captures the mouse, so the release is seen outside the window too; losing the
+    /// capture, or the mouse coming back with its button up, ends the wait as well.
+    /// </summary>
+    private void HidePasswordOnceTheMouseIsUp()
+    {
+        if (_hidingPasswordOnMouseUp) return;
+        _hidingPasswordOnMouseUp = true;
+        MouseEventHandler onMouse = null!;
+        MouseButtonEventHandler onButton = (_, e) => onMouse(this, e);
+        onMouse = (_, e) =>
+        {
+            var captureLost = e.RoutedEvent == Mouse.LostMouseCaptureEvent && Mouse.Captured is null;
+            if (e.LeftButton == MouseButtonState.Pressed && !captureLost) return;
+
+            RemoveHandler(Mouse.PreviewMouseUpEvent, onButton);
+            RemoveHandler(Mouse.PreviewMouseMoveEvent, onMouse);
+            RemoveHandler(Mouse.LostMouseCaptureEvent, onMouse);
+            _hidingPasswordOnMouseUp = false;
+            // After this event has finished, since the click comes at the end of it.
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (!_vm.IsPasswordAuth && !ReferenceEquals(FocusManager.GetFocusedElement(this), PasswordBox))
+                    PasswordPanel.Visibility = Visibility.Collapsed;
+            }, System.Windows.Threading.DispatcherPriority.Input);
+        };
+        AddHandler(Mouse.PreviewMouseUpEvent, onButton, handledEventsToo: true);
+        AddHandler(Mouse.PreviewMouseMoveEvent, onMouse, handledEventsToo: true);
+        AddHandler(Mouse.LostMouseCaptureEvent, onMouse, handledEventsToo: true);
     }
 
     // LostFocus, not LostKeyboardFocus: it is raised when focus goes elsewhere in this window, and not
     // when the user switches to another one.
-    private void PasswordBox_LostFocus(object sender, RoutedEventArgs e) => ShowOrHidePassword();
+    private void PasswordBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        // Only here, where a box the account does not need was being kept. Choosing another way to sign
+        // in under Advanced settings hides the box too, and what was typed is there if they change back.
+        if (!_vm.IsPasswordAuth) DropPassword();
+        ShowOrHidePassword();
+    }
 
     private void DropPassword()
     {
