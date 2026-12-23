@@ -428,6 +428,8 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                 // into, as in the reading pane. Without it TextScript finds nowhere to write and the
                 // outcome is silent (found in the VM test of #1196).
                 LinkContextMenuSupport.StatusRegionScript +
+                // And the one a command's outcome is spoken from while focus is in the message (#1416).
+                MessageBodyAnnouncer.RegionScript +
                 // Which link the user activated, so a navigation can be matched to it (#728 review).
                 LinkActivationGate.ReportActivationsScript +
                 // Alt+letter opens that menu, as it does outside the message.
@@ -1177,6 +1179,35 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
 
     Action? IParksMessageBodyFocus.MoveFocusOutOfMessageBody() => MoveFocusOutOfMessageBody();
 
+    /// <summary>Set while a palette opened from the message body is up, until focus is back in the body.</summary>
+    private bool _paletteOpenedFromBody;
+
+    /// <summary>
+    /// Says a command's outcome once, in the message when focus is there (see <see cref="MessageBodyAnnouncer"/>).
+    /// One chosen from the menu bar or the palette, opened while reading, waits until focus is back in the
+    /// message: both returns are queued at Input priority.
+    /// </summary>
+    internal void SayWhereFocusIs(string text)
+    {
+        if (_menuEnteredFromBody || _paletteOpenedFromBody)
+            Dispatcher.InvokeAsync(Say, DispatcherPriority.Background);
+        else
+            Say();
+
+        void Say()
+        {
+            // Inside the WebView2 body WPF reports nothing focused, or this window (#672).
+            var inBody = MessageBodyHoldsFocus || ReferenceEquals(Keyboard.FocusedElement, this);
+            var core = inBody && _webViewReady ? MessageBody.CoreWebView2 : null;
+            MessageBodyAnnouncer.SayAsync(
+                    text,
+                    AccessibilityHelper.WouldAnnounce(AnnouncementCategory.Result),
+                    core is null ? null : core.ExecuteScriptAsync,
+                    said => AccessibilityHelper.Announce(this, said, category: AnnouncementCategory.Result))
+                .LogFaults("say command outcome");
+        }
+    }
+
     private void OpenCommandPalette()
     {
         var prev = Keyboard.FocusedElement as IInputElement;
@@ -1195,8 +1226,10 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         // from there it crashed a screen reader (#676), the modal loop + WebView2 combination CLAUDE.md
         // describes. Focus goes back into the body, the way Tab and F6 enter it, once a chosen command,
         // queued before the palette closes, has run, unless that command put focus somewhere of its own.
+        _paletteOpenedFromBody = true;
         palette.Closed += (_, _) => Dispatcher.InvokeAsync(() =>
         {
+            _paletteOpenedFromBody = false;
             if (!IsActive) return;
             if (palette.CommandChosen)
             {

@@ -4663,6 +4663,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 +"});"
                 // The live region the link menu writes outcomes into (issues #671, #329).
                 + LinkContextMenuSupport.StatusRegionScript
+                // And the one a command's outcome is spoken from while focus is in the message (#1416).
+                + MessageBodyAnnouncer.RegionScript
                 // Which link the user activated, so a navigation can be matched to it (#728 review).
                 + LinkActivationGate.ReportActivationsScript
                 // Alt+letter opens that menu, as it does outside the message.
@@ -6551,10 +6553,34 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // ── Mark as Read, Mark as Unread ─────────────────────────────────────────
 
     private Task MarkReadCommand() =>
-        _vm.MarkMessagesReadAsync((_targetBeforeOpening ?? CurrentReadStateTarget()).ForMarkAsRead(_vm.LoadedMessages));
+        _vm.MarkMessagesReadAsync((_targetBeforeOpening ?? CurrentReadStateTarget()).ForMarkAsRead(_vm.LoadedMessages), SayWhereFocusIs);
 
     private Task MarkUnreadCommand() =>
-        _vm.MarkMessagesUnreadAsync((_targetBeforeOpening ?? CurrentReadStateTarget()).Messages);
+        _vm.MarkMessagesUnreadAsync((_targetBeforeOpening ?? CurrentReadStateTarget()).Messages, SayWhereFocusIs);
+
+    /// <summary>
+    /// Says a command's outcome once, in the message when focus is there (see <see cref="MessageBodyAnnouncer"/>).
+    /// A command chosen from the menu bar or the palette, opened while reading, runs before focus is back in
+    /// the message, so its outcome waits for that: both returns are queued at Input priority.
+    /// </summary>
+    private void SayWhereFocusIs(string text)
+    {
+        if (_menuEnteredFromBody || _paletteRestoresFocus)
+            Dispatcher.InvokeAsync(Say, DispatcherPriority.Background);
+        else
+            Say();
+
+        void Say()
+        {
+            var core = IsMessageBodyFocused && _webViewReady ? MessageBody.CoreWebView2 : null;
+            MessageBodyAnnouncer.SayAsync(
+                    text,
+                    AccessibilityHelper.WouldAnnounce(AnnouncementCategory.Result),
+                    core is null ? null : core.ExecuteScriptAsync,
+                    said => AccessibilityHelper.Announce(this, said, interrupt: true, category: AnnouncementCategory.Result))
+                .LogFaults("say command outcome");
+        }
+    }
 
     /// <summary>Set only while a command chosen from the menu bar or the Command Palette runs: the target when
     /// that opened, so key, menu and palette act on the same messages.</summary>
@@ -7614,17 +7640,16 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         };
         winVm.MarkReadAction = () =>
         {
-            _vm.MarkMessagesReadAsync(WindowMessage(), SayInWindow).LogFaults("MessageWindow mark read");
+            _vm.MarkMessagesReadAsync(WindowMessage(), win.SayWhereFocusIs).LogFaults("MessageWindow mark read");
         };
         winVm.MarkUnreadAction = () =>
         {
-            _vm.MarkMessagesUnreadAsync(WindowMessage(), SayInWindow).LogFaults("MessageWindow mark unread");
+            _vm.MarkMessagesUnreadAsync(WindowMessage(), win.SayWhereFocusIs).LogFaults("MessageWindow mark unread");
         };
         // Opening a message is not a command to report on.
         winVm.MarkReadOnOpenAction = _vm.MarkOpened;
         // Mark as Read and Mark as Unread (#1416) act on this window's message and say so here, where the user is.
         IReadOnlyList<MailMessageSummary> WindowMessage() => winVm.SelectedMessage is { } shown ? [shown] : [];
-        void SayInWindow(string text) => AccessibilityHelper.Announce(win, text, category: AnnouncementCategory.Result);
         // Move to Archive (#1010): the window's own message, and the window closes as after Delete. When
         // there is nothing to do (no Archive folder, or already in it) it says why, here, and stays open.
         winVm.ArchiveAction = () =>
