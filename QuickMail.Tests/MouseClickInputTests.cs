@@ -671,6 +671,21 @@ public class MouseClickInputTests
 
             Assert.False(app.IsMessageOpen);
             Assert.True(app.IsMessageListItselfFocused, "focus is on " + app.FocusedDescription);
+
+            // From the blank page, neither key went anywhere.
+            const ushort VK_TAB = 0x09;
+            foreach (var (key, back) in new[] { ("Tab", false), ("Shift+Tab", true) })
+            {
+                OsInput.PressKey(VK_TAB, shift: back);
+                app.WaitUntil(() => app.IsAControlFocused && !app.IsMessageListItselfFocused,
+                              () => key + " did not leave the list; focus is on " + app.FocusedDescription);
+                app.Settle();
+                Assert.False(app.BodyHasFocus, key + " went into the empty page.");
+                OsInput.PressKey(VK_TAB, shift: !back);
+                app.WaitUntil(() => app.IsMessageListItselfFocused,
+                              () => "focus did not come back to the list after " + key + "; it is on " + app.FocusedDescription);
+                app.Settle();
+            }
         });
     }
 
@@ -2385,6 +2400,9 @@ public class MouseClickInputTests
         /// <summary>The tab strip's tabs, a message's by its subject in the list, with a star on the one marked active.</summary>
         public string Tabs => On(() => string.Join(", ", Find<ListBox>("TabStrip").Items.OfType<TabSessionViewModel>()
             .Select(t => (ReferenceEquals(t, _vm.ActiveTab) && ReferenceEquals(t, Find<ListBox>("TabStrip").SelectedItem) ? "*" : "") + (t is MessageTabViewModel m ? m.Summary.Subject : t.Title))));
+
+        /// <summary>Focus is on something in the window, not on the window itself or nowhere.</summary>
+        public bool IsAControlFocused => On(() => System.Windows.Input.Keyboard.FocusedElement is FrameworkElement and not Window);
 
         public bool IsMessageListItselfFocused => On(() => MessageList.IsKeyboardFocused);
 
