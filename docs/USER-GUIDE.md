@@ -659,11 +659,11 @@ If you would like each row to say whether its conversation is watched, turn on t
 
 ### Jumping to an Item by Typing
 
-In the folder tree, the message list, and the Conversations, From, and To trees, type the first letter of what you want to reach and the selection jumps to the next item starting with that letter. Keep typing to narrow it — letters typed within about a second of each other build up a longer prefix, so "arc" reaches Archive rather than stopping at Address book. Pause, and the next letter starts a fresh prefix. Pressing the same letter repeatedly steps through every item beginning with it, and the search wraps around to the top when it runs off the end.
+In the folder tree, the message list, and the Conversations, From, and To trees, type the first letter of what you want to reach and the selection jumps to the next item starting with that letter. Keep typing to narrow it — letters typed within about a second of each other build up a longer prefix, so "arc" reaches Archive rather than stopping at Address book. Pause, and the next letter starts a fresh prefix. In the folder tree and the folder pickers you can type a folder's whole name, spaces included, and land on that folder. Pressing the same letter repeatedly steps through every item beginning with it, and the search wraps around to the top when it runs off the end.
 
 What each list matches is the text you would expect to hear first: the folder name in the folder tree (only folders currently expanded into view), the sender in the message list — or the subject when a message has no sender — the conversation subject in Conversations, and the person's name in the From and To trees.
 
-The same typing works in the **Go to Folder** picker, in the address book's contact, group, and member lists, and in the [Message List Fields](#message-list-fields) window.
+The same typing works in the **Go to Folder** picker. There you can type a folder's own name, such as "Receipts", or its name with the account, as the list reads it, such as "Work - Receipts". It also works in the address book's contact, group, and member lists, and in the [Message List Fields](#message-list-fields) window.
 
 ### Expanding and Collapsing Folders
 

@@ -674,12 +674,61 @@ public partial class FolderPickerWindow : Window
             return;
         }
 
+        // Space inside a name being typed. The list box takes the key to select the focused item, so it
+        // never arrives as text; one that doesn't follow typed letters is left to the list box.
+        if (e.Key == Key.Space && Keyboard.Modifiers is ModifierKeys.None or ModifierKeys.Shift &&
+            _typeAhead.TryAppend(" ", FolderListBox, out var withSpace, spaceExtends: true))
+        {
+            SelectInList(withSpace);
+            e.Handled = true;
+            return;
+        }
+
         if (IsSearchGesture(e))
         {
+            // "/" goes to the search box, unless it carries on a folder path being typed, such as
+            // "Clients/2024".
+            if (_typeAhead.TryPeek("/", FolderListBox, out var path) && path.Length > 1 && SelectInList(path))
+            {
+                _typeAhead.Commit(path, FolderListBox);
+                e.Handled = true;
+                return;
+            }
+
             e.Handled = true;
             BeginSearch();
         }
     }
+
+    private void FolderListBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
+    {
+        if (TreeViewFocusHelper.ModifiersAllowTypeAhead &&
+            _typeAhead.TryAppend(e.Text, FolderListBox, out var prefix, spaceExtends: true) &&
+            SelectInList(prefix))
+            e.Handled = true;
+    }
+
+    /// <summary>Selects and focuses the folder the typed text means; false when none matches.</summary>
+    private bool SelectInList(string typed)
+    {
+        var items = FolderListBox.Items.Cast<FolderPickerItem>().ToList();
+        var index = FindByTypedName(items, FolderListBox.SelectedIndex, typed);
+        if (index < 0) return false;
+
+        FolderListBox.SelectedIndex = index;
+        // The list is virtualized: the item has no container to focus until it is scrolled to.
+        FolderListBox.ScrollIntoView(items[index]);
+        FolderListBox.UpdateLayout();
+        (FolderListBox.ItemContainerGenerator.ContainerFromIndex(index) as ListBoxItem)?.Focus();
+        return true;
+    }
+
+    /// <summary>
+    /// The folder for the typed text (#1429): by its path first, so typing a folder's own name works
+    /// whichever account it is in, then by the name it is shown by, "Club - INBOX".
+    /// </summary>
+    internal static int FindByTypedName(IReadOnlyList<FolderPickerItem> items, int selected, string typed) =>
+        TypeAheadMatcher.FindNextName(items, selected, typed, i => i.FolderPath, i => i.DisplayName);
 
     private static bool IsSearchGesture(KeyEventArgs e)
     {
@@ -714,7 +763,7 @@ public partial class FolderPickerWindow : Window
             return;
 
         if (FolderTreeView.ItemsSource is IEnumerable<FolderTreeNode> roots &&
-            _typeAhead.TryAppend(e.Text, FolderTreeView, out var prefix) &&
+            _typeAhead.TryAppend(e.Text, FolderTreeView, out var prefix, spaceExtends: true) &&
             TreeViewFocusHelper.TrySelectNextMatch(FolderTreeView, roots, prefix))
             e.Handled = true;
     }
@@ -1438,8 +1487,7 @@ public partial class FolderPickerWindow : Window
         return true;
     }
 
-    // Internal (not private) so TypeAheadWiringTests can assert the flat list's
-    // TextSearch.TextPath resolves to a real property on this type.
+    // Internal (not private) so tests can check what typing in the flat list lands on.
     internal sealed class FolderPickerItem
     {
         public FolderPickerItem(

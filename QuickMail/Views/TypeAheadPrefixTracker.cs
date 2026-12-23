@@ -44,17 +44,22 @@ public sealed class TypeAheadPrefixTracker
     /// (and leaves all state untouched) for null/whitespace text or text containing control
     /// characters — a rejected keystroke neither extends the prefix nor refreshes the window.
     /// </summary>
-    public bool TryPeek(string? text, object scope, out string prefix)
-        => TryCompute(text, scope, _clock.GetUtcNow(), out prefix);
+    /// <param name="spaceExtends">
+    /// Whether a space typed inside the window is part of the text, as in a native Windows list, so a
+    /// name such as "Old Mail" can be typed whole (#1429). A space never starts a prefix. Off by
+    /// default because in the lists of check boxes and the shortcuts list Space acts on the item.
+    /// </param>
+    public bool TryPeek(string? text, object scope, out string prefix, bool spaceExtends = false)
+        => TryCompute(text, scope, _clock.GetUtcNow(), spaceExtends, out prefix);
 
     /// <summary>
     /// Computes the prefix and commits it: the buffer, scope, and last-input time all update,
     /// so the next keystroke within the window extends this prefix.
     /// </summary>
-    public bool TryAppend(string? text, object scope, out string prefix)
+    public bool TryAppend(string? text, object scope, out string prefix, bool spaceExtends = false)
     {
         var now = _clock.GetUtcNow();
-        if (!TryCompute(text, scope, now, out prefix))
+        if (!TryCompute(text, scope, now, spaceExtends, out prefix))
             return false;
 
         _buffer = prefix;
@@ -76,9 +81,17 @@ public sealed class TypeAheadPrefixTracker
         _lastInputUtc = _clock.GetUtcNow();
     }
 
-    private bool TryCompute(string? text, object scope, DateTimeOffset now, out string prefix)
+    private bool TryCompute(string? text, object scope, DateTimeOffset now, bool spaceExtends, out string prefix)
     {
         prefix = string.Empty;
+
+        // Strict '>' so input at exactly the reset delay still accumulates.
+        var startsOver = !ReferenceEquals(_scope, scope) || now - _lastInputUtc > _resetDelay;
+        if (spaceExtends && text == " " && !startsOver && _buffer.Length > 0)
+        {
+            prefix = _buffer + " ";
+            return true;
+        }
 
         if (string.IsNullOrWhiteSpace(text))
             return false;
@@ -87,8 +100,7 @@ public sealed class TypeAheadPrefixTracker
         if (trimmed.Any(char.IsControl))
             return false;
 
-        // Strict '>' so input at exactly the reset delay still accumulates.
-        if (!ReferenceEquals(_scope, scope) || now - _lastInputUtc > _resetDelay)
+        if (startsOver)
             prefix = trimmed;
         else if (IsRepeatOfBuffer(trimmed))
             // The same single letter again keeps the one-character prefix instead of building
@@ -132,6 +144,35 @@ public static class TypeAheadMatcher
                 return idx;
         }
 
+        return -1;
+    }
+
+    /// <summary>
+    /// <see cref="FindNext"/> for names typed whole (#1429). An item whose name is exactly what was
+    /// typed comes before one that only starts with it, so "Archive" lands on Archive and not on
+    /// "Archive 2024", wherever the selection started. A single letter only steps, as in FindNext.
+    /// </summary>
+    /// <param name="textsOf">The names an item goes by, in the order they are tried: every item is
+    /// tried by the first name before any by the second.</param>
+    public static int FindNextName<T>(
+        IReadOnlyList<T> items, int startIndex, string prefix, params Func<T, string?>[] textsOf)
+    {
+        if (prefix.Length > 1)
+        {
+            var from = Math.Max(startIndex, 0);
+            foreach (var textOf in textsOf)
+                for (int i = 0; i < items.Count; i++)
+                {
+                    var idx = (from + i) % items.Count;
+                    if (string.Equals(textOf(items[idx]), prefix, StringComparison.OrdinalIgnoreCase)) return idx;
+                }
+        }
+
+        foreach (var textOf in textsOf)
+        {
+            var idx = FindNext(items, textOf, startIndex, prefix);
+            if (idx >= 0) return idx;
+        }
         return -1;
     }
 }

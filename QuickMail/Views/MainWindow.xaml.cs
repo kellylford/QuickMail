@@ -3169,7 +3169,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // items — never the visible tree as a whole (see TreeViewFocusHelper.TrySelectNextMatch).
     private void FolderList_PreviewTextInput(object sender, System.Windows.Input.TextCompositionEventArgs e)
     {
-        if (TryBuildTypeAheadPrefix(e.Text, FolderList, out var prefix) &&
+        if (TryBuildTypeAheadPrefix(e.Text, FolderList, out var prefix, spaceExtends: true) &&
             TreeViewFocusHelper.TrySelectNextMatch(FolderList, FolderList.Items.OfType<FolderTreeNode>(), prefix))
             e.Handled = true;
     }
@@ -3305,10 +3305,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     }
 
     // Commit route (PreviewTextInput): records the keystroke so the next one extends the prefix.
-    private bool TryBuildTypeAheadPrefix(string? text, object scope, out string prefix)
+    private bool TryBuildTypeAheadPrefix(string? text, object scope, out string prefix, bool spaceExtends = false)
     {
         prefix = string.Empty;
-        return TreeViewFocusHelper.ModifiersAllowTypeAhead && _typeAhead.TryAppend(text, scope, out prefix);
+        return TreeViewFocusHelper.ModifiersAllowTypeAhead && _typeAhead.TryAppend(text, scope, out prefix, spaceExtends);
     }
 
     // Peek route (PreviewKeyDown): computes the prefix without recording it. The KeyDown site

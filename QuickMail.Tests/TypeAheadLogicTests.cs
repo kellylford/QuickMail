@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using QuickMail.Models;
 using QuickMail.Views;
 using Xunit;
 
@@ -16,10 +17,9 @@ namespace QuickMail.Tests;
 /// keystrokes inside WPF TextSearch's reset window (removed in #414 as the least reliable
 /// tests in the suite); here the reset window is exercised exactly, including its boundary.</para>
 ///
-/// <para>These tests pin CURRENT behavior. In particular: whitespace keystrokes are rejected
-/// and do not extend the window, so a prefix can never contain a space ("new y" builds "newy",
-/// which does not match "New York"). Whether that should change is an open UX question on
-/// issue #415 — do not "fix" it here without a decision.</para>
+/// <para>A space is part of the prefix only where the caller asks for it, as the folder lists do so a
+/// folder's whole name can be typed (#1429). Elsewhere whitespace keystrokes are rejected and do not
+/// extend the window, so "new y" builds "newy", which does not match "New York".</para>
 /// </summary>
 public class TypeAheadLogicTests
 {
@@ -172,11 +172,9 @@ public class TypeAheadLogicTests
     }
 
     [Fact]
-    public void SpacesCannotEnterThePrefix_PinnedCurrentBehavior()
+    public void SpacesStayOutOfThePrefixUnlessAskedFor()
     {
-        // Typing "new y" yields "newy": the space keystroke is dropped, so multi-word names
-        // like "New York" can never be prefix-matched past the first word. Open UX question
-        // on issue #415; this test documents the behavior, it does not endorse it.
+        // Typing "new y" yields "newy". In a list of check boxes Space has to reach the box.
         var (tracker, _) = Make();
         tracker.TryAppend("n", ScopeA, out _);
         tracker.TryAppend("e", ScopeA, out _);
@@ -185,6 +183,98 @@ public class TypeAheadLogicTests
 
         Assert.True(tracker.TryAppend("y", ScopeA, out var prefix));
         Assert.Equal("newy", prefix);
+    }
+
+    // ── Accumulator: spaces in a folder's name (#1429) ───────────────────────
+
+    [Fact]
+    public void ASpaceInsideTheWindowExtendsThePrefixWhereAskedFor()
+    {
+        var (tracker, clock) = Make();
+        tracker.TryAppend("o", ScopeA, out _, spaceExtends: true);
+        clock.Advance(TimeSpan.FromMilliseconds(900));
+        Assert.True(tracker.TryAppend(" ", ScopeA, out var prefix, spaceExtends: true));
+        Assert.Equal("o ", prefix);
+
+        // It keeps the window open, as any other character does.
+        clock.Advance(TimeSpan.FromMilliseconds(900));
+        Assert.True(tracker.TryAppend("m", ScopeA, out prefix, spaceExtends: true));
+        Assert.Equal("o m", prefix);
+    }
+
+    [Fact]
+    public void ASpaceNeverStartsAPrefix()
+    {
+        var (tracker, clock) = Make();
+        Assert.False(tracker.TryAppend(" ", ScopeA, out _, spaceExtends: true));
+
+        tracker.TryAppend("o", ScopeA, out _, spaceExtends: true);
+        Assert.False(tracker.TryAppend(" ", ScopeB, out _, spaceExtends: true));
+        clock.Advance(TimeSpan.FromSeconds(2));
+        Assert.False(tracker.TryAppend(" ", ScopeA, out _, spaceExtends: true));
+    }
+
+    // ── Typing a whole folder name (#1429) ───────────────────────────────────
+
+    private static FolderPickerWindow.FolderPickerItem Item(string account, string path) => new(
+        new MailFolderModel { FullName = path, DisplayName = path },
+        new AccountModel { AccountName = account, Username = account }, path, $"{account} - {path}");
+
+    // As Go to Folder lists them: each account's Inbox, then its folders by path.
+    private static readonly FolderPickerWindow.FolderPickerItem[] PickerItems =
+    [
+        Item("Home", "INBOX"), Item("Home", "Archive 2024"), Item("Home", "Bills"), Item("Home", "Clients"),
+        Item("Home", "Clients/Old Mail"),
+        Item("Club", "INBOX"), Item("Club", "Archive"), Item("Club", "Trash"),
+        Item("Contoso", "INBOX"), Item("Contoso", "Archive"), Item("Contoso", "Archive 2024"),
+        Item("Contoso", "Newsletters"), Item("Contoso", "Trash"),
+    ];
+
+    /// <summary>Types <paramref name="text"/> a character at a time, as the list's handlers do.</summary>
+    private static string TypeInPicker(string text, int selected)
+    {
+        var (tracker, _) = Make();
+        foreach (var c in text)
+        {
+            if (!tracker.TryAppend(c.ToString(), ScopeA, out var prefix, spaceExtends: true)) continue;
+            var found = FolderPickerWindow.FindByTypedName(PickerItems, selected, prefix);
+            if (found >= 0) selected = found;
+        }
+        return PickerItems[selected].DisplayName;
+    }
+
+    [Fact]
+    public void TypingAnyFoldersWholeNameLandsOnItFromEveryStartingPoint()
+    {
+        for (var start = 0; start < PickerItems.Length; start++)
+            foreach (var item in PickerItems)
+                Assert.Equal(item.DisplayName, TypeInPicker(item.DisplayName, start));
+    }
+
+    [Theory]
+    [InlineData("club - inbox", "Club - INBOX")]
+    [InlineData("contoso - trash", "Contoso - Trash")]
+    [InlineData("bills", "Home - Bills")]                         // the folder's own name still works
+    [InlineData("clients/old mail", "Home - Clients/Old Mail")]
+    [InlineData("n", "Contoso - Newsletters")]
+    public void TypingInThePickerIgnoresCaseAndTakesTheFoldersOwnNameToo(string typed, string expected) =>
+        Assert.Equal(expected, TypeInPicker(typed, 0));
+
+    [Fact]
+    public void OneLetterRepeatedStillStepsThroughTheFoldersStartingWithIt()
+    {
+        var first = FolderPickerWindow.FindByTypedName(PickerItems, 0, "t");
+        var second = FolderPickerWindow.FindByTypedName(PickerItems, first, "t");
+        Assert.Equal("Club - Trash", PickerItems[first].DisplayName);
+        Assert.Equal("Contoso - Trash", PickerItems[second].DisplayName);
+    }
+
+    [Fact]
+    public void AnExactNameComesBeforeALongerOneThatIsSelected()
+    {
+        string[] labels = ["Archive 2024", "Archive"];
+        Assert.Equal(1, TypeAheadMatcher.FindNextName(labels, 0, "archive", s => s));
+        Assert.Equal(0, TypeAheadMatcher.FindNextName(labels, 0, "archiv", s => s));
     }
 
     // ── Accumulator: repeated-letter cycling ─────────────────────────────────

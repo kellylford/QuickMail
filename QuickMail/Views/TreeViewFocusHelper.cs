@@ -59,7 +59,7 @@ public static class TreeViewFocusHelper
     /// <summary>
     /// Type-ahead over the visible (expanded) nodes of a folder tree: selects the next node
     /// after the current selection whose <see cref="FolderTreeNode.Label"/> starts with
-    /// <paramref name="prefix"/>, wrapping around. Used by MainWindow's folder tree and the
+    /// <paramref name="prefix"/>, wrapping around, or whose label is exactly that. Used by MainWindow's folder tree and the
     /// folder picker's tree view. WPF's built-in <c>TextSearch</c> is not an alternative here:
     /// it is disabled by default on <c>TreeView</c>/<c>TreeViewItem</c>, and even when enabled
     /// it only matches a single level's items, never the visible tree as a whole.
@@ -69,7 +69,7 @@ public static class TreeViewFocusHelper
     {
         var visible = GetVisibleTreeNodes(roots).ToList();
         var startIdx = tree.SelectedItem is FolderTreeNode current ? visible.IndexOf(current) : -1;
-        var idx = TypeAheadMatcher.FindNext(visible, n => n.Label, startIdx, prefix);
+        var idx = TypeAheadMatcher.FindNextName(visible, startIdx, prefix, n => n.Label);
         return idx >= 0 && SelectTreeViewNode(tree, visible[idx]);
     }
 
