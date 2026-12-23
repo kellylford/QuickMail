@@ -225,6 +225,7 @@ public partial class ComposeWindow : Window
         RichBodyBox.SelectionChanged += RichBodyBox_SelectionChanged;
         RichBodyBox.PreviewKeyDown += RichBodyBox_PreviewKeyDown;
         DataObject.AddPastingHandler(RichBodyBox, RichBodyBox_Pasting);
+        DataObject.AddPastingHandler(BodyBox, BodyBox_Pasting);
         CommandManager.AddPreviewExecutedHandler(RichBodyBox, RichBodyBox_PreviewExecuted);
         DataObject.AddCopyingHandler(RichBodyBox, RichBodyBox_Copying);
         Closing += OnWindowClosing;

@@ -250,6 +250,72 @@ public static class RichTextBlockEditing
         while (RemoveQuote(paragraph, paragraph)) { }
     }
 
+    /// <summary>
+    /// Puts <paramref name="blocks"/> in at <paramref name="position"/>, as a paste does: ordinary
+    /// text at the start joins the paragraph the caret is in, what followed the caret goes on after
+    /// the last pasted line, and whole headings, lists and quotes stay blocks of their own. The
+    /// blocks must not be in a document. Returns the position just after what was put in, or null,
+    /// with nothing changed, when the position has no paragraph to paste into. The caller makes it
+    /// one undo step.
+    /// </summary>
+    public static TextPointer? InsertBlocks(TextPointer position, IReadOnlyList<Block> blocks)
+    {
+        // Splitting a paragraph inside a link throws, so a paste there goes after the link.
+        position = RichTextDocumentConverter.OutsideAnyLink(position);
+        if (position.Paragraph is null)
+            position = position.GetInsertionPosition(LogicalDirection.Forward);
+        if (position.Paragraph is not { } head || head.SiblingBlocks is not { } siblings || blocks.Count == 0)
+            return null;
+
+        var tail = position.InsertParagraphBreak().Paragraph;
+        foreach (var block in blocks)
+            siblings.InsertBefore(tail, block);
+
+        var last = blocks[^1];
+        if (IsPlain(blocks[0]))
+        {
+            var first = (Paragraph)blocks[0];
+            MoveInlines(first, head);
+            siblings.Remove(first);
+            if (blocks.Count == 1) last = head;
+        }
+        else if (IsBlank(head))
+        {
+            siblings.Remove(head);
+        }
+
+        // Before the rest of the line joins it, so the caret can go between the two.
+        var end = last is Paragraph p ? p.Inlines.LastInline : null;
+        if (last == head || IsPlain(last))
+        {
+            var lastParagraph = (Paragraph)last;
+            MoveInlines(tail, lastParagraph);
+            siblings.Remove(tail);
+            return end?.ElementEnd ?? lastParagraph.ContentStart;
+        }
+        if (last is Paragraph && IsBlank(tail))
+        {
+            siblings.Remove(tail);
+            return last.ContentEnd;
+        }
+        // After a list, quote or table the paragraph below stays, so there is somewhere to type.
+        return tail.ContentStart;
+    }
+
+    private static bool IsPlain(Block block) => block is Paragraph { Tag: null };
+
+    private static bool IsBlank(Paragraph paragraph) =>
+        paragraph.Inlines.All(i => i is Run { Text.Length: 0 });
+
+    private static void MoveInlines(Paragraph from, Paragraph to)
+    {
+        while (from.Inlines.FirstInline is { } inline)
+        {
+            from.Inlines.Remove(inline);
+            to.Inlines.Add(inline);
+        }
+    }
+
     // ── helpers ──────────────────────────────────────────────────────────────
 
     private static IEnumerable<DependencyObject> Ancestors(TextElement element)

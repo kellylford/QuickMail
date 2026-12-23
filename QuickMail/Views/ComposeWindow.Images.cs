@@ -510,7 +510,72 @@ public partial class ComposeWindow
         // The flag: should RichTextBox.Paste go back through the command, let it run.
         if (_pastingAsOneStep || e.Command != ApplicationCommands.Paste || _vm.CurrentMode != ComposeMode.Html) return;
         e.Handled = true;
-        PasteAsOneUndoStep(RichBodyBox.Paste);
+        PasteAsOneUndoStep(() =>
+        {
+            if (!TryPasteHtml(ClipboardData())) RichBodyBox.Paste();
+        });
+    }
+
+    /// <summary>The clipboard, or null while another program is holding it.</summary>
+    private static IDataObject? ClipboardData()
+    {
+        try { return Clipboard.GetDataObject(); }
+        catch (System.Runtime.InteropServices.COMException) { return null; }
+    }
+
+    /// <summary>
+    /// The clipboard's HTML, when that is the best copy of what was copied. Word and QuickMail's
+    /// own editor also give rich text WPF reads itself, and files and pictures have their own
+    /// handling in <see cref="RichBodyBox_Pasting"/>.
+    /// </summary>
+    private static string? HtmlToPaste(IDataObject? data)
+    {
+        try
+        {
+            if (data is null || !data.GetDataPresent(DataFormats.Html)
+                || data.GetDataPresent(DataFormats.Rtf) || data.GetDataPresent(DataFormats.Xaml)
+                || data.GetDataPresent(DataFormats.XamlPackage) || data.GetDataPresent(DataFormats.FileDrop)
+                || !data.GetDataPresent(DataFormats.UnicodeText))
+                return null;
+            return data.GetData(DataFormats.Html) as string;
+        }
+        catch (System.Runtime.InteropServices.COMException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Pastes the clipboard's HTML into the rich editor (#1458). WPF can't read HTML and would
+    /// paste the browser's text instead, with extra empty lines and no formatting. False, with
+    /// nothing changed, when the ordinary paste should run.
+    /// </summary>
+    internal bool TryPasteHtml(IDataObject? data)
+    {
+        if (RichBodyBox.IsReadOnly || HtmlToPaste(data) is not { } html) return false;
+        // A code block holds lines of text, not blocks.
+        if (RichTextDocumentConverter.IsPreTag(RichBodyBox.Selection.Start.Paragraph?.Tag as string)) return false;
+        if (RichTextDocumentConverter.BlocksFromClipboardHtml(html) is not { } blocks) return false;
+
+        if (!RichBodyBox.Selection.IsEmpty) RichBodyBox.Selection.Text = string.Empty;
+        if (RichTextBlockEditing.InsertBlocks(RichBodyBox.Selection.Start, blocks) is not { } end) return false;
+        RichBodyBox.CaretPosition = end;
+        return true;
+    }
+
+    /// <summary>
+    /// Paste into the Plain Text and Markdown editor. The browser's text has extra empty lines
+    /// (#1458), so where its HTML shows that, the right text is pasted in its place.
+    /// </summary>
+    private void BodyBox_Pasting(object sender, DataObjectPastingEventArgs e)
+    {
+        if (HtmlToPaste(e.DataObject) is not { } html
+            || RichTextDocumentConverter.TextFromClipboardHtml(html) is not { } text) return;
+        var corrected = new DataObject();
+        corrected.SetData(DataFormats.UnicodeText, text);
+        corrected.SetData(DataFormats.Text, text);
+        e.DataObject = corrected;
+        e.FormatToApply = DataFormats.UnicodeText;
     }
 
     private bool _pastingAsOneStep;
