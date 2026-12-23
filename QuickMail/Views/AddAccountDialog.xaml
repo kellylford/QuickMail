@@ -301,13 +301,15 @@
                      expander's contents. Still a main-surface primary action (it sits below the
                      expander, not inside it), and still after the sync opt-ins above, so the
                      same-consent ordering (#256, #282) is unchanged. -->
-                <Button Content="Sign in _with Microsoft…"
+                <Button x:Name="SignInMicrosoftButton"
+                        Content="Sign in _with Microsoft…"
                         Visibility="{Binding IsOAuth2, Converter={StaticResource BoolToVisibility}}"
                         Command="{Binding SignInMicrosoftCommand}"
                         AutomationProperties.Name="Sign in with Microsoft"
                         HorizontalAlignment="Left" MinWidth="200" Margin="0,14,0,0"/>
 
-                <Button Content="Sign in _with Google…"
+                <Button x:Name="SignInGoogleButton"
+                        Content="Sign in _with Google…"
                         Visibility="{Binding IsGoogleOAuth, Converter={StaticResource BoolToVisibility}}"
                         Command="{Binding SignInGoogleCommand}"
                         AutomationProperties.Name="Sign in with Google"

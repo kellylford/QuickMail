@@ -17,6 +17,7 @@
 - In Save View, Tab goes from the name to the keyboard shortcut and the day limit, and then to Save View and Cancel. Before, it reached the buttons first. The name is now at the top. Editing a view in Manage Views works the same way.
 - In Add Account and Manage Accounts, Alt+V opens Advanced settings and moves to it the first time you press it. Before, the first press could seem to do nothing, or close the section when it was already open, and focus stayed where it was.
 - In the calendar, Alt+Y chooses the Day view and Alt+O chooses the Month view. Their old keys, Alt+D and Alt+M, opened the Folder and Message menus instead.
+- In Add Account, if QuickMail finds that your address uses Microsoft 365 while you are in the Password box, focus moves to Sign in with Microsoft. Before, the box disappeared and focus was lost.
 
 ## Reporting Issues
 

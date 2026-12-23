@@ -92,6 +92,8 @@ public partial class AddAccountDialog : Window
                 OnIsBusyChanged();
             else if (e.PropertyName == nameof(vm.IsGraphBackend) && vm.IsGraphBackend)
                 KeepFocusWhenServerFieldsGo();
+            else if (e.PropertyName == nameof(vm.IsPasswordAuth) && !vm.IsPasswordAuth)
+                KeepFocusWhenThePasswordGoes();
         };
         // IsKeyboardFocusWithin as well, for a combo box list open in the section: it is its own window.
         vm.IsFocusInAdvanced = () => AdvancedExpander.IsKeyboardFocusWithin || FocusedInAdvanced() is not null;
@@ -101,6 +103,7 @@ public partial class AddAccountDialog : Window
         vm.SignInIdentityMismatch += WarnIdentityMismatch;
         vm.ProviderApplied += OnProviderApplied;
         vm.PasswordCleared += OnPasswordCleared;
+        vm.DiscoveredSettingsFilled += SelectAServerFieldFilledUnderFocus;
     }
 
     /// <summary>
@@ -124,6 +127,35 @@ public partial class AddAccountDialog : Window
         {
             if (!focused.IsVisible && AdvancedExpander.IsVisible) AdvancedExpander.FocusHeader();
         }, System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    /// <summary>
+    /// Tab from the address box lands in Password and starts the lookup; when that finds a provider
+    /// that signs in on its own page, the password box is hidden with focus in it. Focus goes to that
+    /// provider's sign-in button, which is what the account needs in place of a password. Not to Account
+    /// name, the next field: someone still typing their password would type it there in plain text.
+    /// </summary>
+    private void KeepFocusWhenThePasswordGoes()
+    {
+        if (!ReferenceEquals(FocusManager.GetFocusedElement(this), PasswordBox)) return;
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (PasswordBox.IsVisible) return;
+            if (SignInMicrosoftButton.IsVisible) SignInMicrosoftButton.Focus();
+            else if (SignInGoogleButton.IsVisible) SignInGoogleButton.Focus();
+        }, System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    /// <summary>
+    /// A lookup can fill the server field the user has just reached. Its text is selected, so typing
+    /// replaces it instead of joining on to it.
+    /// </summary>
+    private void SelectAServerFieldFilledUnderFocus()
+    {
+        if (FocusManager.GetFocusedElement(this) is TextBox box
+            && (box == ImapHostBox || box == ImapPortBox || box == Pop3HostBox || box == Pop3PortBox
+                || box == SmtpHostBox || box == SmtpPortBox))
+            box.SelectAll();
     }
 
     /// <summary>
@@ -421,6 +453,7 @@ public partial class AddAccountDialog : Window
         _vm.SignInIdentityMismatch -= WarnIdentityMismatch;
         _vm.ProviderApplied -= OnProviderApplied;
         _vm.PasswordCleared -= OnPasswordCleared;
+        _vm.DiscoveredSettingsFilled -= SelectAServerFieldFilledUnderFocus;
         // Cancels any in-flight settings lookup. ToAccountModel() (read by the caller after
         // ShowDialog returns) touches none of the disposed state.
         _vm.Dispose();

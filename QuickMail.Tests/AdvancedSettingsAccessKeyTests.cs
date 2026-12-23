@@ -166,6 +166,74 @@ public class AdvancedSettingsAccessKeyTests
     }
 
     /// <summary>
+    /// A lookup that finishes with focus in a server field selects what it filled in, so typing replaces it.
+    /// </summary>
+    [StaTheory]
+    [InlineData("ImapHostBox", "mail.example.edu")]
+    [InlineData("SmtpPortBox", "587")]
+    public void AServerFieldFilledUnderFocusIsSelected(string field, string found)
+    {
+        var lookup = new WaitingLookup();
+        using var dialog = new Dialog(lookup);
+        dialog.Focus("UsernameBox");
+        dialog.Vm.Username = "someone@example.edu";
+        dialog.PressAltV();
+        dialog.Focus(field);
+        Assert.Equal("", dialog.Named<TextBox>(field).SelectedText);
+
+        lookup.Finish(findsMicrosoft: false);
+        dialog.Settle();
+
+        Assert.Equal(field, dialog.FocusedName);
+        Assert.Equal(found, dialog.Named<TextBox>(field).Text);
+        Assert.Equal(found, dialog.Named<TextBox>(field).SelectedText);
+    }
+
+    /// <summary>A field the lookup does not fill keeps its selection.</summary>
+    [StaFact]
+    public void AFieldTheLookupLeavesAloneIsNotSelected()
+    {
+        var lookup = new WaitingLookup();
+        using var dialog = new Dialog(lookup);
+        dialog.Focus("UsernameBox");
+        dialog.Vm.Username = "someone@example.edu";
+        dialog.Vm.DisplayName = "Someone";
+        dialog.FocusTheDisplayName();
+
+        lookup.Finish(findsMicrosoft: false);
+        dialog.Settle();
+
+        Assert.Equal("mail.example.edu", dialog.Vm.ImapHost);
+        Assert.Equal("", dialog.Named<TextBox>("DisplayNameBox").SelectedText);
+    }
+
+    /// <summary>
+    /// The usual way through the form: Tab from the address lands in Password while the lookup runs. When
+    /// it finds Microsoft 365 the password box goes, and focus moves to the sign-in button.
+    /// </summary>
+    [StaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FocusInThePasswordTheLookupHidesGoesToSignIn(bool graph)
+    {
+        var lookup = new WaitingLookup();
+        var gate = new StubFeatureGate();
+        gate[FeatureFlag.GraphBackend] = graph;
+        using var dialog = new Dialog(lookup, gate);
+        dialog.Focus("UsernameBox");
+        dialog.Vm.Username = "someone@example.edu";
+        dialog.PressTab();
+        Assert.Equal("PasswordBox", dialog.FocusedName);
+        Assert.Equal(1, lookup.Calls);
+
+        lookup.Finish(findsMicrosoft: true);
+        dialog.Settle();
+
+        Assert.False(dialog.Named<PasswordBox>("PasswordBox").IsVisible);
+        Assert.Equal("SignInMicrosoftButton", dialog.FocusedName);
+    }
+
+    /// <summary>
     /// A letter shared with another control moves between the two. WPF goes on from the control that
     /// says it has focus, and this one's focus is on its header.
     /// </summary>
@@ -265,6 +333,13 @@ public class AdvancedSettingsAccessKeyTests
         public void Focus(string name)
         {
             TabOrderWalker.StartAt(_window, Named<TextBox>(name), name);
+            Settle();
+        }
+
+        public void PressTab()
+        {
+            _window.Dispatcher.Invoke(() => ((UIElement)FocusManager.GetFocusedElement(_window))
+                .MoveFocus(new TraversalRequest(FocusNavigationDirection.Next)));
             Settle();
         }
 

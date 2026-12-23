@@ -374,6 +374,18 @@ public abstract partial class AccountEditorViewModel : ObservableObject
     protected bool ApplyDiscovered(DiscoveredSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        if (!FillFromDiscovered(settings)) return false;
+        DiscoveredSettingsFilled?.Invoke();
+        return true;
+    }
+
+    /// <summary>
+    /// A lookup has just filled in the server fields. The View may have focus in one of them.
+    /// </summary>
+    public event Action? DiscoveredSettingsFilled;
+
+    private bool FillFromDiscovered(DiscoveredSettings settings)
+    {
         if (HostsUserEdited) return false;
 
         // A catalog-backed result carries a provider, which brings its auth type and app-password
