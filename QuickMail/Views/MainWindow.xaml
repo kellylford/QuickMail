@@ -1461,13 +1461,13 @@
                                      BorderThickness="0" Background="Transparent"
                                      AutomationProperties.Name="Date"/>
 
-                            <!-- Attachments (visible when selected message has attachments) -->
+                            <!-- Attachments (visible when the message shown has some; the rows come from it too) -->
                             <ListBox x:Name="ReadingPaneAttachmentList"
                                      ItemsSource="{Binding MessageDetail.Attachments}"
                                      SelectionMode="Single"
                                      BorderThickness="0"
                                      Margin="0,4,0,0"
-                                     Visibility="{Binding SelectedMessage.HasAttachments,
+                                     Visibility="{Binding MessageDetail.HasAttachments,
                                                   Converter={StaticResource BoolToVisibilityConverter},
                                                   FallbackValue=Collapsed}"
                                      KeyboardNavigation.TabNavigation="Once"
