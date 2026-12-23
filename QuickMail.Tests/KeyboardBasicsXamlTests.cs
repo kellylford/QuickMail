@@ -9,6 +9,9 @@
 //   toolbar left alone traps Tab inside it for good: the message window's did, and Subject, From,
 //   To and Date could not be reached again. A toolbar kept out of the Tab order altogether
 //   (TabNavigation="None", the main window's, reached with Ctrl+0) is allowed too.
+// - A TabControl is not a Tab group of its own. It remembers its headers as the place to enter it,
+//   and WPF goes there when it is a group, so Shift+Tab from a header came back to it for good, as
+//   in the Address Book (#1470). Its template already keeps the headers and the page in order.
 
 using System.Collections.Generic;
 using System.IO;
@@ -82,6 +85,17 @@ public class KeyboardBasicsXamlTests
                 problems.Add($"{where} needs KeyboardNavigation.DirectionalNavigation=\"Cycle\" or \"Contained\"");
         }
         Assert.True(problems.Count == 0, $"{xamlFile}: {string.Join("; ", problems)}");
+    }
+
+    [Fact]
+    public void NoTabControlIsATabGroupOfItsOwn()
+    {
+        var tabControls = Files().SelectMany(f => Elements(f, "TabControl").Select(e => (File: f, Element: e))).ToList();
+        Assert.True(tabControls.Count >= 2, $"expected at least 2 TabControls, found {tabControls.Count}");
+        var problems = tabControls
+            .Where(t => t.Element.Attribute("KeyboardNavigation.TabNavigation")?.Value is not (null or "Continue"))
+            .Select(t => $"{t.File}: {Describe(t.Element)} sets KeyboardNavigation.TabNavigation");
+        Assert.Empty(problems);
     }
 
     private static IEnumerable<XElement> Elements(string relativeFile, string localName) =>
