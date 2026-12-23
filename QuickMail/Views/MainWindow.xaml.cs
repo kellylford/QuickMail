@@ -358,7 +358,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         vm.OpenAccountSettingsRequested += OpenAccountManagerForAccount;
         // It can come late, after a question answered over another window, so it never pulls focus into a message.
         vm.MessageListFocusRequested += () => { if (_vm.IsMessageListAreaVisible) ReturnFocusToMessageList(); };
-        vm.MessagePanelFocusRequested += () => Dispatcher.InvokeAsync(FocusActiveMessagePanel, DispatcherPriority.Input);
+        // Never out of another window, such as a reply being written, nor after a move out of a menu or the toolbar.
+        vm.MessagePanelFocusRequested += afterMove => Dispatcher.InvokeAsync(() =>
+        {
+            if (!IsActive || (afterMove && (InputManager.Current.IsInMenuMode || IsMenuOrToolbarFocused()))) return;
+            FocusActiveMessagePanel();
+        }, DispatcherPriority.Input);
         // An opened .eml file or attached email (#939) gets its own message window.
         vm.OpenedMessageRequested += detail => OpenMessageInNewWindow(detail, detail);
         vm.MessageListFocusNowRequested += FocusSelectedMessageRowNow;

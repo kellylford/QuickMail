@@ -1817,6 +1817,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             // A message moved here has been opened, even if this tab's own first load never finished.
             existing.IsOpening = onShow == null;
+            if (onShow == null) existing.IsMessageGone = false;   // it is back, or it could not have been chosen
             if (onShow != null) existing.Detail = onShow;
             if (!ReferenceEquals(ActiveTab, existing)) ActiveTab = existing;
             // Already the active tab, but the reading pane may be showing another message, or nothing if this one
@@ -1881,8 +1882,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>Raised to put focus on the list, grouped view or calendar that is showing.</summary>
-    public event Action? MessagePanelFocusRequested;
+    /// <summary>Raised to put focus on the list, grouped view or calendar that is showing. True after a move, which
+    /// can finish long after it was asked for, when the user may be in a menu or the toolbar.</summary>
+    public event Action<bool>? MessagePanelFocusRequested;
 
     /// <summary>True while a tab is being left because its message was taken away. The command that took it puts
     /// focus where it belongs, so the window's own focus move for a change of tab would be a second one.</summary>
@@ -8815,7 +8817,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         IsBusy        = true;
         var keep = SelectionToKeep(toDelete);
         var pageCloses = IsMessageOpen;
-        var focusList = pageCloses && IsReadingHere() && LeavesTheListAsItIs(toDelete);
+        var focusList = pageCloses && IsReadingHere() && (LeavesTheListAsItIs(toDelete) || Messages.All(toDelete.Contains));   // or no row is left to land on
         MessageDetail = null;
         IsMessageOpen = false;
         CloseTabsOf(toDelete, pageCloses);
@@ -8872,7 +8874,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             SelectedMessage = null;
         }
 
-        if (focusList) MessagePanelFocusRequested?.Invoke();
+        if (focusList) MessagePanelFocusRequested?.Invoke(false);
 
         // ── Step 2: IMAP delete + local store cleanup ────────────────────────────
         var batches = BatchesOf(toDelete);
@@ -9275,7 +9277,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         IsBusy        = true;
         var keep = SelectionToKeep(actionable);
         var pageCloses = IsMessageOpen;
-        var focusList = pageCloses && IsReadingHere() && LeavesTheListAsItIs(actionable);
+        var focusList = pageCloses && IsReadingHere() && (LeavesTheListAsItIs(actionable) || Messages.All(actionable.Contains));   // as in delete
         MessageDetail = null;
         IsMessageOpen = false;
         CloseTabsOf(actionable, pageCloses);
@@ -9315,7 +9317,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             SelectedMessage = null;
         }
 
-        if (focusList) MessagePanelFocusRequested?.Invoke();
+        if (focusList) MessagePanelFocusRequested?.Invoke(false);
 
         // ── Step 2: IMAP move + local store cleanup ──
         var affectedFolders = new List<(Guid AccountId, MailFolderModel Folder)>();
@@ -10927,8 +10929,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // that includes having moved there while it asked or ran: leave the view and focus exactly as they are.
         var emptiedOnShow = emptied.Where(ShowsTrashOf).ToList();
         if (emptiedOnShow.Count > 0) RemoveEmptiedTrashFromList(emptiedOnShow);
+        // An account can have several folders that look like Trash, and only one was emptied. Where it isn't known
+        // which, only an account with just the one is certain.
         CloseTabsAfterBackgroundRemoval(OpenTabs.OfType<MessageTabViewModel>().Select(t => t.Summary)
-            .Where(m => emptied.Any(a => a.Id == m.AccountId) && IsTrashFolder(m.AccountId, m.FolderName)).ToList());
+            .Where(m => emptied.Any(a => a.Id == m.AccountId)
+                        && (askedAbout.TryGetValue(m.AccountId, out var folder) ? folder == m.FolderName
+                            : IsTrashFolder(m.AccountId, m.FolderName)
+                              && _cachedFolders[m.AccountId].Count(f => f.Kind == SpecialFolderKind.Trash) == 1)).ToList());
 
         var result = DescribeEmptyTrash(accountsToEmpty, failures, noTrashFolder, removedMail, totalDeleted, confirmedByCheck, nameInResult);
         // A refusal after the user said Yes is said in a box, as the refusals before the question are.
@@ -12314,7 +12321,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // In a tab the user was in the message, not on its row, so they have moved on once they are in another pane.
         var besideTheMessage = openLeaving && !IsMessageListAreaVisible && SidePaneHasFocusQuery?.Invoke() == true;
         var pageCloses = IsMessageOpen && (selectionLeaving || openLeaving);
-        var focusList = pageCloses && moveFocus && IsReadingHere() && LeavesTheListAsItIs(leaving);
+        // An empty list has no row to land on. One this empties is given focus below, before its rows go.
+        var focusList = pageCloses && moveFocus && IsReadingHere() && (LeavesTheListAsItIs(leaving) || Messages.Count == 0);
         if (selectionLeaving || openLeaving)
         {
             MessageDetail = null;
@@ -12354,7 +12362,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // message that has gone.
             SelectedMessage = null;
         }
-        if (focusList && !besideTheMessage) MessagePanelFocusRequested?.Invoke();
+        if (focusList && !besideTheMessage) MessagePanelFocusRequested?.Invoke(true);
     }
     // ── Copy, cut and paste messages (#929) ──────────────────────────────────
 

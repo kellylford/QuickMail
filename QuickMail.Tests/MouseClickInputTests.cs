@@ -651,6 +651,66 @@ public class MouseClickInputTests
         });
     }
 
+    /// <summary>With no row left to land on, focus goes to the empty list, not into the page that closed (#1469).</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DeletingTheOnlyMessageWhileReadingItGoesToTheEmptyList(bool inATab)
+    {
+        Run(app =>
+        {
+            app.Messages.RemoveRange(1, app.Messages.Count - 1);
+            app.ReadInTabs([app.Messages[0]], inATab ? MessageOpenMode.Tab : MessageOpenMode.ReadingPane);
+            app.FocusAHeaderField();
+            app.Settle();
+
+            OsInput.PressKey(OsInput.VK_DELETE);
+            app.WaitUntil(() => app.Mail.Trashed.Count == 1, () => "Delete deleted nothing; focus is on " + app.FocusedDescription);
+            app.Settle();
+
+            Assert.False(app.IsMessageOpen);
+            Assert.True(app.IsMessageListItselfFocused, "focus is on " + app.FocusedDescription);
+        });
+    }
+
+    /// <summary>
+    /// A move can finish long after it was asked for. Focus it puts back in the grouped view must not come out of
+    /// the toolbar, or out of another window, such as a reply being written (#1469).
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("the message")]
+    [InlineData("the toolbar")]
+    [InlineData("another window")]
+    public void AMoveThatFinishesLateTakesFocusOnlyFromTheMessage(string userIsIn)
+    {
+        Run(app =>
+        {
+            app.ReadInTabs([app.Messages[0]]);
+            app.ShowConversations();
+            app.Settle();
+            app.FocusAHeaderField();
+            app.Settle();
+            var landed = app.Mail.HoldMoves = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            app.MoveTo("Projects");
+            app.WaitUntil(() => app.Mail.Moved.Count == 1, "nothing was moved");
+            app.TakeFromTheList(app.Messages[0]);   // as a tab's message from another folder: no group changes
+            if (userIsIn == "the toolbar") app.FocusToolbarButton("Accounts");
+            if (userIsIn == "another window") app.TypeInAnotherWindow();
+            app.Settle();
+
+            landed.SetResult();
+            app.WaitUntil(() => !app.IsMessageOpen, "the moved message did not close");
+            app.Settle();
+
+            var where = "focus is on " + app.FocusedDescription;
+            if (userIsIn == "the toolbar") Assert.True(app.IsToolbarButtonFocused("Accounts"), where);
+            else if (userIsIn == "another window") Assert.True(app.IsOtherWindowsTextFocused, where);
+            else Assert.True(app.FocusedConversationIndex >= 0, where);
+        });
+    }
+
     /// <summary>
     /// A search box keeps the keys it edits with, though a message is selected and a command has the key: its
     /// own (Delete), or one the user gave it (the rest) (#1469).
@@ -2300,7 +2360,7 @@ public class MouseClickInputTests
         }
 
         /// <summary>Opens each message in a tab of its own, in Tab mode, ending in the last one.</summary>
-        public void ReadInTabs(IReadOnlyList<MailMessageSummary> messages)
+        public void ReadInTabs(IReadOnlyList<MailMessageSummary> messages, MessageOpenMode mode = MessageOpenMode.Tab)
         {
             On(() => { _mail.Listed = Messages; });
             ClickFolderLabel(Inbox);
@@ -2310,7 +2370,7 @@ public class MouseClickInputTests
             On(() =>
             {
                 var config = _config.Load();
-                config.Windowing.MessageOpenMode = MessageOpenMode.Tab;
+                config.Windowing.MessageOpenMode = mode;
                 _vm.ApplySettings(config);
             });
             Settle();
@@ -2325,6 +2385,28 @@ public class MouseClickInputTests
         /// <summary>The tab strip's tabs, a message's by its subject in the list, with a star on the one marked active.</summary>
         public string Tabs => On(() => string.Join(", ", Find<ListBox>("TabStrip").Items.OfType<TabSessionViewModel>()
             .Select(t => (ReferenceEquals(t, _vm.ActiveTab) && ReferenceEquals(t, Find<ListBox>("TabStrip").SelectedItem) ? "*" : "") + (t is MessageTabViewModel m ? m.Summary.Subject : t.Title))));
+
+        public bool IsMessageListItselfFocused => On(() => MessageList.IsKeyboardFocused);
+
+        public void TakeFromTheList(MailMessageSummary message) => On(() => { _vm.Messages.Remove(message); });
+
+        private TextBox? _otherWindowsText;
+
+        /// <summary>Opens a window of this thread's with focus in its text box, as a reply has. It closes with the main one.</summary>
+        public void TypeInAnotherWindow()
+        {
+            On(() =>
+            {
+                _otherWindowsText = new TextBox();
+                var other = new Window { Title = "Other", Width = 200, Height = 120, Owner = _window, Content = _otherWindowsText };
+                other.Show();
+                other.Activate();
+                _otherWindowsText.Focus();
+            });
+            WaitUntil(() => IsOtherWindowsTextFocused && !IsMainWindowActive, () => "setup: the other window did not take focus; it is on " + FocusedDescription);
+        }
+
+        public bool IsOtherWindowsTextFocused => On(() => _otherWindowsText?.IsKeyboardFocused == true);
 
         // -- The search boxes (#1469) -----------------------------------------
 

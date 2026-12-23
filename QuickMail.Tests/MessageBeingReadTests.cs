@@ -418,7 +418,7 @@ public class MessageBeingReadTests
         var f = await Fixture.ReadingAsync(inATab: true);
         f.Vm.ViewMode = ViewMode.Conversations;
         var asked = 0;
-        f.Vm.MessagePanelFocusRequested += () => asked++;
+        f.Vm.MessagePanelFocusRequested += afterMove => { asked++; Assert.Equal(command == "move", afterMove); };
         MailMessageSummary row = f.Row("read");
         f.Vm.Messages.Remove(row);
         Assert.True(f.Vm.IsMessageOpen);
@@ -430,6 +430,62 @@ public class MessageBeingReadTests
 
         Assert.Empty(f.TabIds);
         Assert.Equal(1, asked);
+    }
+
+    /// <summary>With no row left to land on, focus goes to the list itself, once, not into the page that closed.</summary>
+    [Theory]
+    [InlineData("delete", true)]
+    [InlineData("delete", false)]
+    [InlineData("archive", true)]
+    [InlineData("archive", false)]
+    [InlineData("move", true)]
+    [InlineData("move", false)]
+    public async Task TheOnlyMessageLeavingWhileItIsReadSendsFocusToTheEmptyList(string command, bool inATab)
+    {
+        var f = await Fixture.ReadingAsync(inATab);
+        foreach (var other in f.Vm.Messages.Where(m => m.MessageId != "read").ToList()) f.Vm.Messages.Remove(other);
+        f.Vm.SelectedMessage = f.Row("read");
+        var asked = 0;
+        f.Vm.MessagePanelFocusRequested += _ => asked++;
+
+        await f.RunAsync(command);
+
+        Assert.Empty(f.Vm.Messages);
+        Assert.Equal(1, asked + f.Focused.Count);
+    }
+
+    /// <summary>The same for a tab's message moved from another folder, with the folder that is open empty.</summary>
+    [Fact]
+    public async Task AMoveFromATabOverAnEmptyListSendsFocusToTheList()
+    {
+        var f = await Fixture.ReadingAsync(inATab: true);
+        MailMessageSummary row = f.Row("read");
+        f.Vm.SelectedMessage = null;
+        f.Vm.Messages.Clear();
+        var asked = new List<bool>();
+        f.Vm.MessagePanelFocusRequested += asked.Add;
+
+        await f.Vm.MoveSelectedMessagesToFolderAsync([row], Server.Folder("Projects"));
+
+        Assert.Empty(f.TabIds);
+        Assert.Equal([true], asked);
+        Assert.Empty(f.Focused);
+    }
+
+    /// <summary>Opened again from the list, the message is there after all, and its tab stays when it is left.</summary>
+    [Fact]
+    public async Task ATabOpenedAgainFromTheListIsNoLongerWaitingToClose()
+    {
+        var f = await Fixture.ReadingAsync(inATab: true);
+        MailMessageSummary row = f.Row("read");
+        f.Sync.RaiseRemoved(row);
+        Assert.Equal(["read"], f.TabIds);
+
+        f.Vm.OpenMessageTab(row);
+        f.ShowTheList();
+        f.Vm.CloseTabsNoLongerRead();
+
+        Assert.Equal(["read"], f.TabIds);
     }
 
     /// <summary>

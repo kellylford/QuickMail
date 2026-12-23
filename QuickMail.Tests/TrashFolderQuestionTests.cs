@@ -753,6 +753,28 @@ public class TrashFolderQuestionTests
             MainViewModel.DeleteFolderQuestion("A", TrashLookup.None), StringComparison.Ordinal);
     }
 
+    /// <summary>An account can have two folders that look like Trash. Only the emptied one's messages have gone.</summary>
+    [Theory]
+    [InlineData(true, true, "Deleted Items")]
+    [InlineData(false, true, "Trash,Deleted Items")]   // not known which was emptied, so neither tab closes
+    [InlineData(false, false, "")]                     // not known, but there is only the one
+    public async Task EmptyTrashClosesOnlyTheTabsOfTheFolderItEmptied(bool folderKnown, bool twoTrashes, string left)
+    {
+        var f = await Fixture.CreateAsync(Work);
+        string[] names = twoTrashes ? ["Trash", "Deleted Items"] : ["Trash"];
+        f.Vm.CachedFolders[Work].AddRange(names.Select(n =>
+            new MailFolderModel { AccountId = Work, FullName = n, DisplayName = n, Kind = SpecialFolderKind.Trash }));
+        if (folderKnown) f.Mail.TrashFolders[Work] = new TrashFolderInfo("Trash", IsNested: false);
+        f.Vm.DestructiveConfirmationRequested = (_, _) => true;
+        foreach (var name in names)
+            f.Vm.OpenMessageTab(new MailMessageSummary { AccountId = Work, FolderName = name, MessageId = "1", Subject = name });
+
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        Assert.Equal([Work], f.Mail.EmptiedTrash);
+        Assert.Equal(left, string.Join(',', f.Vm.OpenTabs.OfType<MessageTabViewModel>().Select(t => t.Summary.FolderName)));
+    }
+
     [Fact]
     public async Task EmptyTrashNamesANestedTrashFolder()
     {

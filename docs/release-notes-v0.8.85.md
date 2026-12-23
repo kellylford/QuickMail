@@ -20,6 +20,7 @@
 - If you open a message from the list while the Drafts folder is still loading, it opens to read. It used to open as a draft, with the same risk to the original message.
 - Delete in the search box deletes a character of what you typed. It used to delete the message selected in the list. Backspace and the other keys that type, delete or move in text also stay in the search box, even if you have given one to a command.
 - When you delete, archive or move a message, its tab closes. The tab used to stay after the message was gone, and Delete there could say that a message was deleted when nothing was.
+- When you delete or archive the only message in a folder while reading it, focus goes to the empty message list. It used to stay in a blank page.
 - If you move a message you have open in a tab and go to the folder tree or another pane before the move finishes, focus stays there.
 - Marking a message as read on an IMAP account no longer fails when the connection to the server had just dropped. QuickMail reconnects and tries again.
 - In a message window, Move to Main Window moves the message you are reading. After Previous Message or Next Message, it moved the one the window was opened with.
