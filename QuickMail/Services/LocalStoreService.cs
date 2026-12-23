@@ -17,8 +17,11 @@ public partial class LocalStoreService : ILocalStoreService
     private readonly string _connectionString;
     private readonly string _dbPath;
 
-    public LocalStoreService(ProfileContext profile)
+    private readonly ReadStateLedger _readStates;
+
+    public LocalStoreService(ProfileContext profile, ReadStateLedger? readStates = null)
     {
+        _readStates = readStates ?? new ReadStateLedger();
         _dbPath = Path.Combine(profile.ProfileDir, "mail.db");
         _connectionString = $"Data Source={_dbPath};Mode=ReadWriteCreate;";
     }
@@ -658,7 +661,9 @@ public partial class LocalStoreService : ILocalStoreService
             pCc.Value        = s.Cc ?? string.Empty;
             pSubj.Value      = s.Subject;
             pDt.Value        = s.Date.UtcTicks;
-            pRead.Value      = s.IsRead          ? 1 : 0;
+            // Asked with the write lock held (the transaction takes it on opening), so a mark made after this
+            // is written after it (#1416).
+            pRead.Value      = _readStates.Resolve(s.AccountId, s.FolderName, s.MessageId, s.IsRead, s.ReadStateAskedAt) ? 1 : 0;
             pPreview.Value   = s.Preview;
             pReplied.Value   = s.IsReplied        ? 1 : 0;
             pForwarded.Value = s.IsForwarded      ? 1 : 0;
@@ -1076,21 +1081,20 @@ public partial class LocalStoreService : ILocalStoreService
         LogService.Log($"LocalStoreService: purged calendar events for {orphans.Count} unknown account(s).");
     }
 
-    public async Task UpdateIsReadAsync(Guid accountId, string folderName, string messageId, bool isRead)
-    {
-        await using var conn = await OpenAsync();
-        await using var cmd = conn.CreateCommand();
-        cmd.CommandText =
-            "UPDATE MessageSummary SET is_read=$read " +
-            "WHERE unique_id=$uid AND account_id=$aid AND folder_name=$fn;";
-        cmd.Parameters.AddWithValue("$read", isRead ? 1 : 0);
-        cmd.Parameters.AddWithValue("$uid",  messageId);
-        cmd.Parameters.AddWithValue("$aid",  accountId.ToString());
-        cmd.Parameters.AddWithValue("$fn",   folderName);
-        await cmd.ExecuteNonQueryAsync();
-    }
+    public Task UpdateIsReadAsync(Guid accountId, string folderName, string messageId, bool isRead)
+        => UpdateIsReadBatchAsync([(accountId, folderName, messageId)], isRead);
 
-    public async Task UpdateIsReadBatchAsync(IEnumerable<(Guid AccountId, string FolderName, string MessageId)> items, bool isRead)
+    public Task UpdateIsReadBatchAsync(IEnumerable<(Guid AccountId, string FolderName, string MessageId)> items, bool isRead)
+        => WriteIsReadAsync(items, (accountId, folderName, messageId) =>
+            _readStates.NoteLocalChange(accountId, folderName, messageId, isRead));
+
+    public Task UpdateIsReadFromServerAsync(IEnumerable<(Guid AccountId, string FolderName, string MessageId)> items, bool isRead, long askedAt)
+        => WriteIsReadAsync(items, (accountId, folderName, messageId) =>
+            _readStates.Resolve(accountId, folderName, messageId, isRead, askedAt));
+
+    /// <param name="stateOf">Asked for each message with the store's write lock held.</param>
+    private async Task WriteIsReadAsync(
+        IEnumerable<(Guid AccountId, string FolderName, string MessageId)> items, Func<Guid, string, string, bool> stateOf)
     {
         await using var conn = await OpenAsync();
         await using var tx = await conn.BeginTransactionAsync();
@@ -1103,9 +1107,9 @@ public partial class LocalStoreService : ILocalStoreService
         var pUid  = cmd.Parameters.Add("$uid",  Microsoft.Data.Sqlite.SqliteType.Text);
         var pAid  = cmd.Parameters.Add("$aid",  Microsoft.Data.Sqlite.SqliteType.Text);
         var pFn   = cmd.Parameters.Add("$fn",   Microsoft.Data.Sqlite.SqliteType.Text);
-        pRead.Value = isRead ? 1 : 0;
         foreach (var (accountId, folderName, messageId) in items)
         {
+            pRead.Value = stateOf(accountId, folderName, messageId) ? 1 : 0;
             pUid.Value = messageId;
             pAid.Value = accountId.ToString();
             pFn.Value  = folderName;

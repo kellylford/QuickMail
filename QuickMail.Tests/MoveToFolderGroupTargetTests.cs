@@ -32,10 +32,45 @@ public class MoveToFolderGroupTargetTests
     [Fact]
     public void TheWindowHandsTheViewModelItsGroupSelection()
     {
-        Assert.Matches(@"_vm\.SelectedGroupResolver\s*=", ReadSource(MainWindow));
+        Assert.Contains("_vm.MessageTargetResolver = CurrentMessageTarget;", ReadSource(MainWindow), StringComparison.Ordinal);
+        Assert.Matches(@"_vm\.MessageTargetFor\([^;]*SelectedGroupTarget\(\),\s*GetSelectedMessages,", ReadSource(MainWindow));
     }
 
-    /// <summary>Both file actions must resolve a selected group header before falling back.</summary>
+    /// <summary>
+    /// One answer to what a message command acts on (#1469). A command that read the selection for itself
+    /// acted on it while another message was being read, so the two readers of the selection have one
+    /// caller, besides Delete and Archive on the list's own context menu.
+    /// </summary>
+    [Fact]
+    public void OnlyTheResolverReadsWhatIsSelected()
+    {
+        var source = ReadSource(MainWindow);
+        // Outside comments: its declaration, and the resolver.
+        Assert.Equal(2, Regex.Count(source, @"(?m)^(?!\s*//).*\bSelectedGroupTarget\(\)"));
+        foreach (var method in new[] { "MessageContextMenu_Delete_Click", "MessageContextMenu_Archive_Click" })
+            Assert.Contains("GetSelectedMessages()", MethodBody(MainWindow, method), StringComparison.Ordinal);
+        // Those two, and the method itself.
+        Assert.Equal(3, Regex.Count(source, @"(?m)^(?!\s*//).*\bGetSelectedMessages\(\)"));
+    }
+
+    /// <summary>What each window command acts on is worked out as it starts, before a dialog or a later turn.</summary>
+    [Theory]
+    [InlineData("ToggleFlagCommandAsync", "await ")]
+    [InlineData("PickFlagCommandAsync", "SafeModal")]
+    [InlineData("MoveMessageToFolderAsync", "await ")]
+    [InlineData("CopyMessageToFolderAsync", "await ")]
+    [InlineData("SaveSelectedMessagesAsync", "Dispatcher")]
+    [InlineData("SaveSelectedAttachmentsAsync", "Dispatcher")]
+    [InlineData("PrintSelectedMessageAsync", "Dispatcher")]
+    public void AWindowCommandAsksTheResolverFirst(string method, string then)
+    {
+        var body = MethodBody(MainWindow, method);
+        Assert.InRange(body.IndexOf("CurrentMessageTarget()", StringComparison.Ordinal), 0,
+                       body.IndexOf(then, StringComparison.Ordinal) - 1);
+        Assert.DoesNotContain("_vm.SelectedMessage", body, StringComparison.Ordinal);
+    }
+
+    /// <summary>Both file actions go through the resolver, which puts a selected group header first.</summary>
     [Theory]
     [InlineData("MoveMessageToFolderAsync")]
     [InlineData("CopyMessageToFolderAsync")]
@@ -43,8 +78,7 @@ public class MoveToFolderGroupTargetTests
     {
         var body = MethodBody(MainWindow, method);
 
-        Assert.Contains("SelectedGroupTarget()", body, StringComparison.Ordinal);
-        Assert.Contains("GetSelectedMessages()", body, StringComparison.Ordinal);
+        Assert.Contains("CurrentMessageTarget()", body, StringComparison.Ordinal);
         // The silent return is what made #566 read as "nothing happened"; an unsynced folder list
         // must not reproduce it. The check lives in FileMessagesAsync, which every entry point
         // files through, before it opens the picker.
@@ -60,8 +94,8 @@ public class MoveToFolderGroupTargetTests
     [Theory]
     [InlineData(MainWindow, "mail.moveToFolder")]
     [InlineData(MainWindow, "mail.copyToFolder")]
-    [InlineData(MainWindow, "mail.openInNewTab")]
     [InlineData(MainWindow, "mail.openInWindow")]
+    [InlineData(MainWindow, "mail.openInNewTab")]
     [InlineData(MainWindow, "mail.pickFlag")]
     [InlineData(MainWindow, "mail.delete")]
     [InlineData(MainWindow, "mail.archive")]

@@ -600,6 +600,486 @@ public class MouseClickInputTests
         });
     }
 
+    /// <summary>
+    /// Delete in a message's tab closes the tab with the message. It used to stay, and Ctrl+1 and then Ctrl+2
+    /// showed the deleted message again, where a second Delete left focus in an empty page (#1469).
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void DeleteInAMessagesTabClosesTheTab(bool conversations, bool withAnotherTab)
+    {
+        Run(app =>
+        {
+            app.ReadInTabs(withAnotherTab ? [app.Messages[3], app.Messages[0]] : [app.Messages[0]]);
+            if (conversations) app.ShowConversations();
+            app.Settle();
+            // From a header field: a command relayed out of the page looks through the Application's windows, which
+            // belong to another thread in this harness.
+            app.FocusAHeaderField();
+            app.Settle();
+
+            OsInput.PressKey(OsInput.VK_DELETE);
+            app.WaitUntil(() => app.Mail.Trashed.Count == 1, () => "Delete deleted nothing; focus is on " + app.FocusedDescription);
+            if (conversations) app.ShowConversations();   // the rebuild, which this harness has to make itself
+            app.Settle();
+            CheckTheListHasFocus("after Delete");
+
+            OsInput.PressCtrlKey(OsInput.VK_1);
+            app.Settle();
+            CheckTheListHasFocus("after Ctrl+1");
+
+            OsInput.PressCtrlKey(OsInput.VK_2);
+            app.Settle();
+            if (withAnotherTab)
+                app.WaitUntil(() => app.IsMessageOpen && app.SelectedMessageIs(app.Messages[3]), "Ctrl+2 did not go to the tab that is left");
+            else
+                CheckTheListHasFocus("after Ctrl+2");
+            Assert.Equal("1", Assert.Single(app.Mail.Trashed));
+
+            void CheckTheListHasFocus(string when)
+            {
+                Assert.True(app.Tabs == (withAnotherTab ? "*Messages, Message 4" : "*Messages"), when + ", the tabs are " + app.Tabs);
+                Assert.False(app.IsMessageOpen, when + ", a message is open.");
+                Assert.False(app.BodyHasFocus, when + ", focus is in the empty page.");
+                Assert.True(conversations ? app.FocusedConversationIndex >= 0 : app.FocusedMessage is not null,
+                            when + ", focus is on " + app.FocusedDescription);
+            }
+        });
+    }
+
+    /// <summary>With no row left to land on, focus goes to the empty list, not into the page that closed (#1469).</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DeletingTheOnlyMessageWhileReadingItGoesToTheEmptyList(bool inATab)
+    {
+        Run(app =>
+        {
+            app.Messages.RemoveRange(1, app.Messages.Count - 1);
+            app.ReadInTabs([app.Messages[0]], inATab ? MessageOpenMode.Tab : MessageOpenMode.ReadingPane);
+            app.FocusAHeaderField();
+            app.Settle();
+
+            OsInput.PressKey(OsInput.VK_DELETE);
+            app.WaitUntil(() => app.Mail.Trashed.Count == 1, () => "Delete deleted nothing; focus is on " + app.FocusedDescription);
+            app.Settle();
+
+            Assert.False(app.IsMessageOpen);
+            Assert.True(app.IsMessageListItselfFocused, "focus is on " + app.FocusedDescription);
+
+            // From the blank page, neither key went anywhere.
+            const ushort VK_TAB = 0x09;
+            foreach (var (key, back) in new[] { ("Tab", false), ("Shift+Tab", true) })
+            {
+                OsInput.PressKey(VK_TAB, shift: back);
+                app.WaitUntil(() => app.IsAControlFocused && !app.IsMessageListItselfFocused,
+                              () => key + " did not leave the list; focus is on " + app.FocusedDescription);
+                app.Settle();
+                Assert.False(app.BodyHasFocus, key + " went into the empty page.");
+                OsInput.PressKey(VK_TAB, shift: !back);
+                app.WaitUntil(() => app.IsMessageListItselfFocused,
+                              () => "focus did not come back to the list after " + key + "; it is on " + app.FocusedDescription);
+                app.Settle();
+            }
+        });
+    }
+
+    /// <summary>
+    /// Delete on the tab strip, whose tab then closes: focus goes to the next message in the flat list, and to the
+    /// strip's active tab in a grouped view, never to the bare strip, where the arrow keys do nothing (#1469).
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void DeleteOnTheTabStripLeavesFocusWhereTheArrowKeysWork(bool conversations, bool withAnotherTab)
+    {
+        Run(app =>
+        {
+            app.ReadInTabs(withAnotherTab ? [app.Messages[3], app.Messages[0]] : [app.Messages[0]]);
+            if (conversations) app.ShowConversations();
+            app.Settle();
+            app.FocusTheActiveTab();
+            app.Settle();
+
+            OsInput.PressKey(OsInput.VK_DELETE);
+            app.WaitUntil(() => app.Mail.Trashed.Count == 1, () => "Delete deleted nothing; focus is on " + app.FocusedDescription);
+            if (conversations) app.ShowConversations();   // the rebuild, which this harness has to make itself
+            app.Settle();
+
+            if (!conversations)
+            {
+                var landed = app.FocusedMessage;
+                Assert.True(landed is not null, "focus is on " + app.FocusedDescription);
+                OsInput.PressKey(OsInput.VK_UP);   // newest first, so this is the last row
+                app.WaitUntil(() => app.FocusedMessage is { } now && now != landed, () => "Up did nothing; focus is on " + app.FocusedDescription);
+                return;
+            }
+            Assert.True(app.FocusedTab == "Messages", "focus is on " + app.FocusedDescription);
+            if (!withAnotherTab) return;   // there is nowhere for the arrow keys to go
+            OsInput.PressKey(OsInput.VK_RIGHT);
+            app.WaitUntil(() => app.FocusedTab == "Message 4", () => "Right did nothing; focus is on " + app.FocusedDescription);
+        });
+    }
+
+    /// <summary>
+    /// A move can finish long after it was asked for. Focus it puts back in the grouped view must not come out of
+    /// the toolbar, or out of another window, such as a reply being written (#1469).
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("the message")]
+    [InlineData("the toolbar")]
+    [InlineData("the tab strip")]
+    [InlineData("another window")]
+    public void AMoveThatFinishesLateTakesFocusOnlyFromTheMessage(string userIsIn)
+    {
+        Run(app =>
+        {
+            app.ReadInTabs([app.Messages[0]]);
+            app.ShowConversations();
+            app.Settle();
+            app.FocusAHeaderField();
+            app.Settle();
+            var landed = app.Mail.HoldMoves = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            app.MoveTo("Projects");
+            app.WaitUntil(() => app.Mail.Moved.Count == 1, "nothing was moved");
+            app.TakeFromTheList(app.Messages[0]);   // as a tab's message from another folder: no group changes
+            app.Settle();
+            if (userIsIn == "the toolbar") app.FocusToolbarButton("New");   // the first: a late one can be in the overflow
+            if (userIsIn == "the tab strip") app.FocusTheActiveTab();
+            if (userIsIn == "another window") app.TypeInAnotherWindow();
+            app.Settle();
+
+            landed.SetResult();
+            app.WaitUntil(() => !app.IsMessageOpen, "the moved message did not close");
+            app.Settle();
+
+            var where = "focus is on " + app.FocusedDescription;
+            if (userIsIn == "the toolbar") Assert.True(app.IsToolbarButtonFocused("New"), where);
+            else if (userIsIn == "the tab strip") Assert.True(app.FocusedTab == "Messages", where);
+            else if (userIsIn == "another window") Assert.True(app.IsOtherWindowsTextFocused, where);
+            else Assert.True(app.FocusedConversationIndex >= 0, where);
+        });
+    }
+
+    /// <summary>
+    /// A search box keeps the keys it edits with, though a message is selected and a command has the key: its
+    /// own (Delete), or one the user gave it (the rest) (#1469).
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("Delete", false, "essage")]
+    [InlineData("Backspace", false, "messag")]
+    [InlineData("Shift+Delete", false, "essage")]
+    [InlineData("Ctrl+Delete", false, "")]
+    [InlineData("Ctrl+Backspace", false, "")]
+    [InlineData("K", false, "kmessage")]
+    [InlineData("Shift+Comma", false, "<message")]
+    [InlineData("Delete", true, "essage")]
+    [InlineData("Backspace", true, "messag")]
+    [InlineData("K", true, "kmessage")]
+    public void AKeyThatEditsTextInASearchBoxRunsNoCommand(string key, bool inTheCalendar, string left)
+    {
+        Run(app =>
+        {
+            app.SearchFor("message", inTheCalendar);
+            var (vk, shortcut, modifiers) = key switch
+            {
+                "Delete"         => (OsInput.VK_DELETE, System.Windows.Input.Key.Delete, System.Windows.Input.ModifierKeys.None),
+                "Shift+Delete"   => (OsInput.VK_DELETE, System.Windows.Input.Key.Delete, System.Windows.Input.ModifierKeys.Shift),
+                "Ctrl+Delete"    => (OsInput.VK_DELETE, System.Windows.Input.Key.Delete, System.Windows.Input.ModifierKeys.Control),
+                "Backspace"      => (OsInput.VK_BACK, System.Windows.Input.Key.Back, System.Windows.Input.ModifierKeys.None),
+                "Ctrl+Backspace" => (OsInput.VK_BACK, System.Windows.Input.Key.Back, System.Windows.Input.ModifierKeys.Control),
+                "K"              => (OsInput.VK_K, System.Windows.Input.Key.K, System.Windows.Input.ModifierKeys.None),
+                _                => (OsInput.VK_OEM_COMMA, System.Windows.Input.Key.OemComma, System.Windows.Input.ModifierKeys.Shift),
+            };
+            // Delete is left to the command that ships with it, for a message; the calendar has to be given one.
+            if (key != "Delete" || inTheCalendar) app.GiveACommandTheKey(shortcut, modifiers);
+            if (vk != OsInput.VK_BACK) OsInput.PressKey(OsInput.VK_HOME);
+            if (key == "Shift+Delete") OsInput.PressKey(OsInput.VK_RIGHT, shift: true);   // cuts what is selected
+            app.Settle();
+
+            OsInput.PressKeyWith(vk, ctrl: modifiers.HasFlag(System.Windows.Input.ModifierKeys.Control),
+                                 shift: modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift));
+            app.Settle();
+
+            Assert.Empty(app.Mail.Trashed);
+            Assert.Equal(0, app.TimesTheCommandRan);
+            Assert.Equal(left, app.SearchTextIn(inTheCalendar));
+        }, withCalendar: inTheCalendar);
+    }
+
+    /// <summary>A key a text box has no use for still runs its command from the search box.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("Ctrl+U")]
+    [InlineData("Ctrl+J")]
+    [InlineData("F7")]
+    public void AnyOtherKeyInTheSearchBoxStillRunsItsCommand(string key)
+    {
+        Run(app =>
+        {
+            app.SearchFor("message", inTheCalendar: false);
+            switch (key)
+            {
+                case "Ctrl+U":
+                    var selected = Assert.IsType<MailMessageSummary>(app.TheSelectedMessage);
+                    app.On(() => { selected.IsRead = true; });
+                    app.Settle();
+                    OsInput.PressCtrlKey(OsInput.VK_U);
+                    app.WaitUntil(() => app.On(() => !selected.IsRead), "Ctrl+U did not mark the selected message as unread");
+                    break;
+                case "Ctrl+J":
+                    app.GiveACommandTheKey(System.Windows.Input.Key.J, System.Windows.Input.ModifierKeys.Control);
+                    OsInput.PressCtrlKey(OsInput.VK_J);
+                    app.WaitUntil(() => app.TimesTheCommandRan == 1, "Ctrl+J did not run its command");
+                    break;
+                default:
+                    app.GiveACommandTheKey(System.Windows.Input.Key.F7, System.Windows.Input.ModifierKeys.None);
+                    OsInput.PressKey(OsInput.VK_F7);
+                    app.WaitUntil(() => app.TimesTheCommandRan == 1, "F7 did not run its command");
+                    break;
+            }
+            Assert.Equal("message", app.SearchTextIn(theCalendar: false));
+        });
+    }
+
+    /// <summary>
+    /// With one message being read and another selected in the list, Delete takes the one being read, however
+    /// it is asked for, and the selection stays and gets focus (#1469).
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("header field")]
+    [InlineData("menu")]
+    [InlineData("menu, never having left the message")]
+    [InlineData("toolbar")]
+    [InlineData("toolbar by mouse")]
+    [InlineData("palette")]
+    public void DeleteWhileReadingTakesTheMessageBeingRead(string way)
+    {
+        Run(app =>
+        {
+            app.ReadOneMessageWithAnotherSelected(byClick: way != "menu, never having left the message");
+            switch (way)
+            {
+                case "header field":
+                    app.FocusAHeaderField();
+                    app.Settle();
+                    OsInput.PressKey(OsInput.VK_DELETE);
+                    break;
+                case "menu" or "menu, never having left the message":
+                    OsInput.PressAltKey(OsInput.VK_M);
+                    app.WaitUntil(() => app.IsAMenuOpen, () => "Alt+M opened no menu; focus is on " + app.FocusedDescription);
+                    app.Settle();
+                    app.ChooseOpenMenuItem("mail.delete");
+                    break;
+                case "toolbar":
+                    app.FocusToolbarButton("Delete");
+                    app.Settle();
+                    OsInput.PressKey(OsInput.VK_SPACE);
+                    break;
+                case "toolbar by mouse":
+                    app.ClickToolbarButton("Delete");
+                    break;
+                default:
+                    ChooseFromThePalette(app, "mail.delete");
+                    break;
+            }
+
+            app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "nothing was deleted; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal([app.Messages[0].MessageId], app.Mail.Trashed);
+            Assert.False(app.IsMessageOpen);
+            Assert.True(app.SelectedMessageIs(app.Messages[2]), "the list's selection moved. " + app.MessageListState);
+            app.WaitUntil(() => app.FocusedMessage == app.Messages[2],
+                          () => "focus did not go to the selected message; it is on " + app.FocusedDescription);
+        });
+    }
+
+    /// <summary>
+    /// The commands the window runs itself, chosen from the palette while reading. Save, Save All Attachments
+    /// and Print are told apart by the message whose body they ask for, which they are not given, so none of
+    /// them goes on to a dialog.
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("mail.cutMessages")]
+    [InlineData("mail.copyMessages")]
+    [InlineData("mail.toggleFlag")]
+    [InlineData("mail.save")]
+    [InlineData("mail.saveAttachments")]
+    [InlineData("mail.print")]
+    [InlineData("move")]
+    public void AWindowCommandWhileReadingTakesTheMessageBeingRead(string command)
+    {
+        Run(app =>
+        {
+            app.ReadOneMessageWithAnotherSelected();
+            app.SaveAsTextIntoAnEmptyFolder();
+            app.Mail.BodiesAsked.Clear();
+            app.Mail.NoBodies = true;
+
+            // Move asks for the folder in a window of its own; this is the command once one is chosen.
+            if (command == "move") app.MoveTo("Projects");
+            else ChooseFromThePalette(app, command);
+
+            IEnumerable<string> ActedOn() => command switch
+            {
+                "mail.cutMessages" or "mail.copyMessages" => app.MessagesOnTheClipboard,
+                "mail.toggleFlag" => app.FlaggedMessages,
+                "move" => app.Mail.Moved,
+                _ => app.Mail.BodiesAsked,
+            };
+            app.WaitUntil(() => ActedOn().Any(), () => command + " acted on nothing; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal([app.Messages[0].MessageId], ActedOn().Distinct());
+            Assert.True(app.SelectedMessageIs(app.Messages[2]), "the list's selection moved. " + app.MessageListState);
+        });
+    }
+
+    /// <summary>
+    /// F6 goes from the message to the toolbar by way of the status bar, and the user is still in the message on
+    /// both, so Delete there takes the message (#1469). Every step is a key press, since where focus was before
+    /// each one is what is under test.
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("F6, F6, the Delete button")]
+    [InlineData("F6, the Message menu")]
+    [InlineData("F6, the Delete key")]
+    [InlineData("F6, the palette")]
+    [InlineData("F6, F6, Shift+F6, the Delete key")]
+    public void DeleteFromAPaneReachedFromTheMessageTakesTheMessage(string way)
+    {
+        Run(app =>
+        {
+            app.ReadOneMessageWithAnotherSelected();
+            app.PressF6To("the status bar", () => app.IsStatusBarFocused);
+            if (way.StartsWith("F6, F6", StringComparison.Ordinal)) app.PressF6To("the toolbar", () => app.IsToolbarFocused);
+            if (way.Contains("Shift+F6", StringComparison.Ordinal)) app.PressF6To("the status bar", () => app.IsStatusBarFocused, back: true);
+            DeleteFromHere(app, way);
+
+            app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "nothing was deleted; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal([app.Messages[0].MessageId], app.Mail.Trashed);
+            Assert.False(app.IsMessageOpen);
+            Assert.True(app.SelectedMessageIs(app.Messages[2]), "the list's selection moved. " + app.MessageListState);
+        });
+    }
+
+    /// <summary>
+    /// The other way round, Shift+F6 goes through the message list, the folder tree and the accounts, so the user
+    /// has left the message, and Delete takes the selection though the message is still open. So it does from the
+    /// status bar beyond the toolbar.
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("from the message, the Delete button")]
+    [InlineData("from the list, the Delete button")]
+    [InlineData("from the list, the Message menu")]
+    [InlineData("from the list, on to the status bar, the Delete key")]
+    public void DeleteFromAPaneReachedFromTheListTakesTheSelection(string way)
+    {
+        Run(app =>
+        {
+            app.ReadOneMessageWithAnotherSelected();
+            if (way.StartsWith("from the message", StringComparison.Ordinal))
+                app.PressF6To("the message list", () => app.FocusedMessage == app.Messages[2], back: true);
+            else
+            {
+                app.FocusMessageRow(app.Messages[2]);
+                app.WaitUntil(() => app.FocusedMessage == app.Messages[2], () => "setup: focus is on " + app.FocusedDescription);
+                app.Settle();
+            }
+            app.PressF6To("the folder tree", () => app.FocusedTreeItemLabel == app.Inbox.Label, back: true);
+            app.PressF6To("the accounts", () => app.FocusedAccount is not null, back: true);
+            app.PressF6To("the toolbar", () => app.IsToolbarFocused, back: true);
+            if (way.Contains("status bar", StringComparison.Ordinal)) app.PressF6To("the status bar", () => app.IsStatusBarFocused, back: true);
+            Assert.True(app.IsMessageOpen, "setup: moving between panes closed the message.");
+            DeleteFromHere(app, way);
+
+            app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "nothing was deleted; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal([app.Messages[2].MessageId], app.Mail.Trashed);
+        });
+    }
+
+    /// <summary>Asks for Delete from where focus is, by the last part of <paramref name="way"/>.</summary>
+    private static void DeleteFromHere(AppUnderMouse app, string way)
+    {
+        if (way.EndsWith("the Delete key", StringComparison.Ordinal)) OsInput.PressKey(OsInput.VK_DELETE);
+        else if (way.EndsWith("the palette", StringComparison.Ordinal)) ChooseFromThePalette(app, "mail.delete");
+        else if (way.EndsWith("the Message menu", StringComparison.Ordinal))
+        {
+            OsInput.PressAltKey(OsInput.VK_M);
+            app.WaitUntil(() => app.IsAMenuOpen, () => "Alt+M opened no menu; focus is on " + app.FocusedDescription);
+            app.Settle();
+            app.ChooseOpenMenuItem("mail.delete");
+        }
+        else
+        {
+            for (var i = 0; i < 10 && !app.IsToolbarButtonFocused("Delete"); i++)
+            {
+                OsInput.PressKey(OsInput.VK_RIGHT);
+                app.Settle();
+            }
+            Assert.True(app.IsToolbarButtonFocused("Delete"), "Right did not reach the Delete button; focus is on " + app.FocusedDescription);
+            OsInput.PressKey(OsInput.VK_SPACE);
+        }
+    }
+
+    /// <summary>From the list, the same commands act on everything selected there, with another message open.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("menu")]
+    [InlineData("palette")]
+    public void DeleteFromTheListTakesTheSelection(string way)
+    {
+        Run(app =>
+        {
+            app.ReadOneMessageWithAnotherSelected();
+            app.FocusMessageRow(app.Messages[2]);
+            app.WaitUntil(() => app.FocusedMessage == app.Messages[2],
+                          () => "setup: focus did not go to the third message; it is on " + app.FocusedDescription);
+            app.Settle();
+            app.AlsoSelect(app.Messages[3]);
+            app.Settle();
+            Assert.True(app.IsMessageOpen, "setup: moving to the list closed the message.");
+
+            if (way == "menu")
+            {
+                OsInput.PressAltKey(OsInput.VK_M);
+                app.WaitUntil(() => app.IsAMenuOpen, () => "Alt+M opened no menu; focus is on " + app.FocusedDescription);
+                app.Settle();
+                app.ChooseOpenMenuItem("mail.delete");
+            }
+            else ChooseFromThePalette(app, "mail.delete");
+
+            app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "nothing was deleted; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal([app.Messages[2].MessageId, app.Messages[3].MessageId], app.Mail.Trashed.Order());
+        });
+    }
+
+    private static void ChooseFromThePalette(AppUnderMouse app, string commandId)
+    {
+        OsInput.PressKeyWith(OsInput.VK_P, ctrl: true, shift: true);
+        app.WaitUntil(() => app.HasOwnedWindow, "the command palette did not open");
+        app.Settle();
+        Type(app.TitleOf(commandId).TrimEnd('…'));
+        app.Settle();
+        OsInput.PressKey(OsInput.VK_RETURN);
+    }
+
     /// <summary>Asks for Empty Trash with real input, as the user does by <paramref name="way"/>.</summary>
     private static void AskToEmptyTrash(AppUnderMouse app, string way)
     {
@@ -1228,7 +1708,7 @@ public class MouseClickInputTests
 
     // -- Harness --------------------------------------------------------------
 
-    private static void Run(Action<AppUnderMouse> test)
+    private static void Run(Action<AppUnderMouse> test, bool withCalendar = false)
     {
         // A locked screen or a UAC prompt puts the secure desktop in front: input goes there instead,
         // and the test would fail for a reason that has nothing to do with the code.
@@ -1246,7 +1726,7 @@ public class MouseClickInputTests
             // mouse test on "another top-level window is in front" and takes the other windowed
             // classes in this collection with it. One seeding regression, a whole-suite failure that
             // looks nothing like its cause.
-            using var app = new AppUnderMouse();
+            using var app = new AppUnderMouse(withCalendar);
             test(app);
         }
         finally
@@ -1306,8 +1786,11 @@ public class MouseClickInputTests
         public FolderTreeNode Subfolder => Inbox.Children[0];
         public List<MailMessageSummary> Messages { get; } = BuildMessages();
 
-        public AppUnderMouse()
+        private readonly bool _withCalendar;
+
+        public AppUnderMouse(bool withCalendar = false)
         {
+            _withCalendar = withCalendar;
             // The Application itself stays on the shared host thread (issue #211); only the window
             // is ours.
             WpfTestHost.EnsureStyles("AccessibleStyles", "ThemedControls");
@@ -1396,6 +1879,7 @@ public class MouseClickInputTests
             catch (Exception) { /* getting the loop shut down matters more than closing cleanly */ }
             _dispatcher.InvokeShutdown();
             _thread.Join(Patience);
+            if (_saveFolder is not null && System.IO.Directory.Exists(_saveFolder)) System.IO.Directory.Delete(_saveFolder, recursive: true);
         }
 
         // -- Building and seeding ---------------------------------------------
@@ -1427,7 +1911,8 @@ public class MouseClickInputTests
 
             _vm = new MainViewModel(imap, accounts, creds, Store, new StubOAuthService(),
                 new StubSyncService(), config, registry, new StubViewService(), new StubRuleService(),
-                new StubSmtpService(), rowLayoutService: new StubRowLayoutService());
+                new StubSmtpService(), rowLayoutService: new StubRowLayoutService(), flagService: new StubFlagService(),
+                calendarService: _withCalendar ? new StubCalendarService() : null);
 
             // Before the window exists, because its start-up reads _vm.Accounts directly and opens
             // the modal Account Manager over itself when that is empty - the ViewModel does not fill
@@ -1849,14 +2334,21 @@ public class MouseClickInputTests
         /// <summary>Puts focus on a toolbar button, as the arrow keys in the toolbar do.</summary>
         public void FocusToolbarButton(string text) => On(() =>
         {
-            Assert.True(ToolbarButton(text).Focus(), $"the toolbar's {text} button did not take focus");
+            var button = ToolbarButton(text);
+            var before = System.Windows.Input.Keyboard.FocusedElement?.GetType().Name ?? "nothing";
+            Assert.True(button.Focus(), $"the toolbar's {text} button did not take focus (enabled {button.IsEnabled}, " +
+                $"visible {button.IsVisible}, window active {_window.IsActive}, focus was on {before}, is on " +
+                $"{System.Windows.Input.Keyboard.FocusedElement?.GetType().Name ?? "nothing"}, " +
+                $"{RealMouse.WhyNotReceivingInput(new WindowInteropHelper(_window).Handle)})");
         });
 
         private Button ToolbarButton(string text) => ((ToolBar)_window.FindName("MainToolbar")).Items.OfType<Button>()
             .Single(b => Equals(b.Content, text));
 
-        public void ClickEmptyTrashButton() =>
-            Click(() => ToolbarButton("Empty Trash"), hit => IsWithin(hit, ToolbarButton("Empty Trash")));
+        public void ClickEmptyTrashButton() => ClickToolbarButton("Empty Trash");
+
+        public void ClickToolbarButton(string text) =>
+            Click(() => ToolbarButton(text), hit => IsWithin(hit, ToolbarButton(text)));
 
         /// <summary>
         /// Another window takes activation and closes, as switching to another app and back does. It has a
@@ -1901,6 +2393,199 @@ public class MouseClickInputTests
 
         /// <summary>Every Trash holds mail from here on, so Empty Trash asks, in the app's own message box.</summary>
         public void PutMailInTheTrash() => On(() => { _mail.TrashCount = 2; });
+
+        // -- One message being read, another selected in the list (#1469) ------
+
+        public StubImapMailService Mail => _mail;
+
+        /// <summary>Opens the first message, selects the third in the list (not the row next to it), and clicks back into the message, or, without <paramref name="byClick"/>, never leaves it.</summary>
+        public void ReadOneMessageWithAnotherSelected(bool byClick = true)
+        {
+            ClickFolderLabel(Inbox);
+            WaitUntil(() => SelectedFolderIs(Inbox), "setup: the click did not open Inbox");
+            Settle();
+            ListTheMessages();
+            Settle();
+            OpenMessageWithItsBody(Messages[0]);
+            // Focus as well as selection, and then a click in the page: the click leaves WPF's own record of
+            // focus on the row, so that is where a menu, the toolbar or the palette gives it back (#1473).
+            On(() => { MessageList.SelectedItem = Messages[2]; });
+            Settle();
+            if (byClick)
+            {
+                FocusMessageRow(Messages[2]);
+                WaitUntil(() => FocusedMessage == Messages[2], () => "setup: the third message did not take focus; it is on " + FocusedDescription);
+                Settle();
+                ClickInTheMessageBody();
+            }
+            Assert.True(IsMessageOpen, "setup: selecting another message closed the open one.");
+            Assert.True(SelectedMessageIs(Messages[2]), "setup: the third message is not selected. " + MessageListState);
+            Assert.True(BodyHasFocus, "setup: focus is not in the message body.");
+        }
+
+        /// <summary>Opens each message in a tab of its own, in Tab mode, ending in the last one.</summary>
+        public void ReadInTabs(IReadOnlyList<MailMessageSummary> messages, MessageOpenMode mode = MessageOpenMode.Tab)
+        {
+            On(() => { _mail.Listed = Messages; });
+            ClickFolderLabel(Inbox);
+            WaitUntil(() => SelectedFolderIs(Inbox), "setup: the click did not open Inbox");
+            WaitUntil(() => On(() => !_vm.IsBusy && _vm.Messages.Count == Messages.Count), "setup: Inbox did not list its messages");
+            Settle();
+            On(() =>
+            {
+                var config = _config.Load();
+                config.Windowing.MessageOpenMode = mode;
+                _vm.ApplySettings(config);
+            });
+            Settle();
+            foreach (var message in messages)
+            {
+                On(() => { _vm.ActivateMessageListTab(); });
+                Settle();
+                OpenMessageWithItsBody(message);
+            }
+        }
+
+        public void FocusTheActiveTab() => On(() =>
+        {
+            var strip = Find<ListBox>("TabStrip");
+            Assert.True(((ListBoxItem)strip.ItemContainerGenerator.ContainerFromItem(strip.SelectedItem)).Focus(), "the active tab did not take focus");
+        });
+
+        /// <summary>The tab with focus, itself or on its close button, or null.</summary>
+        public string? FocusedTab => On(() => System.Windows.Input.Keyboard.FocusedElement is FrameworkElement { DataContext: TabSessionViewModel t }
+            ? t is MessageTabViewModel m ? m.Summary.Subject : t.Title : null);
+
+        /// <summary>The tab strip's tabs, a message's by its subject in the list, with a star on the one marked active.</summary>
+        public string Tabs => On(() => string.Join(", ", Find<ListBox>("TabStrip").Items.OfType<TabSessionViewModel>()
+            .Select(t => (ReferenceEquals(t, _vm.ActiveTab) && ReferenceEquals(t, Find<ListBox>("TabStrip").SelectedItem) ? "*" : "") + (t is MessageTabViewModel m ? m.Summary.Subject : t.Title))));
+
+        /// <summary>Focus is on something in the window, not on the window itself or nowhere.</summary>
+        public bool IsAControlFocused => On(() => System.Windows.Input.Keyboard.FocusedElement is FrameworkElement and not Window);
+
+        public bool IsMessageListItselfFocused => On(() => MessageList.IsKeyboardFocused);
+
+        public void TakeFromTheList(MailMessageSummary message) => On(() => { _vm.Messages.Remove(message); });
+
+        private TextBox? _otherWindowsText;
+
+        /// <summary>Opens a window of this thread's with focus in its text box, as a reply has. It closes with the main one.</summary>
+        public void TypeInAnotherWindow()
+        {
+            On(() =>
+            {
+                _otherWindowsText = new TextBox();
+                var other = new Window { Title = "Other", Width = 200, Height = 120, Owner = _window, Content = _otherWindowsText };
+                other.Show();
+                other.Activate();
+                _otherWindowsText.Focus();
+            });
+            WaitUntil(() => IsOtherWindowsTextFocused && !IsMainWindowActive, () => "setup: the other window did not take focus; it is on " + FocusedDescription);
+        }
+
+        public bool IsOtherWindowsTextFocused => On(() => _otherWindowsText?.IsKeyboardFocused == true);
+
+        // -- The search boxes (#1469) -----------------------------------------
+
+        /// <summary>Opens search with its key and types in it. A message is selected in the list then.</summary>
+        public void SearchFor(string text, bool inTheCalendar)
+        {
+            if (inTheCalendar)
+            {
+                On(() => { _ = _vm.SelectFolderCommand.ExecuteAsync(MainViewModel.CalendarFolder); });
+                WaitUntil(() => On(() => _vm.IsCalendarView && _vm.CalendarVm is not null), "setup: the calendar did not open");
+            }
+            else
+            {
+                // From the server, not ListTheMessages: a search looks through what the folder loaded.
+                On(() => { _mail.Listed = Messages; });
+                ClickFolderLabel(Inbox);
+                WaitUntil(() => SelectedFolderIs(Inbox), "setup: the click did not open Inbox");
+                WaitUntil(() => On(() => !_vm.IsBusy && _vm.Messages.Count == Messages.Count), "setup: Inbox did not list its messages");
+                Settle();
+                FocusMessageRow(Messages[1]);
+                WaitUntil(() => FocusedMessage == Messages[1], () => "setup: the message did not take focus; it is on " + FocusedDescription);
+            }
+            Settle();
+            OsInput.PressKeyWith(OsInput.VK_S, ctrl: true, shift: true);
+            WaitUntil(() => On(() => Find<TextBox>(inTheCalendar ? "CalendarSearchBox" : "SearchBox").IsKeyboardFocused),
+                      () => "setup: Ctrl+Shift+S did not go to the search box; focus is on " + FocusedDescription);
+            Settle();
+            Type(text);
+            Settle();
+            Assert.Equal(text, SearchTextIn(inTheCalendar));
+            // Typing selects the first message found.
+            if (!inTheCalendar) Assert.True(TheSelectedMessage is not null, "setup: no message is selected. " + MessageListState);
+        }
+
+        public MailMessageSummary? TheSelectedMessage => On(() => _vm.SelectedMessage);
+
+        public string SearchTextIn(bool theCalendar) => On(() => Find<TextBox>(theCalendar ? "CalendarSearchBox" : "SearchBox").Text);
+
+        private int _commandRuns;
+        public int TimesTheCommandRan => Volatile.Read(ref _commandRuns);
+
+        /// <summary>A command available everywhere, on this key, as the user can set in keyboard customizations.</summary>
+        public void GiveACommandTheKey(System.Windows.Input.Key key, System.Windows.Input.ModifierKeys modifiers) =>
+            On(() => _registry.Register(new CommandDefinition("test.key", "Test", "Test",
+                execute: () => Interlocked.Increment(ref _commandRuns), defaultKey: key, defaultModifiers: modifiers)));
+
+        public void AlsoSelect(MailMessageSummary message) => On(() => { MessageList.SelectedItems.Add(message); });
+
+        public void FocusAHeaderField() => On(() =>
+        {
+            Assert.True(Find<TextBox>("FromField").Focus(), "the From field did not take focus");
+        });
+
+        /// <summary>Presses Down to a menu's item for a command, and Enter.</summary>
+        public void ChooseOpenMenuItem(string commandId)
+        {
+            for (var i = 0; i < 40; i++)
+            {
+                if (On(() => System.Windows.Input.Keyboard.FocusedElement is MenuItem item
+                             && QuickMail.Helpers.CommandShortcut.GetId(item) == commandId))
+                {
+                    OsInput.PressKey(OsInput.VK_RETURN);
+                    return;
+                }
+                OsInput.PressKey(OsInput.VK_DOWN);
+                Settle();
+            }
+            Assert.Fail("the open menu has no item for " + commandId + "; focus is on " + FocusedDescription);
+        }
+
+        public string TitleOf(string commandId) => On(() => _registry.FindById(commandId)!.Title);
+
+        public List<string> MessagesOnTheClipboard => On(() => _vm.MessageClipboard.Messages.Select(m => m.MessageId).ToList());
+
+        public List<string> FlaggedMessages => On(() => Messages.Where(m => m.IsFlagged).Select(m => m.MessageId).ToList());
+
+        private string? _saveFolder;
+
+        /// <summary>Sets where Save writes: a folder of this test's own, removed after it.</summary>
+        public void SaveAsTextIntoAnEmptyFolder() => On(() =>
+        {
+            var config = _config.Load();
+            config.SaveMessageFormat = "text";
+            config.SaveMessageFolder = _saveFolder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "quickmail-tests-" + Guid.NewGuid().ToString("N"));
+        });
+
+        public void MoveTo(string folder) => On(() =>
+        {
+            _ = _window.MoveMessageToFolderAsync(new MailFolderModel { AccountId = AccountId, FullName = folder, DisplayName = folder });
+        });
+
+        /// <summary>Presses F6, or Shift+F6 to go <paramref name="back"/>, and waits for focus to arrive.</summary>
+        public void PressF6To(string where, Func<bool> arrived, bool back = false)
+        {
+            OsInput.PressKey(OsInput.VK_F6, shift: back);
+            WaitUntil(arrived, () => (back ? "Shift+F6" : "F6") + " did not go to " + where + "; focus is on " + FocusedDescription);
+            Settle();
+        }
+
+        public bool IsStatusBarFocused => On(() => ((FrameworkElement)_window.FindName("MainStatusBar")).IsKeyboardFocusWithin);
+
+        public bool IsToolbarButtonFocused(string text) => On(() => ToolbarButton(text).IsKeyboardFocused);
 
         public bool IsToolbarFocused => On(() => ((ToolBar)_window.FindName("MainToolbar")).IsKeyboardFocusWithin);
 

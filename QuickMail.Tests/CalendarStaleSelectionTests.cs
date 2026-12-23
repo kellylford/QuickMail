@@ -187,6 +187,7 @@ public class CalendarStaleSelectionTests
     [InlineData("mail.delete")]
     [InlineData("mail.archive")]
     [InlineData("mail.markRead")]
+    [InlineData("mail.markUnread")]
     [InlineData("mail.pickFlag")]
     [InlineData("mail.moveToFolder")]
     [InlineData("mail.copyToFolder")]

@@ -72,6 +72,32 @@ public class CommandOriginTests
         Assert.Equal(FocusPlace.FolderTree, origin.Current);
     }
 
+    [Theory]
+    [InlineData(FocusPlace.MessageBody, FocusPlace.MessageBody)]
+    [InlineData(FocusPlace.MessageFields, FocusPlace.MessageFields)]
+    [InlineData(FocusPlace.Elsewhere, FocusPlace.Elsewhere)]
+    // Empty Trash asked for in the status bar goes by the open folder, wherever the user came from (#1278).
+    [InlineData(FocusPlace.FolderTree, FocusPlace.Elsewhere)]
+    public void PassingThroughCountsAsBeingInTheMessageOnlyWhenThatWasLast(FocusPlace place, FocusPlace expected)
+    {
+        var origin = new CommandOrigin();
+        origin.WasIn(FocusPlace.MessageBody);
+        origin.WasIn(place);
+
+        Assert.Equal(expected, origin.LastIn);
+        Assert.Null(origin.Current);   // no command has been asked for
+    }
+
+    [Fact]
+    public void ClosingTheMessageForgetsTheUserWasInIt()
+    {
+        var origin = new CommandOrigin();
+        origin.WasIn(FocusPlace.MessageBody);
+        origin.MessageClosed();
+
+        Assert.Equal(FocusPlace.Elsewhere, origin.LastIn);
+    }
+
     [Fact]
     public void OnlyLeavingABarNeedsClearing() => Assert.Null(new CommandOrigin().LeftBar());
 

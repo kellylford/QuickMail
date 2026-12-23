@@ -426,6 +426,7 @@ public partial class MainViewModel
     /// </summary>
     private ConnectClaim? TryClaimConnect(Guid accountId)
     {
+        Debug.Assert(_ui.CheckAccess(), "Connect claims are UI-thread-owned.");
         var account = Accounts.FirstOrDefault(a => a.Id == accountId);
         if (account == null || !_connectClaims.TryAdd(accountId, ConnectGeneration(accountId))) return null;
         return new ConnectClaim(accountId, _connectClaims[accountId], account);
@@ -450,6 +451,7 @@ public partial class MainViewModel
     /// </summary>
     private void ReleaseConnectClaim(ConnectClaim claim)
     {
+        Debug.Assert(_ui.CheckAccess(), "Connect claims are UI-thread-owned.");
         _connectClaims.Remove(claim.Id);
         var listed = Accounts.Any(a => a.Id == claim.Id);
         var superseded = listed && ConnectGeneration(claim.Id) != claim.Generation;

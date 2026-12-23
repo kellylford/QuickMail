@@ -227,10 +227,10 @@ public class SharedMailboxRuleCommandTests
         var vm = Vm();
         vm.SelectedMessage = null;
 
-        vm.SelectedGroupResolver = () => [MessageIn(Team), MessageIn(Home)];
+        vm.SelectGroup([MessageIn(Team), MessageIn(Home)]);
         Assert.False(vm.CreateRuleFromMessageCommand.CanExecute(null));
 
-        vm.SelectedGroupResolver = () => [MessageIn(Home), MessageIn(Team)];
+        vm.SelectGroup([MessageIn(Home), MessageIn(Team)]);
         Assert.True(vm.CreateRuleFromMessageCommand.CanExecute(null));
     }
 

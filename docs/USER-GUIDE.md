@@ -1234,6 +1234,7 @@ When **Message Open Mode** is set to **Window**, messages open in a separate win
 | `Delete` | Delete |
 | `Ctrl+Shift+M` | Move to Archive |
 | `Ctrl+Q` | Mark as Read |
+| `Ctrl+U` | Mark as Unread |
 | `Ctrl+Shift+G` | Grab Addresses |
 | `Ctrl+Shift+W` | Watch or unwatch this message's conversation |
 | `Alt+A` | Focus the attachment list |
@@ -1244,6 +1245,18 @@ When **Message Open Mode** is set to **Window**, messages open in a separate win
 Deleting a message from its window, or moving it to the Archive folder, closes the window and returns focus to the originating position in the message list. If the account has no Archive folder, or the message is already in it, the window stays open and says so.
 
 A message window's status bar says where the message sits in its folder, for example "Message 3 of 47". **Alt+Left** and **Alt+Right** go to the previous and next message, and **F6** cycles the toolbar, the header fields, and the message. **Ctrl+W**, **Ctrl+F4** or **Escape** closes the window, and focus goes back to that message in the list. **Navigate → Move to Main Window** (also a toolbar button and a palette command) moves the message into a tab in the main window and closes its own window.
+
+### Which Message a Command Acts On
+
+This is for commands such as Delete, Move to Archive, Move to Folder, Copy to Folder, Cut and Copy Messages, Pick Flag, Save, Print, Reply, Reply All, Forward, Edit as New Message, Create Rule from Message, Watch Conversation, Properties, and marking as read or unread.
+
+- While you are reading a message, in the reading pane or a tab, the command acts on that message only, whatever is selected in the message list. That includes its header fields and its attachment list.
+- When you are in the message list, it acts on what is selected there. Delete, archive, move, copy, save and mark act on all of it: several messages, or a whole conversation or group.
+- In the folder tree, the account list or the search box, it acts on what is selected in the message list, even with a message open in the reading pane. Some keys do something else there. Delete in the folder tree is for the folder. In the search box, the keys that type, edit or move in text, such as Delete and Backspace, work on what you typed, even if you have given one of them to a command. If a message in a tab covers the message list, the command acts on that message.
+- In the status bar, it goes by whether you were last in the message or somewhere else in the window. If you press F6 to go from the message you are reading to the status bar, the command acts on that message.
+- From the menu bar, the toolbar or the command palette, it goes by where you were before you opened it. If you press F6 twice to go from the message you are reading to the toolbar, its buttons act on that message.
+- After you delete, archive or move the message you are reading, it closes and you are back in the message list. In the reading pane, another message you had selected in the list is still selected. In a tab, the next message is selected, or the one before if you were reading the last. Going to a message's tab selects that message in the list.
+- In a message window, commands act on that window's message.
 
 ### Attachments on a Received Message
 
@@ -1274,7 +1287,7 @@ If none of the selected messages have attachments, QuickMail says so and does no
 
 ### Saving and Printing Messages
 
-You can save a message to a file, or print it. **Save** and **Save As…** act on everything selected: one message, several selected messages, or a whole conversation or sender group when its heading is selected. **Print** acts on one message.
+You can save a message to a file, or print it. **Save** and **Save As…** act on everything selected: one message, several selected messages, or a whole conversation or sender group when its heading is selected. **Print** acts on one message. While you are reading a message, all three act on that message.
 
 | Shortcut | Command | What it does |
 |----------|---------|--------------|
@@ -1333,9 +1346,21 @@ QuickMail only fetches the headers when you ask for them, so opening Properties 
 
 A message with an unusually large set of headers is listed only in part: at most 1,000 headers, and at most about 2,000 characters of any one header. A row at the end says what was left out, and **Copy raw headers** copies all of it. Headers longer than 1 MB in all are cut off there, and a **Truncated** row says so.
 
-### Marking as Read
+### Marking as Read or Unread
 
 Press `Ctrl+Q` to mark the selected message or messages as read. Messages are also marked read when you open them.
+
+Press `Ctrl+U` to mark the selected message or messages as unread again.
+
+- With a conversation, or a sender or recipient group, selected, both commands mark all of its messages.
+- While you are reading a message, both commands act on that message, whatever is selected in the message list. `Ctrl+U` leaves the message open, and it stays unread until you open it again. Opening it from the message list marks it read, also when it already has a tab. Switching to another tab and back, or moving the message between the reading pane, a tab, and a window, leaves it unread.
+- On the tab strip, both commands act on the message on show, not on the tab you have arrowed to.
+- QuickMail says what was marked. If there is nothing to mark, it says why, such as "The message is already unread."
+- **Mark as Read** and **Mark as Unread** are also on the **Message** menu, in a message's context menu (**Shift+F10**), and in the command palette. From the **Message** menu and the command palette, they act on whatever the key would have acted on before you opened it.
+- For IMAP and Microsoft 365 accounts, the change is made on the server too, so your other mail programs show it. For POP3 accounts it is kept on this computer.
+- The server can only be told while QuickMail is connected to it. A change made offline is not sent later, and the message goes back to the server's state the next time QuickMail checks for mail. Mark it again once you are connected.
+
+When you are writing a message, `Ctrl+U` is Underline.
 
 ### Deleting Messages
 
@@ -1369,7 +1394,7 @@ If an account has no Archive folder and you have not set one, QuickMail tells yo
 
 ### Tabs
 
-Set **Settings → Windowing → Message Open Mode** to **Tab** and each message you open gets its own tab, in a strip above the message list. The first tab is always the message list itself. **Escape** in a message tab goes back to the list and leaves the tab open; **Ctrl+W** closes it.
+Set **Settings → Windowing → Message Open Mode** to **Tab** and each message you open gets its own tab, in a strip above the message list. The first tab is always the message list itself. **Escape** in a message tab goes back to the list and leaves the tab open; **Ctrl+W** closes it. A message's tab also closes when you delete, archive or move the message. If you do that from the tab strip in a grouped view, such as Conversations, focus stays in the strip, on the list's tab. If the message is removed some other way while you are reading its tab, such as by another program, the tab can stay until you go to another one.
 
 | Shortcut | Action |
 |----------|--------|
@@ -2500,7 +2525,7 @@ When you open a folder offline the status bar reads "Offline — showing 12 cach
 
 - A message that was never downloaded: "This message is not available offline." Reply and Forward on it say the same and open nothing.
 - Attachments: "Attachments are not available offline."
-- New mail, folder changes, and everything else a server has to do. Marking read, flagging, moving and deleting are not queued: offline they fail with a message, and the next sync after the connection returns puts the message back the way the server has it. Only composing waits for you.
+- New mail, folder changes, and everything else a server has to do. Marking as read or unread, flagging, moving and deleting are not queued, and the next sync after the connection returns puts the message back the way the server has it. Marking as read or unread offline still changes the message list and says it was marked, so mark the message again once you are connected. Only composing waits for you.
 
 ### Reading messages without a connection
 
@@ -3219,6 +3244,7 @@ Every announcement is optional and controlled by the settings above. No custom s
 | `Delete` | Delete |
 | `Ctrl+Shift+M` | Move to Archive (the account's Archive folder) |
 | `Ctrl+Q` | Mark as Read |
+| `Ctrl+U` | Mark as Unread |
 | `Ctrl+S` | Save the selected messages (default format and folder) |
 | `F12` | Save As |
 | `Ctrl+P` | Print |

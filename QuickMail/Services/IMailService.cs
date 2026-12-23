@@ -52,6 +52,8 @@ public interface IMailService : IDisposable
         Guid accountId, string folderName, string messageId, CancellationToken ct = default);
     Task MarkReadAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default);
     Task MarkReadBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default);
+    /// <summary>Marks messages unread again: the reverse of <see cref="MarkReadBatchAsync"/> (#1416).</summary>
+    Task MarkUnreadBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default);
 
     /// <summary>Sets or clears the server \Flagged flag on a single message.</summary>
     Task SetMessageFlaggedAsync(Guid accountId, string folderName, string messageId, bool flagged, CancellationToken ct = default);

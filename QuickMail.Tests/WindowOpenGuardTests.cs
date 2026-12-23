@@ -705,11 +705,13 @@ public class ComposeOpenCallSiteTests
     [InlineData("MainWindow.xaml.cs", "msg == \"ctrl-shift-w\"", "RelayCommandFromBody(")]
     [InlineData("MainWindow.xaml.cs", "msg == \"ctrl-s\"", "RelayCommandFromBody(")]
     [InlineData("MainWindow.xaml.cs", "msg == \"ctrl-p\"", "RelayCommandFromBody(")]
+    [InlineData("MainWindow.xaml.cs", "msg == \"ctrl-u\"", "RelayCommandFromBody(")]
     [InlineData("MainWindow.xaml.cs", "msg == \"f12\"", "RelayCommandFromBody(")]
     [InlineData("MainWindow.xaml.cs", "msg == \"ctrl-shift-p\"", "DeferWindowOpen(\"command palette\"")]
     [InlineData("MessageWindow.xaml.cs", "case \"ctrl-w\":", "RelayGesture(")]
     [InlineData("MessageWindow.xaml.cs", "case \"ctrl-s\":", "RelayGesture(")]
     [InlineData("MessageWindow.xaml.cs", "case \"ctrl-p\":", "RelayGesture(")]
+    [InlineData("MessageWindow.xaml.cs", "case \"ctrl-u\":", "RelayGesture(")]
     [InlineData("MessageWindow.xaml.cs", "case \"f12\":", "RelayGesture(")]
     [InlineData("MessageWindow.xaml.cs", "case \"ctrl-shift-p\":", "RelayCommandPalette()")]
     public void EveryRelayedCommand_GoesThroughAReportingHelper(string file, string handler, string helper)

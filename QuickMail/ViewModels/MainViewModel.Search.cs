@@ -547,6 +547,7 @@ public partial class MainViewModel
             // the collection moves focus into the list, which would take the user away from wherever they were.
             ApplyFolderDisplayNames(added);
             StampWatchedFlags(added);
+            _readStates.BringUpToDate(added);
             foreach (var m in added)
                 m.Preview = _showPreview ? TruncatePreview(m.Preview, _previewLines) : string.Empty;
             _rawMessages.AddRange(added);

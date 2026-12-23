@@ -4,7 +4,7 @@
 // controller only assigns it for message nodes — so every command that read SelectedMessage acted
 // on whatever had been selected before the user arrowed onto the header, or, with nothing selected
 // yet, reported itself unavailable and did nothing at all. The View now hands the VM a
-// SelectedGroupResolver, and these tests pin the two rules that resolver exists to enforce:
+// MessageTargetResolver, and these tests pin the two rules that resolver exists to enforce:
 // reply-shaped actions answer the group's NEWEST message (one reply, not twenty), and
 // delete-shaped actions act on the whole group.
 
@@ -57,7 +57,7 @@ public class GroupSelectionActionTests
         var vm = MakeVm();
         Assert.False(vm.CanActOnSelection());
 
-        vm.SelectedGroupResolver = Conversation;
+        vm.SelectGroup(Conversation());
 
         Assert.True(vm.CanActOnSelection());
     }
@@ -67,7 +67,7 @@ public class GroupSelectionActionTests
     public void AnEmptyGroupIsNotATarget()
     {
         var vm = MakeVm();
-        vm.SelectedGroupResolver = () => [];
+        vm.SelectGroup([]);
 
         Assert.False(vm.CanActOnSelection());
     }
@@ -85,7 +85,7 @@ public class GroupSelectionActionTests
         var vm    = MakeVm();
         var group = Conversation();
         vm.SelectedMessage      = Message("stale", "Some other thread");
-        vm.SelectedGroupResolver = () => group;
+        vm.SelectGroup(group);
 
         await (which switch
         {
@@ -107,7 +107,7 @@ public class GroupSelectionActionTests
         var vm    = MakeVm();
         var group = Conversation();
         vm.SelectedMessage       = Message("stale", "Some other thread");
-        vm.SelectedGroupResolver = () => group;
+        vm.SelectGroup(group);
 
         await vm.DeleteMessageCommand.ExecuteAsync(null);
 
@@ -124,7 +124,7 @@ public class GroupSelectionActionTests
         var vm  = MakeVm();
         var msg = Message("only");
         vm.SelectedMessage       = msg;
-        vm.SelectedGroupResolver = () => null;
+        vm.SelectGroup([]);
 
         Assert.True(vm.CanActOnSelection());
 
@@ -163,11 +163,11 @@ public class GroupSelectionActionTests
         vm.RefreshMessageTarget();
         Assert.False(vm.HasMessageTarget);
 
-        vm.SelectedGroupResolver = Conversation;
+        vm.SelectGroup(Conversation());
         vm.RefreshMessageTarget();
         Assert.True(vm.HasMessageTarget);
 
-        vm.SelectedGroupResolver = () => null;
+        vm.SelectGroup([]);
         vm.RefreshMessageTarget();
         Assert.False(vm.HasMessageTarget);
     }

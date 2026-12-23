@@ -305,6 +305,15 @@
                       sc:CommandShortcut.Id="mail.archive"
                       AutomationProperties.Name="Move to Archive"
                       Click="MessageContextMenu_Archive_Click"/>
+            <MenuItem Header="Mar_k as Read"
+                      sc:CommandShortcut.Id="mail.markRead"
+                      AutomationProperties.Name="Mark as Read"
+                      Click="MenuMarkRead_Click"/>
+            <!-- "e" because Cut Messages already has "u" on this menu. -->
+            <MenuItem Header="Mark as Unr_ead"
+                      sc:CommandShortcut.Id="mail.markUnread"
+                      AutomationProperties.Name="Mark as Unread"
+                      Click="MenuMarkUnread_Click"/>
             <Separator/>
             <MenuItem Header="Flag_s"
                       Tag="FlagsSubmenu"
@@ -589,6 +598,34 @@
                 <MenuItem Header="Move to Arc_hive"
                           Command="{Binding ArchiveMessageCommand}"
                           sc:CommandShortcut.Id="mail.archive"/>
+                <!-- #1416. Click, not Command: what they act on is the window's to resolve, as for Move
+                     to Folder below. -->
+                <MenuItem Header="Mar_k as Read"
+                          Click="MenuMarkRead_Click"
+                          sc:CommandShortcut.Id="mail.markRead">
+                    <MenuItem.Style>
+                        <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasMarkReadTarget}" Value="False">
+                                    <Setter Property="Foreground" Value="{DynamicResource Theme.TextDisabled}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </MenuItem.Style>
+                </MenuItem>
+                <MenuItem Header="Mark as _Unread"
+                          Click="MenuMarkUnread_Click"
+                          sc:CommandShortcut.Id="mail.markUnread">
+                    <MenuItem.Style>
+                        <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasMarkUnreadTarget}" Value="False">
+                                    <Setter Property="Foreground" Value="{DynamicResource Theme.TextDisabled}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </MenuItem.Style>
+                </MenuItem>
                 <MenuItem Header="Empty _Trash"
                           Command="{Binding EmptyTrashCommand}"
                           sc:CommandShortcut.Id="mail.emptyTrash"/>
@@ -671,8 +708,9 @@
                 </MenuItem>
                 <!-- Until now only on the message list's context menu. Click, not Command, so it stays
                      keyboard-navigable when it cannot act, and says why (a shared mailbox's message, #678)
-                     rather than doing nothing. "u" because Empty Trash already has "t" on this menu. -->
-                <MenuItem Header="Create R_ule from Message…"
+                     rather than doing nothing. "l" because Empty Trash has "t" and Mark as
+                     Unread has "u" on this menu. -->
+                <MenuItem Header="Create Ru_le from Message…"
                           Click="MenuCreateRule_Click"
                           sc:CommandShortcut.Id="mail.createRuleFromMessage"
                           AutomationProperties.Name="Create Rule from Message">

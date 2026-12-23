@@ -21,6 +21,15 @@ public sealed partial class MessageTabViewModel : TabSessionViewModel
     [ObservableProperty]
     private bool _isLoaded;
 
+    /// <summary>
+    /// The message has been asked for and not yet shown, so showing it opens it, which marks it read. False
+    /// once it has been, and for a message moved here from where it was already on show (#1416).
+    /// </summary>
+    public bool IsOpening { get; set; } = true;
+
+    /// <summary>The server took the message away while it was being read. The tab closes once it no longer is.</summary>
+    public bool IsMessageGone { get; set; }
+
     public DateTimeOffset OpenedAt { get; } = DateTimeOffset.Now;
     public string? SourceFolderName { get; init; }
     public Guid AccountId { get; init; }

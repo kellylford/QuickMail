@@ -1,11 +1,30 @@
 # QuickMail v0.8.85 Release Notes
 
+## Added
+
+- Mark as Unread. Press Ctrl+U to mark the selected messages as unread, or choose Mark as Unread from the Message menu, a message's context menu, or the Command Palette. It also works on a selected conversation or group, and in a message window. A message you are reading stays open, and stays unread until you open it again from the message list. Marking a message as read or unread needs a connection to the server; a change made offline is not sent later. When you are writing a message, Ctrl+U is still Underline.
+
 ## Changed
 
+- Mark as Read is now on the main window's Message menu and a message's context menu. Its key is still Ctrl+Q.
+- On the main window's Message menu, the access key for Create Rule from Message is now L. U is now Mark as Unread.
+- Mark as Read says its outcome each time you use it, and says why when there is nothing to mark. In a message window, that window says it.
 - Ctrl+F4 closes a message window, as Ctrl+W and Escape do. It works from the message body too.
 
 ## Fixed
 
+- With several messages selected, Ctrl+Q marks all of them as read. It marked only one.
+- Ctrl+Q while you are reading a message marks that message as read. With a conversation or group selected in the message list, it marked the whole group.
+- While you are reading a message, commands act on that message. Delete, Move to Archive, Move to Folder, Reply, Forward, Save, Print, Pick Flag, Watch Conversation and others used to act on what was selected in the message list, which could be a different message or a whole conversation. From the menu bar, the toolbar and the command palette, they go by where you were before you opened it. After you delete, archive or move the message you are reading in the reading pane, another message you had selected in the list stays selected. In the message list, Delete and Move to Archive on the menu bar, the toolbar and the command palette now act on every selected message, as the keys do.
+- With a message open in a tab and the Drafts folder open, Open in New Window opens the message to read. It used to open it as a draft. Sending that draft moved the original message to Trash. Saving it could delete the original message or, on an IMAP account, one of your drafts.
+- If you open a message from the list while the Drafts folder is still loading, it opens to read. It used to open as a draft, with the same risk to the original message.
+- Delete in the search box deletes a character of what you typed. It used to delete the message selected in the list. Backspace and the other keys that type, delete or move in text also stay in the search box, even if you have given one to a command.
+- When you delete, archive or move a message, its tab closes. The tab used to stay after the message was gone, and Delete there could say that a message was deleted when nothing was.
+- When you delete or archive the only message in a folder while reading it, focus goes to the empty message list. It used to stay in a blank page.
+- If you move a message you have open in a tab and go to the folder tree or another pane before the move finishes, focus stays there.
+- Marking a message as read on an IMAP account no longer fails when the connection to the server had just dropped. QuickMail reconnects and tries again.
+- In a message window, Move to Main Window moves the message you are reading. After Previous Message or Next Message, it moved the one the window was opened with.
+- Opening a message in a tab always shows that message. If a message from another folder with the same number on the server was open in a tab, QuickMail showed that one instead.
 - Empty Trash in the folder tree empties the Trash of the account whose folder you are on. It used to empty the Trash of the account whose folder was open, which could be a different one. The question names the account before anything is deleted. This is the same from Ctrl+Shift+E, the menu, the toolbar and the command palette. Anywhere else, Empty Trash still goes by the open folder. With more than one account, QuickMail always asks first if no folder is open, or if the folder tree and the folder you have open are for different accounts, even with **Confirm before emptying trash** turned off in Settings.
 - Using a toolbar button from the folder tree keeps you on the folder you were on. The button used to move you to the open folder before it acted.
 - When you have more than one account, the message after Empty Trash names the account, including when it fails or times out.
