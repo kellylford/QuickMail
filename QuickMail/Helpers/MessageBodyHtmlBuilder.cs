@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Net;
 using System.Text.RegularExpressions;
 using QuickMail.Models;
@@ -14,7 +13,7 @@ namespace QuickMail.Helpers;
 /// a parameter purely to read color tokens (plain field reads, safe off the UI thread) — the same
 /// service the caller already draws <c>themeCss</c> from.
 /// </summary>
-public static partial class MessageBodyHtmlBuilder
+public static class MessageBodyHtmlBuilder
 {
     public static readonly TimeSpan HtmlRegexTimeout = TimeSpan.FromMilliseconds(500);
     public const int MaxRichHtmlRenderChars = 1_000_000;
@@ -333,6 +332,8 @@ public static partial class MessageBodyHtmlBuilder
             }
             webPictures = web;
         }
+        // Before the passes, which remove the styles it reads and examine what it writes.
+        html = MessageLines.Keep(html);
         if (!TryStripHeavyHtml(html, timeout, out var body))
         {
             document = string.Empty;
@@ -347,7 +348,7 @@ public static partial class MessageBodyHtmlBuilder
         // Written after the passes, like the pictures: QuickMail's own markup, never the sender's.
         if (blockedWebPictures > 0 && sources.NoteBlockedWebPictures)
             body = WebPicturesNotice + body;
-        document = ComposeSanitizedDocument(subject, body, themeCss + TightLinesCss(html),
+        document = ComposeSanitizedDocument(subject, body, themeCss,
             pictures is { Count: > 0 } ? PictureOrigins(sources) : null);
         return true;
     }
@@ -645,33 +646,6 @@ public static partial class MessageBodyHtmlBuilder
     /// </summary>
     private static string ThemeStyleTag(string? themeCss) =>
         string.IsNullOrEmpty(themeCss) ? string.Empty : "<style>" + themeCss + "</style>";
-
-    [GeneratedRegex(@"<p(?=[\s/>])(?:[^>""']|""[^""]*""|'[^']*')*>", RegexOptions.IgnoreCase, 250)]
-    private static partial Regex ParagraphStartTag();
-
-    [GeneratedRegex(@"[\s;""']margin\s*:\s*0(?:\.0+)?(?:px|pt|in|cm|em)?(?:\s+0(?:px|pt|in|cm|em)?)*\s*(?:[;""'!]|$)|\bclass\s*=\s*[""']?MsoNormal\b", RegexOptions.IgnoreCase, 250)]
-    private static partial Regex WrittenWithNoMargin();
-
-    /// <summary>
-    /// CSS that keeps a message's lines together when its sender wrote every paragraph with no
-    /// margin, as QuickMail and Outlook do, or empty. The sender's own styles are all removed, so
-    /// without this each line was shown, and copied, with a blank line after it (#1458, #1464).
-    /// Only that yes or no comes from the message; the CSS is ours.
-    /// </summary>
-    internal static string TightLinesCss(string html)
-    {
-        try
-        {
-            var tags = ParagraphStartTag().Matches(html);
-            return tags.Count > 0 && tags.All(t => WrittenWithNoMargin().IsMatch(t.Value))
-                ? "p{margin:0}ul,ol{margin-top:0;margin-bottom:0}"
-                : string.Empty;
-        }
-        catch (RegexMatchTimeoutException)
-        {
-            return string.Empty;
-        }
-    }
 
     private static string ComposeSanitizedDocument(string? subject, string body, string? themeCss, string? pictureOrigin = null)
     {
