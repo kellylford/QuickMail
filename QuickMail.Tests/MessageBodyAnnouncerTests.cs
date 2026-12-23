@@ -91,7 +91,7 @@ public class MessageBodyAnnouncerTests
         foreach (var call in new[]
                  {
                      ".ForMarkAsRead(_vm.LoadedMessages), SayWhereFocusIs)",
-                     "(_targetBeforeOpening ?? CurrentReadStateTarget()).Messages, SayWhereFocusIs)",
+                     "MarkMessagesUnreadAsync(CurrentMessageTarget().Messages, SayWhereFocusIs)",
                      "MarkMessagesReadAsync(WindowMessage(), win.SayWhereFocusIs)",
                      "MarkMessagesUnreadAsync(WindowMessage(), win.SayWhereFocusIs)",
                  })

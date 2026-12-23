@@ -289,7 +289,8 @@ public class WatchedConversationsTests
         // and announce that wrong subject as though it were what the user asked for.
         var (vm, watch, _) = MakeVm();
         vm.SelectedMessage = Msg("1", "Budget Review");     // stale: what was selected earlier
-        vm.WatchTargetResolver = () => "Trip to Dublin";    // what the group tree actually shows
+        MailMessageSummary[] group = [Msg("2", "Re: Trip to Dublin")];    // what the group tree actually shows
+        vm.SelectGroup(group, new ConversationGroup { NormalizedSubject = "Trip to Dublin", Messages = group });
 
         vm.ToggleWatchConversation();
 
@@ -304,7 +305,8 @@ public class WatchedConversationsTests
         // must be inert there rather than falling back to the stale selected message.
         var (vm, watch, _) = MakeVm();
         vm.SelectedMessage = Msg("1", "Budget Review");
-        vm.WatchTargetResolver = () => null;
+        MailMessageSummary[] group = [Msg("2", "Trip to Dublin")];
+        vm.SelectGroup(group, new SenderGroup { SenderKey = "someone@example.com", Messages = group });
 
         vm.RefreshWatchTarget();          // what the View does as the Message menu opens
         Assert.False(vm.HasWatchTarget);  // so the menu item dims

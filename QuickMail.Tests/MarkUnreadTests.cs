@@ -367,10 +367,9 @@ public class MarkUnreadTests
         await f.Vm.SelectMessageCommand.ExecuteAsync(a);
         f.Vm.SelectedMessage = b;   // F6 to the list, an arrow key, and F6 back
 
-        Assert.Equal([a], f.Target(focusInMessage: true).Messages);
-        Assert.Equal([a], f.Target(focusInMessage: true, group: [b, f.Row("unread")]).Messages);
-        Assert.Equal([b], f.Target(focusInMessage: false).Messages);
-        Assert.Equal([b], f.Target(focusInMessage: true, listOnly: true).Messages);
+        Assert.Equal([a], f.Target(reading: true).Messages);
+        Assert.Equal([a], f.Target(reading: true, group: [b, f.Row("unread")]).Messages);
+        Assert.Equal([b], f.Target(reading: false).Messages);
     }
 
     [Fact]
@@ -378,18 +377,19 @@ public class MarkUnreadTests
     {
         var f = await Fixture.CreateAsync();
         f.Vm.SelectedMessage = null;
-        f.Vm.RefreshReadStateTargets(f.Target(focusInMessage: false));
+        f.Vm.MessageTargetResolver = () => f.Target(reading: false);
+        f.Vm.RefreshMessageTarget();
         Assert.False(f.Vm.HasMarkReadTarget);
         Assert.False(f.Vm.HasMarkUnreadTarget);
 
         await f.Vm.SelectMessageCommand.ExecuteAsync(f.Row("a"));
         f.Vm.SelectedMessage = null;   // a refresh or a filter took its row away
+        f.Vm.MessageTargetResolver = () => f.Target(reading: true);
         f.Vm.RefreshMessageTarget();
-        f.Vm.RefreshReadStateTargets(f.Target(focusInMessage: true));
 
         Assert.True(f.Vm.HasMarkReadTarget);
         Assert.True(f.Vm.HasMarkUnreadTarget);
-        Assert.False(f.Vm.HasMessageTarget);   // Move to Folder and the rest act on the selection
+        Assert.True(f.Vm.HasMessageTarget);   // and so are Move to Folder and the rest (#1469)
     }
 
     [Fact]
@@ -397,7 +397,8 @@ public class MarkUnreadTests
     {
         var f = await Fixture.CreateAsync();
 
-        f.Vm.RefreshReadStateTargets(f.Vm.ReadStateTargetFor(false, null, () => [], folderTreeFocused: true));
+        f.Vm.MessageTargetResolver = () => f.Vm.MessageTargetFor(false, null, () => [], folderTreeFocused: true);
+        f.Vm.RefreshMessageTarget();
 
         Assert.True(f.Vm.HasMarkReadTarget);   // it marks the whole folder
         Assert.False(f.Vm.HasMarkUnreadTarget);
@@ -411,8 +412,7 @@ public class MarkUnreadTests
         foreach (var (click, flag) in new[] { ("MenuMarkRead_Click", "HasMarkReadTarget"), ("MenuMarkUnread_Click", "HasMarkUnreadTarget") })
             Assert.Matches($@"Click=""{click}""\s+sc:CommandShortcut\.Id=""[\w.]+"">\s*<MenuItem\.Style>\s*<Style [^>]*>\s*<Style\.Triggers>\s*<DataTrigger Binding=""\{{Binding {flag}\}}""", xaml);
         var source = File.ReadAllText(Path.Combine(views, "MainWindow.xaml.cs"));
-        Assert.Contains("_vm.RefreshReadStateTargets(TargetBehindMenu());", source);
-        Assert.Matches(@"id: ""mail\.openInNewTab""[^;]*;[^;]*isAvailable: \(\) => !CalendarHasFocus && CurrentReadStateTarget\(\)\.Messages\.Count > 0", source);
+        Assert.Matches(@"void MessageMenu_SubmenuOpened\([^}]*_vm\.RefreshMessageTarget\(\);", source);
     }
 
     [Fact]
@@ -432,7 +432,7 @@ public class MarkUnreadTests
         Assert.Null(f.Vm.SelectedMessage);
         Assert.True(f.Vm.IsMessageOpen);
 
-        var target = f.Target(focusInMessage: true, group: [f.Row("b")]);
+        var target = f.Target(reading: true, group: [f.Row("b")]);
         Assert.Equal(["unread"], target.Messages.Select(m => m.MessageId));
         await f.Vm.MarkMessagesUnreadAsync(target.Messages);
 
@@ -453,7 +453,7 @@ public class MarkUnreadTests
         f.Vm.SelectedMessage = f.Row("b");
         Assert.Same(detail, f.Vm.MessageDetail);
 
-        await f.Vm.MarkMessagesUnreadAsync(f.Target(focusInMessage: true).Messages);
+        await f.Vm.MarkMessagesUnreadAsync(f.Target(reading: true).Messages);
 
         Assert.False(f.Row("a").IsRead);
         Assert.Equal(["unread INBOX a"], f.Server.Marks);
@@ -469,15 +469,15 @@ public class MarkUnreadTests
         var tab = f.Vm.ActiveTab;
         f.Vm.OpenMessageTab(b);
         f.Vm.SelectedMessage = null;
-        Assert.Equal([b], f.Target(focusInMessage: false).Messages);
+        Assert.Equal([b], f.Target(reading: false).Messages);
 
         f.Vm.ActiveTab = tab;
         f.Vm.SelectedMessage = b;
-        Assert.Equal([a], f.Target(focusInMessage: false).Messages);
+        Assert.Equal([a], f.Target(reading: false).Messages);
 
         f.Vm.ActivateMessageListTab();
         f.Vm.SelectedMessage = b;
-        Assert.Equal([b], f.Target(focusInMessage: false).Messages);
+        Assert.Equal([b], f.Target(reading: false).Messages);
     }
 
     [Fact]
@@ -499,8 +499,8 @@ public class MarkUnreadTests
         var f = await Fixture.CreateAsync();
         MailMessageSummary x = Msg("x", 1, true), y = Msg("y", 2, true);
 
-        Assert.Equal([x, y], f.Vm.ReadStateTargetFor(false, [x, y], () => [x], folderTreeFocused: false).Messages);
-        Assert.Equal([x, y], f.Vm.ReadStateTargetFor(false, null, () => [x, y], folderTreeFocused: false).Messages);
+        Assert.Equal([x, y], f.Vm.MessageTargetFor(false, (new object(), [x, y]), () => [x], folderTreeFocused: false).Messages);
+        Assert.Equal([x, y], f.Vm.MessageTargetFor(false, null, () => [x, y], folderTreeFocused: false).Messages);
     }
 
     [Fact]
@@ -509,24 +509,10 @@ public class MarkUnreadTests
         MailMessageSummary x = Msg("x", 1, true), y = Msg("y", 2, true);
         IReadOnlyList<MailMessageSummary> folder = [x, y];
 
-        Assert.Equal(folder, new ReadStateTarget([], FolderTreeFocused: true).ForMarkAsRead(folder));
-        Assert.Equal([x], new ReadStateTarget([x], FolderTreeFocused: true).ForMarkAsRead(folder));
-        Assert.Empty(new ReadStateTarget([], FolderTreeFocused: false).ForMarkAsRead(folder));
-        Assert.Empty(new ReadStateTarget([], FolderTreeFocused: true).Messages);   // Mark as Unread
-    }
-
-    [Theory]
-    [InlineData("private void RunFromMenu(", "_targetAtMenuEntry", "?.Execute()")]        // set, then run
-    [InlineData("private void OpenCommandPalette()", "_targetBeforeOpening = ", "SafeModal.ShowDialog(palette)")]
-    [InlineData("private void OpenCommandPalette()", "_targetBeforeOpening = ", "palette.ShowModeless()")]
-    [InlineData("private void CaptureTargetOnMenuEntry(", "Keyboard.FocusedElement", "CurrentReadStateTarget()")]
-    public void TheTargetIsTakenBeforeTheMenuOrPaletteTakesFocus(string method, string first, string then)
-    {
-        // The windows can't be opened here; the VM pass covers the behavior.
-        var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
-        var body = source[source.IndexOf(method, StringComparison.Ordinal)..];
-        Assert.InRange(body.IndexOf(first, StringComparison.Ordinal), 0, body.IndexOf(then, StringComparison.Ordinal) - 1);
-        Assert.Contains("PreviewGotKeyboardFocus += CaptureTargetOnMenuEntry;", source);
+        Assert.Equal(folder, new MessageTarget([], FolderTreeFocused: true).ForMarkAsRead(folder));
+        Assert.Equal([x], new MessageTarget([x], FolderTreeFocused: true).ForMarkAsRead(folder));
+        Assert.Empty(new MessageTarget([], FolderTreeFocused: false).ForMarkAsRead(folder));
+        Assert.Empty(new MessageTarget([], FolderTreeFocused: true).Messages);   // Mark as Unread
     }
 
     [Fact]
@@ -801,8 +787,8 @@ public class MarkUnreadTests
         }
 
         /// <summary>What the command acts on, with the list's selection being the selected message.</summary>
-        public ReadStateTarget Target(bool focusInMessage, IReadOnlyList<MailMessageSummary>? group = null, bool listOnly = false) =>
-            Vm.ReadStateTargetFor(focusInMessage, group, () => Vm.SelectedMessage is { } m ? [m] : [], folderTreeFocused: false, listOnly);
+        public MessageTarget Target(bool reading, IReadOnlyList<MailMessageSummary>? group = null) =>
+            Vm.MessageTargetFor(reading, group is null ? null : (new object(), group), () => Vm.SelectedMessage is { } m ? [m] : [], folderTreeFocused: false);
 
         public async Task SettleAsync()
         {

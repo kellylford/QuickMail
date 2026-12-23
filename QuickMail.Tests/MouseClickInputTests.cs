@@ -600,6 +600,141 @@ public class MouseClickInputTests
         });
     }
 
+    /// <summary>
+    /// With one message being read and another selected in the list, Delete takes the one being read, however
+    /// it is asked for, and the selection stays and gets focus (#1469).
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("header field")]
+    [InlineData("menu")]
+    [InlineData("toolbar")]
+    [InlineData("toolbar by mouse")]
+    [InlineData("palette")]
+    public void DeleteWhileReadingTakesTheMessageBeingRead(string way)
+    {
+        Run(app =>
+        {
+            app.ReadOneMessageWithAnotherSelected();
+            switch (way)
+            {
+                case "header field":
+                    app.FocusAHeaderField();
+                    app.Settle();
+                    OsInput.PressKey(OsInput.VK_DELETE);
+                    break;
+                case "menu":
+                    OsInput.PressAltKey(OsInput.VK_M);
+                    app.WaitUntil(() => app.IsAMenuOpen, () => "Alt+M opened no menu; focus is on " + app.FocusedDescription);
+                    app.Settle();
+                    app.ChooseOpenMenuItem("mail.delete");
+                    break;
+                case "toolbar":
+                    app.FocusToolbarButton("Delete");
+                    app.Settle();
+                    OsInput.PressKey(OsInput.VK_SPACE);
+                    break;
+                case "toolbar by mouse":
+                    app.ClickToolbarButton("Delete");
+                    break;
+                default:
+                    ChooseFromThePalette(app, "mail.delete");
+                    break;
+            }
+
+            app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "nothing was deleted; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal([app.Messages[0].MessageId], app.Mail.Trashed);
+            Assert.False(app.IsMessageOpen);
+            Assert.True(app.SelectedMessageIs(app.Messages[2]), "the list's selection moved. " + app.MessageListState);
+            app.WaitUntil(() => app.FocusedMessage == app.Messages[2],
+                          () => "focus did not go to the selected message; it is on " + app.FocusedDescription);
+        });
+    }
+
+    /// <summary>
+    /// The commands the window runs itself, chosen from the palette while reading. Save, Save All Attachments
+    /// and Print are told apart by the message whose body they ask for, which they are not given, so none of
+    /// them goes on to a dialog.
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("mail.cutMessages")]
+    [InlineData("mail.copyMessages")]
+    [InlineData("mail.toggleFlag")]
+    [InlineData("mail.save")]
+    [InlineData("mail.saveAttachments")]
+    [InlineData("mail.print")]
+    [InlineData("move")]
+    public void AWindowCommandWhileReadingTakesTheMessageBeingRead(string command)
+    {
+        Run(app =>
+        {
+            app.ReadOneMessageWithAnotherSelected();
+            app.SaveAsTextIntoAnEmptyFolder();
+            app.Mail.BodiesAsked.Clear();
+            app.Mail.NoBodies = true;
+
+            // Move asks for the folder in a window of its own; this is the command once one is chosen.
+            if (command == "move") app.MoveTo("Projects");
+            else ChooseFromThePalette(app, command);
+
+            IEnumerable<string> ActedOn() => command switch
+            {
+                "mail.cutMessages" or "mail.copyMessages" => app.MessagesOnTheClipboard,
+                "mail.toggleFlag" => app.FlaggedMessages,
+                "move" => app.Mail.Moved,
+                _ => app.Mail.BodiesAsked,
+            };
+            app.WaitUntil(() => ActedOn().Any(), () => command + " acted on nothing; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal([app.Messages[0].MessageId], ActedOn().Distinct());
+            Assert.True(app.SelectedMessageIs(app.Messages[2]), "the list's selection moved. " + app.MessageListState);
+        });
+    }
+
+    /// <summary>From the list, the same commands act on everything selected there, with another message open.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("menu")]
+    [InlineData("palette")]
+    public void DeleteFromTheListTakesTheSelection(string way)
+    {
+        Run(app =>
+        {
+            app.ReadOneMessageWithAnotherSelected();
+            app.FocusMessageRow(app.Messages[2]);
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_UP, shift: true);
+            app.WaitUntil(() => app.SelectedMessageCount == 2, "Shift+Up did not select a second message");
+            app.Settle();
+            Assert.True(app.IsMessageOpen, "setup: moving to the list closed the message.");
+
+            if (way == "menu")
+            {
+                OsInput.PressAltKey(OsInput.VK_M);
+                app.WaitUntil(() => app.IsAMenuOpen, () => "Alt+M opened no menu; focus is on " + app.FocusedDescription);
+                app.Settle();
+                app.ChooseOpenMenuItem("mail.delete");
+            }
+            else ChooseFromThePalette(app, "mail.delete");
+
+            app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "nothing was deleted; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal([app.Messages[1].MessageId, app.Messages[2].MessageId], app.Mail.Trashed.Order());
+        });
+    }
+
+    private static void ChooseFromThePalette(AppUnderMouse app, string commandId)
+    {
+        OsInput.PressKeyWith(OsInput.VK_P, ctrl: true, shift: true);
+        app.WaitUntil(() => app.HasOwnedWindow, "the command palette did not open");
+        app.Settle();
+        Type(app.TitleOf(commandId).TrimEnd('…'));
+        app.Settle();
+        OsInput.PressKey(OsInput.VK_RETURN);
+    }
+
     /// <summary>Asks for Empty Trash with real input, as the user does by <paramref name="way"/>.</summary>
     private static void AskToEmptyTrash(AppUnderMouse app, string way)
     {
@@ -1396,6 +1531,7 @@ public class MouseClickInputTests
             catch (Exception) { /* getting the loop shut down matters more than closing cleanly */ }
             _dispatcher.InvokeShutdown();
             _thread.Join(Patience);
+            if (_saveFolder is not null && System.IO.Directory.Exists(_saveFolder)) System.IO.Directory.Delete(_saveFolder, recursive: true);
         }
 
         // -- Building and seeding ---------------------------------------------
@@ -1427,7 +1563,7 @@ public class MouseClickInputTests
 
             _vm = new MainViewModel(imap, accounts, creds, Store, new StubOAuthService(),
                 new StubSyncService(), config, registry, new StubViewService(), new StubRuleService(),
-                new StubSmtpService(), rowLayoutService: new StubRowLayoutService());
+                new StubSmtpService(), rowLayoutService: new StubRowLayoutService(), flagService: new StubFlagService());
 
             // Before the window exists, because its start-up reads _vm.Accounts directly and opens
             // the modal Account Manager over itself when that is empty - the ViewModel does not fill
@@ -1855,8 +1991,10 @@ public class MouseClickInputTests
         private Button ToolbarButton(string text) => ((ToolBar)_window.FindName("MainToolbar")).Items.OfType<Button>()
             .Single(b => Equals(b.Content, text));
 
-        public void ClickEmptyTrashButton() =>
-            Click(() => ToolbarButton("Empty Trash"), hit => IsWithin(hit, ToolbarButton("Empty Trash")));
+        public void ClickEmptyTrashButton() => ClickToolbarButton("Empty Trash");
+
+        public void ClickToolbarButton(string text) =>
+            Click(() => ToolbarButton(text), hit => IsWithin(hit, ToolbarButton(text)));
 
         /// <summary>
         /// Another window takes activation and closes, as switching to another app and back does. It has a
@@ -1901,6 +2039,70 @@ public class MouseClickInputTests
 
         /// <summary>Every Trash holds mail from here on, so Empty Trash asks, in the app's own message box.</summary>
         public void PutMailInTheTrash() => On(() => { _mail.TrashCount = 2; });
+
+        // -- One message being read, another selected in the list (#1469) ------
+
+        public StubImapMailService Mail => _mail;
+
+        /// <summary>Opens the first message, selects the third in the list (not the row next to it), and puts focus back in the message.</summary>
+        public void ReadOneMessageWithAnotherSelected()
+        {
+            ClickFolderLabel(Inbox);
+            WaitUntil(() => SelectedFolderIs(Inbox), "setup: the click did not open Inbox");
+            Settle();
+            ListTheMessages();
+            Settle();
+            OpenMessageWithItsBody(Messages[0]);
+            On(() => { MessageList.SelectedItem = Messages[2]; });
+            Settle();
+            ClickInTheMessageBody();
+            Assert.True(IsMessageOpen, "setup: selecting another message closed the open one.");
+            Assert.True(SelectedMessageIs(Messages[2]), "setup: the third message is not selected. " + MessageListState);
+            Assert.True(BodyHasFocus, "setup: focus is not in the message body.");
+        }
+
+        public void FocusAHeaderField() => On(() =>
+        {
+            Assert.True(Find<TextBox>("FromField").Focus(), "the From field did not take focus");
+        });
+
+        /// <summary>Presses Down to a menu's item for a command, and Enter.</summary>
+        public void ChooseOpenMenuItem(string commandId)
+        {
+            for (var i = 0; i < 40; i++)
+            {
+                if (On(() => System.Windows.Input.Keyboard.FocusedElement is MenuItem item
+                             && QuickMail.Helpers.CommandShortcut.GetId(item) == commandId))
+                {
+                    OsInput.PressKey(OsInput.VK_RETURN);
+                    return;
+                }
+                OsInput.PressKey(OsInput.VK_DOWN);
+                Settle();
+            }
+            Assert.Fail("the open menu has no item for " + commandId + "; focus is on " + FocusedDescription);
+        }
+
+        public string TitleOf(string commandId) => On(() => _registry.FindById(commandId)!.Title);
+
+        public List<string> MessagesOnTheClipboard => On(() => _vm.MessageClipboard.Messages.Select(m => m.MessageId).ToList());
+
+        public List<string> FlaggedMessages => On(() => Messages.Where(m => m.IsFlagged).Select(m => m.MessageId).ToList());
+
+        private string? _saveFolder;
+
+        /// <summary>Sets where Save writes: a folder of this test's own, removed after it.</summary>
+        public void SaveAsTextIntoAnEmptyFolder() => On(() =>
+        {
+            var config = _config.Load();
+            config.SaveMessageFormat = "text";
+            config.SaveMessageFolder = _saveFolder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "quickmail-tests-" + Guid.NewGuid().ToString("N"));
+        });
+
+        public void MoveTo(string folder) => On(() =>
+        {
+            _ = _window.MoveMessageToFolderAsync(new MailFolderModel { AccountId = AccountId, FullName = folder, DisplayName = folder });
+        });
 
         public bool IsToolbarFocused => On(() => ((ToolBar)_window.FindName("MainToolbar")).IsKeyboardFocusWithin);
 

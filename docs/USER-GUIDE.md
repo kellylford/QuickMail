@@ -1246,6 +1246,16 @@ Deleting a message from its window, or moving it to the Archive folder, closes t
 
 A message window's status bar says where the message sits in its folder, for example "Message 3 of 47". **Alt+Left** and **Alt+Right** go to the previous and next message, and **F6** cycles the toolbar, the header fields, and the message. **Ctrl+W**, **Ctrl+F4** or **Escape** closes the window, and focus goes back to that message in the list. **Navigate → Move to Main Window** (also a toolbar button and a palette command) moves the message into a tab in the main window and closes its own window.
 
+### Which Message a Command Acts On
+
+This is for commands such as Delete, Move to Archive, Move to Folder, Copy to Folder, Cut and Copy Messages, Pick Flag, Save, Print, Reply, Reply All, Forward, Edit as New Message, Create Rule from Message, Watch Conversation, Properties, and marking as read or unread.
+
+- While you are reading a message, in the reading pane or a tab, the command acts on that message only, whatever is selected in the message list. That includes its header fields and its attachment list.
+- When you are in the message list, it acts on what is selected there. Delete, archive, move, copy, save and mark act on all of it: several messages, or a whole conversation or group.
+- From the menu bar, the toolbar or the command palette, it goes by where you were before you opened it.
+- After you delete, archive or move the message you are reading, it closes and you are back in the message list. If you had another message selected there, it is still selected.
+- In a message window, commands act on that window's message.
+
 ### Attachments on a Received Message
 
 When a message has attachments, they appear in an **attachments list** just below the header fields (Subject, From, To, Date). Each one shows its file name followed by its size, and screen readers read both. This works the same way in all three reading modes — reading pane, tab, and window.
@@ -1275,7 +1285,7 @@ If none of the selected messages have attachments, QuickMail says so and does no
 
 ### Saving and Printing Messages
 
-You can save a message to a file, or print it. **Save** and **Save As…** act on everything selected: one message, several selected messages, or a whole conversation or sender group when its heading is selected. **Print** acts on one message.
+You can save a message to a file, or print it. **Save** and **Save As…** act on everything selected: one message, several selected messages, or a whole conversation or sender group when its heading is selected. **Print** acts on one message. While you are reading a message, all three act on that message.
 
 | Shortcut | Command | What it does |
 |----------|---------|--------------|

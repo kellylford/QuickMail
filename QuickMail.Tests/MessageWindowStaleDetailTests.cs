@@ -119,12 +119,12 @@ public class MessageWindowStaleDetailTests
     public async Task ReplyingFromAWindow_GoesToTheWindowsMessage_NotTheSelectedConversationsNewest()
     {
         // A conversation header selected in the list points Reply at the conversation's newest message
-        // (RetargetToGroupNewest). The window went through that command, so after Previous in the window
+        // (MessageToAnswer). The window went through that command, so after Previous in the window
         // a reply went to the newest message instead of the one being read.
         var vm = CreateVm();
         var newest = Summary("3", "Re: Testing");
         var older  = Summary("1", "Testing");
-        vm.SelectedGroupResolver = () => [newest, older];
+        vm.SelectGroup([newest, older]);
         vm.MessageDetail = Detail("3", "Re: Testing");
         ComposeModel? composed = null;
         vm.ComposeRequested += m => composed = m;

@@ -1,0 +1,366 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using QuickMail.Models;
+using QuickMail.Services;
+using QuickMail.ViewModels;
+using Xunit;
+
+namespace QuickMail.Tests;
+
+/// <summary>
+/// While reading, a command acts on the message being read, whatever is selected in the list (#1469). In every
+/// test "read" is open and "chosen", which is not the row next to it, is selected. Commands the window runs itself, and the menu, toolbar and
+/// palette, are in MouseClickInputTests.
+/// </summary>
+public class MessageBeingReadTests
+{
+    private static readonly Guid Work = Guid.Parse("11111111-1111-1111-1111-111111111111");
+
+    [Theory]
+    [InlineData("delete", false)]
+    [InlineData("delete", true)]
+    [InlineData("archive", false)]
+    [InlineData("archive", true)]
+    [InlineData("move", false)]
+    [InlineData("move", true)]
+    public async Task ItIsTheOneThatGoesAndTheSelectionStays(string command, bool inATab)
+    {
+        var f = await Fixture.ReadingAsync(inATab);
+        MailMessageSummary chosen = f.Row("chosen");
+
+        await f.RunAsync(command);
+
+        Assert.Equal([$"{command} read"], f.Server.Actions);
+        Assert.False(f.Vm.IsMessageOpen);
+        Assert.Null(f.Vm.MessageDetail);
+        Assert.Equal(["first", "next", "chosen", "last"], f.Ids);
+        Assert.Same(chosen, f.Vm.SelectedMessage);
+        Assert.Equal(["chosen"], f.Focused);   // once: a second focus move reads the row again
+    }
+
+    [Theory]
+    [InlineData("delete")]
+    [InlineData("archive")]
+    [InlineData("move")]
+    public async Task WhenItIsTheSelectedOneFocusGoesToTheNextMessage(string command)
+    {
+        var f = await Fixture.ReadingAsync(inATab: false);
+        f.Vm.SelectedMessage = f.Row("read");
+
+        await f.RunAsync(command);
+
+        Assert.Equal([$"{command} read"], f.Server.Actions);
+        Assert.Equal("next", f.Vm.SelectedMessage?.MessageId);
+        Assert.Equal(["next"], f.Focused);
+    }
+
+    [Theory]
+    [InlineData("delete")]
+    [InlineData("archive")]
+    [InlineData("move")]
+    public async Task ItIsStillTheOneWithNothingSelected(string command)
+    {
+        // A refresh or a filter can clear the selection while a message is open.
+        var f = await Fixture.ReadingAsync(inATab: false);
+        f.Vm.SelectedMessage = null;
+        Assert.True(f.Vm.CanActOnSelection());
+
+        await f.RunAsync(command);
+
+        Assert.Equal([$"{command} read"], f.Server.Actions);
+        Assert.False(f.Vm.IsMessageOpen);
+    }
+
+    [Theory]
+    [InlineData("delete")]
+    [InlineData("archive")]
+    [InlineData("move")]
+    public async Task AfterTheListIsReloadedItsNewRowGoes(string command)
+    {
+        var f = await Fixture.ReadingAsync(inATab: false);
+        var opened = f.Vm.OpenMessage;
+        var rows = f.Vm.Messages.Select(Copy).ToList();
+        f.Vm.Messages.Clear();
+        foreach (var row in rows) f.Vm.Messages.Add(row);
+        f.Vm.SelectedMessage = f.Row("chosen");
+        Assert.NotSame(opened, f.Row("read"));
+
+        await f.RunAsync(command);
+
+        Assert.Equal([$"{command} read"], f.Server.Actions);
+        Assert.Equal(["first", "next", "chosen", "last"], f.Ids);
+        Assert.Equal("chosen", f.Vm.SelectedMessage?.MessageId);
+    }
+
+    [Theory]
+    [InlineData("delete")]
+    [InlineData("archive")]
+    [InlineData("move")]
+    public async Task InATabAConversationSelectedInTheListIsLeftAlone(string command)
+    {
+        var f = await Fixture.ReadingAsync(inATab: true);
+        f.Group = [f.Row("read"), f.Row("chosen"), f.Row("last")];
+
+        await f.RunAsync(command);
+
+        Assert.Equal([$"{command} read"], f.Server.Actions);
+        Assert.Equal(["first", "next", "chosen", "last"], f.Ids);
+    }
+
+    [Theory]
+    [InlineData("delete")]
+    [InlineData("archive")]
+    [InlineData("move")]
+    public async Task InTheListTheWholeSelectionGoes(string command)
+    {
+        var f = await Fixture.ReadingAsync(inATab: false);
+        f.Reading = false;
+        f.Several = [f.Row("chosen"), f.Row("last")];
+
+        await f.RunAsync(command);
+
+        Assert.Equal([$"{command} chosen,last"], f.Server.Actions);
+        Assert.Equal(["first", "read", "next"], f.Ids);
+    }
+
+    [Fact]
+    public async Task InTheListASelectedConversationGoesWhole()
+    {
+        var f = await Fixture.ReadingAsync(inATab: false);
+        f.Reading = false;
+        f.Group = [f.Row("chosen"), f.Row("last")];
+
+        await f.RunAsync("delete");
+
+        Assert.Equal(["delete chosen,last"], f.Server.Actions);
+    }
+
+    [Theory]
+    [InlineData("reply", false)]
+    [InlineData("reply", true)]
+    [InlineData("replyAll", false)]
+    [InlineData("replyAll", true)]
+    [InlineData("forward", false)]
+    [InlineData("forward", true)]
+    [InlineData("editAsNew", false)]
+    [InlineData("editAsNew", true)]
+    public async Task ItIsTheOneAnswered(string command, bool inATab)
+    {
+        var f = await Fixture.ReadingAsync(inATab);
+        f.Group = [f.Row("chosen"), f.Row("last")];
+        var composed = new List<ComposeModel>();
+        f.Vm.ComposeRequested += composed.Add;
+
+        await f.RunAsync(command);
+
+        Assert.Contains("Subject read", Assert.Single(composed).Subject, StringComparison.Ordinal);
+        Assert.Equal("chosen", f.Vm.SelectedMessage?.MessageId);   // and the list stays where it was
+        Assert.True(f.Vm.IsMessageOpen);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ItIsTheOneARuleIsMadeFromAndPropertiesAreShownOf(bool inATab)
+    {
+        var f = await Fixture.ReadingAsync(inATab);
+        var rules = new List<MailRule>();
+        f.Vm.CreateRuleFromMessageRequested += (_, rule) => rules.Add(rule);
+        var asked = new List<MailMessageSummary?>();
+        f.Vm.MessageTargetResolver = () => { var target = f.Target(); asked.Add(target.One); return target; };
+        PropertiesViewModel? shown = null;
+        f.Vm.PropertiesRequested += p => shown = p;
+
+        f.Vm.CreateRuleFromMessageOrSayWhy();
+        await f.Vm.ShowPropertiesAsync(4);
+
+        Assert.Contains("read@example.com", System.Text.Json.JsonSerializer.Serialize(Assert.Single(rules)), StringComparison.Ordinal);
+        Assert.NotNull(shown);
+        Assert.Contains(shown.Rows, row => row.ToString().Contains("Subject read", StringComparison.Ordinal));
+        Assert.All(asked, m => Assert.Same(f.Row("read"), m));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ItsConversationIsTheOneWatched(bool inATab)
+    {
+        var f = await Fixture.ReadingAsync(inATab);
+
+        f.Vm.RefreshWatchTarget();
+
+        Assert.Equal("Subject read", f.Vm.WatchTargetSubject);
+        f.Reading = false;
+        if (!inATab)
+        {
+            f.Vm.RefreshWatchTarget();
+            Assert.Equal("Subject chosen", f.Vm.WatchTargetSubject);
+        }
+    }
+
+    [Theory]
+    [InlineData("delete")]
+    [InlineData("archive")]
+    [InlineData("reply")]
+    [InlineData("forward")]
+    [InlineData("editAsNew")]
+    public async Task ItNeverFallsBackToTheSelection(string command)
+    {
+        // The open message's detail has gone but the pane has not closed yet.
+        var f = await Fixture.ReadingAsync(inATab: false);
+        f.Vm.MessageDetail = null;
+        var composed = 0;
+        f.Vm.ComposeRequested += _ => composed++;
+        Assert.False(f.Vm.CanActOnSelection());
+
+        await f.RunAsync(command);
+
+        Assert.Empty(f.Server.Actions);
+        Assert.Equal(0, composed);
+    }
+
+    [Fact]
+    public async Task AMoveThatEndsAfterTheUserLeftTheMessageMovesNoFocus()
+    {
+        var f = await Fixture.ReadingAsync(inATab: false);
+        var landed = f.Server.Hold = new TaskCompletionSource();
+        var move = f.RunAsync("move");
+        f.Reading = false;   // Escape does not close it here: F6, say, to the folder tree
+
+        landed.SetResult();
+        await move;
+
+        Assert.False(f.Vm.IsMessageOpen);
+        Assert.Empty(f.Focused);
+        Assert.Equal("chosen", f.Vm.SelectedMessage?.MessageId);
+    }
+
+    private static MailMessageSummary Copy(MailMessageSummary m) => new()
+    {
+        MessageId = m.MessageId, AccountId = m.AccountId, FolderName = m.FolderName,
+        From = m.From, Subject = m.Subject, Date = m.Date, IsRead = m.IsRead,
+    };
+
+    private static MailMessageSummary Msg(string id, int hoursAgo) => new()
+    {
+        MessageId = id, AccountId = Work, FolderName = "INBOX", From = $"{id}@example.com", Subject = $"Subject {id}",
+        IsRead = true, Date = new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero).AddHours(-hoursAgo),
+    };
+
+    private sealed class Fixture
+    {
+        public required MainViewModel Vm { get; init; }
+        public required Server Server { get; init; }
+        /// <summary>Focus is in the message; what the window works out from the focused element.</summary>
+        public bool Reading { get; set; } = true;
+        public IReadOnlyList<MailMessageSummary>? Group { get; set; }
+        public IReadOnlyList<MailMessageSummary>? Several { get; set; }
+        /// <summary>The row selected each time focus was asked for.</summary>
+        public List<string?> Focused { get; } = [];
+
+        public MailMessageSummary Row(string id) => Vm.Messages.Single(m => m.MessageId == id);
+        public IEnumerable<string> Ids => Vm.Messages.Select(m => m.MessageId);
+
+        /// <summary>As the window's own resolver, with focus and the tree's selection given.</summary>
+        public MessageTarget Target() => Vm.MessageTargetFor(
+            Reading,
+            Group is null ? null : (new ConversationGroup { NormalizedSubject = "Thread", Messages = Group }, Group),
+            () => Several ?? (Vm.SelectedMessage is { } m ? [m] : []), folderTreeFocused: false);
+
+        public static async Task<Fixture> ReadingAsync(bool inATab)
+        {
+            var server = new Server();
+            var vm = new MainViewModel(
+                server, new StubAccountService(), new StubCredentialService(), new StubLocalStoreService(), new StubOAuthService(),
+                new StubSyncService(), new StubConfigService(), new StubCommandRegistry(), new StubViewService(),
+                new StubRuleService(), new StubSmtpService());
+            // Not a password account: the stub has none, and without a connection no folder is known.
+            vm.Accounts.Add(new AccountModel
+            {
+                Id = Work, AccountName = "Work", Username = "work@example.com", AuthType = AuthType.OAuth2Microsoft,
+            });
+            await vm.ConnectAllAccountsAsync();
+            await vm.SelectFolderCommand.ExecuteAsync(Server.Folder("INBOX", SpecialFolderKind.Inbox));
+            for (var i = 0; i < 200 && (vm.IsBusy || vm.Messages.Count == 0); i++)
+                await Task.Delay(10, TestContext.Current.CancellationToken);
+            var f = new Fixture { Vm = vm, Server = server };
+            Assert.Equal(["first", "read", "next", "chosen", "last"], f.Ids);
+
+            if (inATab)
+            {
+                vm.ApplySettings(new ConfigModel { Windowing = new WindowingPreferences { MessageOpenMode = MessageOpenMode.Tab } });
+                vm.OpenMessageTab(f.Row("read"));
+                await vm.ShowTabMessageAsync(Assert.IsType<MessageTabViewModel>(vm.ActiveTab));
+                vm.IsMessageOpen = true;
+                Assert.False(vm.IsMessageListAreaVisible);
+                f.Reading = false;   // focus on the tab itself, say: the message covers the list
+            }
+            else await vm.SelectMessageCommand.ExecuteAsync(f.Row("read"));
+            Assert.Same(f.Row("read"), vm.OpenMessage);
+
+            vm.SelectedMessage = f.Row("chosen");
+            vm.MessageTargetResolver = f.Target;
+            vm.ReadingPaneHasFocusQuery += () => f.Reading;
+            vm.MessageListFocusNowRequested += () => { f.Focused.Add(vm.SelectedMessage?.MessageId); return true; };
+            vm.MessageListFocusRequested += () => f.Focused.Add("later: " + vm.SelectedMessage?.MessageId);
+            return f;
+        }
+
+        public Task RunAsync(string command) => command switch
+        {
+            "delete"    => Vm.DeleteMessageCommand.ExecuteAsync(null),
+            "archive"   => Vm.ArchiveMessageCommand.ExecuteAsync(null),
+            // As the window's Move to Folder, once a folder has been picked.
+            "move"      => Vm.MoveSelectedMessagesToFolderAsync(Vm.CurrentMessageTarget().Messages, Server.Folder("Projects")),
+            "reply"     => Vm.ReplyCommand.ExecuteAsync(null),
+            "replyAll"  => Vm.ReplyAllCommand.ExecuteAsync(null),
+            "forward"   => Vm.ForwardCommand.ExecuteAsync(null),
+            "editAsNew" => Vm.EditAsNewMessageCommand.ExecuteAsync(null),
+            _           => throw new ArgumentOutOfRangeException(nameof(command), command, "no such command"),
+        };
+    }
+
+    private sealed class Server : StubImapMailServiceBase
+    {
+        private readonly List<MailMessageSummary> _mail = [Msg("first", 0), Msg("read", 1), Msg("next", 2), Msg("chosen", 3), Msg("last", 4)];
+
+        /// <summary>What was asked for, and of which messages.</summary>
+        public List<string> Actions { get; } = [];
+        public TaskCompletionSource? Hold { get; set; }
+
+        public static MailFolderModel Folder(string name, SpecialFolderKind kind = SpecialFolderKind.None) =>
+            new() { AccountId = Work, FullName = name, DisplayName = name, Kind = kind };
+
+        public override Task MoveToTrashBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
+        {
+            Actions.Add("delete " + string.Join(',', messageIds));
+            return Task.CompletedTask;
+        }
+
+        public override Task MoveMessagesAsync(Guid accountId, string folderName, IList<string> messageIds, string destinationFolder, CancellationToken ct = default)
+        {
+            Actions.Add((destinationFolder == "Archive" ? "archive " : "move ") + string.Join(',', messageIds));
+            return Hold?.Task ?? Task.CompletedTask;
+        }
+
+        public override Task<MailMessageDetail> GetMessageDetailAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default) =>
+            Task.FromResult(new MailMessageDetail
+            {
+                AccountId = accountId, FolderName = folderName, MessageId = messageId,
+                From = $"{messageId}@example.com", Subject = $"Subject {messageId}",
+            });
+
+        public override Task<List<MailFolderModel>> GetFoldersAsync(Guid accountId, CancellationToken ct = default) =>
+            Task.FromResult<List<MailFolderModel>>([Folder("INBOX", SpecialFolderKind.Inbox), Folder("Archive", SpecialFolderKind.Archive),
+                                                    Folder("Trash", SpecialFolderKind.Trash), Folder("Projects")]);
+
+        public override Task<List<MailMessageSummary>> GetMessageSummariesAsync(Guid accountId, string folderName, int maxMessages, CancellationToken ct = default) =>
+            Task.FromResult(_mail.Select(Copy).ToList());
+
+        public override Task<List<MailMessageSummary>> GetMessagesSinceDateAsync(Guid accountId, string folderName, DateTime since, CancellationToken ct = default) =>
+            Task.FromResult(_mail.Select(Copy).ToList());
+    }
+}

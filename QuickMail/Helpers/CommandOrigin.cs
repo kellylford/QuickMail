@@ -2,13 +2,17 @@ using System;
 
 namespace QuickMail.Helpers;
 
-/// <summary>Where the user was, as far as a command that can act on the folder tree is concerned.</summary>
+/// <summary>Where the user was, as far as a command that can act on the folder tree or on the message being
+/// read is concerned.</summary>
 public enum FocusPlace
 {
-    /// <summary>Anywhere else, or not known. Never read as the folder tree.</summary>
+    /// <summary>Anywhere else, the message list included, or not known. Never read as the folder tree, nor
+    /// as reading.</summary>
     Elsewhere,
     FolderTree,
     MessageBody,
+    /// <summary>The open message's header fields or attachments.</summary>
+    MessageFields,
 }
 
 /// <summary>
