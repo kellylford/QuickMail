@@ -1092,6 +1092,126 @@ public class TrashFolderQuestionTests
         Assert.Equal([Home], f.Mail.EmptiedTrash);
     }
 
+    // #1278: with Work's Inbox open and focus on Home's folder in the tree, Empty Trash was about Work.
+
+    private static readonly FolderTreeNode HomeClients = new()
+    {
+        Label = "Clients", Folder = new MailFolderModel { AccountId = Home, FullName = "Clients", DisplayName = "Clients" },
+    };
+
+    private static MailFolderModel OpenInbox(Fixture f, Guid account) =>
+        f.Vm.SelectedFolder = f.Vm.CachedFolders[account].Single(x => x.Kind == SpecialFolderKind.Inbox);
+
+    [Fact]
+    public async Task FromTheFolderTreeTheSelectedFoldersAccountIsNamedAndEmptied()
+    {
+        var f = await Fixture.CreateAsync(Work, Home);
+        OpenInbox(f, Work);
+        f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return true; };
+
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(HomeClients);
+
+        var (message, _) = Assert.Single(f.Asked);
+        Assert.Contains(" the Trash of Home.", message, StringComparison.Ordinal);
+        Assert.DoesNotContain("Work", message, StringComparison.Ordinal);
+        Assert.Equal([Home], f.Mail.EmptiedTrash);
+    }
+
+    [Fact]
+    public async Task FromAnywhereElseTheOpenFoldersAccountIsNamedAndEmptied()
+    {
+        var f = await Fixture.CreateAsync(Work, Home);
+        OpenInbox(f, Work);
+        f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return true; };
+
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        Assert.Contains(" the Trash of Work.", Assert.Single(f.Asked).Message, StringComparison.Ordinal);
+        Assert.Equal([Work], f.Mail.EmptiedTrash);
+    }
+
+    [Fact]
+    public async Task ASectionHeadingInTheTreeEmptiesNothingEvenWithTheQuestionOff()
+    {
+        // The open folder's account is not where the user is, and with the question off nothing would say so.
+        var f = await Fixture.CreateAsync(Work, Home);
+        OpenInbox(f, Work);
+        f.Vm.DestructiveConfirmationRequested = null;
+
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(
+            new FolderTreeNode { IsHeader = true, Label = "Favorites", SectionKey = FolderTreeOrder.Favorites });
+
+        Assert.Equal([(MainViewModel.EmptyTrashNoScope, "Empty Trash")], f.Shown);
+        Assert.Empty(f.Mail.EmptiedTrash);
+    }
+
+    [Fact]
+    public async Task TheAccountNamedIsTheOneEmptiedWhenTheSelectionChangesDuringTheQuestion()
+    {
+        var f = await Fixture.CreateAsync(Work, Home);
+        OpenInbox(f, Work);
+        f.Vm.DestructiveConfirmationRequested = (message, title) =>
+        {
+            f.Asked.Add((message, title));
+            OpenInbox(f, Work);
+            f.Vm.SelectedAccount = f.Vm.Accounts.Single(a => a.Id == Work);
+            return true;
+        };
+
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(HomeClients);
+
+        Assert.Contains(" the Trash of Home.", Assert.Single(f.Asked).Message, StringComparison.Ordinal);
+        Assert.Equal([Home], f.Mail.EmptiedTrash);
+    }
+
+    /// <summary>Puts rows on show, in the list and behind it, as loading a folder does.</summary>
+    private static void Show(Fixture f, params MailMessageSummary[] rows)
+    {
+        f.Vm.Messages.Clear();
+        foreach (var m in rows) f.Vm.Messages.Add(m);
+        typeof(MainViewModel)
+            .GetField("_rawMessages", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .SetValue(f.Vm, rows.ToList());
+    }
+
+    [Fact]
+    public async Task MovingFromTrashToTheInboxDuringTheQuestionKeepsTheInboxsRows()
+    {
+        // The rows were taken off whatever folder was open after the question, if Trash was open before it.
+        var f = await Fixture.CreateAsync(Work);
+        CacheTrashCount(f, Work, 3);
+        f.Vm.SelectedFolder = f.Vm.CachedFolders[Work].Single(x => x.Kind == SpecialFolderKind.Trash);
+        f.Vm.DestructiveConfirmationRequested = (_, _) =>
+        {
+            OpenInbox(f, Work);
+            Show(f, new MailMessageSummary { MessageId = "1", AccountId = Work, FolderName = "INBOX", Subject = "Keep" });
+            return true;
+        };
+
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        Assert.Equal([Work], f.Mail.EmptiedTrash);
+        Assert.Single(f.Vm.Messages);
+    }
+
+    [Fact]
+    public async Task EmptyingAnotherAccountsTrashFromTheTreeLeavesTheTrashOnShowAlone()
+    {
+        var f = await Fixture.CreateAsync(Work, Home);
+        CacheTrashCount(f, Work, 1);
+        CacheTrashCount(f, Home, 4);
+        f.Vm.SelectedFolder = f.Vm.CachedFolders[Work].Single(x => x.Kind == SpecialFolderKind.Trash);
+        Show(f, new MailMessageSummary { MessageId = "1", AccountId = Work, FolderName = "Trash", Subject = "Keep" });
+        f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return true; };
+
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(HomeClients);
+
+        // Home's cached count, not the count of Home's rows in Work's Trash, which is none.
+        Assert.StartsWith("This will permanently delete 4 messages from the Trash of Home.",
+            Assert.Single(f.Asked).Message, StringComparison.Ordinal);
+        Assert.Single(f.Vm.Messages);
+    }
+
     [Fact]
     public async Task AnAccountWithNoTrashIsNotListed()
     {

@@ -380,6 +380,52 @@ public class MouseClickInputTests
         });
     }
 
+    /// <summary>
+    /// #1278: with Work's Inbox open, the real Ctrl+Shift+E on another account's folder in the folder
+    /// tree asks about that account. The command run as the palette runs it, with focus back in the
+    /// tree, still asks about the open folder's account, and so does the key from the message list.
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void EmptyTrashKeyInTheFolderTreeAsksAboutTheSelectedFoldersAccount()
+    {
+        Run(app =>
+        {
+            // The click brings the window to the foreground and opens Inbox.
+            app.ClickFolderLabel(app.Inbox);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
+            app.Settle();
+            app.AddAnotherAccountsFolder("Nested", "Clients");
+            app.Settle();
+            app.FocusFolder(app.Inbox);
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_END);
+            app.WaitUntil(() => app.FocusedTreeItemLabel == "Clients",
+                          "End did not move to Clients; focus is on " + app.FocusedTreeItemLabel);
+            Assert.True(app.SelectedFolderIs(app.Inbox), "setup: arrowing to Clients opened it.");
+            var asked = app.RecordQuestionsAndAnswerNo();
+
+            OsInput.PressKeyWith(OsInput.VK_E, ctrl: true, shift: true);
+            app.WaitUntil(() => asked.Count == 1, "Ctrl+Shift+E in the folder tree asked nothing");
+            Assert.Contains("the Trash of Nested.", asked.Last(), StringComparison.Ordinal);
+            app.Settle();
+
+            Assert.Equal("Clients", app.FocusedTreeItemLabel);
+            app.RunCommand("mail.emptyTrash");
+            app.WaitUntil(() => asked.Count == 2, "the command asked nothing");
+            Assert.Contains("the Trash of Work.", asked.Last(), StringComparison.Ordinal);
+            app.Settle();
+
+            app.ListTheMessages();
+            app.Settle();
+            app.FocusMessageRow(app.Messages[0]);
+            app.Settle();
+            OsInput.PressKeyWith(OsInput.VK_E, ctrl: true, shift: true);
+            app.WaitUntil(() => asked.Count == 3, "Ctrl+Shift+E in the message list asked nothing");
+            Assert.Contains("the Trash of Work.", asked.Last(), StringComparison.Ordinal);
+        });
+    }
+
     // -- The account list (#1354) ---------------------------------------------
     //
     // Ctrl+1 and Shift+F6 put focus on the account list itself, read as "Email accounts list" with no
@@ -948,9 +994,11 @@ public class MouseClickInputTests
 
         // -- Building and seeding ---------------------------------------------
 
+        private readonly StubImapMailService _mail = new();
+
         private void Build()
         {
-            var imap = new StubImapMailService();
+            var imap = _mail;
             // NOT StubAccountService, which owns no accounts. Start-up opens the Account Manager as
             // a MODAL dialog when there are none, and a modal dialog disables its owner - so the
             // window under test receives no mouse input at all, while still being the window
@@ -1337,6 +1385,41 @@ public class MouseClickInputTests
             var row = RowFor(node);
             row.IsSelected = true;
             row.Focus();
+        });
+
+        /// <summary>Puts the seeded messages back in the list: opening a folder loads the stub server's none.</summary>
+        public void ListTheMessages() => On(() =>
+        {
+            _vm.Messages.Clear();
+            foreach (var message in Messages) _vm.Messages.Add(message);
+            _window.UpdateLayout();
+        });
+
+        /// <summary>Adds an account with one folder, as the last item in the folder tree (#1278).</summary>
+        public FolderTreeNode AddAnotherAccountsFolder(string account, string folder) => On(() =>
+        {
+            var id = Guid.NewGuid();
+            _vm.Accounts.Add(new AccountModel { Id = id, AccountName = account, Username = "other@example.com" });
+            var node = new FolderTreeNode
+            {
+                Label = folder,
+                Folder = new MailFolderModel { FullName = folder, DisplayName = folder, AccountId = id },
+            };
+            _vm.FolderTree!.Add(node);
+            FolderTree.UpdateLayout();
+            return node;
+        });
+
+        /// <summary>
+        /// Records each question that needs a Yes to go ahead, and answers it No. Every Trash holds mail
+        /// from here on: Empty Trash says an empty one is empty, and asks nothing.
+        /// </summary>
+        public System.Collections.Concurrent.ConcurrentQueue<string> RecordQuestionsAndAnswerNo() => On(() =>
+        {
+            _mail.TrashCount = 2;
+            var asked = new System.Collections.Concurrent.ConcurrentQueue<string>();
+            _vm.DestructiveConfirmationRequested = (message, _) => { asked.Enqueue(message); return false; };
+            return asked;
         });
 
         public bool IsFolderMenuOpen => On(() => ((ContextMenu)_window.FindResource("FolderContextMenu")).IsOpen);

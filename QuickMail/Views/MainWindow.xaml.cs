@@ -2865,6 +2865,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 // runs after that returns: see MessageWindow.DispatchRegistryGesture.
                 if (ReferenceEquals(e.OriginalSource, MessageBody))
                     RelayCommandFromBody(() => { if (cmd.IsAvailable?.Invoke() ?? true) cmd.Execute(); });
+                // In the folder tree, Empty Trash is for the account of the folder the user is on, not the
+                // open one (#1278). Only for the key: the menu, the toolbar and the palette have taken focus
+                // out of the tree, and a palette command runs after focus is back on it, so the command
+                // itself can't tell.
+                else if (cmd.Id == "mail.emptyTrash" && FolderList.IsKeyboardFocusWithin)
+                    _vm.EmptyTrashCommand.Execute(FolderList.SelectedItem as FolderTreeNode);
                 else cmd.Execute();
                 e.Handled = true;
             }
