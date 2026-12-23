@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -260,14 +261,43 @@ public static class RichTextBlockEditing
     /// </summary>
     public static TextPointer? InsertBlocks(TextPointer position, IReadOnlyList<Block> blocks)
     {
-        // Splitting a paragraph inside a link throws, so a paste there goes after the link.
-        position = RichTextDocumentConverter.OutsideAnyLink(position);
+        ArgumentNullException.ThrowIfNull(position);
+        ArgumentNullException.ThrowIfNull(blocks);
+        if (blocks.Count == 0) return null;
         if (position.Paragraph is null)
             position = position.GetInsertionPosition(LogicalDirection.Forward);
-        if (position.Paragraph is not { } head || head.SiblingBlocks is not { } siblings || blocks.Count == 0)
-            return null;
+        if (position.Paragraph is null) return null;
+
+        // Words within a line go in where the caret is, inside a link too, and split nothing.
+        if (blocks.Count == 1 && IsPlain(blocks[0]))
+        {
+            var line = (Paragraph)blocks[0];
+            if (line.Inlines.FirstInline is not { } firstInline) return position;
+            if (line.Inlines.OfType<Hyperlink>().Any()) position = RichTextDocumentConverter.OutsideAnyLink(position);
+            line.Inlines.Remove(firstInline);
+            var span = new Span(firstInline, position);
+            while (line.Inlines.FirstInline is { } inline)
+            {
+                line.Inlines.Remove(inline);
+                span.Inlines.Add(inline);
+            }
+            return span.ContentEnd;
+        }
+
+        // Splitting a paragraph inside a link throws, so these lines go after the link.
+        position = RichTextDocumentConverter.OutsideAnyLink(position);
+        if (position.Paragraph is not { } head) return null;
+        int headingLevel = HeadingLevel(head);
 
         var tail = position.InsertParagraphBreak().Paragraph;
+        // Before a link, picture or line break that starts the paragraph, WPF puts the new, empty
+        // paragraph above and leaves the old one below it.
+        if (tail == head)
+        {
+            if (tail.PreviousBlock is Paragraph above) head = above;
+            else if (tail.Parent is ListItem { PreviousListItem.Blocks.LastBlock: Paragraph item }) head = item;
+            else return null;
+        }
         // In a list, splitting the paragraph starts a new item, as Enter does. The paste stays in
         // the item it was made in, so what moved to the new item comes back.
         if (tail.Parent is ListItem added && added != head.Parent)
@@ -276,42 +306,46 @@ public static class RichTextBlockEditing
             while (added.Blocks.FirstBlock is { } moved)
             {
                 added.Blocks.Remove(moved);
-                siblings.InsertAfter(after, moved);
+                head.SiblingBlocks.InsertAfter(after, moved);
                 after = moved;
             }
             added.List.ListItems.Remove(added);
         }
+        var siblings = head.SiblingBlocks;
         foreach (var block in blocks)
             siblings.InsertBefore(tail, block);
 
-        var last = blocks[^1];
         if (IsPlain(blocks[0]))
         {
             var first = (Paragraph)blocks[0];
             MoveInlines(first, head);
             siblings.Remove(first);
-            if (blocks.Count == 1) last = head;
         }
         else if (IsBlank(head))
         {
             siblings.Remove(head);
         }
 
-        // Before the rest of the line joins it, so the caret can go between the two.
-        var end = last is Paragraph p ? p.Inlines.LastInline : null;
-        if (last == head || IsPlain(last))
+        // One plain block was handled above, so the last block is never the one just removed.
+        var last = blocks[^1];
+        if (IsPlain(last))
         {
+            // Before the rest of the line joins it, so the caret can go between the two.
             var lastParagraph = (Paragraph)last;
+            var end = lastParagraph.Inlines.LastInline;
+            bool restOfHeading = headingLevel > 0 && !IsBlank(tail);
             MoveInlines(tail, lastParagraph);
             siblings.Remove(tail);
+            if (restOfHeading) SetHeading(lastParagraph, headingLevel);
             return end?.ElementEnd ?? lastParagraph.ContentStart;
         }
-        if (last is Paragraph && IsBlank(tail))
+        if (last is Paragraph heading && HeadingLevel(heading) > 0 && IsBlank(tail))
         {
             siblings.Remove(tail);
             return last.ContentEnd;
         }
-        // After a list, quote or table the paragraph below stays, so there is somewhere to type.
+        // After a list, quote, table, rule or code block the paragraph below stays, so there is
+        // somewhere to type.
         return tail.ContentStart;
     }
 
@@ -322,6 +356,7 @@ public static class RichTextBlockEditing
 
     private static void MoveInlines(Paragraph from, Paragraph to)
     {
+        if (from == to) return;
         while (from.Inlines.FirstInline is { } inline)
         {
             from.Inlines.Remove(inline);

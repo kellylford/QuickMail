@@ -547,17 +547,25 @@ public partial class ComposeWindow
 
     /// <summary>
     /// Pastes the clipboard's HTML into the rich editor (#1458). WPF can't read HTML and would
-    /// paste the browser's text instead, with extra empty lines and no formatting. False, with
-    /// nothing changed, when the ordinary paste should run.
+    /// paste the browser's text instead, with extra empty lines and no formatting. False when the
+    /// ordinary paste should run.
     /// </summary>
     internal bool TryPasteHtml(IDataObject? data)
     {
         if (RichBodyBox.IsReadOnly || HtmlToPaste(data) is not { } html) return false;
         // A code block holds lines of text, not blocks.
         if (RichTextDocumentConverter.IsPreTag(RichBodyBox.Selection.Start.Paragraph?.Tag as string)) return false;
-        if (RichTextDocumentConverter.BlocksFromClipboardHtml(html) is not { } blocks) return false;
+        // A message's table cells hold paragraphs only.
+        bool inCell = RichBodyBox.Selection.Start.Paragraph?.Parent is TableCell;
+        if (RichTextDocumentConverter.BlocksFromClipboardHtml(html, paragraphsOnly: inCell) is not { } blocks) return false;
 
         if (!RichBodyBox.Selection.IsEmpty) RichBodyBox.Selection.Text = string.Empty;
+        // Replacing everything (Ctrl+A) leaves a document with nothing in it to paste into.
+        if (RichBodyBox.Document.Blocks.Count == 0)
+        {
+            RichBodyBox.Document.Blocks.Add(new Paragraph());
+            RichBodyBox.CaretPosition = RichBodyBox.Document.Blocks.FirstBlock.ContentStart;
+        }
         if (RichTextBlockEditing.InsertBlocks(RichBodyBox.Selection.Start, blocks) is not { } end) return false;
         RichBodyBox.CaretPosition = end;
         return true;

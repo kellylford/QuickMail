@@ -678,7 +678,8 @@ public static partial class RichTextDocumentConverter
 
     private static bool IsDangerousHref(string href)
     {
-        var s = href.TrimStart();
+        // A browser ignores line breaks and tabs in an address, so they can't hide a scheme here.
+        var s = string.Concat(href.Where(c => !char.IsControl(c) && !char.IsWhiteSpace(c)));
         return s.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase)
             || s.StartsWith("vbscript:", StringComparison.OrdinalIgnoreCase)
             || s.StartsWith("data:", StringComparison.OrdinalIgnoreCase)
