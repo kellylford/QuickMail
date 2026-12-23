@@ -922,16 +922,27 @@
 
     <!-- ── Lists & trees ──────────────────────────────────────────────────── -->
 
+    <!-- The trigger keeps an empty list in the Tab order; see the same one in AccessibleStyles (#1425). -->
     <Style TargetType="ListBox">
         <Setter Property="Background" Value="{DynamicResource Theme.SurfaceBackground}"/>
         <Setter Property="Foreground" Value="{DynamicResource Theme.TextPrimary}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource Theme.Border}"/>
+        <Style.Triggers>
+            <Trigger Property="HasItems" Value="False">
+                <Setter Property="IsTabStop" Value="True"/>
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <Style TargetType="ListView">
         <Setter Property="Background" Value="{DynamicResource Theme.SurfaceBackground}"/>
         <Setter Property="Foreground" Value="{DynamicResource Theme.TextPrimary}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource Theme.Border}"/>
+        <Style.Triggers>
+            <Trigger Property="HasItems" Value="False">
+                <Setter Property="IsTabStop" Value="True"/>
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <Style TargetType="TreeView">

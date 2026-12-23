@@ -66,16 +66,36 @@
          ContrastThemeStyleCoverTests holds that, and ContrastThemeXamlParseTests parses
          every window with ThemedControls out.
 
-         These are empty on purpose. An empty implicit style changes nothing a user
+         Most are empty on purpose. An empty implicit style changes nothing a user
          sees: the control keeps WPF's default template and its contrast theme colors,
          and ThemedControls' own style wins wherever it is merged, which is after this
-         file. The one setter, on ListBoxItem, gives list rows the same focus ring
-         ListViewItem and TreeViewItem get above. -->
+         file. Two have something in them: ListBoxItem gives list rows the same focus ring
+         ListViewItem and TreeViewItem get above, and ListBox and ListView keep an empty
+         list in the Tab order (below). -->
     <Style TargetType="ListBoxItem">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisual}"/>
     </Style>
-    <Style TargetType="ListBox"/>
-    <Style TargetType="ListView"/>
+
+    <!-- An empty list is a Tab stop, as a native list box is (#1425). WPF turns IsTabStop
+         off for ListBox and everything built on it, because Tab lands on a row; with no rows
+         Tab skipped the list. Only while it is empty: with rows, the row is the one stop.
+         A list that sets IsTabStop itself keeps its own value. ThemedControls repeats the
+         trigger, since its style replaces this one; a view's own list style gets it by being
+         BasedOn the shared style (EmptyListTabStopTests). -->
+    <Style TargetType="ListBox">
+        <Style.Triggers>
+            <Trigger Property="HasItems" Value="False">
+                <Setter Property="IsTabStop" Value="True"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style TargetType="ListView">
+        <Style.Triggers>
+            <Trigger Property="HasItems" Value="False">
+                <Setter Property="IsTabStop" Value="True"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
     <Style TargetType="ComboBox"/>
     <Style TargetType="ComboBoxItem"/>
     <Style TargetType="MenuItem"/>

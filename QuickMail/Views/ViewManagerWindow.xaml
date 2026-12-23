@@ -72,21 +72,7 @@
                          SelectedItem="{Binding SelectedView, Mode=TwoWay}"
                          DisplayMemberPath="Name"
                          AutomationProperties.Name="Saved views"
-                         KeyboardNavigation.TabNavigation="Once">
-                    <!-- WPF's ListBox is never a Tab stop itself (IsTabStop defaults to false): its
-                         items are. With no saved views there is no item, so after one Tab the list
-                         could not be reached again. Empty, the list is the stop, as a native list
-                         box is; with items it stays out, so Tab lands on a view, not the container. -->
-                    <ListBox.Style>
-                        <Style TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
-                            <Style.Triggers>
-                                <Trigger Property="HasItems" Value="False">
-                                    <Setter Property="IsTabStop" Value="True"/>
-                                </Trigger>
-                            </Style.Triggers>
-                        </Style>
-                    </ListBox.Style>
-                </ListBox>
+                         KeyboardNavigation.TabNavigation="Once"/>
             </DockPanel>
 
             <!-- Separator -->

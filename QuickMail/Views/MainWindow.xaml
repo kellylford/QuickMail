@@ -1810,19 +1810,6 @@
                                   ScrollViewer.VerticalScrollBarVisibility="Auto"
                                   sc:ListRowFocus.FocusSelectedRowOnEntry="True"
                                   PreviewKeyDown="CalendarList_PreviewKeyDown">
-                            <ListView.Style>
-                                <!-- WPF never makes a list a Tab stop itself (ItemsControl defaults IsTabStop to
-                                     false): Tab lands on its selected row. An empty list has no row, so Tab
-                                     skipped it and the list could not be reached at all. While it is empty, the
-                                     list itself is the stop; with rows, Tab still goes straight to the row. -->
-                                <Style TargetType="ListView" BasedOn="{StaticResource {x:Type ListView}}">
-                                    <Style.Triggers>
-                                        <Trigger Property="HasItems" Value="False">
-                                            <Setter Property="IsTabStop" Value="True"/>
-                                        </Trigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </ListView.Style>
                             <ListView.Resources>
                                 <!-- The cells DisplayMemberBinding generates are plain TextBlocks; this gives
                                      them an ellipsis when a column is narrower than its value, so a cut-off
