@@ -268,6 +268,19 @@ public static class RichTextBlockEditing
             return null;
 
         var tail = position.InsertParagraphBreak().Paragraph;
+        // In a list, splitting the paragraph starts a new item, as Enter does. The paste stays in
+        // the item it was made in, so what moved to the new item comes back.
+        if (tail.Parent is ListItem added && added != head.Parent)
+        {
+            Block after = head;
+            while (added.Blocks.FirstBlock is { } moved)
+            {
+                added.Blocks.Remove(moved);
+                siblings.InsertAfter(after, moved);
+                after = moved;
+            }
+            added.List.ListItems.Remove(added);
+        }
         foreach (var block in blocks)
             siblings.InsertBefore(tail, block);
 

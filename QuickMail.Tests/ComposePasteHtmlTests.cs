@@ -195,6 +195,24 @@ public class ComposePasteHtmlTests
     });
 
     [StaFact]
+    public void PasteOfTwoLinesIntoAListItem_AddsNoItem_AndUndoes() => InEditor("", (window, editor) =>
+    {
+        RichTextDocumentConverter.LoadInto(editor, "<ul><li>HeadTail</li><li>next</li></ul>");
+        var before = EditorHtml(editor);
+        var list = (List)editor.Document.Blocks.FirstBlock;
+        var paragraph = (Paragraph)list.ListItems.FirstListItem.Blocks.FirstBlock;
+        editor.CaretPosition = ((Run)paragraph.Inlines.FirstInline).ContentStart.GetPositionAtOffset(4)!;
+        Assert.True(Paste(window, Data(Zero + "one</p>" + Zero + "two</p>")));
+
+        Assert.Equal(2, list.ListItems.Count);
+        Assert.Equal(["Headone", "twoTail"], list.ListItems.FirstListItem.Blocks.OfType<Paragraph>()
+            .Select(p => new TextRange(p.ContentStart, p.ContentEnd).Text).ToList());
+
+        Assert.True(editor.Undo());
+        Assert.Equal(before, EditorHtml(editor));
+    });
+
+    [StaFact]
     public void Paste_IsOneUndoStep_AndRedoPutsItBack() => InEditor("HeadTail", (window, editor) =>
     {
         editor.CaretPosition = At(editor, 4);
