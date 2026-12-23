@@ -704,9 +704,12 @@ public class MouseClickInputTests
         {
             app.ReadOneMessageWithAnotherSelected();
             app.FocusMessageRow(app.Messages[2]);
+            app.WaitUntil(() => app.FocusedMessage == app.Messages[2],
+                          () => "setup: focus did not go to the third message; it is on " + app.FocusedDescription);
             app.Settle();
             OsInput.PressKey(OsInput.VK_UP, shift: true);
-            app.WaitUntil(() => app.SelectedMessageCount == 2, "Shift+Up did not select a second message");
+            app.WaitUntil(() => app.SelectedMessageCount == 2,
+                          () => $"Shift+Up did not select a second message; focus is on {app.FocusedDescription}. {app.MessageListState}");
             app.Settle();
             Assert.True(app.IsMessageOpen, "setup: moving to the list closed the message.");
 
