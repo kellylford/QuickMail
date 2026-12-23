@@ -133,6 +133,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     // True while focus is in a menu or the toolbar that was entered from the message body.
     private bool _barUsedFromMessageBody;
+
+    // While focus is in a menu or the toolbar: the element of the window that gets focus back from it.
+    // Null otherwise, and when the menu or toolbar was entered from the message body, where the
+    // window's logical focus can name an element the user left earlier.
+    private object? _barReturnsFocusTo;
     private CoreWebView2Environment? _webViewEnvironment;
 
     /// <summary>Pairs the reading pane's navigations with the links the user activated (#728 review).</summary>
@@ -304,14 +309,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // handler has to remember to clear it. handledEventsToo is needed for the CLEARING half:
         // focus landing on a control that marks the event handled must still reset the flag, and a
         // flag left set while another pane holds focus is the staleness the guards below reject.
-        AddHandler(UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(
-            (_, e) =>
-            {
-                _barUsedFromMessageBody = MessageBodyFocusFlag.BarUsedFromBody(
-                    _barUsedFromMessageBody, _messageBodyHasFocus, IsInMenuOrToolbar(e.NewFocus));
-                _messageBodyHasFocus = MessageBodyFocusFlag.AfterWpfFocus(e.NewFocus, MessageBody);
-            }),
-            handledEventsToo: true);
+        AddHandler(UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(TrackWhereFocusIs), handledEventsToo: true);
         // The setting half's other source (#1244). GotKeyboardFocus names the body only when something
         // calls Focus() on it (Enter on a message, F6). Tab from the Date field, and the Shift+Tab that
         // comes back in from the account list, go in through WPF's keyboard navigation, which hands focus
@@ -3121,6 +3119,14 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }
     }
 
+    private void TrackWhereFocusIs(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        var inBar = IsInMenuOrToolbar(e.NewFocus);
+        _barUsedFromMessageBody = MessageBodyFocusFlag.BarUsedFromBody(_barUsedFromMessageBody, _messageBodyHasFocus, inBar);
+        _barReturnsFocusTo = inBar && !_barUsedFromMessageBody ? FocusManager.GetFocusedElement(this) : null;
+        _messageBodyHasFocus = MessageBodyFocusFlag.AfterWpfFocus(e.NewFocus, MessageBody);
+    }
+
     private void FolderList_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
         // Read before it is overwritten with where focus is arriving.
@@ -3145,9 +3151,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // does, and that item is where the next Shift+F10 acts. Following the open folder here moved
         // focus and selection off it the moment the menu closed, so a second Delete Folder acted on
         // another folder. Only arriving from another pane of this window goes to the open folder.
-        if (e.NewFocus is TreeViewItem && IsFocusReturning(e.OldFocus))
+        // The toolbar gives focus back the same way, and before its button's click is raised, so
+        // following the open folder there changed which folder the button acted on (#1278).
+        if (e.NewFocus is TreeViewItem &&
+            (IsFocusReturning(e.OldFocus) || ReferenceEquals(e.NewFocus, _barReturnsFocusTo)))
         {
-            LogService.Debug("[FOCUS] folder tree: focus returned from a menu or another window; the item keeps it");
+            LogService.Debug("[FOCUS] folder tree: focus returned from a menu, the toolbar or another window; the item keeps it");
             return;
         }
 

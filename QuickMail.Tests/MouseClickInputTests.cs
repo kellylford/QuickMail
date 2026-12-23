@@ -477,6 +477,11 @@ public class MouseClickInputTests
             Ask();
             app.WaitUntil(() => asked.Count == 2, () => "from the folder tree nothing was asked; focus is on " + app.FocusedDescription);
             Assert.Contains("the Trash of Nested.", asked.Last(), StringComparison.Ordinal);
+            // And the user is left where they were, not moved to the open folder.
+            app.WaitUntil(() => app.FocusedTreeItemLabel == "Clients",
+                          () => "focus did not come back to Clients; it is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal("Clients", app.FocusedTreeItemLabel);
         });
     }
 
@@ -509,6 +514,9 @@ public class MouseClickInputTests
     {
         Run(app =>
         {
+            app.ClickFolderLabel(app.Inbox);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
+            app.Settle();
             var trash = app.AddFolder("Trash", SpecialFolderKind.Trash);
             app.Settle();
             app.ClickFolderLabel(trash);
