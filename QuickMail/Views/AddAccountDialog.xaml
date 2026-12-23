@@ -120,8 +120,10 @@
                           Margin="0,6,0,0" TabIndex="7"/>
 
                 <!-- Everything a recognized provider already answers for the user. Collapsed unless
-                     the provider is "Other" or discovery came back empty (VM.IsAdvancedExpanded). -->
-                <Expander x:Name="AdvancedExpander"
+                     the provider is "Other" or discovery came back empty (VM.IsAdvancedExpanded).
+                     An AccessKeyExpander, so Alt+V from any field opens it and goes to it (#1454). -->
+                <controls:AccessKeyExpander x:Name="AdvancedExpander"
+                          Style="{DynamicResource {x:Type Expander}}"
                           Header="Ad_vanced settings"
                           IsExpanded="{Binding IsAdvancedExpanded, Mode=TwoWay}"
                           AutomationProperties.Name="Advanced settings"
@@ -288,7 +290,7 @@
                                  VerticalScrollBarVisibility="Auto"
                                 />
                     </StackPanel>
-                </Expander>
+                </controls:AccessKeyExpander>
 
                 <!-- OAuth sign-in is the LAST tab stop in the form, after Advanced settings and
                      everything it reveals (#584). Signing in is the final action, so tabbing top to
