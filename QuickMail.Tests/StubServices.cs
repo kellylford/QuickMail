@@ -1220,6 +1220,19 @@ sealed class StubUiDispatcher : IUiDispatcher
 }
 
 /// <summary>
+/// Runs one call at a time, as the app's UI thread does, for tests where background work comes back from
+/// several threads at once. State the view model keeps to the UI thread would otherwise be changed by two of
+/// them together, which the app never does.
+/// </summary>
+sealed class OneAtATimeUiDispatcher : IUiDispatcher
+{
+    private readonly System.Threading.Lock _turn = new();
+    public void Invoke(Action action) { lock (_turn) action(); }
+    public void Post(Action action) => Invoke(action);
+    public bool CheckAccess() => true;
+}
+
+/// <summary>
 /// In-memory theme service: a fixed light theme, no OS probes, no Application
 /// resources. Records applied ids so tests can assert theme switching.
 /// </summary>
