@@ -489,8 +489,8 @@ public class MouseClickInputTests
                 OsInput.PressKey(OsInput.VK_RETURN);
                 app.WaitUntil(() => !app.IsMainWindowActive, "Enter on Empty Trash asked nothing");
                 app.Settle();
-                OsInput.PressKey(OsInput.VK_ESCAPE);
-                app.WaitUntil(() => app.IsMainWindowActive, "Escape did not close the question");
+                OsInput.PressKey(OsInput.VK_N);
+                app.WaitUntil(() => app.IsMainWindowActive, "N did not answer No to the question");
             }
             else if (away == "another window")
             {
