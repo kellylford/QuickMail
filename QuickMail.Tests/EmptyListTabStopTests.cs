@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -103,8 +104,12 @@ public class EmptyListTabStopTests
 
             // Without the shared behavior the key does leave, so the checks here mean something.
             EmptyListArrowKeys.SetStayInList(list, false);
-            Press(Key.Down);
-            Assert.Equal("Bottom", FocusedName());
+            foreach (var modifier in Modifiers)
+            {
+                FocusTheList();
+                Press(Key.Down, modifier);
+                Assert.True(FocusedName() == "Bottom", $"{modifier}+Down with the behavior off: {FocusedName()}");
+            }
             list.ClearValue(EmptyListArrowKeys.StayInListProperty);
 
             // Rows arrive while the empty list has focus: the arrow keys move in them.
@@ -135,20 +140,17 @@ public class EmptyListTabStopTests
 
         void AssertArrowsStay(string state)
         {
-            foreach (var key in new[] { Key.Up, Key.Down, Key.Left, Key.Right })
-            {
-                Press(key);
-                Assert.True(FocusedName() == "TheList", $"{key}, {state}: {FocusedName()}");
-            }
+            foreach (var modifier in Modifiers)
+                foreach (var key in ArrowKeys)
+                {
+                    Press(key, modifier);
+                    Assert.True(FocusedName() == "TheList", $"{modifier}+{key}, {state}: {FocusedName()}");
+                }
         }
 
-        void Press(Key key)
+        void Press(Key key, ModifierKeys modifier = ModifierKeys.None)
         {
-            InputManager.Current.ProcessInput(
-                new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window)!, 0, key)
-                {
-                    RoutedEvent = Keyboard.KeyDownEvent,
-                });
+            SendKey(window, key, modifier);
             Settle();
         }
 
@@ -157,12 +159,83 @@ public class EmptyListTabStopTests
             window.UpdateLayout();
             TabOrderWalker.Drain();
         }
-
-        static string FocusedName() =>
-            Keyboard.FocusedElement is FrameworkElement { Name.Length: > 0 } named
-                ? named.Name
-                : Keyboard.FocusedElement?.GetType().Name ?? "nothing";
     }
+
+    /// <summary>The main window's message trees use the same behavior, set on each one.</summary>
+    [StaFact]
+    public void ArrowKeysStayInAnEmptyTreeThatAsksForIt()
+    {
+        var tree = new TreeView { Name = "TheTree" };
+        var below = new Button { Name = "Below", Content = "Below" };
+        DockPanel.SetDock(below, Dock.Bottom);
+        var window = new Window
+        {
+            WindowStyle = WindowStyle.None, ShowInTaskbar = false, ShowActivated = true,
+            Width = 300, Height = 300, Content = new DockPanel { Children = { below, tree } },
+        };
+        window.Show();
+        window.Activate();
+        try
+        {
+            foreach (var stay in new[] { false, true })
+                foreach (var modifier in Modifiers)
+                {
+                    // A tree takes Ctrl with an arrow itself, to scroll, so there is nothing to show without it.
+                    if (!stay && modifier == ModifierKeys.Control) continue;
+                    EmptyListArrowKeys.SetStayInList(tree, stay);
+                    tree.Focus();
+                    TabOrderWalker.Drain();
+                    Assert.SkipUnless(window.IsActive,
+                        "Windows would not make the test window active, so keyboard focus cannot be checked here.");
+                    Assert.Equal("TheTree", FocusedName());
+
+                    SendKey(window, Key.Down, modifier);
+                    TabOrderWalker.Drain();
+                    Assert.True(FocusedName() == (stay ? "TheTree" : "Below"), $"{modifier}+Down, stay {stay}: {FocusedName()}");
+                }
+        }
+        finally { window.Close(); }
+    }
+
+    private static readonly ModifierKeys[] Modifiers = [ModifierKeys.None, ModifierKeys.Shift, ModifierKeys.Control];
+    private static readonly Key[] ArrowKeys = [Key.Up, Key.Down, Key.Left, Key.Right];
+
+    private static string FocusedName() =>
+        Keyboard.FocusedElement is FrameworkElement { Name.Length: > 0 } named
+            ? named.Name
+            : Keyboard.FocusedElement?.GetType().Name ?? "nothing";
+
+    /// <summary>
+    /// A key press through WPF's input pipeline, with a modifier held. WPF reads modifiers from this
+    /// thread's own keyboard state, so that is what is set, and put back; no real key is pressed.
+    /// </summary>
+    private static void SendKey(Window window, Key key, ModifierKeys modifier)
+    {
+        var before = new byte[256];
+        Assert.True(GetKeyboardState(before));
+        var held = (byte[])before.Clone();
+        if (modifier == ModifierKeys.Shift) held[0x10] = held[0xA0] = 0x80;
+        if (modifier == ModifierKeys.Control) held[0x11] = held[0xA2] = 0x80;
+        Assert.True(SetKeyboardState(held));
+        try
+        {
+            Assert.Equal(modifier, Keyboard.Modifiers);
+            InputManager.Current.ProcessInput(
+                new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window)!, 0, key)
+                {
+                    RoutedEvent = Keyboard.KeyDownEvent,
+                });
+        }
+        finally { SetKeyboardState(before); }
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetKeyboardState([Out] byte[] state);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetKeyboardState(byte[] state);
 
     /// <summary>A window with the app's list styles, and a list that gets them; the caller places it.</summary>
     private static (Window Window, ListBox List) ListWindow(
@@ -247,6 +320,17 @@ public class EmptyListStyleInheritanceTests
         Assert.True(lists >= 30, $"found only {lists} lists");
         Assert.True(ownStyles >= 2, $"found only {ownStyles} list styles in views");
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+    }
+
+    [Theory]
+    [InlineData("ConversationTree")]
+    [InlineData("SenderGroupTree")]
+    [InlineData("ToGroupTree")]
+    public void EachMessageTreeKeepsTheArrowKeysWhileItIsEmpty(string name)
+    {
+        var tree = XDocument.Load(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml")).Descendants()
+            .Single(e => e.Name.LocalName == "TreeView" && e.Attributes().Any(a => a.Name.LocalName == "Name" && a.Value == name));
+        Assert.Equal("True", tree.Attributes().Single(a => a.Name.LocalName == "EmptyListArrowKeys.StayInList").Value);
     }
 
     [Theory]

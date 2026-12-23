@@ -6143,12 +6143,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 await _vm.ArchiveMessagesAsync(group.Messages);
             }
         }
-        else if ((e.Key == Key.Up || e.Key == Key.Down || e.Key == Key.Left || e.Key == Key.Right)
-                 && Keyboard.Modifiers == ModifierKeys.None
-                 && ConversationTree.Items.Count == 0)
-        {
-            e.Handled = true;
-        }
     }
 
     // Click handler for the 16px transparent flag hit area in all message row DataTemplates.
@@ -6772,12 +6766,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 await _vm.ArchiveSenderGroupCommand.ExecuteAsync(group);
             }
         }
-        else if ((e.Key == Key.Up || e.Key == Key.Down || e.Key == Key.Left || e.Key == Key.Right)
-                 && Keyboard.Modifiers == ModifierKeys.None
-                 && SenderGroupTree.Items.Count == 0)
-        {
-            e.Handled = true;
-        }
     }
 
     private void SenderGroupTree_PreviewTextInput(object sender, TextCompositionEventArgs e)
@@ -6943,12 +6931,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 LandOnToGroupAfterRebuild(targetIdx);
                 await _vm.ArchiveToGroupCommand.ExecuteAsync(group);
             }
-        }
-        else if ((e.Key == Key.Up || e.Key == Key.Down || e.Key == Key.Left || e.Key == Key.Right)
-                 && Keyboard.Modifiers == ModifierKeys.None
-                 && ToGroupTree.Items.Count == 0)
-        {
-            e.Handled = true;
         }
     }
 
