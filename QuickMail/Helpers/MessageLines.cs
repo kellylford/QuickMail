@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
 using System.Net;
@@ -37,7 +38,7 @@ internal static partial class MessageLines
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeoutMs)]
     private static partial Regex StartTag();
 
-    [GeneratedRegex("""(?:^|[\s"'/])style\s*=\s*(?:"(?<value>[^"]*)"|'(?<value>[^']*)')""",
+    [GeneratedRegex("""(?:^|[\s"'/])style\s*=\s*(?:"(?<value>[^"]*)"|'(?<value>[^']*)'|(?<value>[^\s"'>]+))""",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeoutMs)]
     private static partial Regex StyleAttribute();
 
@@ -176,12 +177,27 @@ internal static partial class MessageLines
     {
         var rules = new Dictionary<string, Space>(StringComparer.OrdinalIgnoreCase);
         int length = 0;
+        // The time limit on a match starts again with each one, and a message can hold thousands.
+        var clock = Stopwatch.StartNew();
         foreach (Match block in StyleBlock().Matches(html))
         {
             var css = block.Groups["css"];
-            if (!css.Success || OtherMedia().IsMatch(block.Groups["attributes"].Value)) continue;
-            if ((length += css.Length) > MaxCssChars) return [];
-            foreach (Match rule in Rule().Matches(NotARule().Replace(css.Value, " ")))
+            if ((length += css.Length) > MaxCssChars || clock.ElapsedMilliseconds > TimeoutMs) return [];
+            if (!css.Success) continue;
+            if (OtherMedia().IsMatch(block.Groups["attributes"].Value))
+            {
+                if (GivesParagraphsSpace(css.Value)) return [];
+                continue;
+            }
+            bool elsewhere = false;
+            string everywhere = NotARule().Replace(css.Value, skipped =>
+            {
+                int brace = skipped.Value[0] == '@' ? skipped.Value.IndexOf('{', StringComparison.Ordinal) : -1;
+                elsewhere |= brace >= 0 && GivesParagraphsSpace(skipped.Value[(brace + 1)..]);
+                return " ";
+            });
+            if (elsewhere) return [];
+            foreach (Match rule in Rule().Matches(everywhere))
             {
                 string value = rule.Groups["value"].Value;
                 var space = Space.Of(value);
@@ -194,7 +210,7 @@ internal static partial class MessageLines
                         name = plain.Groups["class"].Value;
                         rules[name] = rules.GetValueOrDefault(name).Then(space);
                     }
-                    else if (space.IsSome && MayBeAParagraph().IsMatch(name))
+                    else if (space.IsSome && MayBeAParagraph().IsMatch(InBrackets().Replace(name, "")))
                     {
                         if (important) return null;
                         return [];
@@ -205,11 +221,19 @@ internal static partial class MessageLines
         return rules;
     }
 
+    /// <summary>Whether rules for some screens or for print alone give paragraphs space: which of them apply isn't known.</summary>
+    private static bool GivesParagraphsSpace(string css) =>
+        Rule().Matches(css).Any(rule => Space.Of(rule.Groups["value"].Value).IsSome
+            && rule.Groups["selectors"].Value.Split(',').Any(s => MayBeAParagraph().IsMatch(InBrackets().Replace(s.Trim(), ""))));
+
+    [GeneratedRegex(@"\([^()]*\)|\[[^\[\]]*\]", RegexOptions.CultureInvariant, TimeoutMs)]
+    private static partial Regex InBrackets();
+
     [GeneratedRegex(@"^(?:p|(?:p)?\.(?<class>[\w-]+))$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeoutMs)]
     private static partial Regex PlainSelector();
 
     // Whether the last part of a selector could be a <p>: "p", or a class, id or "*" with no other element.
-    [GeneratedRegex(@"(?:^|[\s>+~])(?:p(?![\w-])|[.#*:\[])[^\s>+~]*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeoutMs)]
+    [GeneratedRegex(@"(?:^|[\s>+~])(?:p(?![\w-])|[.#*:\[]|$)[^\s>+~]*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeoutMs)]
     private static partial Regex MayBeAParagraph();
 
     /// <summary>
@@ -251,10 +275,14 @@ internal static partial class MessageLines
                         top = !IsZero(sides[0]);
                         bottom = !IsZero(sides.Length >= 3 ? sides[2] : sides[0]);
                         break;
-                    case "margin-top":
+                    case "margin-block":
+                        top = !IsZero(sides[0]);
+                        bottom = !IsZero(sides[^1]);
+                        break;
+                    case "margin-top" or "margin-block-start":
                         top = !IsZero(sides[0]);
                         break;
-                    case "margin-bottom":
+                    case "margin-bottom" or "margin-block-end":
                         bottom = !IsZero(sides[0]);
                         break;
                     // Outlook's "auto" space, and space made another way.

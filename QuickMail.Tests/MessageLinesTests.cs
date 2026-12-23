@@ -89,6 +89,9 @@ public class MessageLinesTests
     [InlineData("p{margin:0} p{margin-bottom:1em}")]
     [InlineData("p{margin:0} .body p{margin:0 0 1em}")]
     [InlineData("p{margin:0} #x{padding-bottom:9px}")]
+    [InlineData("p{margin:0} @media screen{p{margin:0 0 1em}}")]
+    [InlineData("p{margin:0} p:nth-child(n + 2){margin-top:1em}")]
+    [InlineData("p{margin:0} p[title='a b']{margin-block-end:1em}")]
     public void RulesThatDoNotSettleIt_AreNotUsed(string css) =>
         Assert.DoesNotContain(Line, Page($"<style>{css}</style><p>One</p><p>Two</p>"));
 
@@ -97,6 +100,8 @@ public class MessageLinesTests
     [InlineData("<!--[if !mso]><!--><style>p{margin:0}</style><!--<![endif]--><p>One</p><p>Two</p>", true)]
     [InlineData("<style media=print>p{margin:0}</style><p>One</p><p>Two</p>", false)]
     [InlineData("<style media=\"screen and (max-width:600px)\">p{margin:0}</style><p>One</p><p>Two</p>", false)]
+    [InlineData("<style>p{margin:0}</style><p style=margin-bottom:1em>One</p><p style=margin-bottom:1em>Two</p>", false)]
+    [InlineData("<style>p{margin:0} @page Section1{margin:1in} @media screen{td{padding:1em}}</style><p>One</p><p>Two</p>", true)]
     [InlineData("<style media=\"screen\">p{margin:0}</style><p>One</p><p>Two</p>", true)]
     [InlineData("<style>p{margin:1em 0 !important}</style><p style=\"margin:0\">One</p><p style=\"margin:0\">Two</p>", false)]
     [InlineData("<style>p{margin:0} td.x{padding:9px}</style><p>One</p><p>Two</p>", true)]
@@ -115,6 +120,7 @@ public class MessageLinesTests
             "<style>.a{a:" + rule + "}</style><p class='" + string.Concat(Enumerable.Repeat("a ", 900)) + "'>a</p>",
             "<style>" + string.Concat(Enumerable.Repeat("p{a:b}", 120_000)) + "</style><p>a</p>",
             "<style>" + string.Concat(Enumerable.Repeat("p{a:b}", 40_000)) + "</style><p>a</p>",
+            string.Concat(Enumerable.Repeat(string.Concat(Enumerable.Repeat("<!--", 500)) + "<style></style>", 450)),
         ];
         foreach (var html in messages)
         {
