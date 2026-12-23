@@ -707,9 +707,11 @@ public class MouseClickInputTests
             app.WaitUntil(() => app.FocusedMessage == app.Messages[2],
                           () => "setup: focus did not go to the third message; it is on " + app.FocusedDescription);
             app.Settle();
-            OsInput.PressKey(OsInput.VK_UP, shift: true);
-            app.WaitUntil(() => app.SelectedMessageCount == 2,
-                          () => $"Shift+Up did not select a second message; focus is on {app.FocusedDescription}. {app.MessageListState}");
+            // Not Shift+Down: that moves focus a turn later, and WPF selects one row alone if Shift, which this
+            // presses and releases at once, is up by then.
+            OsInput.PressKey(OsInput.VK_END, shift: true);
+            app.WaitUntil(() => app.SelectedMessageCount == 3,
+                          () => $"Shift+End did not select the last three messages; focus is on {app.FocusedDescription}. {app.MessageListState}");
             app.Settle();
             Assert.True(app.IsMessageOpen, "setup: moving to the list closed the message.");
 
@@ -724,7 +726,7 @@ public class MouseClickInputTests
 
             app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "nothing was deleted; focus is on " + app.FocusedDescription);
             app.Settle();
-            Assert.Equal([app.Messages[1].MessageId, app.Messages[2].MessageId], app.Mail.Trashed.Order());
+            Assert.Equal(app.Messages.Skip(2).Select(m => m.MessageId), app.Mail.Trashed.Order());
         });
     }
 
@@ -2047,7 +2049,7 @@ public class MouseClickInputTests
 
         public StubImapMailService Mail => _mail;
 
-        /// <summary>Opens the first message, selects the third in the list (not the row next to it), and clicks back into the message.</summary>
+        /// <summary>Opens the first message, selects the third in the list (not the row next to it), and clicks back into the message, or, without <paramref name="byClick"/>, never leaves it.</summary>
         public void ReadOneMessageWithAnotherSelected()
         {
             ClickFolderLabel(Inbox);

@@ -312,6 +312,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // stayed false while the user was on a link, and Shift+F10 "repaired" focus to the message list.
         // The control raises GotFocus on itself whenever its browser takes focus, however it got there.
         MessageBody.GotFocus += MessageBody_GotFocus;
+        // And a third (#1469): a click in the page from another pane. That GotFocus comes while WPF still names
+        // the control being left, so it settles nothing; WPF then reports focus lost, to nothing. A turn later
+        // Windows can say whether the browser has it.
+        AddHandler(UIElement.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((_, e) =>
+        {
+            if (e.NewFocus is null) Dispatcher.InvokeAsync(NoteFocusLeftForTheMessageBody, DispatcherPriority.Send);
+        }), handledEventsToo: true);
 
         if (_themeService != null)
         {
@@ -5184,6 +5191,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (LogService.DebugMode)
             LogService.Debug($"[FOCUS] MessageBody GotFocus flag {before}->{_messageBodyHasFocus} " +
                              $"wpfFocused={wpfFocused?.GetType().Name ?? "null"} inBody={HostedWindowFocus.IsWithin(MessageBody)}");
+    }
+
+    private void NoteFocusLeftForTheMessageBody()
+    {
+        if (Keyboard.FocusedElement is not null || !_vm.IsMessageOpen || !HostedWindowFocus.IsWithin(MessageBody)) return;
+        _messageBodyHasFocus = true;
+        LeaveBar();
     }
 
     // When the WebView2 host receives WPF keyboard focus (F6, Enter on a message, a programmatic
