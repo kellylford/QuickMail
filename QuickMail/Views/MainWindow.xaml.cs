@@ -2401,8 +2401,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // because WebView2 init steals Win32 focus without WPF tracking it (issue #148).
     // ── Alt from inside the message body ──────────────────────────────────────
 
-    /// <summary>Set when the menu bar was entered by an Alt pressed in the message body, so leaving it goes back there.</summary>
-    private bool _menuEnteredFromBody;
+    /// <summary>
+    /// Set while the user is in the menu bar or the toolbar, or something opened from there, having come
+    /// from the message body, so leaving goes back there.
+    /// </summary>
+    private bool _barEnteredFromBody;
 
     /// <summary>
     /// Alt pressed while the message body has focus reaches Windows, not WPF, and came back as the
@@ -2421,9 +2424,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var fromBody = _vm.IsMessageOpen && IsMessageBodyFocused;
         Dispatcher.InvokeAsync(() =>
         {
-            _menuEnteredFromBody = fromBody;
+            _barEnteredFromBody = fromBody;
             if (letter == '\0') MenuBarAccess.EnterMenuMode(MainMenuBar);
-            else if (!MenuBarAccess.OpenByAccessKey(MainMenuBar, letter)) _menuEnteredFromBody = false;
+            else if (!MenuBarAccess.OpenByAccessKey(MainMenuBar, letter)) _barEnteredFromBody = false;
         }, DispatcherPriority.Input);
         return IntPtr.Zero;
     }
@@ -2441,29 +2444,49 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             _origin.Run(FocusPlace.MessageBody, command.Execute);
             return;
         }
-        _menuEnteredFromBody = _vm.IsMessageOpen;
-        if (!MenuBarAccess.OpenByAccessKey(MainMenuBar, letter)) _menuEnteredFromBody = false;
+        _barEnteredFromBody = _vm.IsMessageOpen;
+        if (!MenuBarAccess.OpenByAccessKey(MainMenuBar, letter)) _barEnteredFromBody = false;
     }
 
     /// <summary>
     /// Leaving a menu bar that was entered from the message body — Escape, or a command that did not
     /// put focus anywhere itself — goes back to the message, where WPF's own "restore focus" cannot
-    /// reach: it only knows WPF elements, and the body is not one.
+    /// reach: it only knows WPF elements, and the body is not one. The toolbar's return, and that of
+    /// the menus its buttons open, is queued by <see cref="TrackWhereFocusIs"/>.
     /// </summary>
     private void OnMenuBarFocusWithinChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        if ((bool)e.NewValue || !_menuEnteredFromBody) return;
-        Dispatcher.InvokeAsync(ReturnToBodyAfterMenu, DispatcherPriority.Input);
+        if ((bool)e.NewValue || !_barEnteredFromBody) return;
+        Dispatcher.InvokeAsync(ReturnToBodyAfterBar, DispatcherPriority.Input);
     }
 
-    private void ReturnToBodyAfterMenu()
+    private void ReturnToBodyAfterBar()
     {
-        if (!_menuEnteredFromBody) return;
-        if (!IsActive) return;              // a dialog opened from the menu; OnActivated finishes this
-        _menuEnteredFromBody = false;
+        if (!_barEnteredFromBody) return;
+        if (!IsActive) return;              // a dialog opened from there; OnActivated finishes this
         var focused = Keyboard.FocusedElement;
-        if (_vm.IsMessageOpen && (focused is null || ReferenceEquals(focused, this)))
+        // Still there, or a toolbar button's own menu is open or opening: leaving that finishes this.
+        if (IsInMenuOrToolbar(focused) || SyncRangeButton.ContextMenu is { IsOpen: true }
+                                       || ViewModeButton.ContextMenu is { IsOpen: true }) return;
+        _barEnteredFromBody = false;
+        // On any element, the command or the user put it there. Nothing is given focus back by WPF but the
+        // body: see ForgetWhereFocusWasBeforeTheBody.
+        if (_vm.IsMessageOpen && (focused is null || ReferenceEquals(focused, this))
+                              && !HostedWindowFocus.IsWithin(MessageBody))
             FocusMessageBodyHost();
+    }
+
+    /// <summary>
+    /// Going into a menu or the toolbar from the message body (#1473). A click in the page moves focus
+    /// without WPF knowing, so the window's logical focus can still name what the user left before it, a
+    /// folder on another account say, and WPF would give focus "back" to that. Cleared, focus comes back
+    /// to the window itself, which <see cref="ReturnToBodyAfterBar"/> can tell from a move made on purpose.
+    /// </summary>
+    private void ForgetWhereFocusWasBeforeTheBody()
+    {
+        _barEnteredFromBody = _vm.IsMessageOpen;
+        if (!ReferenceEquals(FocusManager.GetFocusedElement(this), MessageBody))
+            FocusManager.SetFocusedElement(this, null);
     }
 
     private IntPtr OnWmContextMenu(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -3123,8 +3146,18 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private void TrackWhereFocusIs(object sender, KeyboardFocusChangedEventArgs e)
     {
         // Before the body flag below moves on: it says whether the body is where focus is coming from.
-        if (IsInMenuOrToolbar(e.NewFocus)) _origin.EnteredBar(ComingFrom(e.OldFocus));
-        else LeaveBar();
+        if (IsInMenuOrToolbar(e.NewFocus))
+        {
+            var from = ComingFrom(e.OldFocus);
+            _origin.EnteredBar(from);
+            if (from == FocusPlace.MessageBody) ForgetWhereFocusWasBeforeTheBody();
+        }
+        else
+        {
+            LeaveBar();
+            // Behind the command, as for the menu bar: a button's click comes right after this.
+            if (_barEnteredFromBody) Dispatcher.InvokeAsync(ReturnToBodyAfterBar, DispatcherPriority.Input);
+        }
         _messageBodyHasFocus = MessageBodyFocusFlag.AfterWpfFocus(e.NewFocus, MessageBody);
     }
 
@@ -5495,10 +5528,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         LogService.Debug($"[FOCUS] Activated lastPane={_paneIndexBeforeDeactivation} {FocusInfo()}");
         if (_paletteRestoresFocus) return;   // OpenCommandPalette is putting focus back into the message (#676)
-        if (_menuEnteredFromBody)
+        if (_barEnteredFromBody)
         {
-            // A dialog opened from a menu entered with Alt while reading has closed: back to the message.
-            Dispatcher.InvokeAsync(ReturnToBodyAfterMenu, DispatcherPriority.Input);
+            // A dialog opened from a menu or the toolbar while reading has closed: back to the message.
+            Dispatcher.InvokeAsync(ReturnToBodyAfterBar, DispatcherPriority.Input);
             return;
         }
 

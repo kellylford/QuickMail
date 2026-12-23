@@ -142,9 +142,9 @@ public class MessageBodyFocusReturnTests
     {
         var body = Method(View("MainWindow.xaml.cs"), "private void OnActivated(");
         var palette = body.IndexOf("if (_paletteRestoresFocus) return;", StringComparison.Ordinal);
-        var menu = body.IndexOf("if (_menuEnteredFromBody)", StringComparison.Ordinal);
+        var menu = body.IndexOf("if (_barEnteredFromBody)", StringComparison.Ordinal);
         var decide = body.IndexOf("ActivationFocusPolicy.Decide(_paneIndexBeforeDeactivation", StringComparison.Ordinal);
-        Assert.True(palette >= 0 && menu > palette && decide > menu, "The palette and menu returns must still come first.");
+        Assert.True(palette >= 0 && menu > palette && decide > menu, "The palette, menu and toolbar returns must still come first.");
         // #333: neither queued move pulls focus into this window once another one is active.
         Assert.Contains("() => { if (IsActive) ReturnFocusToMessageList(); }", body, StringComparison.Ordinal);
         Assert.Contains("if (!IsActive || !_vm.IsMessageOpen)", body, StringComparison.Ordinal);
