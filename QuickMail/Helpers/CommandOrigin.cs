@@ -34,11 +34,14 @@ public sealed class CommandOrigin
     public FocusPlace? Current => _running ?? _borrowed;
 
     /// <summary>Focus landed in a menu or the toolbar.</summary>
-    /// <param name="from">Where real focus was before.</param>
-    /// <param name="fromBar">Focus was already in one: moving about inside keeps the record.</param>
-    public void EnteredBar(FocusPlace from, bool fromBar)
+    /// <param name="from">
+    /// Where real focus was before. Null when it was already in one, or nowhere, as when the window is
+    /// activated again and focus goes back to the button that had it: neither is a new visit, and the
+    /// record stays.
+    /// </param>
+    public void EnteredBar(FocusPlace? from)
     {
-        if (!(InBar && fromBar)) _borrowed = from;
+        if (!(InBar && from is null)) _borrowed = from ?? FocusPlace.Elsewhere;
         InBar = true;
         _visit++;
     }

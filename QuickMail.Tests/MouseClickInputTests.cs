@@ -458,6 +458,56 @@ public class MouseClickInputTests
         });
     }
 
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("another window")]
+    [InlineData("a dialog from the toolbar")]
+    public void TheToolbarStillKnowsItWasEnteredFromTheFolderTreeAfter(string away)
+    {
+        // When the window is activated again, WPF focuses the toolbar button again and names nothing as
+        // the focus before it. That is not a new visit from somewhere else (#1278 third review).
+        Run(app =>
+        {
+            app.ClickFolderLabel(app.Inbox);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
+            app.Settle();
+            app.AddAnotherAccountsFolder("Nested", "Clients");
+            app.Settle();
+            app.FocusFolder(app.Inbox);
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_END);
+            app.WaitUntil(() => app.FocusedTreeItemLabel == "Clients",
+                          () => "End did not move to Clients; focus is on " + app.FocusedTreeItemLabel);
+            app.Settle();
+            var asked = app.RecordQuestions(answer: false);
+
+            if (away == "another window")
+            {
+                app.FocusToolbarButton("Empty Trash");
+                app.Settle();
+                app.SwitchToAnotherWindowAndBack();
+            }
+            else
+            {
+                app.FocusToolbarButton("Accounts");
+                app.Settle();
+                OsInput.PressKey(OsInput.VK_RETURN);
+                app.WaitUntil(() => app.HasOwnedWindow && !app.IsMainWindowActive, "Enter on Accounts opened no dialog");
+                app.Settle();
+                OsInput.PressKey(OsInput.VK_ESCAPE);
+                app.WaitUntil(() => !app.HasOwnedWindow && app.IsMainWindowActive, "Escape did not close the dialog");
+            }
+            app.Settle();
+            Assert.True(app.IsToolbarFocused, "focus did not come back to the toolbar; it is on " + app.FocusedDescription);
+            app.FocusToolbarButton("Empty Trash");
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_SPACE);
+
+            app.WaitUntil(() => asked.Count == 1, () => "nothing was asked; focus is on " + app.FocusedDescription);
+            Assert.Contains("the Trash of Nested.", asked.Last(), StringComparison.Ordinal);
+        });
+    }
+
     /// <summary>Asks for Empty Trash with real input, as the user does by <paramref name="way"/>.</summary>
     private static void AskToEmptyTrash(AppUnderMouse app, string way)
     {
@@ -473,7 +523,7 @@ public class MouseClickInputTests
                 OsInput.PressKey(OsInput.VK_T);
                 break;
             case "toolbar":
-                app.FocusEmptyTrashButton();
+                app.FocusToolbarButton("Empty Trash");
                 app.Settle();
                 OsInput.PressKey(OsInput.VK_SPACE);
                 break;
@@ -1695,16 +1745,38 @@ public class MouseClickInputTests
             Assert.True(FolderTree.IsKeyboardFocusWithin, "deselecting took focus out of the tree");
         });
 
-        /// <summary>Puts focus on the toolbar's Empty Trash button, as the arrow keys in the toolbar do.</summary>
-        public void FocusEmptyTrashButton() => On(() =>
+        /// <summary>Puts focus on a toolbar button, as the arrow keys in the toolbar do.</summary>
+        public void FocusToolbarButton(string text) => On(() =>
         {
-            Assert.True(EmptyTrashButton().Focus(), "the toolbar's Empty Trash button did not take focus");
+            Assert.True(ToolbarButton(text).Focus(), $"the toolbar's {text} button did not take focus");
         });
 
-        private Button EmptyTrashButton() => ((ToolBar)_window.FindName("MainToolbar")).Items.OfType<Button>()
-            .Single(b => Equals(b.Content, "Empty Trash"));
+        private Button ToolbarButton(string text) => ((ToolBar)_window.FindName("MainToolbar")).Items.OfType<Button>()
+            .Single(b => Equals(b.Content, text));
 
-        public void ClickEmptyTrashButton() => Click(EmptyTrashButton, hit => IsWithin(hit, EmptyTrashButton()));
+        public void ClickEmptyTrashButton() =>
+            Click(() => ToolbarButton("Empty Trash"), hit => IsWithin(hit, ToolbarButton("Empty Trash")));
+
+        /// <summary>Another window takes activation and closes, as switching away and back does.</summary>
+        public void SwitchToAnotherWindowAndBack()
+        {
+            Window? other = null;
+            On(() =>
+            {
+                other = new Window { Title = "Other", Width = 200, Height = 120, Topmost = true };
+                other.Show();
+                other.Activate();
+            });
+            WaitUntil(() => !IsMainWindowActive, "the other window never took activation");
+            Settle();
+            On(() =>
+            {
+                other!.Close();
+                _window.Activate();
+            });
+            WaitUntil(() => IsMainWindowActive, "the main window did not get activation back");
+            Settle();
+        }
 
         public bool IsToolbarFocused => On(() => ((ToolBar)_window.FindName("MainToolbar")).IsKeyboardFocusWithin);
 

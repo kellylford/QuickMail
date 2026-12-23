@@ -16,7 +16,7 @@ public class CommandOriginTests
     public void TheRecordOutlivesFocusLeavingTheBarUntilTheCommandHasRun()
     {
         var origin = new CommandOrigin();
-        origin.EnteredBar(FocusPlace.MessageBody, fromBar: false);
+        origin.EnteredBar(FocusPlace.MessageBody);
         var visit = origin.LeftBar();
 
         Assert.NotNull(visit);
@@ -27,13 +27,25 @@ public class CommandOriginTests
     }
 
     [Fact]
-    public void MovingAboutInsideTheBarKeepsWhereItWasEnteredFrom()
+    public void MovingAboutInsideTheBarOrTheWindowComingBackKeepsWhereItWasEnteredFrom()
     {
         var origin = new CommandOrigin();
-        origin.EnteredBar(FocusPlace.FolderTree, fromBar: false);
-        origin.EnteredBar(FocusPlace.Elsewhere, fromBar: true);
+        origin.EnteredBar(FocusPlace.FolderTree);
+        origin.EnteredBar(from: null);
 
         Assert.Equal(FocusPlace.FolderTree, origin.Current);
+    }
+
+    [Fact]
+    public void AVisitThatStartsFromNowhereIsNotTheFolderTree()
+    {
+        var origin = new CommandOrigin();
+        origin.EnteredBar(FocusPlace.FolderTree);
+        origin.LeftBar();
+        // The earlier record has not been cleared yet, and is not this visit's.
+        origin.EnteredBar(from: null);
+
+        Assert.Equal(FocusPlace.Elsewhere, origin.Current);
     }
 
     [Fact]
@@ -41,8 +53,8 @@ public class CommandOriginTests
     {
         // Focus went from the toolbar to the page with no report of it, then back to the toolbar.
         var origin = new CommandOrigin();
-        origin.EnteredBar(FocusPlace.FolderTree, fromBar: false);
-        origin.EnteredBar(FocusPlace.MessageBody, fromBar: false);
+        origin.EnteredBar(FocusPlace.FolderTree);
+        origin.EnteredBar(FocusPlace.MessageBody);
 
         Assert.Equal(FocusPlace.MessageBody, origin.Current);
     }
@@ -51,9 +63,9 @@ public class CommandOriginTests
     public void AnEarlierVisitsClearingLeavesANewerRecordAlone()
     {
         var origin = new CommandOrigin();
-        origin.EnteredBar(FocusPlace.Elsewhere, fromBar: false);
+        origin.EnteredBar(FocusPlace.Elsewhere);
         var first = origin.LeftBar();
-        origin.EnteredBar(FocusPlace.FolderTree, fromBar: false);
+        origin.EnteredBar(FocusPlace.FolderTree);
 
         origin.Forget(first!.Value);
 
@@ -67,7 +79,7 @@ public class CommandOriginTests
     public void AKeysOwnPlaceWinsWhileItsCommandRunsEvenWhenItThrows()
     {
         var origin = new CommandOrigin();
-        origin.EnteredBar(FocusPlace.FolderTree, fromBar: false);
+        origin.EnteredBar(FocusPlace.FolderTree);
         origin.LeftBar();
         FocusPlace? during = null;
 

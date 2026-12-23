@@ -2862,17 +2862,20 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var cmd = _registry.FindByGesture(key, modifiers);
         if (cmd != null)
         {
-            var available = cmd.IsAvailable?.Invoke() ?? true;
-            LogService.Debug($"OnWindowKeyDown registry: id='{cmd.Id}' key={key} mod={modifiers} focused={Keyboard.FocusedElement?.GetType().Name} isAvailable={available}");
-            if (available)
+            var fromBody = ReferenceEquals(e.OriginalSource, MessageBody);
+            // Whether the command is available and what it acts on are both answered from the same place.
+            _origin.Run(fromBody ? FocusPlace.MessageBody : PlaceNow(), () =>
             {
+                var available = cmd.IsAvailable?.Invoke() ?? true;
+                LogService.Debug($"OnWindowKeyDown registry: id='{cmd.Id}' key={key} mod={modifiers} focused={Keyboard.FocusedElement?.GetType().Name} isAvailable={available}");
+                if (!available) return;
                 // A key from the message body arrives inside WebView2's AcceleratorKeyPressed callback. It
                 // runs after that returns: see MessageWindow.DispatchRegistryGesture.
-                if (ReferenceEquals(e.OriginalSource, MessageBody))
+                if (fromBody)
                     RelayCommandFromBody(() => { if (cmd.IsAvailable?.Invoke() ?? true) cmd.Execute(); });
-                else _origin.Run(PlaceNow(), cmd.Execute);
+                else cmd.Execute();
                 e.Handled = true;
-            }
+            });
         }
     }
 
@@ -3120,7 +3123,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private void TrackWhereFocusIs(object sender, KeyboardFocusChangedEventArgs e)
     {
         // Before the body flag below moves on: it says whether the body is where focus is coming from.
-        if (IsInMenuOrToolbar(e.NewFocus)) _origin.EnteredBar(PlaceOf(e.OldFocus), IsInMenuOrToolbar(e.OldFocus));
+        if (IsInMenuOrToolbar(e.NewFocus)) _origin.EnteredBar(ComingFrom(e.OldFocus));
         else LeaveBar();
         _messageBodyHasFocus = MessageBodyFocusFlag.AfterWpfFocus(e.NewFocus, MessageBody);
     }
@@ -3132,6 +3135,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (_origin.LeftBar() is { } visit)
             Dispatcher.InvokeAsync(() => _origin.Forget(visit), DispatcherPriority.Background);
     }
+
+    // Null when focus was already in a menu or the toolbar, or nowhere: the window was activated again.
+    private FocusPlace? ComingFrom(object? oldFocus) =>
+        IsInMenuOrToolbar(oldFocus) || (oldFocus is null && !IsMessageBodyFocused) ? null : PlaceOf(oldFocus);
 
     // The body is asked about first: while it has focus, nothing WPF reports can be where the user is.
     private FocusPlace PlaceOf(object? focused) =>
