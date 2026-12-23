@@ -496,6 +496,10 @@ public class MouseClickInputTests
                 app.Settle();
                 OsInput.PressKey(OsInput.VK_ESCAPE);
                 app.WaitUntil(() => !app.HasOwnedWindow && app.IsMainWindowActive, "Escape did not close the dialog");
+                app.Settle();
+                // Closing it reads the accounts again, which drops the one this test added. Put it and
+                // the tree's selection back, without focus going to the tree.
+                app.SelectWithoutFocus(app.AddAnotherAccountsFolder("Nested", "Clients"));
             }
             app.Settle();
             Assert.True(app.IsToolbarFocused, "focus did not come back to the toolbar; it is on " + app.FocusedDescription);
@@ -1735,6 +1739,14 @@ public class MouseClickInputTests
             _vm.FolderTree!.Add(node);
             FolderTree.UpdateLayout();
             return node;
+        });
+
+        /// <summary>Selects a folder in the tree while focus is, and stays, outside it.</summary>
+        public void SelectWithoutFocus(FolderTreeNode node) => On(() =>
+        {
+            Assert.False(FolderTree.IsKeyboardFocusWithin, "setup: focus is in the folder tree.");
+            RowFor(node).IsSelected = true;
+            Assert.False(FolderTree.IsKeyboardFocusWithin, "setup: selecting the folder moved focus to the tree.");
         });
 
         /// <summary>Leaves the folder tree with focus and nothing selected.</summary>
