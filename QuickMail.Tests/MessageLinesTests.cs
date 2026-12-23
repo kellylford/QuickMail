@@ -73,6 +73,45 @@ public class MessageLinesTests
         Assert.Equal(line, page.Contains(Line, StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("P {margin-top:0;margin-bottom:0;}", "<p>")]
+    [InlineData("p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica}", "<p class=\"p1\">")]
+    [InlineData("<!-- /* Style Definitions */ p.MsoNormal, p.x_MsoNoSpacing {margin:0in} -->", "<p class=\"x_MsoNoSpacing\">")]
+    [InlineData(".tight{margin:0}", "<p class='big tight'>")]
+    public void OtherSendersRules_AreFollowedToo(string css, string start) =>
+        Assert.Equal(2, Page($"<style type=\"text/css\">{css}</style>{start}One</p>{start}Two</p>").Split(Line).Length - 1);
+
+    [Theory]
+    [InlineData("@media print {p{margin:0}}")]
+    [InlineData("div p{margin:0}")]
+    [InlineData("p:first-child{margin:0}")]
+    [InlineData("/* p{margin:0} */")]
+    [InlineData("p{margin:0} p{margin-bottom:1em}")]
+    public void RulesThatDoNotSettleIt_AreNotUsed(string css) =>
+        Assert.DoesNotContain(Line, Page($"<style>{css}</style><p>One</p><p>Two</p>"));
+
+    [Theory]
+    [InlineData("<div style=\"display:none\"><p style=\"margin:0\">Pre</p><p style=\"margin:0\">SECRET</p>tail</div><p>Visible</p>", "<p>Visible</p>")]
+    [InlineData("<div style=\"display:none\"><p>&nbsp;</p>SECRET</div>Visible", "Visible")]
+    [InlineData("<p style=\"display:none\">hid<p style=\"margin:0\">l1</p><p style=\"margin:0\">l2</p>end", "<div role=\"paragraph\">l2</div>end")]
+    public void HiddenText_StaysHidden_AndNothingElseGoes(string html, string expected) => Assert.Equal(expected, Page(html));
+
+    [Fact]
+    public void SpaceTheMessageHas_IsKept()
+    {
+        // Above an ordinary paragraph that follows, and in a newsletter's table cells.
+        Assert.Equal("<p>Hi,</p><p>Text</p>", Page("<p style=\"margin:0\">Hi,</p><p>Text</p>"));
+        Assert.Equal("<table><tr><td>\n<p>One</p> </td></tr></table>",
+            Page("<table><tr><td>\n<p style=\"margin:0\">One</p> </td></tr></table>"));
+    }
+
+    [Fact]
+    public void ASavedMessage_HasTheSameLines()
+    {
+        Assert.True(MessageBodyHtmlBuilder.TryBuildSanitizedBodyFragment("<p style=\"margin:0\">a</p>", out var saved));
+        Assert.Equal($"{Line}>a</div>", saved);
+    }
+
     [Fact]
     public void AnOutlookClassWithNoRule_StaysAParagraph() =>
         Assert.DoesNotContain(Line, Page("<p class=MsoNormal>Hi</p>"));
@@ -82,16 +121,18 @@ public class MessageLinesTests
     [InlineData("<p style=\"margin:0\">a<p>b</p>")]                               // closed by the next one
     [InlineData("<p style=\"margin:0\">a<table><tr><td>b</td></tr></table></p>")] // closed by a table
     [InlineData("<pre style=\"margin:0\">a</pre>")]
+    [InlineData("<p qm-line>a</p><p>b</p>")]                                    // the marker itself, sent
     public void AParagraphThatCannotBeSafelyRewritten_IsLeftAlone(string html) =>
-        Assert.Equal(html, MessageLines.Keep(html));
+        Assert.Equal(html.Replace(" style=\"margin:0\"", "", StringComparison.Ordinal).Replace(" qm-line", "", StringComparison.Ordinal), Page(html));
 
     [Fact]
     public void AParagraphsOtherAttributesAreKept_AndHiddenOnesStayHidden()
     {
         Assert.Equal($"{Line} dir=\"rtl\" align=\"right\">a</div>", Page("<p dir=\"rtl\" style=\"margin:0\" align=\"right\">a</p>"));
         Assert.Equal("b", Page("<p style=\"margin:0;display:none\">secret</p>b"));
-        // The sender's own role comes second, so a browser ignores it.
-        Assert.StartsWith($"{Line} role=\"button\"", Page("<p style=\"margin:0\" role=\"button\">a</p>"));
+        // One the sender made a heading stays a heading.
+        const string heading = "<p role=\"heading\" aria-level=\"2\">a</p>";
+        Assert.Equal(heading, Page(heading.Replace(">a", " style=\"margin:0\">a", StringComparison.Ordinal)));
     }
 
     [Theory]
@@ -111,11 +152,14 @@ public class MessageLinesTests
     [InlineData("<p style='", 50_000)]
     [InlineData("p.MsoNormal ", 50_000)]
     [InlineData("<p class=MsoNormal><b><i>", 20_000)]
+    [InlineData("<p qm-line>a</p>          ", 40_000)]
+    [InlineData("<td>          <p qm-line>a</p>", 40_000)]
+    [InlineData("<style>p{@media{", 40_000)]
     public void AwkwardHtml_DoesNotHoldUpTheMessage(string piece, int times)
     {
         var html = string.Concat(Enumerable.Repeat(piece, times));
         var clock = Stopwatch.StartNew();
-        MessageLines.Keep(html);
+        MessageLines.Write(MessageLines.Mark(html));
         Assert.True(clock.Elapsed < TimeSpan.FromSeconds(5), clock.Elapsed.ToString());
     }
 }
