@@ -92,9 +92,10 @@ public partial class AddAccountDialog : Window
                 OnIsBusyChanged();
             else if (e.PropertyName == nameof(vm.IsGraphBackend) && vm.IsGraphBackend)
                 KeepFocusWhenServerFieldsGo();
-            else if (e.PropertyName == nameof(vm.IsPasswordAuth) && !vm.IsPasswordAuth)
-                KeepFocusWhenThePasswordGoes();
+            else if (e.PropertyName == nameof(vm.IsPasswordAuth))
+                ShowOrHidePassword();
         };
+        ShowOrHidePassword();
         // IsKeyboardFocusWithin as well, for a combo box list open in the section: it is its own window.
         vm.IsFocusInAdvanced = () => AdvancedExpander.IsKeyboardFocusWithin || FocusedInAdvanced() is not null;
         // #202: a different identity than the one entered completed sign-in (usually an admin approving
@@ -130,20 +131,27 @@ public partial class AddAccountDialog : Window
     }
 
     /// <summary>
-    /// Tab from the address box lands in Password and starts the lookup; when that finds a provider
-    /// that signs in on its own page, the password box is hidden with focus in it. Focus goes to that
-    /// provider's sign-in button, which is what the account needs in place of a password. Not to Account
-    /// name, the next field: someone still typing their password would type it there in plain text.
+    /// Tab from the address box lands in Password and starts the lookup, which can find a provider that
+    /// signs in on its own page and takes no password. The box stays while focus is in it and goes when
+    /// focus leaves. Someone may still be typing: with focus moved to a button, WPF would take each
+    /// letter of the password as an access key and press Add Account or whatever else has it.
+    /// The window's own focused element, so being in another window still counts as being in the box.
     /// </summary>
-    private void KeepFocusWhenThePasswordGoes()
+    private void ShowOrHidePassword()
     {
-        if (!ReferenceEquals(FocusManager.GetFocusedElement(this), PasswordBox)) return;
-        Dispatcher.BeginInvoke(() =>
-        {
-            if (PasswordBox.IsVisible) return;
-            if (SignInMicrosoftButton.IsVisible) SignInMicrosoftButton.Focus();
-            else if (SignInGoogleButton.IsVisible) SignInGoogleButton.Focus();
-        }, System.Windows.Threading.DispatcherPriority.Loaded);
+        var show = _vm.IsPasswordAuth || ReferenceEquals(FocusManager.GetFocusedElement(this), PasswordBox);
+        PasswordPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        if (!show) DropPassword();
+    }
+
+    // LostFocus, not LostKeyboardFocus: it is raised when focus goes elsewhere in this window, and not
+    // when the user switches to another one.
+    private void PasswordBox_LostFocus(object sender, RoutedEventArgs e) => ShowOrHidePassword();
+
+    private void DropPassword()
+    {
+        PasswordBox.Clear();
+        _vm.Password = string.Empty;
     }
 
     /// <summary>
@@ -396,6 +404,10 @@ public partial class AddAccountDialog : Window
         // Focus sits on the now-hidden Add button until the Input-priority move to Done runs; a
         // repeated Enter in that gap must not save the account a second time.
         if (_vm.IsAdded) return;
+
+        // The box can still be there with something typed in it (ShowOrHidePassword). An account that
+        // does not sign in with a password must not have one stored.
+        if (!_vm.IsPasswordAuth) DropPassword();
 
         if (CommitAccount is null)
         {

@@ -453,7 +453,7 @@ public partial class AddAccountViewModel : AccountEditorViewModel, IDisposable
                 // Name the provider its DNS points at, and say what the evidence was — this came from
                 // where the domain delivers its mail, not from anything the user typed.
                 var provider = SelectedProvider?.DisplayName ?? found.DisplayName ?? domain;
-                StatusText = $"{domain} delivers its mail to {provider}, according to its DNS records. "
+                StatusText = $"{domain} delivers its mail to {provider}, according to its DNS records.{NoPasswordNeeded} "
                            + "Open Advanced settings if you would rather enter your own servers.";
             }
             else if (found.Source != DiscoverySource.DnsMailHost && ApplyDiscovered(found))
@@ -462,7 +462,7 @@ public partial class AddAccountViewModel : AccountEditorViewModel, IDisposable
                 // Name the hosts, not just the provider. These servers are about to receive the
                 // user's password and they arrived over the network, so they should not be applied
                 // behind a collapsed expander without ever being stated.
-                StatusText = $"Settings found for {label}: {found.ImapHost} and {found.SmtpHost}.";
+                StatusText = $"Settings found for {label}: {found.ImapHost} and {found.SmtpHost}.{NoPasswordNeeded}";
             }
             else
             {
@@ -483,6 +483,15 @@ public partial class AddAccountViewModel : AccountEditorViewModel, IDisposable
             IsBusy = false;
         }
     }
+
+    /// <summary>
+    /// Added to a lookup's result when the account signs in on the provider's own page. The user is
+    /// usually in the password box by then, and it stays until they leave it.
+    /// </summary>
+    private string NoPasswordNeeded =>
+        IsOAuth2 ? " This address signs in with Microsoft, so no password is needed."
+        : IsGoogleOAuth ? " This address signs in with Google, so no password is needed."
+        : string.Empty;
 
     public AccountModel ToAccountModel()
     {

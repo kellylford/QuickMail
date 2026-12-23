@@ -208,32 +208,6 @@ public class AdvancedSettingsAccessKeyTests
     }
 
     /// <summary>
-    /// The usual way through the form: Tab from the address lands in Password while the lookup runs. When
-    /// it finds Microsoft 365 the password box goes, and focus moves to the sign-in button.
-    /// </summary>
-    [StaTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void FocusInThePasswordTheLookupHidesGoesToSignIn(bool graph)
-    {
-        var lookup = new WaitingLookup();
-        var gate = new StubFeatureGate();
-        gate[FeatureFlag.GraphBackend] = graph;
-        using var dialog = new Dialog(lookup, gate);
-        dialog.Focus("UsernameBox");
-        dialog.Vm.Username = "someone@example.edu";
-        dialog.PressTab();
-        Assert.Equal("PasswordBox", dialog.FocusedName);
-        Assert.Equal(1, lookup.Calls);
-
-        lookup.Finish(findsMicrosoft: true);
-        dialog.Settle();
-
-        Assert.False(dialog.Named<PasswordBox>("PasswordBox").IsVisible);
-        Assert.Equal("SignInMicrosoftButton", dialog.FocusedName);
-    }
-
-    /// <summary>
     /// A letter shared with another control moves between the two. WPF goes on from the control that
     /// says it has focus, and this one's focus is on its header.
     /// </summary>

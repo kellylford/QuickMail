@@ -141,7 +141,7 @@ public class AddAccountTabOrderTests
             var provider = (Control)window.FindName("ProviderComboBox");
 
             // The button has no x:Name, so the walker reports it by its AutomationProperties.Name.
-            const string SignIn = "SignInMicrosoftButton";
+            const string SignIn = "Sign in with Microsoft";
 
             // Forward (Tab): sign-in comes after the expander header and after the last Advanced
             // control (Signature); the sync opt-ins still precede it.
@@ -202,7 +202,7 @@ public class AddAccountTabOrderTests
             Drain();
 
             var provider = (Control)window.FindName("ProviderComboBox");
-            const string SignIn = "SignInMicrosoftButton";
+            const string SignIn = "Sign in with Microsoft";
 
             TabOrderWalker.StartAt(window, provider, "ProviderComboBox");
             var stops = WalkTabOrder(window);

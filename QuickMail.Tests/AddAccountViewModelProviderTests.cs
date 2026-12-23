@@ -519,6 +519,25 @@ public class AddAccountViewModelProviderTests
     }
 
     [Theory]
+    [InlineData(ProviderCatalog.MicrosoftId, DiscoverySource.ExchangeAutodiscover, "signs in with Microsoft, so no password is needed")]
+    [InlineData(ProviderCatalog.MicrosoftId, DiscoverySource.DnsMailHost, "signs in with Microsoft, so no password is needed")]
+    [InlineData(ProviderCatalog.GmailOAuthId, DiscoverySource.DnsMailHost, "signs in with Google, so no password is needed")]
+    [InlineData(ProviderCatalog.GmailId, DiscoverySource.DnsMailHost, null)]   // takes an app password
+    public async Task DiscoverySaysWhenNoPasswordIsNeeded(string providerId, DiscoverySource source, string? expected)
+    {
+        var found = Catalog.ById(providerId)!;
+        var vm = NewVm(new StubAutoDiscover(new DiscoveredSettings(
+            found.ImapHost, found.ImapPort, found.ImapUseSsl, found.SmtpHost, found.SmtpPort, found.SmtpUseSsl,
+            found.Id, found.DisplayName, source)));
+        vm.Username = "someone@example.edu";
+
+        await vm.DiscoverSettingsCommand.ExecuteAsync(null);
+
+        if (expected is null) Assert.DoesNotContain("no password", vm.StatusText, StringComparison.Ordinal);
+        else Assert.Contains(expected, vm.StatusText, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData(true, false)]    // the user opened the section
     [InlineData(false, true)]    // it opened by itself, and focus is in it
     public async Task DiscoveryLeavesAdvancedOpenWhileItIsInUse(bool userOpened, bool focusInside)
