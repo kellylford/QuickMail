@@ -9,7 +9,7 @@
 - Empty Trash in the folder tree empties the Trash of the account whose folder you are on. It used to empty the Trash of the account whose folder was open, which could be a different one. The question names the account before anything is deleted. This is the same from Ctrl+Shift+E, the menu, the toolbar and the command palette. Anywhere else, Empty Trash still goes by the open folder.
 - Using a toolbar button from the folder tree keeps you on the folder you were on. The button used to move you to the open folder before it acted.
 - When you have more than one account, the message after Empty Trash names the account, including when it fails or times out.
-- If an account's Trash folder changes while Empty Trash is asking, QuickMail deletes nothing from that account and tells you.
+- If an account's Trash folder changes while Empty Trash is asking, or the server can't say which folder it is, QuickMail deletes nothing from that account and tells you in a message box.
 - If you empty the Trash you have open from the folder tree, focus stays in the folder tree.
 - If you open another folder while Empty Trash is asking or working, that folder's messages are no longer taken off the list.
 - In Go to Folder, typing a folder's whole name as the list shows it, such as "Work - Receipts", now lands on that folder. It used to end on a different one. Typing only the folder's own name still works, and it now works for a folder inside another one too, such as "Old Mail" for "Clients/Old Mail".

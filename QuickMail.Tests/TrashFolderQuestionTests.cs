@@ -1166,6 +1166,7 @@ public class TrashFolderQuestionTests
         f.Vm.SelectedMessage = f.Vm.Messages[0];
         f.Vm.DestructiveConfirmationRequested = null;
         f.Vm.FolderTreePlaceRequested = () => (inTree, new FolderTreeNode { Label = "Trash", Folder = trash });
+        f.Vm.FolderTreeHoldsFocusRequested = () => inTree;
         var focusMoves = 0;
         f.Vm.MessageListFocusNowRequested += () => { focusMoves++; return true; };
         f.Vm.MessageListFocusRequested += () => focusMoves++;
@@ -1212,7 +1213,30 @@ public class TrashFolderQuestionTests
         await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
 
         Assert.Empty(f.Mail.EmptiedTrash);
-        Assert.Equal("Empty trash failed: its Trash folder is not the one you were asked about.", f.Vm.StatusText);
+        const string refusal = "Empty trash failed: its Trash folder is not the one you were asked about.";
+        Assert.Equal(refusal, f.Vm.StatusText);
+        // In a box, as the refusals before the question are, and so not spoken as well.
+        Assert.Equal([(refusal, "Empty Trash")], f.Shown);
+        Assert.False(f.WasSpoken(refusal));
+    }
+
+    [Fact]
+    public async Task ATrashTheServerWillNotNameIsNotEmptiedAfterTheQuestion()
+    {
+        // Neither the question nor the look after it had an answer: whatever a third look found, nobody
+        // was told of. Home's Trash is fixed, so it has no folder to name and is emptied.
+        var f = await Fixture.CreateAsync(Work, Home);
+        f.Mail.TrashNotListed.Add(Work);
+        f.Vm.SelectedFolder = MainViewModel.AllInboxesFolder;
+        f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return true; };
+
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        Assert.Single(f.Asked);
+        Assert.Equal([Home], f.Mail.EmptiedTrash);
+        var (said, title) = Assert.Single(f.Shown);
+        Assert.Equal("Empty Trash", title);
+        Assert.Contains("Could not empty Work: the server did not say which folder is its Trash.", said, StringComparison.Ordinal);
     }
 
     [Fact]

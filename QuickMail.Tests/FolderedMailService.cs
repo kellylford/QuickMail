@@ -243,7 +243,7 @@ internal sealed class FolderedMailService : IMailService
 
     /// <summary>
     /// Each account's Trash, as <see cref="FindTrashFolderAsync"/> reports it (#1211). An account in
-    /// neither this nor <see cref="NoTrashAccounts"/> gets <see cref="TrashLookup.Unknown"/>, as a
+    /// neither this nor <see cref="NoTrashAccounts"/> gets <see cref="TrashLookup.Fixed"/>, as a
     /// backend with no folder to name does.
     /// </summary>
     public Dictionary<Guid, TrashFolderInfo> TrashFolders { get; } = new();
@@ -254,6 +254,9 @@ internal sealed class FolderedMailService : IMailService
     /// <summary>Accounts whose Trash lookup throws, as a dropped connection does.</summary>
     public HashSet<Guid> TrashLookupFails { get; } = new();
 
+    /// <summary>Accounts whose server refuses the folder list, so the lookup has no answer.</summary>
+    public HashSet<Guid> TrashNotListed { get; } = new();
+
     /// <summary>When set, every Trash lookup waits for it, as a slow server keeps the user waiting.</summary>
     public TaskCompletionSource? HoldTrashLookup { get; set; }
 
@@ -261,8 +264,9 @@ internal sealed class FolderedMailService : IMailService
     {
         if (HoldTrashLookup is { } hold) await hold.Task;
         if (TrashLookupFails.Contains(accountId)) throw new InvalidOperationException("connection lost");
+        if (TrashNotListed.Contains(accountId)) return TrashLookup.Unknown;
         if (TrashFolders.TryGetValue(accountId, out var t)) return TrashLookup.Found(t);
-        return NoTrashAccounts.Contains(accountId) ? TrashLookup.None : TrashLookup.Unknown;
+        return NoTrashAccounts.Contains(accountId) ? TrashLookup.None : TrashLookup.Fixed;
     }
     /// <summary>Folder renames asked for, as (account, folder, new name) (#1083).</summary>
     public List<(Guid AccountId, string Folder, string NewName)> Renames { get; } = new();

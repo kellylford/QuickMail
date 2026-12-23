@@ -144,6 +144,21 @@ internal static class RealMouse
         return window == IntPtr.Zero ? IntPtr.Zero : GetAncestor(window, GaRoot);
     }
 
+    /// <summary>Whether a click at a screen point goes to <paramref name="window"/> or a window inside it.</summary>
+    public static bool IsInsideWindow(Point screenPoint, IntPtr window)
+    {
+        var at = WindowFromPoint(new NativePoint
+        {
+            X = (int)Math.Round(screenPoint.X),
+            Y = (int)Math.Round(screenPoint.Y),
+        });
+        return at != IntPtr.Zero && (at == window || IsChild(window, at));
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsChild(IntPtr parent, IntPtr window);
+
     private const uint GaRoot = 2;
 
     [DllImport("user32.dll")]

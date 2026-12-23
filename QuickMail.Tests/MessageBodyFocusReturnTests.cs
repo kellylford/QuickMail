@@ -202,13 +202,4 @@ public class MessageBodyFocusReturnTests
             if (Directory.Exists(Path.Combine(d.FullName, "QuickMail", "Views"))) return d.FullName;
         throw new InvalidOperationException("Repo source tree not found.");
     }
-
-    [Theory]
-    [InlineData(false, true, true, true)]     // a menu or the toolbar entered from the body
-    [InlineData(true, false, true, true)]     // moving about inside it
-    [InlineData(false, false, true, false)]   // entered from the folder tree
-    [InlineData(true, false, false, false)]   // left again
-    [InlineData(false, true, false, false)]   // from the body to another pane
-    public void ABarEnteredFromTheBodyIsRememberedUntilItIsLeft(bool before, bool bodyHadFocus, bool nowInBar, bool expected) =>
-        Assert.Equal(expected, MessageBodyFocusFlag.BarUsedFromBody(before, bodyHadFocus, nowInBar));
 }

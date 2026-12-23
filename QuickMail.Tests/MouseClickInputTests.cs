@@ -418,6 +418,7 @@ public class MouseClickInputTests
     [InlineData("key")]
     [InlineData("menu")]
     [InlineData("toolbar")]
+    [InlineData("toolbar by mouse")]
     [InlineData("palette")]
     public void EveryWayToEmptyTrashGoesByTheFolderTreeOnlyWhenTheUserWasThere(string way)
     {
@@ -433,37 +434,9 @@ public class MouseClickInputTests
             app.Settle();
             var asked = app.RecordQuestions(answer: false);
 
-            void Ask()
-            {
-                switch (way)
-                {
-                    case "key":
-                        OsInput.PressKeyWith(OsInput.VK_E, ctrl: true, shift: true);
-                        break;
-                    case "menu":
-                        OsInput.PressAltKey(OsInput.VK_M);
-                        app.Settle();
-                        OsInput.PressKey(OsInput.VK_T);
-                        break;
-                    case "toolbar":
-                        app.FocusEmptyTrashButton();
-                        app.Settle();
-                        OsInput.PressKey(OsInput.VK_SPACE);
-                        break;
-                    default:
-                        OsInput.PressKeyWith(OsInput.VK_P, ctrl: true, shift: true);
-                        app.WaitUntil(() => app.HasOwnedWindow, "the command palette did not open");
-                        app.Settle();
-                        Type("empty trash");
-                        app.Settle();
-                        OsInput.PressKey(OsInput.VK_RETURN);
-                        break;
-                }
-            }
-
             app.FocusMessageRow(app.Messages[0]);
             app.Settle();
-            Ask();
+            AskToEmptyTrash(app, way);
             app.WaitUntil(() => asked.Count == 1, () => "from the message list nothing was asked; focus is on " + app.FocusedDescription);
             Assert.Contains("the Trash of Work.", asked.Last(), StringComparison.Ordinal);
             app.Settle();
@@ -474,7 +447,7 @@ public class MouseClickInputTests
             app.WaitUntil(() => app.FocusedTreeItemLabel == "Clients",
                           () => "End did not move to Clients; focus is on " + app.FocusedTreeItemLabel);
             app.Settle();
-            Ask();
+            AskToEmptyTrash(app, way);
             app.WaitUntil(() => asked.Count == 2, () => "from the folder tree nothing was asked; focus is on " + app.FocusedDescription);
             Assert.Contains("the Trash of Nested.", asked.Last(), StringComparison.Ordinal);
             // And the user is left where they were, not moved to the open folder.
@@ -482,6 +455,149 @@ public class MouseClickInputTests
                           () => "focus did not come back to Clients; it is on " + app.FocusedDescription);
             app.Settle();
             Assert.Equal("Clients", app.FocusedTreeItemLabel);
+        });
+    }
+
+    /// <summary>Asks for Empty Trash with real input, as the user does by <paramref name="way"/>.</summary>
+    private static void AskToEmptyTrash(AppUnderMouse app, string way)
+    {
+        switch (way)
+        {
+            case "key":
+                OsInput.PressKeyWith(OsInput.VK_E, ctrl: true, shift: true);
+                break;
+            case "menu":
+                OsInput.PressAltKey(OsInput.VK_M);
+                app.WaitUntil(() => app.IsAMenuOpen, () => "Alt+M opened no menu; focus is on " + app.FocusedDescription);
+                app.Settle();
+                OsInput.PressKey(OsInput.VK_T);
+                break;
+            case "toolbar":
+                app.FocusEmptyTrashButton();
+                app.Settle();
+                OsInput.PressKey(OsInput.VK_SPACE);
+                break;
+            case "toolbar by mouse":
+                app.ClickEmptyTrashButton();
+                break;
+            default:
+                OsInput.PressKeyWith(OsInput.VK_P, ctrl: true, shift: true);
+                app.WaitUntil(() => app.HasOwnedWindow, "the command palette did not open");
+                app.Settle();
+                Type("empty trash");
+                app.Settle();
+                OsInput.PressKey(OsInput.VK_RETURN);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// With the folder tree left on another account's folder, a click in the message body puts focus in
+    /// the page while WPF's logical focus stays on that tree item, and gives focus back there when a
+    /// menu or the toolbar is done with it. Empty Trash asked for from the body still goes by the open
+    /// folder, or refuses when that is no account's (#1278 second review).
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("key", "")]
+    [InlineData("menu", "")]
+    [InlineData("toolbar", "")]
+    [InlineData("toolbar by mouse", "")]
+    [InlineData("palette", "")]
+    [InlineData("toolbar", "collapsed")]
+    [InlineData("toolbar by mouse", "collapsed")]
+    [InlineData("toolbar", "contact")]
+    [InlineData("toolbar by mouse", "contact")]
+    public void EmptyTrashFromAMessageBodyNeverGoesByTheFolderTree(string way, string with)
+    {
+        Run(app =>
+        {
+            app.ClickFolderLabel(app.Inbox);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
+            app.Settle();
+            app.AddAnotherAccountsFolder("Nested", "Clients");
+            if (with == "contact") app.OpenAContactsMail();
+            app.Settle();
+            app.ListTheMessages();
+            app.Settle();
+            app.OpenMessageWithItsBody(app.Messages[0]);
+
+            app.FocusFolder(app.Inbox);
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_END);
+            app.WaitUntil(() => app.FocusedTreeItemLabel == "Clients",
+                          () => "End did not move to Clients; focus is on " + app.FocusedTreeItemLabel);
+            if (with == "collapsed") app.RunCommand("folder.collapseAll");
+            app.Settle();
+            Assert.Equal("Clients", app.TreeSelection);
+            Assert.True(app.IsMessageOpen, "setup: moving to the folder tree closed the message.");
+
+            app.ClickInTheMessageBody();
+            // The state the fault needs: the page has focus, and WPF would still give it to the tree.
+            Assert.True(app.BodyHasFocus, "setup: the click did not put focus in the message body.");
+            Assert.Equal("Clients", app.LogicallyFocusedFolder);
+            var asked = app.RecordQuestions(answer: false);
+            var told = app.RecordInformation();
+
+            AskToEmptyTrash(app, way);
+
+            app.WaitUntil(() => asked.Count + told.Count > 0, () => "nothing was asked or said; focus is on " + app.FocusedDescription);
+            app.Settle();
+            if (with == "contact")
+            {
+                Assert.Empty(asked);
+                Assert.Equal(MainViewModel.EmptyTrashNoScope, Assert.Single(told));
+            }
+            else
+            {
+                Assert.Empty(told);
+                Assert.Contains("the Trash of Work.", Assert.Single(asked), StringComparison.Ordinal);
+            }
+        });
+    }
+
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("F6")]
+    [InlineData("Ctrl+2")]
+    public void GoingFromTheToolbarToTheFolderTreeLandsOnTheOpenFolder(string key)
+    {
+        // A toolbar button gives focus back to the folder the user was on; going there by key is
+        // arriving from another pane, which lands on the open folder.
+        Run(app =>
+        {
+            app.ClickFolderLabel(app.Inbox);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
+            app.Settle();
+            app.AddAnotherAccountsFolder("Nested", "Clients");
+            app.Settle();
+            app.FocusFolder(app.Inbox);
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_END);
+            app.WaitUntil(() => app.FocusedTreeItemLabel == "Clients",
+                          () => "End did not move to Clients; focus is on " + app.FocusedTreeItemLabel);
+            app.Settle();
+            Assert.False(app.IsTabStripShown, "setup: the tab strip is showing, where Ctrl+2 picks a tab instead.");
+            OsInput.PressCtrlKey(OsInput.VK_0);
+            app.WaitUntil(() => app.IsToolbarFocused, () => "Ctrl+0 did not go to the toolbar; focus is on " + app.FocusedDescription);
+            app.Settle();
+
+            if (key == "F6")
+            {
+                OsInput.PressKey(OsInput.VK_F6);
+                app.WaitUntil(() => app.FocusedAccount is not null, () => "F6 did not go to the accounts; focus is on " + app.FocusedDescription);
+                app.Settle();
+                OsInput.PressKey(OsInput.VK_F6);
+            }
+            else
+            {
+                OsInput.PressCtrlKey(OsInput.VK_2);
+            }
+
+            app.WaitUntil(() => app.FocusedTreeItemLabel == app.Inbox.Label,
+                          () => key + " did not land on the open folder; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal(app.Inbox.Label, app.FocusedTreeItemLabel);
         });
     }
 
@@ -1582,10 +1698,63 @@ public class MouseClickInputTests
         /// <summary>Puts focus on the toolbar's Empty Trash button, as the arrow keys in the toolbar do.</summary>
         public void FocusEmptyTrashButton() => On(() =>
         {
-            var button = ((ToolBar)_window.FindName("MainToolbar")).Items.OfType<Button>()
-                .Single(b => Equals(b.Content, "Empty Trash"));
-            Assert.True(button.Focus(), "the toolbar's Empty Trash button did not take focus");
+            Assert.True(EmptyTrashButton().Focus(), "the toolbar's Empty Trash button did not take focus");
         });
+
+        private Button EmptyTrashButton() => ((ToolBar)_window.FindName("MainToolbar")).Items.OfType<Button>()
+            .Single(b => Equals(b.Content, "Empty Trash"));
+
+        public void ClickEmptyTrashButton() => Click(EmptyTrashButton, hit => IsWithin(hit, EmptyTrashButton()));
+
+        public bool IsToolbarFocused => On(() => ((ToolBar)_window.FindName("MainToolbar")).IsKeyboardFocusWithin);
+
+        public bool IsAMenuOpen => On(() => Find<Menu>("MainMenuBar").Items.OfType<MenuItem>().Any(m => m.IsSubmenuOpen));
+
+        // -- The message body, a real WebView2 (#1278) -------------------------
+
+        private Microsoft.Web.WebView2.Wpf.WebView2 Body => (Microsoft.Web.WebView2.Wpf.WebView2)_window.FindName("MessageBody");
+
+        /// <summary>Shows a contact's mail, a folder of no account's and not in the folder tree.</summary>
+        public void OpenAContactsMail() => On(() =>
+        {
+            _vm.SelectedFolder = MainViewModel.CreateContactMailVirtualFolder(
+                "bob@example.com", MainViewModel.ContactMailDirection.From);
+        });
+
+        /// <summary>Opens a message by clicking it, and waits until its page has loaded and settled.</summary>
+        public void OpenMessageWithItsBody(MailMessageSummary message)
+        {
+            var rendered = BodiesRendered;
+            ClickMessageRow(message);
+            WaitUntil(() => IsMessageOpen && BodiesRendered > rendered && !IsOpeningMessageBody,
+                      () => $"setup: the message body did not finish loading (open {IsMessageOpen}, " +
+                            $"rendered {BodiesRendered - rendered}, focus loop running {IsOpeningMessageBody})", seconds: 15);
+            Settle();
+        }
+
+        /// <summary>A real click in the page, once Windows says the browser's window is under the pointer.</summary>
+        public void ClickInTheMessageBody()
+        {
+            RealMouse.MoveTo(On(() => CentreOf(Body)));
+            Delivered();
+            var landed = RealMouse.CursorPosition;
+            Assert.True(On(() => RealMouse.IsInsideWindow(landed, Body.Handle)),
+                        $"the pointer is at {landed}, which is not in the message body. No click was sent.");
+            RealMouse.PressLeft();
+            try { Delivered(); }
+            finally { RealMouse.ReleaseLeft(); }
+            WaitUntil(() => BodyHasFocus, () => "the click did not put focus in the message body; WPF focus is on " + FocusedDescription);
+            Settle();
+        }
+
+        /// <summary>The page has the keyboard: Windows says so, and WPF reports nothing focused.</summary>
+        public bool BodyHasFocus => On(() => System.Windows.Input.Keyboard.FocusedElement is null && HostedWindowFocus.IsWithin(Body));
+
+        /// <summary>The folder WPF would give focus back to in this window, or what it would be instead.</summary>
+        public string LogicallyFocusedFolder => On(() =>
+            System.Windows.Input.FocusManager.GetFocusedElement(_window) is TreeViewItem { DataContext: FolderTreeNode node }
+                ? node.Label
+                : System.Windows.Input.FocusManager.GetFocusedElement(_window)?.GetType().Name ?? "nothing");
 
         public bool HasOwnedWindow => On(() => _window.OwnedWindows.Count > 0);
 

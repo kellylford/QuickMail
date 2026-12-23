@@ -94,6 +94,9 @@ public partial class CommandPaletteWindow : Window
     /// <summary>True when the palette closed because a command was chosen, rather than being dismissed.</summary>
     public bool CommandChosen { get; private set; }
 
+    /// <summary>Runs the chosen command, for an owner that has something to set up around it; null just runs it.</summary>
+    public Action<Action>? RunChosen { get; init; }
+
     public CommandPaletteWindow(ICommandRegistry registry)
     {
         _vm = new CommandPaletteViewModel(registry);
@@ -360,7 +363,8 @@ public partial class CommandPaletteWindow : Window
             // sees it, so that choosing it seemed to do nothing (#1123). Async work it starts reports
             // through App's handler.
             var owner = Owner;
-            owner?.Dispatcher.InvokeAsync(() => FailureReport.RunCommand(() => cmd.Execute(), owner),
+            var run = RunChosen ?? (command => command());
+            owner?.Dispatcher.InvokeAsync(() => FailureReport.RunCommand(() => run(cmd.Execute), owner),
                 System.Windows.Threading.DispatcherPriority.Input);
             Dismiss(chosen: true);
             return;

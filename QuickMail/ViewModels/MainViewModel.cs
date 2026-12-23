@@ -10193,11 +10193,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Set by the View: whether the user is in the folder tree, or was when a menu, the toolbar or the
-    /// command palette took focus, and the tree's selection. Empty Trash then acts on that selection
-    /// rather than the open folder, however it was asked for (#1278).
+    /// Set by the View: whether the command now running was asked for from the folder tree, by a key
+    /// or by a menu, the toolbar or the command palette entered from it, and the tree's selection.
+    /// Empty Trash then acts on that selection rather than the open folder (#1278).
     /// </summary>
     public Func<(bool InTree, FolderTreeNode? Selected)>? FolderTreePlaceRequested { get; set; }
+
+    /// <summary>Set by the View: whether focus is in the folder tree now, and so must be left there.</summary>
+    public Func<bool>? FolderTreeHoldsFocusRequested { get; set; }
 
     [RelayCommand]
     private async Task EmptyTrashAsync()
@@ -10445,6 +10448,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var removedMail = new List<AccountModel>();
         var totalDeleted = 0;
         var confirmedByCheck = false;
+        var refused = false;
         try
         {
             // Every account gets its turn, with its own time limit, and is judged on its own: one that
@@ -10466,6 +10470,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
                         var lookup = await _imap.FindTrashFolderAsync(account.Id, cts.Token);
                         if (lookup.AccountHasNoTrash) throw new TrashFolderNotFoundException();
                         if (lookup.Folder is { IsNested: true }) throw new TrashFolderChangedException();
+                        // Still no answer: emptying would look a third time and tell nobody what it found.
+                        if (lookup.Folder is null && !lookup.IsFixed)
+                            throw new TrashFolderChangedException("the server did not say which folder is its Trash");
                         if (lookup.Folder is { } found) askedAbout[account.Id] = found.FullName;
                     }
                     var deleted = askedAbout.TryGetValue(account.Id, out var folder)
@@ -10481,6 +10488,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 catch (TrashFolderChangedException ex)
                 {
                     // Nothing was tried, so an empty Trash now would not mean this worked.
+                    refused = true;
                     LogService.Log($"EmptyTrash refused for {account.Id}: {ex.Message}");
                     failures.Add((account, EmptyTrashFailureReason(ex)));
                 }
@@ -10529,11 +10537,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var emptiedOnShow = emptied.Where(ShowsTrashOf).ToList();
         if (emptiedOnShow.Count > 0) RemoveEmptiedTrashFromList(emptiedOnShow);
 
-        SetStatusAndAnnounce(DescribeEmptyTrash(accountsToEmpty, failures, noTrashFolder, removedMail, totalDeleted, confirmedByCheck, nameInResult));
+        var result = DescribeEmptyTrash(accountsToEmpty, failures, noTrashFolder, removedMail, totalDeleted, confirmedByCheck, nameInResult);
+        // A refusal after the user said Yes is said in a box, as the refusals before the question are.
+        var box = refused ? InformationRequested : null;
+        if (box is null) SetStatusAndAnnounce(result);
+        else SetStatusSilently(result);
         if (failures.Count > 0)
             _sounds?.Play(SoundEvent.ActionFailed);
         else if (removedMail.Count > 0)
             _sounds?.Play(SoundEvent.TrashEmptied);   // A trash with nothing in it wasn't emptied by this.
+        box?.Invoke(result, "Empty Trash");
     }
 
     /// <summary>Takes the emptied accounts' messages out of the list on show, which is a trash view.</summary>
@@ -10559,7 +10572,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var leaving = Messages.Where(IsGone).ToList();
         var selectionLeaving = leaving.Count > 0 && (SelectedMessage is null || IsGone(SelectedMessage));
         // In the folder tree, the selection moves on but focus stays where the user is (#1278).
-        var inTree = FolderTreePlaceRequested?.Invoke().InTree == true;
+        var inTree = FolderTreeHoldsFocusRequested?.Invoke() == true;
         if (selectionLeaving && inTree && ViewMode == ViewMode.Messages) SelectedMessage = FindSurvivorOf(leaving);
         var landed = selectionLeaving && !inTree ? LandFocusBeforeRemoval(leaving, parkOnEmptyList: true) : null;
 

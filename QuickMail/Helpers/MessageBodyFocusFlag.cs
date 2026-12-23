@@ -21,16 +21,6 @@ public static class MessageBodyFocusFlag
     public static bool AfterWpfFocus(object? newFocus, object body) => ReferenceEquals(newFocus, body);
 
     /// <summary>
-    /// Whether focus is in a menu or the toolbar that was entered from the message body, once WPF focus
-    /// has moved. Moving about inside the menu or toolbar keeps the answer; leaving it ends it.
-    /// </summary>
-    /// <param name="current">The answer before the move.</param>
-    /// <param name="bodyHadFocus">The body flag before the move.</param>
-    /// <param name="nowInBar">Whether focus landed in a menu or the toolbar.</param>
-    public static bool BarUsedFromBody(bool current, bool bodyHadFocus, bool nowInBar) =>
-        nowInBar && (current || bodyHadFocus);
-
-    /// <summary>
     /// The flag once the WebView2 reports that its browser took focus. Set while WPF reports nothing
     /// focused (focus is in the browser's own window) or the host itself; left as it was when WPF focus
     /// is on another element, since the report is delivered after the fact and focus may already have
