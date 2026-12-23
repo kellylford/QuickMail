@@ -87,8 +87,48 @@ public class MessageLinesTests
     [InlineData("p:first-child{margin:0}")]
     [InlineData("/* p{margin:0} */")]
     [InlineData("p{margin:0} p{margin-bottom:1em}")]
+    [InlineData("p{margin:0} .body p{margin:0 0 1em}")]
+    [InlineData("p{margin:0} #x{padding-bottom:9px}")]
     public void RulesThatDoNotSettleIt_AreNotUsed(string css) =>
         Assert.DoesNotContain(Line, Page($"<style>{css}</style><p>One</p><p>Two</p>"));
+
+    [Theory]
+    [InlineData("<!--[if mso]><style>p{margin:0}</style><![endif]--><p>One</p><p>Two</p>", false)]
+    [InlineData("<!--[if !mso]><!--><style>p{margin:0}</style><!--<![endif]--><p>One</p><p>Two</p>", true)]
+    [InlineData("<style media=print>p{margin:0}</style><p>One</p><p>Two</p>", false)]
+    [InlineData("<style media=\"screen and (max-width:600px)\">p{margin:0}</style><p>One</p><p>Two</p>", false)]
+    [InlineData("<style media=\"screen\">p{margin:0}</style><p>One</p><p>Two</p>", true)]
+    [InlineData("<style>p{margin:1em 0 !important}</style><p style=\"margin:0\">One</p><p style=\"margin:0\">Two</p>", false)]
+    [InlineData("<style>p{margin:0} td.x{padding:9px}</style><p>One</p><p>Two</p>", true)]
+    [InlineData("<style>.a{margin:0}.b{margin:1em}</style><p class=\"a b\">One</p><p class=\"a b\">Two</p>", false)]
+    public void OnlyRulesThatApply_Count(string html, bool lines) =>
+        Assert.Equal(lines, Page(html).Contains(Line, StringComparison.Ordinal));
+
+    /// <summary>Each once took over fifteen seconds, and gigabytes, for a message of a few hundred KB.</summary>
+    [Fact]
+    public void AMessageBuiltToMakeStyleRulesSlow_OpensAtOnce()
+    {
+        string rule = new('x', 200_000);
+        string[] messages =
+        [
+            "<style>" + string.Concat(Enumerable.Repeat("p,", 900)) + "p{a:" + rule + "}</style><p>a</p>",
+            "<style>.a{a:" + rule + "}</style><p class='" + string.Concat(Enumerable.Repeat("a ", 900)) + "'>a</p>",
+            "<style>" + string.Concat(Enumerable.Repeat("p{a:b}", 120_000)) + "</style><p>a</p>",
+            "<style>" + string.Concat(Enumerable.Repeat("p{a:b}", 40_000)) + "</style><p>a</p>",
+        ];
+        foreach (var html in messages)
+        {
+            var clock = Stopwatch.StartNew();
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            MessageLines.Mark(html);
+            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(3), clock.Elapsed.ToString());
+            Assert.True(GC.GetAllocatedBytesForCurrentThread() - before < 200_000_000);
+        }
+    }
+
+    [Fact]
+    public void AMarkerInATitle_IsNotLeftThere() =>
+        Assert.DoesNotContain("qm-line", Page("<a href=\"https://example.com/\" title=\"<p style='margin:0'>tip</p>\">x</a>"));
 
     [Theory]
     [InlineData("<div style=\"display:none\"><p style=\"margin:0\">Pre</p><p style=\"margin:0\">SECRET</p>tail</div><p>Visible</p>", "<p>Visible</p>")]
@@ -101,6 +141,7 @@ public class MessageLinesTests
     {
         // Above an ordinary paragraph that follows, and in a newsletter's table cells.
         Assert.Equal("<p>Hi,</p><p>Text</p>", Page("<p style=\"margin:0\">Hi,</p><p>Text</p>"));
+        Assert.Equal("<div><p>Hi,</p></div><div><p>Text</p></div>", Page("<div><p style=\"margin:0\">Hi,</p></div><div><p>Text</p></div>"));
         Assert.Equal("<table><tr><td>\n<p>One</p> </td></tr></table>",
             Page("<table><tr><td>\n<p style=\"margin:0\">One</p> </td></tr></table>"));
     }

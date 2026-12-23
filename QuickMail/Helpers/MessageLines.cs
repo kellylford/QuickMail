@@ -31,6 +31,7 @@ internal static partial class MessageLines
 
     // Each line written is a little longer than the paragraph was, and WebView2 takes no page over 2 MB.
     private const int MaxChars = 1_500_000;
+    private const int MaxCssChars = 250_000;
 
     [GeneratedRegex("""<p(?=[\s/>])(?<attributes>(?>(?:[^<>"']|"[^"]*"|'[^']*')*))>""",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeoutMs)]
@@ -44,9 +45,15 @@ internal static partial class MessageLines
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeoutMs)]
     private static partial Regex ClassAttribute();
 
-    [GeneratedRegex(@"<style(?=[\s>])[^>]*>(?<css>.*?)</style",
+    // A comment is passed over whole: a style block inside one, as newsletters write for Outlook
+    // alone, applies to nothing here.
+    [GeneratedRegex(@"<!--.*?-->|<style(?=[\s>])(?<attributes>[^>]*)>(?<css>.*?)</style",
         RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant, TimeoutMs)]
     private static partial Regex StyleBlock();
+
+    [GeneratedRegex(@"\smedia\s*=(?!\s*[""']?\s*(?:all|screen)\s*(?:[""']|$|\s[\w-]+\s*=))",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeoutMs)]
+    private static partial Regex OtherMedia();
 
     // Comments, the comment marks Outlook puts around its rules, and @media and the like, whose
     // rules may not apply here.
@@ -70,7 +77,7 @@ internal static partial class MessageLines
         """, RegexOptions.IgnoreCase | RegexOptions.IgnorePatternWhitespace | RegexOptions.CultureInvariant, TimeoutMs)]
     private static partial Regex SimpleParagraph();
 
-    [GeneratedRegex(@"\G\s*<p(?<attributes>(?:[\s/][^<>]*)?)>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeoutMs)]
+    [GeneratedRegex(@"\G(?>(?:\s|</?div(?:\s[^<>]*)?>)*)<p(?<attributes>(?:[\s/][^<>]*)?)>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeoutMs)]
     private static partial Regex NextParagraph();
 
     [GeneratedRegex(@"(?<=<t[dh](?:\s[^<>]*)?>\s*)\G", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeoutMs)]
@@ -96,16 +103,17 @@ internal static partial class MessageLines
     {
         try
         {
-            var rules = ParagraphRules(html);
+            if (ParagraphRules(html) is not { } rules) return html;
             return StartTag().Replace(html, tag =>
             {
                 string attributes = tag.Groups["attributes"].Value;
-                string style = rules.GetValueOrDefault("", "");
+                var space = rules.GetValueOrDefault("");
+                Space classes = default;
                 foreach (var name in ClassAttribute().Match(attributes).Groups["value"].Value
                              .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
-                    style += ";" + rules.GetValueOrDefault(name, "");
-                style += ";" + StyleAttribute().Match(attributes).Groups["value"].Value;
-                return HasNoSpace(style) ? string.Concat(tag.Value.AsSpan(0, tag.Length - 1), Marker, ">") : tag.Value;
+                    classes = classes.Or(rules.GetValueOrDefault(name));
+                space = space.Then(classes).Then(Space.Of(StyleAttribute().Match(attributes).Groups["value"].Value));
+                return space.IsNone ? string.Concat(tag.Value.AsSpan(0, tag.Length - 1), Marker, ">") : tag.Value;
             });
         }
         catch (RegexMatchTimeoutException)
@@ -147,7 +155,9 @@ internal static partial class MessageLines
                 if (marked) attributes = attributes[..^Marker.Length];
                 return "<div role=\"paragraph\"" + attributes + ">" + content + "</div>";
             });
-            return MarkedStart().Replace(written.Length <= MaxChars ? written : body, "$1>");
+            // The second is a tag quoted in an attribute, such as a title.
+            return MarkedStart().Replace(written.Length <= MaxChars ? written : body, "$1>")
+                .Replace(Marker + "&gt;", "&gt;", StringComparison.Ordinal);
         }
         catch (RegexMatchTimeoutException)
         {
@@ -158,69 +168,113 @@ internal static partial class MessageLines
 
     /// <summary>
     /// What the message's own style rules say about paragraphs: "" for every one, or by class, as
-    /// Outlook ("p.MsoNormal"), Outlook on the web ("P") and Apple ("p.p1") write them.
+    /// Outlook ("p.MsoNormal"), Outlook on the web ("P") and Apple ("p.p1") write them. This is not
+    /// a browser's cascade: when a rule it can't follow gives paragraphs space, none of them count.
+    /// Null when one says so over the paragraphs' own styles too, with "!important".
     /// </summary>
-    private static Dictionary<string, string> ParagraphRules(string html)
+    private static Dictionary<string, Space>? ParagraphRules(string html)
     {
-        var rules = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var rules = new Dictionary<string, Space>(StringComparer.OrdinalIgnoreCase);
+        int length = 0;
         foreach (Match block in StyleBlock().Matches(html))
         {
-            foreach (Match rule in Rule().Matches(NotARule().Replace(block.Groups["css"].Value, " ")))
+            var css = block.Groups["css"];
+            if (!css.Success || OtherMedia().IsMatch(block.Groups["attributes"].Value)) continue;
+            if ((length += css.Length) > MaxCssChars) return [];
+            foreach (Match rule in Rule().Matches(NotARule().Replace(css.Value, " ")))
             {
+                string value = rule.Groups["value"].Value;
+                var space = Space.Of(value);
+                bool important = space.IsSome && value.Contains("!important", StringComparison.OrdinalIgnoreCase);
                 foreach (var selector in rule.Groups["selectors"].Value.Split(','))
                 {
                     string name = selector.Trim();
-                    if (name.StartsWith("p.", StringComparison.OrdinalIgnoreCase)) name = name[2..];
-                    else if (name.StartsWith('.')) name = name[1..];
-                    else if (name.Equals("p", StringComparison.OrdinalIgnoreCase)) name = "";
-                    else continue;
-                    if (name.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_'))
-                        rules[name] = rules.GetValueOrDefault(name, "") + ";" + rule.Groups["value"].Value;
+                    if (PlainSelector().Match(name) is { Success: true } plain && !important)
+                    {
+                        name = plain.Groups["class"].Value;
+                        rules[name] = rules.GetValueOrDefault(name).Then(space);
+                    }
+                    else if (space.IsSome && MayBeAParagraph().IsMatch(name))
+                    {
+                        if (important) return null;
+                        return [];
+                    }
                 }
             }
         }
         return rules;
     }
 
+    [GeneratedRegex(@"^(?:p|(?:p)?\.(?<class>[\w-]+))$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeoutMs)]
+    private static partial Regex PlainSelector();
+
+    // Whether the last part of a selector could be a <p>: "p", or a class, id or "*" with no other element.
+    [GeneratedRegex(@"(?:^|[\s>+~])(?:p(?![\w-])|[.#*:\[])[^\s>+~]*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeoutMs)]
+    private static partial Regex MayBeAParagraph();
+
     /// <summary>
-    /// Whether the style leaves no space above or below, the later of two declarations winning.
-    /// One that doesn't say has the browser's own space, and so has one this can't read.
+    /// Whether a style leaves space above and below: true, false, or null when it doesn't say, and
+    /// the browser's own space stands. A length this can't read counts as space.
     /// </summary>
-    internal static bool HasNoSpace(string style)
+    private readonly record struct Space(bool? Top, bool? Bottom, bool Other)
     {
-        string? top = null, bottom = null;
-        foreach (var declaration in style.Split(';'))
+        public bool IsNone => Top == false && Bottom == false && !Other;
+
+        public bool IsSome => Top == true || Bottom == true || Other;
+
+        /// <summary>This, with what a stronger style says in place of it.</summary>
+        public Space Then(Space stronger) =>
+            new(stronger.Top ?? Top, stronger.Bottom ?? Bottom, Other || stronger.Other);
+
+        /// <summary>Two of equal strength, where either's space counts.</summary>
+        public Space Or(Space other) => new(Either(Top, other.Top), Either(Bottom, other.Bottom), Other || other.Other);
+
+        private static bool? Either(bool? a, bool? b) => a is null ? b : b is null ? a : a.Value || b.Value;
+
+        public static Space Of(string style)
         {
-            int colon = declaration.IndexOf(':', StringComparison.Ordinal);
-            if (colon < 0) continue;
-            var sides = declaration[(colon + 1)..].Replace("!important", "", StringComparison.OrdinalIgnoreCase)
-                .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-            if (sides.Length == 0) continue;
-            switch (declaration[..colon].Trim().ToLowerInvariant())
+            bool? top = null, bottom = null;
+            bool other = false;
+            foreach (var declaration in style.Split(';'))
             {
-                case "margin":
-                    top = sides[0];
-                    bottom = sides.Length >= 3 ? sides[2] : sides[0];
-                    break;
-                case "margin-top":
-                    top = sides[0];
-                    break;
-                case "margin-bottom":
-                    bottom = sides[0];
-                    break;
-                // Outlook's "auto" space, and space made another way.
-                case "mso-margin-top-alt" or "mso-margin-bottom-alt" or "padding" or "padding-top" or "padding-bottom"
-                    when !sides.All(IsZero):
-                    return false;
+                int colon = declaration.IndexOf(':', StringComparison.Ordinal);
+                if (colon < 0) continue;
+                string property = declaration[..colon].Trim().ToLowerInvariant();
+                if (!property.Contains("margin", StringComparison.Ordinal) && !property.StartsWith("padding", StringComparison.Ordinal))
+                    continue;
+                var sides = declaration[(colon + 1)..].Replace("!important", "", StringComparison.OrdinalIgnoreCase)
+                    .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+                if (sides.Length == 0) continue;
+                switch (property)
+                {
+                    case "margin":
+                        top = !IsZero(sides[0]);
+                        bottom = !IsZero(sides.Length >= 3 ? sides[2] : sides[0]);
+                        break;
+                    case "margin-top":
+                        top = !IsZero(sides[0]);
+                        break;
+                    case "margin-bottom":
+                        bottom = !IsZero(sides[0]);
+                        break;
+                    // Outlook's "auto" space, and space made another way.
+                    case "mso-margin-top-alt" or "mso-margin-bottom-alt" or "padding-top" or "padding-bottom":
+                        other |= !IsZero(sides[0]);
+                        break;
+                    case "padding":
+                        other |= !IsZero(sides[0]) || (sides.Length >= 3 && !IsZero(sides[2]));
+                        break;
+                }
             }
+            return new(top, bottom, other);
         }
-        return IsZero(top) && IsZero(bottom);
     }
 
+    internal static bool HasNoSpace(string style) => Space.Of(style).IsNone;
+
     // Outlook writes zero as ".0001pt".
-    private static bool IsZero(string? length) =>
-        length is not null
-        && double.TryParse(length.TrimEnd("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ%".ToCharArray()),
+    private static bool IsZero(string length) =>
+        double.TryParse(length.TrimEnd("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ%".ToCharArray()),
             NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double n)
         && n < 0.01;
 
