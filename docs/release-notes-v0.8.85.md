@@ -18,6 +18,8 @@
 - In Add Account and Manage Accounts, Alt+V opens Advanced settings and moves to it the first time you press it. Before, the first press could seem to do nothing, or close the section when it was already open, and focus stayed where it was.
 - In the calendar, Alt+Y chooses the Day view and Alt+O chooses the Month view. Their old keys, Alt+D and Alt+M, opened the Folder and Message menus instead.
 - In Add Account, when QuickMail finds that your address signs in with Microsoft, it now says that no password is needed. If you are in the Password box at the time, the box stays until you leave it. Before, it disappeared and focus was lost.
+- In IMAP accounts, a folder's newest message no longer shows for a moment and then disappears from All Mail, an account's own All Mail or a saved view that covers several folders. This could happen when QuickMail started, when you opened one of these views, or when you pressed F5. It could hide more than one message. The messages were still on the server and in their own folders. Messages you delete in another mail program leave these views the next time QuickMail checks the folder they were in.
+- Moving messages could, in rare cases, act on a different message. If All Mail or another view of several folders was refreshed during the move, a move to another account could put an unrelated message in Trash, and a move of messages from several folders at once could move an unrelated message along with them. The first could happen in 0.8.69 and later.
 
 ## Reporting Issues
 
