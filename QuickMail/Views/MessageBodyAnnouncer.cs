@@ -34,8 +34,10 @@ internal static class MessageBodyAnnouncer
         "(function(){" +
         "var C=document.createElement.bind(document);" +
         "var A=Node.prototype.appendChild;var D=document;" +
+        // Not document.documentElement: an <img name="documentElement"> in the message would answer to that.
+        "var R=Object.getOwnPropertyDescriptor(Document.prototype,'documentElement').get;" +
         "D.addEventListener('DOMContentLoaded',function(){try{" +
-        "var h=D.documentElement;if(!h)return;" +
+        "var h=R.call(D);if(!h)return;" +
         "var d=C('div');" +
         "d.setAttribute('aria-live','assertive');d.setAttribute('aria-atomic','true');" +
         "d.style.cssText='display:block !important;visibility:visible !important;'+" +
@@ -49,7 +51,9 @@ internal static class MessageBodyAnnouncer
     /// <summary>
     /// Writes <paramref name="text"/> into the region and evaluates to true, or to false, writing nothing,
     /// when the page has no region of ours. It is emptied first and written a moment later, so the same
-    /// words twice are spoken twice; see <see cref="LinkContextMenuSupport.TextScript"/>.
+    /// words twice are spoken twice; see <see cref="LinkContextMenuSupport.TextScript"/>. So true means the
+    /// words were scheduled, and the window deliberately doesn't take over after that, whatever becomes of
+    /// them, so that nothing is said twice.
     /// </summary>
     public static string SpeakScript(string text) =>
         "(function(){var s=window.__qmSpoken;" +

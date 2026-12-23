@@ -81,6 +81,26 @@ public class MessageBodyAnnouncerPageTests
         Assert.Equal("\"block visible 1px inset(50%) none\"", state);
     }
 
+    /// <summary>
+    /// An element named documentElement in the message answers to document.documentElement. The region still
+    /// goes in the page's root: inside a picture it would take the words and never be spoken.
+    /// </summary>
+    [StaFact]
+    public void AnElementNamedForTheRootDoesNotGetTheRegion()
+    {
+        string? clobbered = null, parent = null, written = null;
+        MessageBodyFocusTests.WithWebView2("<p>Body.</p><img name=\"documentElement\" alt=\"\">", async core =>
+        {
+            clobbered = await core.ExecuteScriptAsync("document.documentElement.tagName");
+            parent = await core.ExecuteScriptAsync("window.__qmSpoken.parentNode.tagName");
+            written = await core.ExecuteScriptAsync(MessageBodyAnnouncer.SpeakScript(Outcome));
+        }, MessageBodyAnnouncer.RegionScript);
+
+        Assert.Equal("\"IMG\"", clobbered);   // or this proves nothing
+        Assert.Equal("\"HTML\"", parent);
+        Assert.Equal("true", written);
+    }
+
     /// <summary>A page without the region, or with a look-alike from the message, says it took nothing.</summary>
     [StaFact]
     public void APageWithoutTheRegionSaysSo()

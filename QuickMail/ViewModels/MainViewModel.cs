@@ -8381,8 +8381,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     // ── Delete / Trash ───────────────────────────────────────────────────────────
 
     /// <param name="messages">What the command acts on.</param>
-    /// <param name="report">Says the outcome in another window, for a message window's own message.
-    /// Null says it here.</param>
+    /// <param name="report">Speaks the outcome where focus is: in the message body, or from the window the
+    /// command was used in. Null uses the ordinary announcement.</param>
     public Task MarkMessagesReadAsync(IReadOnlyList<MailMessageSummary> messages, Action<string>? report = null)
     {
         SetReadState(messages, isRead: true, report);
