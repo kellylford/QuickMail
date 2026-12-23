@@ -209,7 +209,7 @@ Either way you are not taken back through the settings you just typed. To change
 
 Whether that permission really is part of the same sign-in depends on the account. Google sign-in folds it in, and so does a personal Outlook.com account set to connect over **Microsoft 365 (Graph)** — one screen lists mail, contacts, and calendar together. A work or school Microsoft account asks separately once the account is added, on purpose: organizations that restrict what their users may approve would turn one over-asking screen into a failed sign-in, and no account at all.
 
-Server names, ports, and SSL settings are behind **Advanced settings**, an expander that stays closed unless you need it. Tab reaches its header before its contents, so one keystroke moves past the whole thing. In Add Account, **Alt+V** goes to the header from any field and opens the section if it is closed. Press **Alt+V** or **Space** on the header to open or close it. **Sign in with Microsoft** and **Sign in with Google** come last in the form, after Advanced settings and everything inside it — signing in is the last thing you do, so it is the last field you tab to. The same is true in Manage Accounts.
+Server names, ports, and SSL settings are behind **Advanced settings**, an expander that stays closed unless you need it. Tab reaches its header before its contents, so one keystroke moves past the whole thing. **Alt+V** goes to the header from any field and opens the section if it is closed. Press **Alt+V** or **Space** on the header to open or close it. Once you open the section, it stays open when QuickMail finds the settings for your address. **Sign in with Microsoft** and **Sign in with Google** come last in the form, after Advanced settings and everything inside it — signing in is the last thing you do, so it is the last field you tab to. The same is true in Manage Accounts.
 
 The buttons at the bottom follow the form in the order you see them: **Add Account**, **Test Connection**, then **Cancel** as the last stop in the dialog. **Enter** in a text field adds the account, and **Escape** cancels.
 
@@ -2150,7 +2150,7 @@ There are two ways in:
 
 Either way, the message list is replaced by your list of events, and a small toolbar appears above it with the views, date navigation, and buttons for creating or editing appointments. Everything on that toolbar has a keyboard shortcut too, listed at the end of this page.
 
-From the event list, **Tab** goes to the details box, the views, **Previous period**, **Go to today**, **Next period**, **Go To Date…**, the search box while you are searching, **New**, **Edit** and **Delete**, then the account list and the folder tree, and back to the event list. **Shift+Tab** goes the same way in reverse. When the view you are in has no appointments, the list shows "No appointments".
+From the event list, **Tab** goes to the details box, the views, **Previous period**, **Go to today**, **Next period**, **Go To Date…**, the search box while you are searching, **New**, **Edit** and **Delete**, then the account list and the folder tree, and back to the event list. **Shift+Tab** goes the same way in reverse. **Alt+Y** chooses the Day view and **Alt+O** chooses the Month view. When the view you are in has no appointments, the list shows "No appointments".
 
 > The calendar needs QuickMail's local cache, so it is **not available when you run QuickMail in online mode** (`--online`). In that mode the calendar announces that it is unavailable.
 

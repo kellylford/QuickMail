@@ -11,11 +11,11 @@
 - The calendar's Agenda, Day, Week and Month views are now radio buttons, so screen readers report which view is chosen. They are one Tab stop, and the arrow keys choose a view.
 - An empty calendar view shows "No appointments" instead of "No messages". Screen readers no longer say "No messages" when the calendar opens.
 - Typing quickly in the Command Palette's filter box no longer loses letters when a screen reader is running. The list of commands now updates once you pause typing. Enter, the arrow keys and Escape still act on everything you have typed.
-- Tab now reaches a list when it is empty. Before, it skipped most empty lists.
+- Tab now reaches a list when it is empty. Before, it skipped most empty lists. The arrow keys stay in an empty list instead of moving to another control.
 - Right after you add your first account, Tab reaches the message list. Before, it did not until QuickMail was restarted.
 - With a mail search open, Tab from the search box goes on to the account list and the folder tree. Before, it went round only the results, Clear search and the search box. Press Down Arrow to go from the search box straight to the results.
 - In Save View, Tab goes from the name to the keyboard shortcut and the day limit, and then to Save View and Cancel. Before, it reached the buttons first. The name is now at the top. Editing a view in Manage Views works the same way.
-- In Add Account, Alt+V opens Advanced settings and moves to it the first time you press it. Before, the first press could seem to do nothing, or close the section when it was already open, and focus stayed where it was.
+- In Add Account and Manage Accounts, Alt+V opens Advanced settings and moves to it the first time you press it. Before, the first press could seem to do nothing, or close the section when it was already open, and focus stayed where it was.
 - In the calendar, Alt+Y chooses the Day view and Alt+O chooses the Month view. Their old keys, Alt+D and Alt+M, opened the Folder and Message menus instead.
 
 ## Reporting Issues
