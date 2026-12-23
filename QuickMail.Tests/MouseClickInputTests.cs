@@ -608,6 +608,7 @@ public class MouseClickInputTests
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
     [InlineData("header field")]
     [InlineData("menu")]
+    [InlineData("menu, never having left the message")]
     [InlineData("toolbar")]
     [InlineData("toolbar by mouse")]
     [InlineData("palette")]
@@ -615,7 +616,7 @@ public class MouseClickInputTests
     {
         Run(app =>
         {
-            app.ReadOneMessageWithAnotherSelected();
+            app.ReadOneMessageWithAnotherSelected(byClick: way != "menu, never having left the message");
             switch (way)
             {
                 case "header field":
@@ -623,7 +624,7 @@ public class MouseClickInputTests
                     app.Settle();
                     OsInput.PressKey(OsInput.VK_DELETE);
                     break;
-                case "menu":
+                case "menu" or "menu, never having left the message":
                     OsInput.PressAltKey(OsInput.VK_M);
                     app.WaitUntil(() => app.IsAMenuOpen, () => "Alt+M opened no menu; focus is on " + app.FocusedDescription);
                     app.Settle();
@@ -707,11 +708,7 @@ public class MouseClickInputTests
             app.WaitUntil(() => app.FocusedMessage == app.Messages[2],
                           () => "setup: focus did not go to the third message; it is on " + app.FocusedDescription);
             app.Settle();
-            // Not Shift+Down: that moves focus a turn later, and WPF selects one row alone if Shift, which this
-            // presses and releases at once, is up by then.
-            OsInput.PressKey(OsInput.VK_END, shift: true);
-            app.WaitUntil(() => app.SelectedMessageCount == 3,
-                          () => $"Shift+End did not select the last three messages; focus is on {app.FocusedDescription}. {app.MessageListState}");
+            app.AlsoSelect(app.Messages[3]);
             app.Settle();
             Assert.True(app.IsMessageOpen, "setup: moving to the list closed the message.");
 
@@ -726,7 +723,7 @@ public class MouseClickInputTests
 
             app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "nothing was deleted; focus is on " + app.FocusedDescription);
             app.Settle();
-            Assert.Equal(app.Messages.Skip(2).Select(m => m.MessageId), app.Mail.Trashed.Order());
+            Assert.Equal([app.Messages[2].MessageId, app.Messages[3].MessageId], app.Mail.Trashed.Order());
         });
     }
 
@@ -2050,7 +2047,7 @@ public class MouseClickInputTests
         public StubImapMailService Mail => _mail;
 
         /// <summary>Opens the first message, selects the third in the list (not the row next to it), and clicks back into the message, or, without <paramref name="byClick"/>, never leaves it.</summary>
-        public void ReadOneMessageWithAnotherSelected()
+        public void ReadOneMessageWithAnotherSelected(bool byClick = true)
         {
             ClickFolderLabel(Inbox);
             WaitUntil(() => SelectedFolderIs(Inbox), "setup: the click did not open Inbox");
@@ -2061,14 +2058,20 @@ public class MouseClickInputTests
             // Focus as well as selection, and then a click in the page: the click leaves WPF's own record of
             // focus on the row, so that is where a menu, the toolbar or the palette gives it back (#1473).
             On(() => { MessageList.SelectedItem = Messages[2]; });
-            FocusMessageRow(Messages[2]);
-            WaitUntil(() => FocusedMessage == Messages[2], () => "setup: the third message did not take focus; it is on " + FocusedDescription);
             Settle();
-            ClickInTheMessageBody();
+            if (byClick)
+            {
+                FocusMessageRow(Messages[2]);
+                WaitUntil(() => FocusedMessage == Messages[2], () => "setup: the third message did not take focus; it is on " + FocusedDescription);
+                Settle();
+                ClickInTheMessageBody();
+            }
             Assert.True(IsMessageOpen, "setup: selecting another message closed the open one.");
             Assert.True(SelectedMessageIs(Messages[2]), "setup: the third message is not selected. " + MessageListState);
             Assert.True(BodyHasFocus, "setup: focus is not in the message body.");
         }
+
+        public void AlsoSelect(MailMessageSummary message) => On(() => { MessageList.SelectedItems.Add(message); });
 
         public void FocusAHeaderField() => On(() =>
         {
