@@ -114,6 +114,63 @@ public class EmptyTrashScopeTests
     public void TheOutboxEmptiesNothing() =>
         Assert.Null(Scope(MainViewModel.OutboxFolder, selected: Gmail));
 
+    // From the folder tree the selected item decides, not the open folder (#1278).
+
+    private static IReadOnlyList<Guid>? NodeScope(FolderTreeNode node, IEnumerable<SavedView>? views = null) =>
+        MainViewModel.EmptyTrashScopeForNode(node, views ?? [], Accounts);
+
+    private static FolderTreeNode FolderNode(Guid account, string fullName) =>
+        new() { Label = fullName, Folder = new MailFolderModel { AccountId = account, FullName = fullName } };
+
+    [Fact]
+    public void AFolderInTheTreeEmptiesItsOwnAccount()
+    {
+        Assert.Equal([Work], NodeScope(FolderNode(Work, "Clients")));
+        Assert.Equal([Shared], NodeScope(FolderNode(Shared, "INBOX")));
+    }
+
+    [Fact]
+    public void AnAccountInTheTreeEmptiesThatAccount() =>
+        Assert.Equal([Work], NodeScope(new FolderTreeNode { IsHeader = true, Label = "Work", AccountId = Work }));
+
+    [Fact]
+    public void APathLevelThatIsNoFolderEmptiesTheAccountItIsIn()
+    {
+        // "Archive", there only because "Archive/2020" is.
+        var node = new FolderTreeNode { Label = "Archive" };
+        node.Children.Add(FolderNode(Work, "Archive/2020"));
+        Assert.Equal([Work], NodeScope(node));
+        Assert.Null(NodeScope(new FolderTreeNode { Label = "Archive" }));
+    }
+
+    [Fact]
+    public void AnAllFolderInTheTreeEmptiesEveryAccountItShows() =>
+        Assert.Equal([Gmail, Work], NodeScope(new FolderTreeNode { Label = "All Inboxes", Folder = MainViewModel.AllInboxesFolder }));
+
+    [Fact]
+    public void ASavedViewInTheTreeEmptiesItsAccounts()
+    {
+        var view = new SavedView { Folders = [new ViewFolder { AccountId = Work, FolderFullName = "INBOX" }] };
+        var node = new FolderTreeNode { Label = "V", Folder = new MailFolderModel { FullName = MainViewModel.ViewPrefix + view.Id } };
+        Assert.Equal([Work], NodeScope(node, [view]));
+    }
+
+    [Theory]
+    [InlineData(FolderTreeOrder.Favorites)]
+    [InlineData(FolderTreeOrder.Views)]
+    [InlineData(FolderTreeOrder.AllMail)]
+    public void ASectionHeadingEmptiesNothing(string section)
+    {
+        // Even with one account's folders under it: the heading is not that account.
+        var node = new FolderTreeNode { IsHeader = true, Label = section, SectionKey = section };
+        node.Children.Add(FolderNode(Work, "INBOX"));
+        Assert.Null(NodeScope(node));
+    }
+
+    [Fact]
+    public void ACalendarInTheTreeEmptiesNothing() =>
+        Assert.Null(NodeScope(new FolderTreeNode { Label = "Work", IsCalendarNode = true, AccountId = Work }));
+
     [Fact]
     public void WithNothingOpenTheSelectedAccountIsEmptied()
     {

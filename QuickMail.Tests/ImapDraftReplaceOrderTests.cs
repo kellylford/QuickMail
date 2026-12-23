@@ -145,6 +145,9 @@ public partial class ImapDraftReplaceOrderTests
         /// <summary>The UIDs a UID SEARCH answers with, space-separated; none when null.</summary>
         public string? SearchUids { get; set; }
 
+        /// <summary>Untagged replies to FETCH and UID FETCH, by command; none when it returns null.</summary>
+        public Func<string, string?>? FetchReply { get; set; }
+
         /// <summary>Answer EXAMINE with NO, as for a folder that can't be opened just now.</summary>
         public bool RefuseExamine { get; set; }
 
@@ -249,6 +252,10 @@ public partial class ImapDraftReplaceOrderTests
                             break;
                         case "UID" when SearchUids != null && command.StartsWith("UID SEARCH", StringComparison.Ordinal):
                             await Send($"* SEARCH {SearchUids}");
+                            await Send($"{tag} OK done");
+                            break;
+                        case "FETCH" or "UID" when command.Contains("FETCH ", StringComparison.Ordinal) && FetchReply != null:
+                            if (FetchReply(command) is { } reply) await Send(reply);
                             await Send($"{tag} OK done");
                             break;
                         case "UID" when RefuseCopy && command.StartsWith("UID COPY", StringComparison.Ordinal):

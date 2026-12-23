@@ -10194,6 +10194,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
             + string.Join("\n", accounts.Select(a => $"{a.Account}: {Messages(a.Count)}"));
     }
 
+    /// <summary>
+    /// Set by the View: whether the command now running was asked for from the folder tree, by a key
+    /// or by a menu, the toolbar or the command palette entered from it, and the tree's selection.
+    /// Empty Trash then acts on that selection rather than the open folder (#1278).
+    /// </summary>
+    public Func<(bool InTree, FolderTreeNode? Selected)>? FolderTreePlaceRequested { get; set; }
+
+    /// <summary>Set by the View: whether focus is in the folder tree now, and so must be left there.</summary>
+    public Func<bool>? FolderTreeHoldsFocusRequested { get; set; }
+
     [RelayCommand]
     private async Task EmptyTrashAsync()
     {
@@ -10268,12 +10278,63 @@ public partial class MainViewModel : ObservableObject, IDisposable
         return selectedAccountId is { } id ? [id] : own.Take(1).ToList();
     }
 
+    /// <summary>
+    /// Whose Trash Empty Trash empties from an item in the folder tree (#1278): a folder, a view or an
+    /// All folder as when it is open (<see cref="EmptyTrashScope"/>), an account that account, and a
+    /// path level that is not itself a folder the account it is in. Null for a section heading and
+    /// anything in the calendar: neither is an account's mail, and falling back to the open folder
+    /// would empty an account the user is not on.
+    /// </summary>
+    internal static IReadOnlyList<Guid>? EmptyTrashScopeForNode(
+        FolderTreeNode node, IEnumerable<SavedView> savedViews, IEnumerable<AccountModel> accounts)
+    {
+        if (node.SectionKey is not null || node.IsCalendarNode) return null;
+        if (node.Folder is { } folder) return EmptyTrashScope(folder, null, savedViews, accounts);
+        if (node.AccountId is { } account) return [account];
+
+        var inside = FlattenFolderNodes(node.Children)
+            .Select(n => n.Folder?.AccountId ?? Guid.Empty).Where(id => id != Guid.Empty).Distinct().ToList();
+        return inside.Count == 1 ? inside : null;
+    }
+
+    private static IEnumerable<FolderTreeNode> FlattenFolderNodes(IEnumerable<FolderTreeNode> nodes) =>
+        nodes.SelectMany(n => FlattenFolderNodes(n.Children).Prepend(n));
+
+    /// <summary>Ends the question with no folder open, in place of the sentence that says Settings turns it off.</summary>
+    internal const string EmptyTrashAsksWithNoFolder = "QuickMail always asks when no folder is open.";
+
+    /// <summary>The same, when the folder tree would empty other accounts than the open folder would.</summary>
+    internal const string EmptyTrashAsksForAnotherAccount =
+        "QuickMail always asks when the folder tree and the folder you have open are for different accounts.";
+
+    /// <summary>
+    /// Why Empty Trash asks whatever Settings says, or null when Settings decides: with more than one
+    /// account, no folder is open to say which is meant, or the folder tree's selection would empty not
+    /// exactly the accounts the open folder would.
+    /// </summary>
+    private string? WhyEmptyTrashAlwaysAsks(bool inTree, IEnumerable<AccountModel> accountsToEmpty)
+    {
+        if (Accounts.Count < 2) return null;
+        if (SelectedFolder is null) return EmptyTrashAsksWithNoFolder;
+        if (!inTree) return null;
+        var open = EmptyTrashScope(SelectedFolder, null, SavedViews, Accounts);
+        return open is not null
+            && Accounts.Select(a => a.Id).Where(open.Contains).ToHashSet().SetEquals(accountsToEmpty.Select(a => a.Id))
+            ? null : EmptyTrashAsksForAnotherAccount;
+    }
+
     private async Task EmptyTrashOnceAsync()
     {
+        // Read once, before anything is waited for: this is where the user was when they asked.
+        var (inTree, treeNode) = FolderTreePlaceRequested?.Invoke() ?? default;
         // Search results never empty anything, whatever the search covered: a search within All Inboxes
         // shows a few messages, and emptying every account's Trash from them was a surprise (#1289).
         var searching = IsSearchFiltering;
-        var scope = searching ? null : EmptyTrashScope(SelectedFolder, SelectedAccount?.Id, SavedViews, Accounts);
+        var scope = searching ? null
+            // In the tree with nothing selected there is no account to act on. Never the open folder's:
+            // that is not where the user is.
+            : inTree ? (treeNode is null ? null : EmptyTrashScopeForNode(treeNode, SavedViews, Accounts))
+            : EmptyTrashScope(SelectedFolder, SelectedAccount?.Id, SavedViews, Accounts);
         var accountsToEmpty = scope is null ? [] : Accounts.Where(a => scope.Contains(a.Id)).ToList();
         // A scope whose accounts are all gone (a saved view of a removed account) is refused the same way.
         if (accountsToEmpty.Count == 0)
@@ -10296,16 +10357,37 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        bool viewingTrash = SelectedFolder?.Kind == SpecialFolderKind.Trash
-                         || SelectedFolder?.FullName == AllTrashFolder.FullName;
-        // The folder on show when the key was pressed: the server's answer can take a moment.
+        var alwaysAsks = WhyEmptyTrashAlwaysAsks(inTree, accountsToEmpty);
+
+        // The folder on show when the key was pressed: the server's answer, the question and the
+        // emptying can each take a moment, and another folder can be open after any of them.
         var questionAsked = SelectedFolder;
+        // Whether the list on show is this account's Trash. The folder tree can empty another account's
+        // Trash than the open one (#1278), and then the rows on show say nothing about it.
+        bool ShowsTrashOf(AccountModel a) =>
+            SelectedFolder?.FullName == questionAsked?.FullName && SelectedFolder?.AccountId == questionAsked?.AccountId
+            && (questionAsked?.FullName == AllTrashFolder.FullName
+                || (questionAsked?.Kind == SpecialFolderKind.Trash && questionAsked.AccountId == a.Id));
         // Accounts the question left out because their lookup found no Trash. They are never emptied
         // after it: the emptying looks again, and a Trash made meanwhile would go without being named.
         var leftOut = new HashSet<Guid>();
+        // The folder the question was about, for each account whose folder is known. Only that folder is
+        // emptied: a Trash known only by its name could be another folder by then.
+        var askedAbout = new Dictionary<Guid, string>();
+        var asked = false;
 
-        // Confirmation dialog (if enabled in settings).
-        if (_configService.Load().ConfirmEmptyTrash && DestructiveConfirmationRequested != null)
+        // Two accounts with one name are told apart by their address, even when only one is listed.
+        var labels = Accounts.GroupBy(a => a.AccountLabel, StringComparer.OrdinalIgnoreCase)
+            .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        string NameOf(AccountModel a) =>
+            labels.Contains(a.AccountLabel) && a.AccountLabel != a.Username ? $"{a.AccountLabel} ({a.Username})" : a.AccountLabel;
+        // The result names whose Trash it was whenever there is another account it could have been.
+        Func<AccountModel, string>? nameInResult = Accounts.Count > 1 ? NameOf : null;
+
+        // Confirmation dialog (if enabled in settings). Always asked when no folder is open, or the folder
+        // tree is on another account than the open folder: nothing else says whose mail would go, and focus
+        // can end up in the tree without the user having gone there (#1473). With no one to ask, that is a No.
+        if (alwaysAsks is not null || (_configService.Load().ConfirmEmptyTrash && DestructiveConfirmationRequested != null))
         {
             // The server's count first (below). Failing that: when the user is already viewing a trash
             // folder, _rawMessages contains exactly what is displayed — use that count. Otherwise the
@@ -10323,14 +10405,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
             var serverCounts = surveys.Where(r => r.Count is not null).ToDictionary(r => r.Account.Id, r => r.Count!.Value);
             var listed = lookups.Where(r => r.Lookup?.AccountHasNoTrash != true).Select(r => r.Account).ToList();
             leftOut.UnionWith(lookups.Where(r => r.Lookup?.AccountHasNoTrash == true).Select(r => r.Account.Id));
-            // Two accounts with one name are told apart by their address, even when only one is listed.
-            var labels = Accounts.GroupBy(a => a.AccountLabel, StringComparer.OrdinalIgnoreCase)
-                .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var (account, lookup) in lookups)
+                if (lookup?.Folder is { } folder) askedAbout[account.Id] = folder.FullName;
             var perAccount = listed
-                .Select(a => (Account: labels.Contains(a.AccountLabel) && a.AccountLabel != a.Username ? $"{a.AccountLabel} ({a.Username})" : a.AccountLabel,
+                .Select(a => (Account: NameOf(a),
                     Count: serverCounts.TryGetValue(a.Id, out var onServer)
                     ? onServer
-                    : NonZeroOrUnknown(viewingTrash
+                    : NonZeroOrUnknown(ShowsTrashOf(a)
                     ? _rawMessages.Count(m => m.AccountId == a.Id)
                     : _cachedFolders.TryGetValue(a.Id, out var folders)
                         ? folders.Where(f => f.Kind == SpecialFolderKind.Trash).Sum(f => f.MessageCount)
@@ -10346,13 +10427,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 // for good elsewhere, or before a sync): take them out, as emptying would have. Only from
                 // that folder: an account can have other folders that look like Trash ("Deleted Items"
                 // beside a tagged "Trash"), which the count says nothing about.
-                if (viewingTrash && SelectedFolder?.FullName == questionAsked?.FullName
-                    && SelectedFolder?.AccountId == questionAsked?.AccountId)
+                var shown = listed.Where(ShowsTrashOf).ToList();
+                if (shown.Count > 0)
                 {
                     var countedFolder = surveys
                         .Where(r => r.Lookup?.Folder is not null)
                         .ToDictionary(r => r.Account.Id, r => r.Lookup!.Folder!.FullName);
-                    RemoveEmptiedTrashFromList(listed, countedFolder);
+                    RemoveEmptiedTrashFromList(shown, countedFolder);
                 }
                 // A result, said once: nothing was lost and there is nothing to decide.
                 SetStatusAndAnnounce(empty);
@@ -10364,7 +10445,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // only for work that was lost or blocked, or a decision; see CLAUDE.md).
             if (perAccount.Count == 0)
             {
-                var none = DescribeEmptyTrash(accountsToEmpty.Count, [], accountsToEmpty, [], 0, false);
+                var none = DescribeEmptyTrash(accountsToEmpty, [], accountsToEmpty, [], 0, false, nameInResult);
                 if (InformationRequested is { } tell)
                 {
                     SetStatusSilently(none);
@@ -10377,25 +10458,27 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 return;
             }
             var confirmed = DestructiveConfirmationRequested?.Invoke(
-                    EmptyTrashQuestion(perAccount) + NestedTrashNote(lookups) + "\n\nYou can turn off this confirmation in Settings.",
+                    EmptyTrashQuestion(perAccount) + NestedTrashNote(lookups) + "\n\n"
+                        + (alwaysAsks ?? "You can turn off this confirmation in Settings."),
                     "Empty Trash") == true;
             if (!confirmed) return;
+            asked = true;
         }
 
         // The guard covers the lookup and the question only, as Delete Folder's does. Only this
         // request can hold it at this point.
         _emptyTrashQuestion = null;
 
-        LogService.Log($"EmptyTrash: viewingTrash={viewingTrash} folder='{SelectedFolder?.FullName}' accounts={accountsToEmpty.Count}");
+        LogService.Log($"EmptyTrash: fromTree={inTree} folder='{SelectedFolder?.FullName}' accounts={accountsToEmpty.Count}");
 
         StatusText = "Emptying trash…";
         IsBusy = true;
-        var startedIn = SelectedFolder;
         var failures = new List<(AccountModel Account, string Reason)>();
         var noTrashFolder = new List<AccountModel>();
         var removedMail = new List<AccountModel>();
         var totalDeleted = 0;
         var confirmedByCheck = false;
+        var refused = false;
         try
         {
             // Every account gets its turn, with its own time limit, and is judged on its own: one that
@@ -10410,13 +10493,34 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
                 try
                 {
-                    var deleted = await _imap.EmptyTrashAsync(account.Id, cts.Token);
+                    if (asked && !askedAbout.ContainsKey(account.Id))
+                    {
+                        // The lookup for the question had no answer, so the question named no folder.
+                        // One inside another folder, "Clients/Trash", would have been named.
+                        var lookup = await _imap.FindTrashFolderAsync(account.Id, cts.Token);
+                        if (lookup.AccountHasNoTrash) throw new TrashFolderNotFoundException();
+                        if (lookup.Folder is { IsNested: true }) throw new TrashFolderChangedException();
+                        // Still no answer: emptying would look a third time and tell nobody what it found.
+                        if (lookup.Folder is null && !lookup.IsFixed)
+                            throw new TrashFolderChangedException("the server did not say which folder is its Trash");
+                        if (lookup.Folder is { } found) askedAbout[account.Id] = found.FullName;
+                    }
+                    var deleted = askedAbout.TryGetValue(account.Id, out var folder)
+                        ? await _imap.EmptyTrashFolderAsync(account.Id, folder, cts.Token)
+                        : await _imap.EmptyTrashAsync(account.Id, cts.Token);
                     totalDeleted += deleted;
                     if (deleted > 0) removedMail.Add(account);
                 }
                 catch (TrashFolderNotFoundException)
                 {
                     noTrashFolder.Add(account);
+                }
+                catch (TrashFolderChangedException ex)
+                {
+                    // Nothing was tried, so an empty Trash now would not mean this worked.
+                    refused = true;
+                    LogService.Log($"EmptyTrash refused for {account.Id}: {ex.Message}");
+                    failures.Add((account, EmptyTrashFailureReason(ex)));
                 }
                 catch (Exception ex)
                 {
@@ -10459,18 +10563,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         // Only update the message list if the user is still looking at the trash they started from.
         // If they're in their inbox, All Mail, etc., those messages are completely unaffected, and
-        // that includes having moved there while this ran: leave the view and focus exactly as they are.
-        if (viewingTrash && emptied.Count > 0
-            && SelectedFolder?.FullName == startedIn?.FullName && SelectedFolder?.AccountId == startedIn?.AccountId)
-        {
-            RemoveEmptiedTrashFromList(emptied);
-        }
+        // that includes having moved there while it asked or ran: leave the view and focus exactly as they are.
+        var emptiedOnShow = emptied.Where(ShowsTrashOf).ToList();
+        if (emptiedOnShow.Count > 0) RemoveEmptiedTrashFromList(emptiedOnShow);
 
-        SetStatusAndAnnounce(DescribeEmptyTrash(accountsToEmpty.Count, failures, noTrashFolder, removedMail, totalDeleted, confirmedByCheck));
+        var result = DescribeEmptyTrash(accountsToEmpty, failures, noTrashFolder, removedMail, totalDeleted, confirmedByCheck, nameInResult);
+        // A refusal after the user said Yes is said in a box, as the refusals before the question are.
+        var box = refused ? InformationRequested : null;
+        if (box is null) SetStatusAndAnnounce(result);
+        else SetStatusSilently(result);
         if (failures.Count > 0)
             _sounds?.Play(SoundEvent.ActionFailed);
         else if (removedMail.Count > 0)
             _sounds?.Play(SoundEvent.TrashEmptied);   // A trash with nothing in it wasn't emptied by this.
+        box?.Invoke(result, "Empty Trash");
     }
 
     /// <summary>Takes the emptied accounts' messages out of the list on show, which is a trash view.</summary>
@@ -10495,7 +10601,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // selection is among the rows leaving, or there is none: otherwise the user's place stays where it is.
         var leaving = Messages.Where(IsGone).ToList();
         var selectionLeaving = leaving.Count > 0 && (SelectedMessage is null || IsGone(SelectedMessage));
-        var landed = selectionLeaving ? LandFocusBeforeRemoval(leaving, parkOnEmptyList: true) : null;
+        // In the folder tree, the selection moves on but focus stays where the user is (#1278).
+        var inTree = FolderTreeHoldsFocusRequested?.Invoke() == true;
+        if (selectionLeaving && inTree && ViewMode == ViewMode.Messages) SelectedMessage = FindSurvivorOf(leaving);
+        var landed = selectionLeaving && !inTree ? LandFocusBeforeRemoval(leaving, parkOnEmptyList: true) : null;
 
         if (leaving.Count == Messages.Count)
         {
@@ -10523,7 +10632,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         RebuildActiveGroupView();
 
-        if (ViewMode == ViewMode.Messages && selectionLeaving && landed == null && Messages.Count > 0)
+        if (ViewMode == ViewMode.Messages && selectionLeaving && !inTree && landed == null && Messages.Count > 0)
             MessageListFocusRequested?.Invoke();
     }
 
@@ -10555,37 +10664,40 @@ public partial class MainViewModel : ObservableObject, IDisposable
         return ConnectionFailure.IsConnectionFailure(ex) ? "could not reach the server" : ex.Message.TrimEnd('.');
     }
 
+    /// <param name="name">How the result names an account; null with only one, which needs no name.</param>
     private static string DescribeEmptyTrash(
-        int accounts, List<(AccountModel Account, string Reason)> failures, List<AccountModel> noTrashFolder,
-        List<AccountModel> removedMail, int totalDeleted, bool confirmedByCheck)
+        List<AccountModel> accounts, List<(AccountModel Account, string Reason)> failures, List<AccountModel> noTrashFolder,
+        List<AccountModel> removedMail, int totalDeleted, bool confirmedByCheck, Func<AccountModel, string>? name)
     {
-        if (noTrashFolder.Count == accounts) return "No trash folder found.";
+        string For(IEnumerable<AccountModel> these) => name is null ? string.Empty : " for " + string.Join(", ", these.Select(name));
+
+        if (noTrashFolder.Count == accounts.Count) return $"No trash folder found{For(noTrashFolder)}.";
 
         // Its messages stay listed, so it needs saying whatever happened to the other accounts.
         var noFolder = noTrashFolder.Count > 0
-            ? $" No trash folder found for {string.Join(", ", noTrashFolder.Select(a => a.AccountLabel))}."
+            ? $" No trash folder found{For(noTrashFolder)}."
             : string.Empty;
 
         if (failures.Count > 0)
         {
-            if (accounts == 1)
+            if (accounts.Count == 1)
             {
                 return failures[0].Reason == EmptyTrashTimedOut
-                    ? "Empty trash timed out."
-                    : $"Empty trash failed: {failures[0].Reason}.";
+                    ? $"Empty trash timed out{For(accounts)}."
+                    : $"Empty trash failed{For(accounts)}: {failures[0].Reason}.";
             }
 
             // Saying what did work matters: it can't be undone, and its messages have left the list.
             var worked = removedMail.Count > 0
-                ? $"Emptied trash for {string.Join(", ", removedMail.Select(a => a.AccountLabel))}. "
+                ? $"Emptied trash{For(removedMail)}. "
                 : string.Empty;
-            return worked + string.Join(" ", failures.Select(f => $"Could not empty {f.Account.AccountLabel}: {f.Reason}.")) + noFolder;
+            return worked + string.Join(" ", failures.Select(f => $"Could not empty {name?.Invoke(f.Account) ?? f.Account.AccountLabel}: {f.Reason}.")) + noFolder;
         }
 
         // A dropped reply leaves the count unknown, so that case can't say how many.
-        if (confirmedByCheck) return "Trash emptied." + noFolder;
-        if (totalDeleted > 0) return (totalDeleted == 1 ? "1 message deleted from trash." : $"{totalDeleted} messages deleted from trash.") + noFolder;
-        return "Trash was already empty." + noFolder;
+        if (confirmedByCheck) return $"Trash emptied{For(accounts.Except(noTrashFolder))}." + noFolder;
+        if (totalDeleted > 0) return $"{(totalDeleted == 1 ? "1 message" : $"{totalDeleted} messages")} deleted from trash{For(removedMail)}." + noFolder;
+        return $"Trash was already empty{For(accounts.Except(noTrashFolder))}." + noFolder;
     }
 
     [RelayCommand]
@@ -13150,24 +13262,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         return preview.Length <= limit ? preview : preview[..limit].TrimEnd();
     }
 
-    private static string ExtractPreview(string plainText, string htmlText, int maxLines)
+    internal static string ExtractPreview(string plainText, string htmlText, int maxLines)
     {
         if (maxLines <= 0) return string.Empty;
-        var source = !string.IsNullOrWhiteSpace(plainText) ? plainText : StripHtml(htmlText);
-        var lines  = source
-            .Split('\n')
-            .Select(l => l.Trim())
-            .Where(l => l.Length > 0)
-            .Take(maxLines);
-        return string.Join(" ", lines);
-    }
-
-    private static string StripHtml(string html)
-    {
-        if (string.IsNullOrEmpty(html)) return string.Empty;
-        return System.Text.RegularExpressions.Regex.Replace(html, "<[^>]+>", " ")
-            .Replace("&nbsp;", " ").Replace("&amp;", "&").Replace("&lt;", "<").Replace("&gt;", ">")
-            .Trim();
+        // As the backends build it, so a preview filled in by opening the message reads the same (#1430).
+        var source = !string.IsNullOrWhiteSpace(plainText) ? plainText : Helpers.HtmlPreview.ToText(htmlText);
+        return Helpers.HtmlPreview.FirstLines(source, maxLines);
     }
 
     // ── Calendar invite commands ─────────────────────────────────────────────────

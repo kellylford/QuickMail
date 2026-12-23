@@ -67,18 +67,21 @@
                      PreviewKeyDown="RenameBox_PreviewKeyDown"/>
         </StackPanel>
 
-        <!-- ListBox text search is enabled by default; TextPath points it at the folder path so
-             typing a folder name jumps to it (without this it matched the item's type name). -->
+        <!-- Type-ahead is hand-rolled (FolderListBox_PreviewTextInput), and WPF's is off. WPF matches
+             one property, but an item has two names a user may type: its folder path ("INBOX"), and the
+             name it is shown and read by ("Club - INBOX"). It also drops each letter that matches
+             nothing and carries on, so a whole name it didn't know ended on some other folder (#1429). -->
         <ListBox x:Name="FolderListBox"
                  Grid.Row="1"
                  AutomationProperties.Name="Folders"
-                 TextSearch.TextPath="FolderPath"
+                 IsTextSearchEnabled="False"
                  BorderThickness="1"
                  KeyboardNavigation.TabNavigation="Once"
                  VirtualizingPanel.IsVirtualizing="True"
                  VirtualizingPanel.VirtualizationMode="Recycling"
                  ScrollViewer.CanContentScroll="True"
                  PreviewKeyDown="FolderListBox_PreviewKeyDown"
+                 PreviewTextInput="FolderListBox_PreviewTextInput"
                  MouseDoubleClick="FolderListBox_MouseDoubleClick">
             <ListBox.ItemTemplate>
                 <DataTemplate>
