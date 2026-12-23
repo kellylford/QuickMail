@@ -752,6 +752,7 @@ public class MouseClickInputTests
             app.MoveTo("Projects");
             app.WaitUntil(() => app.Mail.Moved.Count == 1, "nothing was moved");
             app.TakeFromTheList(app.Messages[0]);   // as a tab's message from another folder: no group changes
+            app.Settle();
             if (userIsIn == "the toolbar") app.FocusToolbarButton("Accounts");
             if (userIsIn == "the tab strip") app.FocusTheActiveTab();
             if (userIsIn == "another window") app.TypeInAnotherWindow();
@@ -2333,7 +2334,12 @@ public class MouseClickInputTests
         /// <summary>Puts focus on a toolbar button, as the arrow keys in the toolbar do.</summary>
         public void FocusToolbarButton(string text) => On(() =>
         {
-            Assert.True(ToolbarButton(text).Focus(), $"the toolbar's {text} button did not take focus");
+            var button = ToolbarButton(text);
+            var before = System.Windows.Input.Keyboard.FocusedElement?.GetType().Name ?? "nothing";
+            Assert.True(button.Focus(), $"the toolbar's {text} button did not take focus (enabled {button.IsEnabled}, " +
+                $"visible {button.IsVisible}, window active {_window.IsActive}, focus was on {before}, is on " +
+                $"{System.Windows.Input.Keyboard.FocusedElement?.GetType().Name ?? "nothing"}, " +
+                $"{RealMouse.WhyNotReceivingInput(new WindowInteropHelper(_window).Handle)})");
         });
 
         private Button ToolbarButton(string text) => ((ToolBar)_window.FindName("MainToolbar")).Items.OfType<Button>()
