@@ -106,8 +106,8 @@ public partial class ViewManagerWindow : Window
     /// it), or saving a new view from the folder question. In Manage Views it goes to the name box
     /// (<see cref="FocusReason.EditEntered"/>); left in the list, typing went to the list's
     /// type-ahead, changed the selected view and dropped the edit (#1102). Save View (create mode)
-    /// opens in the name box too: the name is what every new view needs, and the shortcut and day
-    /// limit are a Shift+Tab away.
+    /// opens in the name box too: the name is what every new view needs, and it is the first field, so
+    /// Tab goes on to the shortcut, the day limit and the buttons (#1428).
     /// </summary>
     private void OnEditModeEntered(object? sender, EventArgs e)
     {

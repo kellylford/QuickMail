@@ -88,23 +88,29 @@ public class MessageDetailAttachmentTests
         try { Directory.Delete(tempDir, recursive: true); } catch { /* best effort */ }
     }
 
-    [Fact]
-    public void MessageWindow_AttachmentListVisibility_BindsToAPropertyThatIsTrueWhenThereAreAttachments()
+    [Theory]
+    [InlineData("MessageWindow.xaml", "AttachmentList")]
+    [InlineData("MainWindow.xaml", "ReadingPaneAttachmentList")]
+    public void AttachmentListVisibilityBindsToAPropertyThatIsTrueWhenThereAreAttachments(string file, string listName)
     {
-        // Reads the real XAML: whatever property MessageWindow uses to show or hide the
+        // Reads the real XAML: whatever property the window uses to show or hide the
         // attachment list must actually be true for a message that has attachments. Binding it to
         // a flag nobody set (with FallbackValue=Collapsed hiding the mistake) is what made the
         // list unreachable in Window mode.
-        var xaml = XDocument.Load(Path.Combine(RepoRoot(), "QuickMail", "Views", "MessageWindow.xaml"));
+        var xaml = XDocument.Load(Path.Combine(RepoRoot(), "QuickMail", "Views", file));
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
 
         var list = xaml.Descendants()
-            .FirstOrDefault(e => (string?)e.Attribute(x + "Name") == "AttachmentList");
+            .FirstOrDefault(e => (string?)e.Attribute(x + "Name") == listName);
         Assert.NotNull(list);
 
         var visibility = (string?)list!.Attribute("Visibility");
         Assert.False(string.IsNullOrWhiteSpace(visibility),
-            "AttachmentList has no Visibility binding — did the element move or get renamed?");
+            $"{listName} has no Visibility binding — did the element move or get renamed?");
+
+        // The rows and the visibility come from the same message. The reading pane's visibility once
+        // followed the selected message instead, so an empty list showed until the message loaded.
+        Assert.Equal("{Binding MessageDetail.Attachments}", (string?)list.Attribute("ItemsSource"));
 
         var path = Regex.Match(visibility!, @"\{Binding\s+(?:Path=)?MessageDetail\.(?<prop>[A-Za-z0-9_.]+)").Groups["prop"].Value;
         Assert.False(string.IsNullOrEmpty(path),
@@ -130,7 +136,7 @@ public class MessageDetailAttachmentTests
         };
         Assert.True(showsTheList,
             $"MessageDetail.{path} is falsy for a message with attachments — the attachment list " +
-             "would stay collapsed in Window mode (issue #439).");
+             "would stay collapsed (issue #439).");
     }
 
     private static string RepoRoot()

@@ -209,7 +209,7 @@ Either way you are not taken back through the settings you just typed. To change
 
 Whether that permission really is part of the same sign-in depends on the account. Google sign-in folds it in, and so does a personal Outlook.com account set to connect over **Microsoft 365 (Graph)** — one screen lists mail, contacts, and calendar together. A work or school Microsoft account asks separately once the account is added, on purpose: organizations that restrict what their users may approve would turn one over-asking screen into a failed sign-in, and no account at all.
 
-Server names, ports, and SSL settings are behind **Advanced settings**, an expander that stays closed unless you need it. Tab reaches its header before its contents, so one keystroke moves past the whole thing. **Sign in with Microsoft** and **Sign in with Google** come last in the form, after Advanced settings and everything inside it — signing in is the last thing you do, so it is the last field you tab to. The same is true in Manage Accounts.
+Server names, ports, and SSL settings are behind **Advanced settings**, an expander that stays closed unless you need it. Tab reaches its header before its contents, so one keystroke moves past the whole thing. **Alt+V** goes to the header from any field and opens the section if it is closed. Press **Alt+V** or **Space** on the header to open or close it. Once you open the section, it stays open when QuickMail finds the settings for your address. **Sign in with Microsoft** and **Sign in with Google** come last in the form, after Advanced settings and everything inside it — signing in is the last thing you do, so it is the last field you tab to. The same is true in Manage Accounts.
 
 The buttons at the bottom follow the form in the order you see them: **Add Account**, **Test Connection**, then **Cancel** as the last stop in the dialog. **Enter** in a text field adds the account, and **Escape** cancels.
 
@@ -227,6 +227,8 @@ QuickMail tries, in order:
 4. Your domain's public DNS records — its MX record and its autodiscover entry — which say where its mail is actually delivered. Only the **domain** is sent.
 
 Step 4 matters for business mail. Most Microsoft 365 and Google Workspace customers use their own domain — `you@yourcompany.com` — and publish nothing that steps 2 and 3 can read. Without it, a perfectly ordinary work account ends at "enter your IMAP host", for an account that has no IMAP host to enter: the way in is a sign-in. When your domain's mail is delivered to Microsoft, QuickMail selects **Outlook.com / Microsoft 365** and offers **Sign in with Microsoft**; when it is delivered to Google, it selects **Gmail**.
+
+When the address signs in with Microsoft, QuickMail also says that no password is needed. If you are in **Password** by then, the box stays until you leave it, and nothing you typed in it is kept.
 
 This step reads where your mail *goes*, rather than who your organisation is with. That distinction matters: a domain keeps its Microsoft account long after its mail has moved elsewhere, and plenty of companies run their own mail while using Microsoft 365 for everything else. Asking the first question would put Microsoft's servers on an account that is not on Microsoft's mail, and your password would be rejected. If QuickMail still gets it wrong, change the **Provider**, or open **Advanced settings** and enter your own servers.
 
@@ -1029,7 +1031,7 @@ Density changes spacing only. What a row says, and what a screen reader reports 
 
 ### Searching
 
-Press `Ctrl+Shift+S`, or `/` in the message list, to open the search box. The list narrows as you type to the matching messages in the folder you are in — an ordinary folder, or a combined one such as **All Inboxes** or **All Mail** — and the number found is announced when you pause. Press **Down** or **Tab** to move into the results, and **Escape** to clear the search and return to the whole folder; the number of messages in it is announced.
+Press `Ctrl+Shift+S`, or `/` in the message list, to open the search box. The list narrows as you type to the matching messages in the folder you are in — an ordinary folder, or a combined one such as **All Inboxes** or **All Mail** — and the number found is announced when you pause. Press **Down** to move into the results, and **Escape** to clear the search and return to the whole folder; the number of messages in it is announced. **Tab** goes on to the account list, then the folder tree, the results and **Clear search**, and back to the search box. **Shift+Tab** goes the same way in reverse.
 
 Search reads the whole message, not only what the list shows: the sender, the recipients and Cc, the subject, the text of the message, and the names of its attachments. It searches the copy QuickMail keeps on this computer, so the text of a message is searchable once it has been downloaded — because you opened it, because QuickMail fetched it ahead of time, or because it is inside **Download messages for offline reading** (see [Reading messages without a connection](#reading-messages-without-a-connection)). The sender, recipients, subject and preview are always searchable, and there a match can be part of a word.
 
@@ -2034,7 +2036,7 @@ Press the assigned hotkey from anywhere in the main window to switch to that vie
 
 ### Creating a View
 
-Go to the folder you want (any folder, or a merged one such as All Inboxes), and set the view mode, filter, and sort. Then choose **View → Views → Save View…**. The dialog opens in the **Name** box, filled in from the account, folder, and day limit, for example "Work Inbox, last 7 days"; change it if you like. The other settings are before it, so press Shift+Tab to reach them. Optionally press **Set…** and the keys you want for the view. Under **Day Limit**, leave **Show all messages** checked, or clear it and type a number of days, such as 7. Then choose **Save View**.
+Go to the folder you want (any folder, or a merged one such as All Inboxes), and set the view mode, filter, and sort. Then choose **View → Views → Save View…**. The dialog opens in the **Name** box, filled in from the account, folder, and day limit, for example "Work Inbox, last 7 days"; change it if you like. Press Tab to reach the other settings, and then the buttons. Optionally press **Set…** and the keys you want for the view. Under **Day Limit**, leave **Show all messages** checked, or clear it and type a number of days, such as 7. Then choose **Save View**.
 
 ### Going to a View
 
@@ -2150,7 +2152,7 @@ There are two ways in:
 
 Either way, the message list is replaced by your list of events, and a small toolbar appears above it with the views, date navigation, and buttons for creating or editing appointments. Everything on that toolbar has a keyboard shortcut too, listed at the end of this page.
 
-From the event list, **Tab** goes to the details box, the views, **Previous period**, **Go to today**, **Next period**, **Go To Date…**, the search box while you are searching, **New**, **Edit** and **Delete**, then the account list and the folder tree, and back to the event list. **Shift+Tab** goes the same way in reverse. When the view you are in has no appointments, the list shows "No appointments".
+From the event list, **Tab** goes to the details box, the views, **Previous period**, **Go to today**, **Next period**, **Go To Date…**, the search box while you are searching, **New**, **Edit** and **Delete**, then the account list and the folder tree, and back to the event list. **Shift+Tab** goes the same way in reverse. **Alt+Y** chooses the Day view and **Alt+O** chooses the Month view. When the view you are in has no appointments, the list shows "No appointments".
 
 > The calendar needs QuickMail's local cache, so it is **not available when you run QuickMail in online mode** (`--online`). In that mode the calendar announces that it is unavailable.
 

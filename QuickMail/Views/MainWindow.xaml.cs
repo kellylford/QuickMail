@@ -1187,14 +1187,16 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             AccessibilityHelper.Announce(this, cleared, interrupt: true, category: AnnouncementCategory.Result);
             e.Handled = true;
         }
-        else if (e.Key == Key.Down || (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None))
+        else if (e.Key == Key.Down)
         {
+            // Into the results; the search stays open, so Escape can clear it later.
             ReturnFocusToMessageList();
             e.Handled = true;
         }
-        // Shift+Tab is left to WPF: the search box's previous stop is Clear search, then the message list.
-        // It went to the folder tree, which skipped both, and since the account list's Shift+Tab lands on
-        // this box, the reverse ring never reached the message list.
+        // Tab and Shift+Tab are both left to WPF, so they stay each other's reverse. Tab goes on to the
+        // account list. It went to the results, which come before this box in the order, so Tab looped
+        // results, Clear search, this box and never reached the accounts or folders (#1448). Shift+Tab goes
+        // to Clear search, then the message list; the account list's Shift+Tab lands on this box.
     }
 
     /// <summary>
@@ -3496,20 +3498,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // Enter/T are dispatched through the CommandRegistry (calendar.openSourceMessage,
     // calendar.toggleTodayFilter — registered in OnLoaded), and F5 through mail.refresh
     // (RefreshAsync delegates to the calendar while it's the active view). All three fire
-    // before this handler since Window.PreviewKeyDown tunnels first. This handler only
-    // guards the empty-list case, which is UI-only and not a registrable command.
+    // before this handler since Window.PreviewKeyDown tunnels first. Arrow keys in an empty
+    // list are held by the shared list style (EmptyListArrowKeys).
     // Escape is handled at the window level (returns focus to the folder tree).
     private void CalendarList_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (TryShiftTabToFolderTree(e)) return;
-
-        // Prevent arrow keys from escaping an empty ListBox to the toolbar/status bar.
-        if ((e.Key == Key.Up || e.Key == Key.Down || e.Key == Key.Left || e.Key == Key.Right)
-            && Keyboard.Modifiers == ModifierKeys.None
-            && CalendarList.Items.Count == 0)
-        {
-            e.Handled = true;
-        }
+        TryShiftTabToFolderTree(e);
     }
 
     private void MonthGrid_PreviewKeyDown(object sender, KeyEventArgs e) => TryShiftTabToFolderTree(e);
@@ -4141,13 +4135,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             e.Handled = true;
             if (MessageList.Items.Count > 0)
                 SelectOnlyMessageAt(e.Key == Key.Home ? 0 : MessageList.Items.Count - 1);
-        }
-        else if ((e.Key == Key.Up || e.Key == Key.Down || e.Key == Key.Left || e.Key == Key.Right)
-                 && Keyboard.Modifiers == ModifierKeys.None
-                 && MessageList.Items.Count == 0)
-        {
-            // Prevent arrow keys from escaping an empty ListView to the toolbar.
-            e.Handled = true;
         }
     }
 
@@ -6207,12 +6194,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 await _vm.ArchiveMessagesAsync(group.Messages);
             }
         }
-        else if ((e.Key == Key.Up || e.Key == Key.Down || e.Key == Key.Left || e.Key == Key.Right)
-                 && Keyboard.Modifiers == ModifierKeys.None
-                 && ConversationTree.Items.Count == 0)
-        {
-            e.Handled = true;
-        }
     }
 
     // Click handler for the 16px transparent flag hit area in all message row DataTemplates.
@@ -6836,12 +6817,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 await _vm.ArchiveSenderGroupCommand.ExecuteAsync(group);
             }
         }
-        else if ((e.Key == Key.Up || e.Key == Key.Down || e.Key == Key.Left || e.Key == Key.Right)
-                 && Keyboard.Modifiers == ModifierKeys.None
-                 && SenderGroupTree.Items.Count == 0)
-        {
-            e.Handled = true;
-        }
     }
 
     private void SenderGroupTree_PreviewTextInput(object sender, TextCompositionEventArgs e)
@@ -7007,12 +6982,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 LandOnToGroupAfterRebuild(targetIdx);
                 await _vm.ArchiveToGroupCommand.ExecuteAsync(group);
             }
-        }
-        else if ((e.Key == Key.Up || e.Key == Key.Down || e.Key == Key.Left || e.Key == Key.Right)
-                 && Keyboard.Modifiers == ModifierKeys.None
-                 && ToGroupTree.Items.Count == 0)
-        {
-            e.Handled = true;
         }
     }
 
