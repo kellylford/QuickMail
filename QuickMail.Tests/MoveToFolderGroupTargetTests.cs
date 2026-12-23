@@ -60,7 +60,6 @@ public class MoveToFolderGroupTargetTests
     [Theory]
     [InlineData(MainWindow, "mail.moveToFolder")]
     [InlineData(MainWindow, "mail.copyToFolder")]
-    [InlineData(MainWindow, "mail.openInNewTab")]
     [InlineData(MainWindow, "mail.openInWindow")]
     [InlineData(MainWindow, "mail.pickFlag")]
     [InlineData(MainWindow, "mail.delete")]
@@ -77,6 +76,18 @@ public class MoveToFolderGroupTargetTests
 
         Assert.Contains("CanActOnSelection", registration, StringComparison.Ordinal);
         Assert.DoesNotContain("HasSelectedMessage", registration, StringComparison.Ordinal);
+    }
+
+    /// <summary>Open in New Tab is judged on what it acts on, which is the open message while reading (#1416)
+    /// and otherwise the selected group header before the selected messages.</summary>
+    [Fact]
+    public void OpenInNewTabIsAvailableOnAGroupHeader()
+    {
+        var registration = RegistrationOf(MainWindow, "mail.openInNewTab");
+
+        Assert.Contains("CurrentReadStateTarget().Messages.Count > 0", registration, StringComparison.Ordinal);
+        Assert.DoesNotContain("HasSelectedMessage", registration, StringComparison.Ordinal);
+        Assert.Matches(@"ReadStateTarget CurrentReadStateTarget\([^;]*SelectedGroupTarget\(\)\?\.Messages,\s*GetSelectedMessages,", ReadSource(MainWindow));
     }
 
     /// <summary>
