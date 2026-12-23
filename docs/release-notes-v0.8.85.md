@@ -16,6 +16,7 @@
 - With a mail search open, Tab from the search box goes on to the account list and the folder tree. Before, it went round only the results, Clear search and the search box. Press Down Arrow to go from the search box straight to the results.
 - In Save View, Tab goes from the name to the keyboard shortcut and the day limit, and then to Save View and Cancel. Before, it reached the buttons first. The name is now at the top. Editing a view in Manage Views works the same way.
 - In Add Account, Alt+V opens Advanced settings and moves to it the first time you press it. Before, the first press could seem to do nothing, or close the section when it was already open, and focus stayed where it was.
+- In the calendar, Alt+Y chooses the Day view and Alt+O chooses the Month view. Their old keys, Alt+D and Alt+M, opened the Folder and Message menus instead.
 
 ## Reporting Issues
 

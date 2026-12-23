@@ -1698,7 +1698,9 @@
                                  chosen view, and the arrow keys choose, as in a native radio group (#441's
                                  RadioGroupNavigation). Checking a button sets the view model's flag, which
                                  changes the view; focus stays here. The A, D, W and M keys in the list still
-                                 switch and move to the list, and the buttons follow through the binding. -->
+                                 switch and move to the list, and the buttons follow through the binding.
+                                 Access keys here and on New, Edit and Delete below must not match a
+                                 top-level menu's: the menu bar would take the key (#1436). -->
                             <StackPanel x:Name="CalendarViewGroup" Orientation="Horizontal" Margin="0,0,12,0"
                                         KeyboardNavigation.TabNavigation="Once"
                                         KeyboardNavigation.DirectionalNavigation="Cycle"
@@ -1706,13 +1708,13 @@
                                 <RadioButton Content="_Agenda" AutomationProperties.Name="Agenda" GroupName="CalendarView"
                                              IsChecked="{Binding CalendarVm.IsAgendaView, Mode=TwoWay}"
                                              VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                <RadioButton Content="_Day" AutomationProperties.Name="Day" GroupName="CalendarView"
+                                <RadioButton Content="Da_y" AutomationProperties.Name="Day" GroupName="CalendarView"
                                              IsChecked="{Binding CalendarVm.IsDayView, Mode=TwoWay}"
                                              VerticalAlignment="Center" Margin="0,0,10,0"/>
                                 <RadioButton Content="_Week" AutomationProperties.Name="Week" GroupName="CalendarView"
                                              IsChecked="{Binding CalendarVm.IsWeekView, Mode=TwoWay}"
                                              VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                <RadioButton Content="_Month" AutomationProperties.Name="Month" GroupName="CalendarView"
+                                <RadioButton Content="M_onth" AutomationProperties.Name="Month" GroupName="CalendarView"
                                              IsChecked="{Binding CalendarVm.IsMonthView, Mode=TwoWay}"
                                              VerticalAlignment="Center"/>
                             </StackPanel>
