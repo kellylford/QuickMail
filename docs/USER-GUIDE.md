@@ -1029,7 +1029,7 @@ Density changes spacing only. What a row says, and what a screen reader reports 
 
 ### Searching
 
-Press `Ctrl+Shift+S`, or `/` in the message list, to open the search box. The list narrows as you type to the matching messages in the folder you are in — an ordinary folder, or a combined one such as **All Inboxes** or **All Mail** — and the number found is announced when you pause. Press **Down** or **Tab** to move into the results, and **Escape** to clear the search and return to the whole folder; the number of messages in it is announced.
+Press `Ctrl+Shift+S`, or `/` in the message list, to open the search box. The list narrows as you type to the matching messages in the folder you are in — an ordinary folder, or a combined one such as **All Inboxes** or **All Mail** — and the number found is announced when you pause. Press **Down** to move into the results, and **Escape** to clear the search and return to the whole folder; the number of messages in it is announced. **Tab** goes on to the account list, then the folder tree, the results and **Clear search**, and back to the search box. **Shift+Tab** goes the same way in reverse.
 
 Search reads the whole message, not only what the list shows: the sender, the recipients and Cc, the subject, the text of the message, and the names of its attachments. It searches the copy QuickMail keeps on this computer, so the text of a message is searchable once it has been downloaded — because you opened it, because QuickMail fetched it ahead of time, or because it is inside **Download messages for offline reading** (see [Reading messages without a connection](#reading-messages-without-a-connection)). The sender, recipients, subject and preview are always searchable, and there a match can be part of a word.
 

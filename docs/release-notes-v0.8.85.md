@@ -13,6 +13,7 @@
 - Typing quickly in the Command Palette's filter box no longer loses letters when a screen reader is running. The list of commands now updates once you pause typing. Enter, the arrow keys and Escape still act on everything you have typed.
 - Tab now reaches a list when it is empty. Before, it skipped most empty lists.
 - Right after you add your first account, Tab reaches the message list. Before, it did not until QuickMail was restarted.
+- With a mail search open, Tab from the search box goes on to the account list and the folder tree. Before, it went round only the results, Clear search and the search box. Press Down Arrow to go from the search box straight to the results.
 
 ## Reporting Issues
 

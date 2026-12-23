@@ -40,6 +40,31 @@ public class MainWindowTabRingTests
         Assert.Equal(["FolderList", "MessageList", "AccountList"], app.TabAllTheWayRound());
     }
 
+    /// <summary>
+    /// #1448: Tab from the mail search box went to the results, which come before the box in the order,
+    /// so it looped results, Clear search, search box and never reached the accounts or the folders.
+    /// </summary>
+    [StaFact]
+    public void WithAMailSearchOpenTabGoesThroughEveryPane()
+    {
+        using var app = new PanesInAWindow();
+        app.AddAccount();
+        app.AddMessages(2);
+        app.OpenSearch();
+
+        app.StartAtTheSearchBox();
+        Assert.Equal(["AccountList", "FolderList", "MessageList", "Clear search", "SearchBox"], app.TabAllTheWayRound());
+
+        // And the reverse, as far as WPF does it: the account list's Shift+Tab goes to the window's last
+        // stop, which is the search box, and from there back to the results. (The window sends Shift+Tab
+        // from the results to the folder tree by hand; ReadingPaneTabOrderTests holds that.)
+        Assert.Equal(["SearchBox", "Clear search", "MessageList"], app.LastStopAndTheTwoBefore());
+
+        app.StartAtTheSearchBox();
+        app.Press(Key.Down);
+        Assert.Equal("MessageList", app.FocusedStop);
+    }
+
     /// <summary>Hosts MainWindow's content in a window that runs none of MainWindow's start-up.</summary>
     private sealed class PanesInAWindow : IDisposable
     {
@@ -112,6 +137,32 @@ public class MainWindowTabRingTests
             TabOrderWalker.StartAt(_host, row!, "the account");
         }
 
+        public void OpenSearch()
+        {
+            Vm.IsSearchActive = true;
+            Settle();
+        }
+
+        public void StartAtTheSearchBox() =>
+            TabOrderWalker.StartAt(_host, Named<TextBox>("SearchBox"), "SearchBox");
+
+        public string FocusedStop =>
+            FocusManager.GetFocusedElement(_host) is FrameworkElement now ? TabOrderWalker.Describe(now) : "nothing";
+
+        public List<string> LastStopAndTheTwoBefore()
+        {
+            _host.MoveFocus(new TraversalRequest(FocusNavigationDirection.Last));
+            Settle();
+            var stops = new List<string> { FocusedStop };
+            for (var i = 0; i < 2; i++)
+            {
+                ((UIElement)FocusManager.GetFocusedElement(_host)).MoveFocus(new TraversalRequest(FocusNavigationDirection.Previous));
+                Settle();
+                stops.Add(FocusedStop);
+            }
+            return stops;
+        }
+
         /// <summary>Presses Tab until a stop comes round again, naming each stop reached.</summary>
         public List<string> TabAllTheWayRound()
         {
@@ -119,25 +170,26 @@ public class MainWindowTabRingTests
             var seen = new HashSet<IInputElement>();
             for (var i = 0; i < 40; i++)
             {
-                PressTab();
+                Press(Key.Tab);
                 if (FocusManager.GetFocusedElement(_host) is not FrameworkElement now || !seen.Add(now)) break;
                 stops.Add(TabOrderWalker.Describe(now));
             }
             return stops;
         }
 
-        public void PressTab()
+        /// <summary>The key goes to the focused control's handlers; Tab then moves focus if none took it.</summary>
+        public void Press(Key key)
         {
             var focused = FocusManager.GetFocusedElement(_host) as UIElement;
             Assert.NotNull(focused);
             var source = PresentationSource.FromVisual(focused!);
             Assert.NotNull(source);
-            var press = new KeyEventArgs(Keyboard.PrimaryDevice, source!, Environment.TickCount, Key.Tab)
+            var press = new KeyEventArgs(Keyboard.PrimaryDevice, source!, Environment.TickCount, key)
             {
                 RoutedEvent = Keyboard.PreviewKeyDownEvent,
             };
             focused!.RaiseEvent(press);
-            if (!press.Handled) focused.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
+            if (key == Key.Tab && !press.Handled) focused.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
             Settle();
         }
 

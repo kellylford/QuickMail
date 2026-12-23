@@ -1182,14 +1182,16 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             AccessibilityHelper.Announce(this, cleared, interrupt: true, category: AnnouncementCategory.Result);
             e.Handled = true;
         }
-        else if (e.Key == Key.Down || (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None))
+        else if (e.Key == Key.Down)
         {
+            // Into the results; the search stays open, so Escape can clear it later.
             ReturnFocusToMessageList();
             e.Handled = true;
         }
-        // Shift+Tab is left to WPF: the search box's previous stop is Clear search, then the message list.
-        // It went to the folder tree, which skipped both, and since the account list's Shift+Tab lands on
-        // this box, the reverse ring never reached the message list.
+        // Tab and Shift+Tab are both left to WPF, so they stay each other's reverse. Tab goes on to the
+        // account list. It went to the results, which come before this box in the order, so Tab looped
+        // results, Clear search, this box and never reached the accounts or folders (#1448). Shift+Tab goes
+        // to Clear search, then the message list; the account list's Shift+Tab lands on this box.
     }
 
     /// <summary>
