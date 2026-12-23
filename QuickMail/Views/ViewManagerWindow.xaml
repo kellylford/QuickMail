@@ -154,7 +154,19 @@
 
                     <!-- ── Edit state: view selected and editing ──────────────────── -->
 
-                    <!-- Keyboard Shortcut (first focus target). A group named by its header, so Set…
+                    <!-- Name first: focus starts here, so Tab goes on through the shortcut and the day limit
+                         to the buttons, in the order they are drawn. When it was last, Tab from it met the
+                         buttons before the settings above it (#1428). The suggested name still follows the
+                         day limit until it is edited. -->
+                    <TextBlock Style="{StaticResource SectionLabel}" Text="Name"
+                               Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}"/>
+                    <TextBox x:Name="NameBox"
+                             Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="View name"
+                             MaxLength="120"
+                             Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}"/>
+
+                    <!-- Keyboard Shortcut. A group named by its header, so Set…
                          and Clear are read inside "Keyboard Shortcut" while keeping their own labels
                          as their names (#1102). Styled by ThemedControls' implicit GroupBox style. -->
                     <GroupBox x:Name="ShortcutGroup"
@@ -219,15 +231,6 @@
                          a startup folder no longer needs a saved view at all: use the folder tree's
                          "Set as Startup Folder", or File > Settings > Startup. The whole Options
                          section went with it, being that checkbox and nothing else. -->
-
-                    <!-- Name (last before Save — shown after day limit so the suggestion already includes it) -->
-                    <TextBlock Style="{StaticResource SectionLabel}" Text="Name"
-                               Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}"/>
-                    <TextBox x:Name="NameBox"
-                             Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}"
-                             AutomationProperties.Name="View name"
-                             MaxLength="120"
-                             Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}"/>
 
                     <!-- Save / Cancel buttons -->
                     <StackPanel Orientation="Horizontal" Margin="0,14,0,0"

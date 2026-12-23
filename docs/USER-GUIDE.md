@@ -2034,7 +2034,7 @@ Press the assigned hotkey from anywhere in the main window to switch to that vie
 
 ### Creating a View
 
-Go to the folder you want (any folder, or a merged one such as All Inboxes), and set the view mode, filter, and sort. Then choose **View → Views → Save View…**. The dialog opens in the **Name** box, filled in from the account, folder, and day limit, for example "Work Inbox, last 7 days"; change it if you like. The other settings are before it, so press Shift+Tab to reach them. Optionally press **Set…** and the keys you want for the view. Under **Day Limit**, leave **Show all messages** checked, or clear it and type a number of days, such as 7. Then choose **Save View**.
+Go to the folder you want (any folder, or a merged one such as All Inboxes), and set the view mode, filter, and sort. Then choose **View → Views → Save View…**. The dialog opens in the **Name** box, filled in from the account, folder, and day limit, for example "Work Inbox, last 7 days"; change it if you like. Press Tab to reach the other settings, and then the buttons. Optionally press **Set…** and the keys you want for the view. Under **Day Limit**, leave **Show all messages** checked, or clear it and type a number of days, such as 7. Then choose **Save View**.
 
 ### Going to a View
 
