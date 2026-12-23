@@ -117,25 +117,22 @@ public class MessageBodyFocusReturnTests
     public void EveryOtherPaneIsLeftToWpf(int pane) =>
         Assert.Equal(Target.LeaveAlone, ActivationFocusPolicy.Decide(pane, isMessageOpen: true, sameMessage: true));
 
-    /// <summary>WPF has already put focus back in the page: moving it again would only add a focus change.</summary>
+    /// <summary>
+    /// PROTOTYPE (#1175): WPF's restore put focus back in the page (WPF reports nothing focused, or the host),
+    /// which the page does not report: focus goes out and back in so screen readers follow it.
+    /// </summary>
     [Fact]
-    public void TheBodyIsNotFocusedAgainWhenWpfHasPutFocusBack()
+    public void TheBodyIsReenteredWhenWpfHasPutFocusBackOrFocusIsNowhere()
     {
-        Assert.False(ActivationFocusPolicy.BodyNeedsFocus(null, win32FocusInBody: true, Window, Body));
-        Assert.False(ActivationFocusPolicy.BodyNeedsFocus(Body, win32FocusInBody: false, Window, Body));
-    }
-
-    [Fact]
-    public void TheBodyIsFocusedWhenFocusIsNowhereOrOnTheWindow()
-    {
-        Assert.True(ActivationFocusPolicy.BodyNeedsFocus(null, win32FocusInBody: false, Window, Body));
-        Assert.True(ActivationFocusPolicy.BodyNeedsFocus(Window, win32FocusInBody: false, Window, Body));
+        Assert.True(ActivationFocusPolicy.ShouldReenterBody(null, Window, Body));
+        Assert.True(ActivationFocusPolicy.ShouldReenterBody(Body, Window, Body));
+        Assert.True(ActivationFocusPolicy.ShouldReenterBody(Window, Window, Body));
     }
 
     /// <summary>A click on a list row that activated the window put focus there on purpose.</summary>
     [Fact]
     public void FocusOnAnotherControlIsLeftThere() =>
-        Assert.False(ActivationFocusPolicy.BodyNeedsFocus(OtherControl, win32FocusInBody: false, Window, Body));
+        Assert.False(ActivationFocusPolicy.ShouldReenterBody(OtherControl, Window, Body));
 
     [Fact]
     public void OnActivatedAsksThePolicyAndKeepsItsGuards()
@@ -145,32 +142,12 @@ public class MessageBodyFocusReturnTests
         var menu = body.IndexOf("if (_menuEnteredFromBody)", StringComparison.Ordinal);
         var decide = body.IndexOf("ActivationFocusPolicy.Decide(_paneIndexBeforeDeactivation", StringComparison.Ordinal);
         Assert.True(palette >= 0 && menu > palette && decide > menu, "The palette and menu returns must still come first.");
-        // #333: neither queued move pulls focus into this window once another one is active.
-        Assert.Contains("() => { if (IsActive) ReturnFocusToMessageList(); }", body, StringComparison.Ordinal);
-        Assert.Contains("if (!IsActive || !_vm.IsMessageOpen)", body, StringComparison.Ordinal);
-        Assert.Contains("HostedWindowFocus.IsWithin(MessageBody)", body, StringComparison.Ordinal);
-        Assert.Contains("ReturnFocusToMessageBody();", body, StringComparison.Ordinal);
-    }
-
-    /// <summary>
-    /// Back into the page without moving the page's own focus: no TabInto (it moves to the first link) and
-    /// no focus script (it moves a page focused on its body to the first text).
-    /// </summary>
-    [Fact]
-    public void ReturningFocusToTheBodyKeepsThePagesFocusedElement()
-    {
-        var code = View("MainWindow.xaml.cs");
-        var restore = Method(code, "private void ReturnFocusToMessageBody(");
-        Assert.Contains("MessageBody.Focus();", restore, StringComparison.Ordinal);
-        Assert.DoesNotContain("TabInto", restore, StringComparison.Ordinal);
-        Assert.DoesNotContain("FocusMessageBodyHost", restore, StringComparison.Ordinal);
-        Assert.Contains("_returningFocusToBody = true;", restore, StringComparison.Ordinal);
-        Assert.Contains("finally", restore, StringComparison.Ordinal);
-
-        var handler = Method(code, "private async void MessageBody_GotKeyboardFocus(");
-        var guard = handler.IndexOf("if (_returningFocusToBody) return;", StringComparison.Ordinal);
-        Assert.True(guard >= 0 && guard < handler.IndexOf("FocusScriptFor(", StringComparison.Ordinal),
-            "The focus script must stand aside while focus goes back to where the user was.");
+        // #333: neither queued move pulls focus into this window once another one is active; the
+        // coordinator's Post checks IsActive and the user's intent when the move runs.
+        Assert.Contains("_focus.Post(\"activation: back to the message list\", ReturnFocusToMessageList);", body, StringComparison.Ordinal);
+        Assert.Contains("_focus.Post(\"activation: back into the message\"", body, StringComparison.Ordinal);
+        Assert.Contains("ActivationFocusPolicy.ShouldReenterBody(focused, this, MessageBody)", body, StringComparison.Ordinal);
+        Assert.Contains("_focus.ReenterBody(\"activation\")", body, StringComparison.Ordinal);
     }
 
     [Fact]

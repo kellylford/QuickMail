@@ -229,9 +229,10 @@ public static class MessageBodyFocus
     /// <see cref="Helpers.MessageOpenFocusPolicy.RunAsync"/>. The time allowed runs from now.
     /// </summary>
     /// <param name="execute">Runs a script in the window's WebView2 and returns its JSON.</param>
+    /// <param name="beforeFirstFocus">PROTOTYPE (#1353): the wait for the page's accessibility tree; see MessageOpenFocusPolicy.RunAsync.</param>
     internal static Task<Helpers.FocusScriptResult> FocusUntilReadyAsync(
         Dispatcher dispatcher, Func<bool> isCurrent, Action focusHost, Func<string, Task<string?>> execute,
-        string renderToken, string where)
+        string renderToken, string where, Func<Task>? beforeFirstFocus = null)
     {
         var clock = System.Diagnostics.Stopwatch.StartNew();
         return Helpers.MessageOpenFocusPolicy.RunAsync(
@@ -241,7 +242,8 @@ public static class MessageBodyFocus
             waitForLoad => execute(FocusScriptFor(renderToken, waitForLoad)),
             () => clock.Elapsed,
             pause => Task.Delay(pause),
-            where);
+            where,
+            beforeFirstFocus);
     }
 
     /// <summary>

@@ -145,7 +145,7 @@ public class MessageBodyKeyRelayTests
         Assert.True(activated >= 0, "OnActivated is gone.");
         var body = code[activated..code.IndexOf("\n    }", activated, StringComparison.Ordinal)];
         var skip = body.IndexOf("if (_paletteRestoresFocus) return;", StringComparison.Ordinal);
-        var restore = body.IndexOf("ReturnFocusToMessageList()", StringComparison.Ordinal);
+        var restore = body.IndexOf("ReturnFocusToMessageList", StringComparison.Ordinal);
         Assert.True(skip >= 0 && restore > skip, "OnActivated must check the flag before sending focus to the list.");
     }
 

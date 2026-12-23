@@ -47,16 +47,15 @@ public static class ActivationFocusPolicy
         };
 
     /// <summary>
-    /// For <see cref="Target.MessageBody"/>, once the window is active: whether the body still has to be
-    /// given focus. Not when WPF has already put it back (<paramref name="win32FocusInBody"/>) or WPF
-    /// focus is on the body's host, and not when focus is on another control, which something did on
-    /// purpose (a click on a list row that activated the window). Only when focus is nowhere, or on the
-    /// window itself, which is where WPF leaves it when its restore did not happen.
+    /// PROTOTYPE (#1175): for <see cref="Target.MessageBody"/>, once the window is active, whether focus
+    /// should be moved out of the body and back in (see <c>BodyFocusCoordinator.ReenterBody</c>). Yes
+    /// when WPF's restore put focus back in the page (<paramref name="wpfFocused"/> null or the body's
+    /// host), which the page does not report and screen readers stayed silent on, and when focus is
+    /// nowhere or on the window. No when it is on another control, which something did on purpose (a
+    /// click on a list row that activated the window). Unlike the check it replaced, this also re-enters
+    /// when WPF's restore did put focus back in the page, which may move the reader's place (#1237);
+    /// that is one of the things the prototype is for trying.
     /// </summary>
-    public static bool BodyNeedsFocus(object? wpfFocused, bool win32FocusInBody, object window, object body)
-    {
-        if (ReferenceEquals(wpfFocused, body)) return false;
-        if (wpfFocused is null) return !win32FocusInBody;
-        return ReferenceEquals(wpfFocused, window);
-    }
+    public static bool ShouldReenterBody(object? wpfFocused, object window, object body) =>
+        wpfFocused is null || ReferenceEquals(wpfFocused, window) || ReferenceEquals(wpfFocused, body);
 }
