@@ -37,7 +37,8 @@ public class AddAccountPasswordMouseClickInputTests
     public void ReleasingOutsideTheWindowHidesTheBox() => Run((form, box) =>
     {
         RealMouse.MoveTo(new Point(5, 5));
-        WaitFor(form, () => !box.IsMouseOver, "the pointer never left the check box");
+        // Not IsMouseOver, which stays true for the control that has the mouse captured.
+        WaitFor(form, () => !box.IsPressed, "the check box never saw the pointer leave it");
         Assert.True(form.Password.IsVisible);
         RealMouse.ReleaseLeft();
 
