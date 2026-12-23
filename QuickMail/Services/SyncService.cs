@@ -24,8 +24,27 @@ public partial class SyncService : ISyncService
     // in probe mode — mirrors the !probeMode guard the one-time cache rebuild uses (#366).
     private readonly bool _probeMode;
 
+    public RemovalGate Removals { get; }
+
+    // A sync's messages reach the list through a posted event, so its load ends behind that in the queue.
+    private sealed class SyncLoad(IDisposable load, IUiDispatcher ui) : IDisposable
+    {
+        public void Dispose() => ui.Post(load.Dispose);
+    }
+
+    private SyncLoad BeginLoad() => new(Removals.BeginLoad(), _ui);
+
+    private readonly ConcurrentDictionary<(Guid Account, string Folder), long> _reconciledAt = new();
+
+    private void NoteReconciled(AccountModel account, MailFolderModel folder) =>
+        _reconciledAt[(account.Id, folder.FullName)] = Environment.TickCount64;
+
+    public bool WasReconciledWithin(Guid accountId, string folderName, TimeSpan age) =>
+        _reconciledAt.TryGetValue((accountId, folderName), out var at) && Environment.TickCount64 - at < age.TotalMilliseconds;
+
     public SyncService(IMailService imap, ILocalStoreService store, IConfigService config, IRuleService rules,
-        IUiDispatcher? ui = null, bool probeMode = false, IConnectivityService? connectivity = null)
+        IUiDispatcher? ui = null, bool probeMode = false, IConnectivityService? connectivity = null,
+        TimeProvider? clock = null)
     {
         _imap   = imap;
         _store  = store;
@@ -33,6 +52,7 @@ public partial class SyncService : ISyncService
         _rules  = rules;
         _probeMode = probeMode;
         _connectivity = connectivity;
+        Removals = new RemovalGate(clock);
         // WpfUiDispatcher marshals only when the real QuickMail App is present, and runs inline
         // otherwise — a plain Application.Current null-check is NOT enough (tests create a pumpless
         // Application, so InvokeAsync would park forever).
@@ -327,6 +347,9 @@ public partial class SyncService : ISyncService
         AccountModel account, MailFolderModel folder,
         List<MailMessageSummary> fetched, bool persisted, bool consumeRebuildBaseline, CancellationToken ct)
     {
+        // Fetched before the user deleted it: caching it now would bring it back, and so would showing it.
+        fetched.RemoveAll(Removals.HidesCopy);
+
         if (persisted)
         {
             if (fetched.Count > 0)
@@ -714,6 +737,7 @@ public partial class SyncService : ISyncService
         // Fetching the last 50 by count (sinceMessageId: "0") guarantees FolderSynced fires
         // whenever the server has messages.  OnFolderSynced deduplicates by message id so
         // already-visible messages are discarded; only genuinely new arrivals are inserted.
+        using var reading = BeginLoad();
         LogService.Log($"IDLE targeted sync: fetching {account.AccountLabel}/{folder.FullName}");
         var incoming = await _imap.GetMessagesSinceAsync(account.Id, folder.FullName, sinceMessageId: "0", initialCount: 50, ct);
         LogService.Log($"IDLE targeted sync: {incoming.Count} messages fetched from {account.AccountLabel}/{folder.FullName}");
@@ -733,6 +757,7 @@ public partial class SyncService : ISyncService
     {
         // Fetch the last 50 messages. OnFolderSynced deduplicates by UID so already-visible
         // messages are harmlessly skipped; only truly new arrivals are inserted.
+        using var reading = BeginLoad();
         LogService.Log($"IDLE targeted sync: fetching {account.AccountLabel}/{folder.FullName}");
         var incoming = await _imap.GetMessagesSinceAsync(account.Id, folder.FullName, sinceMessageId: "0", initialCount: 50, ct);
         LogService.Log($"IDLE targeted sync: {incoming.Count} messages fetched from {account.AccountLabel}/{folder.FullName}");
@@ -759,6 +784,7 @@ public partial class SyncService : ISyncService
 
     private async Task<List<MailMessageSummary>> SyncFolderAsync(AccountModel account, MailFolderModel folder, CancellationToken ct)
     {
+        using var reading = BeginLoad();
         // ── New messages ─────────────────────────────────────────────────────────
         var maxKey   = await _store.GetMaxMessageKeyAsync(account.Id, folder.FullName);
         var cfg      = _config.Load();
@@ -868,7 +894,8 @@ public partial class SyncService : ISyncService
         // already have (no second server round-trip).
         var localIds = new HashSet<string>(cacheReadStates.Keys);
         var serverIds = serverIdDates.Select(m => m.Id).ToList();
-        await ReconcileDeletionsAsync(account, folder, localIds, serverIds);
+        await ReconcileDeletionsAsync(account, folder, localIds, serverIds, ct);
+        NoteReconciled(account, folder);
 
         return incoming;
     }
@@ -962,10 +989,14 @@ public partial class SyncService : ISyncService
         if (cached.Count == 0) return 0;
 
         var listing = await _imap.ListFolderAsync(account.Id, folder.FullName, ct);
+        // From unread to read only. The other way round is as likely to be a message read here whose mark
+        // never reached the server, say while offline, and this must not undo that.
         if (listing.UnreadIds is { } unread)
             await ReconcileReadStatesAsync(
-                account, folder, listing.Ids.Select(id => (id, !unread.Contains(id))), cached, justFetchedIds: null);
-        return await ReconcileDeletionsAsync(account, folder, [.. cached.Keys], listing.Ids);
+                account, folder, listing.Ids.Where(id => !unread.Contains(id)).Select(id => (id, true)), cached, justFetchedIds: null);
+        var removed = await ReconcileDeletionsAsync(account, folder, [.. cached.Keys], listing.Ids, ct);
+        NoteReconciled(account, folder);
+        return removed;
     }
 
     /// <summary>
@@ -976,7 +1007,7 @@ public partial class SyncService : ISyncService
     /// the _probeMode guard and the empty-cache no-op.
     /// </summary>
     private async Task<int> ReconcileDeletionsAsync(
-        AccountModel account, MailFolderModel folder, HashSet<string> localIds, IList<string> serverIds)
+        AccountModel account, MailFolderModel folder, HashSet<string> localIds, IList<string> serverIds, CancellationToken ct)
     {
         // A backend whose listing is not authoritative for deletions (POP3: the server drops a
         // message from its listing the moment it is collected, and the cache is then the only copy)
@@ -986,6 +1017,8 @@ public partial class SyncService : ISyncService
 
         var serverSet  = new HashSet<string>(serverIds);
         var deletedIds = localIds.Where(id => !serverSet.Contains(id)).ToList();
+        if (deletedIds.Count > 0)
+            deletedIds = [.. await _imap.ConfirmGoneAsync(account.Id, folder.FullName, deletedIds, ct)];
 
         if (deletedIds.Count == 0) return 0;
 

@@ -64,6 +64,7 @@ public partial class MainViewModel
         var changed  = new List<MailMessageSummary>();
         foreach (var msg in fetched.Messages.OrderByDescending(m => m.Date))
         {
+            if (IsBeingRemoved(msg)) continue;
             var key = MessageDeduplicator.CollapseKeyFor(msg);
             if (rows.TryGetValue(key, out var row))
             {
@@ -72,9 +73,6 @@ public partial class MainViewModel
                 if (ShouldShowInList(row) != wasShown) changed.Add(row);
                 continue;
             }
-            // Asked for before the user deleted it, and answered after.
-            if (_leavingKeys.Contains(MessageDeduplicator.PerFolderKeyFor(msg))) continue;
-
             _rawMessages.Add(msg);
             rows[key] = msg;
             if (ShouldShowInList(msg)) arrivals.Add(msg);
@@ -89,37 +87,82 @@ public partial class MainViewModel
     /// <summary>
     /// Online mode, which has no cache to compare with: the view becomes what the server listed, plus what
     /// that listing cannot speak for. Those are rows that arrived while it was being fetched, and, on a
-    /// reload, the rows of a folder that did not answer.
+    /// reload, the rows of a folder that did not answer or of an account that could not be asked.
     /// </summary>
     private void ShowServerListing(AggregateFetch fetched, HashSet<MailMessageSummary> shownBefore, bool isReload)
     {
         var listed = fetched.Messages.Select(MessageDeduplicator.PerFolderKeyFor).ToHashSet(StringComparer.Ordinal);
+        var asked = fetched.Answered.Concat(fetched.Failed).Select(f => f.AccountId).ToHashSet();
+        var disconnected = Accounts.Select(a => a.Id).Where(id => !asked.Contains(id)).ToHashSet();
         var kept = _rawMessages.Where(m =>
-            (!shownBefore.Contains(m) || (isReload && fetched.Failed.Contains((m.AccountId, m.FolderName))))
+            (!shownBefore.Contains(m)
+                || (isReload && (disconnected.Contains(m.AccountId) || fetched.Failed.Contains((m.AccountId, m.FolderName)))))
             && !listed.Contains(MessageDeduplicator.PerFolderKeyFor(m)));
         SetMessages(fetched.Messages.Concat(kept).OrderByDescending(m => m.Date).ToList());
     }
 
     // ── Letting messages go ──────────────────────────────────────────────────────
 
-    /// <summary>Messages the user is deleting, archiving or moving, until the server has answered. Until
-    /// then the cache still holds them, so a copy found there is not one to show.</summary>
-    private readonly HashSet<string> _leavingKeys = new(StringComparer.Ordinal);
+    /// <summary>What the user is taking out, shared with the sync so that neither puts it back.</summary>
+    private readonly RemovalGate _removals;
 
-    private LeavingMark MarkLeaving(IEnumerable<MailMessageSummary> messages)
+    /// <summary>
+    /// The gate every row passes on its way into the list. Where one row stands for all of a message's
+    /// copies, deleting it hides the others too. A list of one kind of folder (All Sent, say) shows the
+    /// copies in those folders, so there only the copy itself counts.
+    /// </summary>
+    private bool IsBeingRemoved(MailMessageSummary m) => _removals.Hides(m, ShowsMessagesNotCopies, IsInTrash);
+
+    private bool ShowsMessagesNotCopies =>
+        SelectedFolder is { } shown && IsVirtualFolder(shown) && !IsFolderScopedAggregate(shown.FullName);
+
+    private bool IsInTrash(MailMessageSummary m) => ResolveFolderKind(m) == SpecialFolderKind.Trash;
+
+    /// <summary>The server has taken these out. A row that got back meanwhile, by a reload or by going away
+    /// and coming back, goes with them.</summary>
+    private void RemovalDone(RemovalGate.Removal removal, IReadOnlyCollection<MailMessageSummary> done)
     {
-        var keys = messages.Select(MessageDeduplicator.PerFolderKeyFor).Where(_leavingKeys.Add).ToList();
-        return new LeavingMark(_leavingKeys, keys);
+        removal.Done(done);
+        DropRowsTakenBy(removal);
     }
 
-    private sealed class LeavingMark(HashSet<string> marked, List<string> keys) : IDisposable
+    private void DropRowsTakenBy(RemovalGate.Removal removal)
     {
-        public void Dispose() => marked.ExceptWith(keys);
+        var byMessage = ShowsMessagesNotCopies;
+        // Messages too: deleting from a message window takes the window's own object, not the list's row.
+        var rows = _rawMessages.Concat(Messages).Where(m => removal.Took(m, byMessage, IsInTrash))
+            .Distinct(ReferenceEqualityComparer.Instance).Cast<MailMessageSummary>().ToList();
+        if (rows.Count == 0) return;
+        TakeOut(rows);
+        RebuildActiveGroupView();
+    }
+
+    /// <summary>
+    /// In Gmail a message is one message with labels: putting it in Trash takes it out of every other
+    /// folder. The cache still has a copy for each, which would stand in for the one deleted until each
+    /// folder was next checked.
+    /// </summary>
+    private async Task ForgetGmailCopiesAsync(Guid accountId, IReadOnlyCollection<MailMessageSummary> trashed)
+    {
+        var account = Accounts.FirstOrDefault(a => a.Id == accountId);
+        if (account is not { BackendKind: BackendKind.ImapSmtp }
+            || !string.Equals(account.ImapHost, "imap.gmail.com", StringComparison.OrdinalIgnoreCase)) return;
+        var ids = trashed.Select(m => m.InternetMessageId).Where(id => id.Length > 0).ToHashSet(StringComparer.Ordinal);
+        var copies = await _localStore.LoadCopiesAsync(accountId, ids);
+        foreach (var folder in copies.Where(c => !IsInTrash(c)).GroupBy(c => c.FolderName))
+            await _localStore.DeleteSummariesAsync(accountId, folder.Key, folder.Select(c => c.MessageId).ToList());
     }
 
     // While a check of several folders runs, each folder's removals leave the status to the check, which
     // says it once at the end in the view's own words.
     private int _removalChecksRunning;
+
+    /// <summary>How long a check of a folder's id list is good for when a view is merely opened.</summary>
+    private static readonly TimeSpan FolderCheckKeepsFor = TimeSpan.FromMinutes(1);
+
+    /// <summary>True while a refresh the user asked for loads its view.</summary>
+    private bool _userAskedToRefresh;
+
     private bool _rowsLeftDuringCheck;
 
     /// <summary>
@@ -132,7 +175,9 @@ public partial class MainViewModel
         int loadVersion, MailFolderModel? expectedFolder, CancellationToken ct)
     {
         // Accounts is UI-thread-owned, so resolve before the first await.
+        // Opening the view again moments later asks for nothing new. A refresh the user asked for does.
         var perAccount = fetched.Answered
+            .Where(f => _userAskedToRefresh || !_syncService.WasReconciledWithin(f.AccountId, f.FolderName, FolderCheckKeepsFor))
             .GroupBy(f => f.AccountId)
             .Where(g => _imap.ListingIsAuthoritativeForDeletions(g.Key))
             .Select(g => (Account: Accounts.FirstOrDefault(a => a.Id == g.Key), Folders: g.Select(f => f.FolderName).ToList()))
@@ -144,11 +189,8 @@ public partial class MainViewModel
         _removalChecksRunning++;
         try
         {
+            // The sync posts its removals here before its task ends, so they have run once this resumes.
             await Task.WhenAll(perAccount.Select(g => ReconcileFoldersAsync(g.Account!, g.Folders, ct)));
-            // The sync posts its removals to this thread. Wait for the ones already posted.
-            var caughtUp = new TaskCompletionSource();
-            _ui.Post(caughtUp.SetResult);
-            await caughtUp.Task;
             await _lettingGo;
         }
         catch (OperationCanceledException) { return; }
@@ -218,7 +260,7 @@ public partial class MainViewModel
                 var found = await _localStore.LoadCopiesAsync(account.Key, account.Select(m => m.InternetMessageId).ToHashSet());
                 var usable = found.Where(c =>
                     MessageDeduplicator.PerFolderKeyFor(c) is var key
-                    && !removedKeys.Contains(key) && !_leavingKeys.Contains(key) && isListed(c));
+                    && !removedKeys.Contains(key) && !_removals.IsLeaving(c) && !IsBeingRemoved(c) && isListed(c));
                 foreach (var copy in MessageDeduplicator.CollapseForAggregate(usable, ResolveFolderKind))
                     copies[MessageDeduplicator.CollapseKeyFor(copy)] = copy;
             }
@@ -256,30 +298,40 @@ public partial class MainViewModel
             ApplyArrivalsAndStateChanges([], swapped);
         }
 
-        var goneSet = new HashSet<MailMessageSummary>(gone, ReferenceEqualityComparer.Instance);
-        if (gone.Count > 0) _rawMessages.RemoveAll(goneSet.Contains);
         UpdateAccountCountsAfterRemoval(gone);
+        var left = TakeOut(gone);
 
+        SettleOpenMessage(removedKeys);
+
+        if (_removalChecksRunning > 0) _rowsLeftDuringCheck |= left > 0;
+        else if (left > 0) StatusText = $"{Messages.Count} messages";
+
+        if (held.Count > 0) RebuildActiveGroupView();
+    }
+
+    /// <summary>Takes rows whose messages are gone out of the list, landing the user first and closing the
+    /// open message if it is one of them. Returns how many of them were showing.</summary>
+    private int TakeOut(List<MailMessageSummary> gone)
+    {
+        if (gone.Count == 0) return 0;
+        var goneSet = new HashSet<MailMessageSummary>(gone, ReferenceEqualityComparer.Instance);
+        _rawMessages.RemoveAll(goneSet.Contains);
         var leaving = Messages.Where(goneSet.Contains).ToList();
         LandBeforeBackgroundRemoval(leaving, closeOpenMessage: true);
-        // Few at a time, so the focused row stays; many as one replacement (see EditMessageList).
+        // Few at a time, so the focused row stays; many as one replacement.
         if (leaving.Count <= MaxInPlaceListEdits)
             foreach (var row in leaving) Messages.Remove(row);
         else
             ReplaceMessagesKeepingPosition(new BatchObservableCollection<MailMessageSummary>(
                 Messages.Where(m => !goneSet.Contains(m))));
-
-        SettleOpenMessage(removedKeys);
-
-        if (_removalChecksRunning > 0) _rowsLeftDuringCheck |= leaving.Count > 0;
-        else if (leaving.Count > 0) StatusText = $"{Messages.Count} messages";
-
-        if (held.Count > 0) RebuildActiveGroupView();
+        return leaving.Count;
     }
 
     /// <summary>
-    /// Which copies the shown view lists, or null when it lists none. One in Trash or Junk is a deleted
-    /// message, not another place it lives, unless the view was made to list that folder.
+    /// Which copies the shown view lists, or null when it lists none. Only where a copy is counts: its
+    /// message already belongs, and a search that matched the body, or a flag only the old copy carried,
+    /// cannot be judged from the new copy's row. One in Trash or Junk is a deleted message, not another
+    /// place it lives, unless the view was made to list that folder.
     /// </summary>
     private Func<MailMessageSummary, bool>? CopiesListedIn(MailFolderModel shown)
     {
@@ -290,9 +342,19 @@ public partial class MainViewModel
                 f.AccountId == c.AccountId
                 && string.Equals(f.FolderFullName, c.FolderName, StringComparison.OrdinalIgnoreCase));
         }
-        if (ArrivalFilter(shown) is not { } joins) return null;
-        if (IsFolderScopedAggregate(shown.FullName)) return joins;
-        return c => joins(c) && ResolveFolderKind(c) is not (SpecialFolderKind.Trash or SpecialFolderKind.Junk);
+        if (IsFolderScopedAggregate(shown.FullName)) return ArrivalFilter(shown);
+
+        Func<MailMessageSummary, bool> inScope = c => !IsSharedAccountId(c.AccountId);
+        if (TryGetAccountIdFromSentinel(shown.FullName, out var accountId))
+            inScope = c => c.AccountId == accountId;
+        else if (TryGetSearchResultsFromSentinel(shown.FullName, out var text, out var chosen))
+        {
+            var (query, accounts) = ResolveSearchAccounts(text, chosen);
+            inScope = c => accounts.Contains(c.AccountId)
+                && (query.Folders.Count == 0 || query.Folders.Any(n =>
+                    SearchFolderNameFor(c).Contains(n, StringComparison.OrdinalIgnoreCase)));
+        }
+        return c => inScope(c) && ResolveFolderKind(c) is not (SpecialFolderKind.Trash or SpecialFolderKind.Junk);
     }
 
     /// <summary>
@@ -325,6 +387,15 @@ public partial class MainViewModel
     private void BecomeCopy(MailMessageSummary row, MailMessageSummary copy)
     {
         PointAt(MessageDeduplicator.PerFolderKeyFor(row), copy);
+        // The row has what the user, or the last check, did to the message. The other copy was cached
+        // whenever its folder was last read, and may be from before that.
+        copy.IsRead          = row.IsRead;
+        copy.IsReplied       = row.IsReplied;
+        copy.IsForwarded     = row.IsForwarded;
+        copy.IsServerFlagged = row.IsServerFlagged;
+        copy.FlagId          = row.FlagId;
+        copy.FlagName        = row.FlagName;
+        copy.FlagColorHex    = row.FlagColorHex;
         copy.Preview = _showPreview ? TruncatePreview(copy.Preview, _previewLines) : string.Empty;
         row.CopyLoadedStateFrom(copy);
     }
@@ -332,7 +403,8 @@ public partial class MainViewModel
     /// <summary>
     /// The open message, message tabs and the message clipboard hold their own objects. Any for
     /// <paramref name="oldKey"/> now name <paramref name="copy"/>, so that Delete, Archive, Paste and an
-    /// attachment download go to the copy that exists.
+    /// attachment download go to the copy that exists. Message windows are told through
+    /// <see cref="MessageCopyChanged"/>, as they are of a renamed folder.
     /// </summary>
     private void PointAt(string oldKey, MailMessageSummary copy)
     {
@@ -344,5 +416,38 @@ public partial class MainViewModel
             held.MessageId  = copy.MessageId;
             held.FolderName = copy.FolderName;
         }
+        MessageCopyChanged?.Invoke(oldKey, copy);
+    }
+
+    /// <summary>A message now stands for another copy: the key it had (<see
+    /// cref="MessageDeduplicator.PerFolderKeyFor"/>), and the copy.</summary>
+    public event Action<string, MailMessageSummary>? MessageCopyChanged;
+
+    /// <summary>
+    /// Adds what the live sync cached for a saved view while its folders were being fetched, one after
+    /// another. Such a view takes no live arrivals, so a message cached once its folder had answered was in
+    /// nothing the view read (#1309).
+    /// </summary>
+    private async Task<AggregateFetch> CachedSinceAsync(SavedView view, HashSet<string> seen)
+    {
+        var late = new AggregateFetch();
+        foreach (var vf in view.Folders)
+        {
+            if (vf.FolderFullName.StartsWith('\x00')) continue;
+            // Off the UI thread: the ids of a large folder take a moment, and there is rarely anything new.
+            var rows = await Task.Run(async () =>
+            {
+                bool IsNew(string id) => !seen.Contains(MessageDeduplicator.PerFolderKeyFor(
+                    new MailMessageSummary { MessageId = id, AccountId = vf.AccountId, FolderName = vf.FolderFullName }));
+                var ids = await _localStore.GetAllMessageIdsAsync(vf.AccountId, vf.FolderFullName);
+                if (!ids.Any(IsNew)) return [];
+                var all = await _localStore.LoadFolderSummariesAsync(vf.AccountId, vf.FolderFullName);
+                return all.Where(m => IsNew(m.MessageId)).ToList();
+            });
+            foreach (var m in rows) m.FolderDisplayName = vf.FolderDisplayName;
+            late.Messages.AddRange(rows);
+        }
+        await ResolveFlagNamesAsync(late.Messages);
+        return late;
     }
 }

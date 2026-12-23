@@ -2020,6 +2020,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _localStore      = localStore;
         _oauthService    = oauthService;
         _syncService     = syncService;
+        _removals = syncService.Removals ?? new RemovalGate();
         _configService   = configService;
         _commandRegistry = commandRegistry;
         _viewService     = viewService;
@@ -2806,6 +2807,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         var expectedFolder = SelectedFolder;
         var loadVersion    = Interlocked.Increment(ref _folderLoadVersion);
+        using var reading = _removals.BeginLoad();
         ClearMessagesUnlessReloading();
         StatusText = $"Loading {view.Name}…";
         IsBusy = true;
@@ -2817,6 +2819,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // the folders are fetched one after another, and a message the live sync caches meanwhile is
         // neither among the rows read nor newer than the cache by then, so it was left out (#1309).
         var readUpTo = new Dictionary<(Guid, string), string>();
+        var seen     = new HashSet<string>(StringComparer.Ordinal);
 
         try
         {
@@ -2833,6 +2836,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     var msgs = await _localStore.LoadFolderSummariesAsync(vf.AccountId, vf.FolderFullName);
                     cached.AddRange(msgs);
                 }
+                seen.UnionWith(cached.Select(MessageDeduplicator.PerFolderKeyFor));
                 if (!IsCurrentFolderLoad(loadVersion, expectedFolder)) return;
 
                 await ResolveFlagNamesAsync(cached);
@@ -2884,11 +2888,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
             }
             if (!IsCurrentFolderLoad(loadVersion, expectedFolder)) return;
 
-            if (OnlineMode) ShowServerListing(fetched, shownBefore, isReload);
-            else MergeFetched(fetched);
-
-            if (!OnlineMode && newMessages.Count > 0)
-                CacheAndSettleRules(newMessages);
+            if (OnlineMode)
+            {
+                ShowServerListing(fetched, shownBefore, isReload);
+            }
+            else
+            {
+                seen.UnionWith(newMessages.Select(MessageDeduplicator.PerFolderKeyFor));
+                var late = await CachedSinceAsync(view, seen);
+                if (!IsCurrentFolderLoad(loadVersion, expectedFolder)) return;
+                MergeFetched(fetched);
+                MergeFetched(late);
+                if (newMessages.Count > 0)
+                    CacheAndSettleRules(newMessages);
+            }
 
             string Loaded(int n) => n == 0 ? $"No messages in {view.Name}." : $"{n} messages in {view.Name}.";
             StatusText = Loaded(Messages.Count);
@@ -2997,7 +3010,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             EnsureMessageListTab();
 
         if (_syncDays != prevSyncDays)
-            _ = RefreshAsync();
+            _ = RefreshShownViewAsync();
     }
 
     private void RegisterCommands(ICommandRegistry registry)
@@ -3564,6 +3577,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             SelectStartupFolder(startupFolder ?? AllMailFolder);
         }
 
+        using var reading = _removals.BeginLoad();
         var cached = startupView != null
             ? await LoadViewSummariesAsync(startupView)
             : await LoadStartupSummariesAsync(SelectedFolder);
@@ -3644,7 +3658,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         else
         {
             SelectStartupFolder(resolved!);
-            await RefreshAsync();
+            await RefreshShownViewAsync();
         }
     }
 
@@ -3742,7 +3756,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // In online mode there is no background sync — just load the current folder live.
             // RefreshAsync rather than a hardcoded All Mail fetch: InitialLoadAsync has already
             // selected the startup folder, and it handles every sentinel and view shape (#516).
-            await RefreshAsync();
+            await RefreshShownViewAsync();
             return;
         }
 
@@ -3783,7 +3797,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Sync done — refresh the current view/folder once so the UI reflects every
             // folder that was synced without N intermediate screen-reader announcements.
             // RefreshAsync handles all virtual-folder and saved-view types correctly.
-            await RefreshAsync();
+            await RefreshShownViewAsync();
 
             // Refresh every account's folder unread counts to reflect reads/arrivals picked up
             // during the sync (issue #227). Debounced, so this coalesces with any per-event refreshes.
@@ -4309,6 +4323,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 }
                 continue;
             }
+            if (IsBeingRemoved(msg)) continue;
             _rawMessages.Add(msg);
             if (!MatchesFilter(msg)) continue;
             if (!MatchesDayLimit(msg)) continue;
@@ -4685,14 +4700,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var isReload = IsReloadOfShownFolder();
         string? stampedFor = null;
         var isVirtual = IsVirtualFolder(SelectedFolder);
-        // A message being deleted or archived has left the list, and the cache and the server still hold
-        // it until that is done. A reload meanwhile does not bring it back. (One being moved is still a row.)
-        if (isReload && _leavingKeys.Count > 0)
-        {
-            var rows = _rawMessages.Select(MessageDeduplicator.PerFolderKeyFor).ToHashSet(StringComparer.Ordinal);
-            list = list.Where(m => MessageDeduplicator.PerFolderKeyFor(m) is var key
-                && (!_leavingKeys.Contains(key) || rows.Contains(key))).ToList();
-        }
+        if (list.Any(IsBeingRemoved)) list = list.Where(m => !IsBeingRemoved(m)).ToList();
         if (isVirtual)
             list = MessageDeduplicator.CollapseForAggregate(list, ResolveFolderKind);
         if (isReload)
@@ -4813,28 +4821,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
         ReportVisibleCount();
     }
 
-    /// <summary>
-    /// Makes a change to the visible rows without moving the user: one row at a time when it is small,
-    /// so the focused row's container survives, and one replacement when it is not.
-    /// </summary>
-    /// <param name="leaving">The shown rows the change removes.</param>
-    /// <param name="edits">How many rows it inserts or removes.</param>
-    /// <param name="edit">The change, written against whichever list it is given.</param>
-    private void EditMessageList(
-        IReadOnlyList<MailMessageSummary> leaving, int edits, Action<IList<MailMessageSummary>> edit)
-    {
-        if (edits == 0) return;
-        LandBeforeBackgroundRemoval(leaving);
-        if (edits <= MaxInPlaceListEdits)
-        {
-            edit(Messages);
-            return;
-        }
-        var next = new BatchObservableCollection<MailMessageSummary>(Messages);
-        edit(next);
-        ReplaceMessagesKeepingPosition(next);
-    }
-
     /// <summary>The row a replacement of <see cref="Messages"/> is keeping the user on, readable while
     /// that replacement is being announced. The View needs it because WPF, once the new rows are laid
     /// out, selects whichever row sits at the old focused index, overriding the selection made here.</summary>
@@ -4870,7 +4856,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     /// <param name="closeOpenMessage">The message is gone from the server, so an open copy closes.
     /// False when it has only left this view, say by being read in the Unread filter.</param>
-    private void LandBeforeBackgroundRemoval(IReadOnlyList<MailMessageSummary> leaving, bool closeOpenMessage = false)
+    private void LandBeforeBackgroundRemoval(List<MailMessageSummary> leaving, bool closeOpenMessage = false)
     {
         if (leaving.Count == 0 || SelectedMessage is not { } selected || !leaving.Contains(selected)) return;
 
@@ -4915,16 +4901,29 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private bool ApplyArrivalsAndStateChanges(
         List<MailMessageSummary> arrivals, List<MailMessageSummary> changed)
     {
-        var comingBack = changed.Where(m => ShouldShowInList(m) && !Messages.Contains(m)).ToList();
-        var leaving    = changed.Where(m => !ShouldShowInList(m) && Messages.Contains(m)).ToList();
+        // One pass over the list, whatever the number of changes: thousands can be read elsewhere at once.
+        var changedRows = new HashSet<MailMessageSummary>(changed, ReferenceEqualityComparer.Instance);
+        var shown = changed.Count == 0 ? changedRows
+            : new HashSet<MailMessageSummary>(Messages.Where(changedRows.Contains), ReferenceEqualityComparer.Instance);
+        var comingBack = changed.Where(m => !shown.Contains(m) && ShouldShowInList(m)).ToList();
+        var leaving    = shown.Where(m => !ShouldShowInList(m)).ToList();
+        var edits      = arrivals.Count + comingBack.Count + leaving.Count;
+        if (edits == 0) return false;
 
-        EditMessageList(leaving, arrivals.Count + comingBack.Count + leaving.Count, list =>
+        LandBeforeBackgroundRemoval(leaving);
+        if (edits <= MaxInPlaceListEdits)
         {
-            foreach (var m in leaving) list.Remove(m);
-            foreach (var m in arrivals) InsertMessageSorted(m, list);
-            foreach (var m in comingBack) InsertMessageSorted(m, list);
-        });
-        return arrivals.Count + comingBack.Count + leaving.Count > 0;
+            // One row at a time, so the focused row's container survives.
+            foreach (var m in leaving) Messages.Remove(m);
+            foreach (var m in arrivals.Concat(comingBack)) InsertMessageSorted(m);
+        }
+        else
+        {
+            // One replacement. Every caller has already put its arrivals in _rawMessages.
+            foreach (var m in arrivals.Concat(comingBack)) TrimPreview(m);
+            ReplaceMessagesKeepingPosition(new BatchObservableCollection<MailMessageSummary>(ComputeVisibleMessages()));
+        }
+        return true;
     }
 
     /// <summary>
@@ -5182,12 +5181,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     // Binary-insert into the descending-by-date Messages collection.
-    private void InsertMessageSorted(MailMessageSummary msg) => InsertMessageSorted(msg, Messages);
+    private void TrimPreview(MailMessageSummary msg) =>
+        msg.Preview = _showPreview ? TruncatePreview(msg.Preview, _previewLines) : string.Empty;
 
-    private void InsertMessageSorted(MailMessageSummary msg, IList<MailMessageSummary> list)
+    private void InsertMessageSorted(MailMessageSummary msg)
     {
-        if (!_showPreview) msg.Preview = string.Empty;
-        else msg.Preview = TruncatePreview(msg.Preview, _previewLines);
+        var list = Messages;
+        TrimPreview(msg);
         int lo = 0, hi = list.Count;
         while (lo < hi)
         {
@@ -5919,7 +5919,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // would race it. Reachable now that a folder can be remembered in To mode.
         if (!_suppressFilterRebuild &&
             value == ViewMode.To && SelectedFolder?.FullName == AllMailFolder.FullName && Messages.Any(m => string.IsNullOrWhiteSpace(m.To)))
-            _ = RefreshAsync();
+            _ = RefreshShownViewAsync();
     }
 
     /// <summary>Called by MVVM Toolkit whenever the Messages property is replaced.</summary>
@@ -6280,6 +6280,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (accountId == Guid.Empty) return;
         var folder = SelectedFolder;
         var loadVersion = Interlocked.Increment(ref _folderLoadVersion);
+        using var reading = _removals.BeginLoad();
         IsBusy = true;
         try
         {
@@ -6373,6 +6374,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     private void CacheAndSettleRules(List<MailMessageSummary> messages, string writeContext = "local store: upsert summaries")
     {
+        // One fetched before the user deleted it must not go back in the cache after.
+        messages = messages.Where(m => !_removals.HidesCopy(m)).ToList();
         if (messages.Count == 0) return;
 
         // Accounts and _cachedFolders are UI-thread-owned, so resolve the folders here, before leaving the UI thread.
@@ -6458,6 +6461,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private async Task RefreshFolderFromServerAsync(
         Guid accountId, MailFolderModel folder, int version, CancellationToken ct)
     {
+        using var reading = _removals.BeginLoad();
         // Bounded: a black-holed network otherwise leaves "Loading {folder}…" on screen until
         // MailKit's own two-minute timeout, or forever when the account never connected (#637).
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -6471,7 +6475,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 return;
 
             SetMessages(list);
-            StatusText = LoadedCountText(list.Count);
+            StatusText = LoadedCountText(_rawMessages.Count);
             if (!OnlineMode)
                 CacheAndSettleRules(list);
 
@@ -6737,6 +6741,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task RefreshAsync()
     {
+        // F5 is a request to look again, so every folder is checked. The app's own reloads, below, are not.
+        _userAskedToRefresh = true;
+        try { await RefreshShownViewAsync(); }
+        finally { _userAskedToRefresh = false; }
+    }
+
+    private async Task RefreshShownViewAsync()
+    {
         // Delegate to the calendar's own refresh while it's the active view, so every entry
         // point (View menu, toolbar button, Command Palette, F5) agrees — none of those bind
         // through CommandRegistry, so an isAvailable guard alone can't disambiguate them.
@@ -6865,6 +6877,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private async Task FetchAllMailAsync()
     {
         var loadVersion = Interlocked.Increment(ref _folderLoadVersion);
+        using var reading = _removals.BeginLoad();
         ClearMessagesUnlessReloading();
         StatusText = "Loading All Mail…";
         IsBusy = true;
@@ -7084,6 +7097,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private async Task FetchWatchedAsync()
     {
         var loadVersion = Interlocked.Increment(ref _folderLoadVersion);
+        using var reading = _removals.BeginLoad();
         var expectedFolder = SelectedFolder;
         ClearMessagesUnlessReloading();
         StatusText = "Loading watched conversations…";
@@ -7158,6 +7172,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private async Task FetchAllFlaggedAsync()
     {
         var loadVersion = Interlocked.Increment(ref _folderLoadVersion);
+        using var reading = _removals.BeginLoad();
         var expectedFolder = SelectedFolder;
         ClearMessagesUnlessReloading();
         StatusText = "Loading flagged messages…";
@@ -7269,6 +7284,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private async Task FetchContactMailAsync(string address, ContactMailDirection direction)
     {
         var loadVersion    = Interlocked.Increment(ref _folderLoadVersion);
+        using var reading = _removals.BeginLoad();
         var expectedFolder = SelectedFolder;
         var kind           = direction == ContactMailDirection.From ? "from" : "to";
         ClearMessagesUnlessReloading();
@@ -7844,6 +7860,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         var expectedFolder = SelectedFolder;
         var loadVersion = Interlocked.Increment(ref _folderLoadVersion);
+        using var reading = _removals.BeginLoad();
         ClearMessagesUnlessReloading();
         StatusText = $"Loading {account.AccountLabel}…";
         IsBusy = true;
@@ -8018,6 +8035,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var displayName = FolderScopedAggregateDisplayName(fullName);
         var expectedFolder = SelectedFolder;
         var loadVersion = Interlocked.Increment(ref _folderLoadVersion);
+        using var reading = _removals.BeginLoad();
         ClearMessagesUnlessReloading();
         StatusText = $"Loading {displayName}…";
         IsBusy = true;
@@ -8162,13 +8180,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         var doomed = new HashSet<MailMessageSummary>(leaving);
 
-        var first = int.MaxValue;
-        foreach (var m in leaving)
-        {
-            var i = Messages.IndexOf(m);
-            if (i >= 0 && i < first) first = i;
-        }
-        if (first == int.MaxValue) return null;
+        var first = 0;
+        while (first < Messages.Count && !doomed.Contains(Messages[first])) first++;
+        if (first == Messages.Count) return null;
 
         for (var i = first + 1; i < Messages.Count; i++)
             if (!doomed.Contains(Messages[i])) return Messages[i];
@@ -8308,7 +8322,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             toDelete.Select(m => (m.MessageId, m.AccountId, m.FolderName)));
         _rawMessages.RemoveAll(m => toDeleteKeys.Contains((m.MessageId, m.AccountId, m.FolderName)));
 
-        using var leaving = MarkLeaving(toDelete);
+        using var removal = _removals.Begin(toDelete, RemovalKind.Delete, everyCopy: m => !inTrash.Contains((m.AccountId, m.FolderName)));
 
         // Immediately update account inbox counts for messages deleted from Inbox-kind folders.
         UpdateAccountCountsAfterRemoval(toDelete);
@@ -8398,8 +8412,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     }
                 }
 
+                RemovalDone(removal, group.ToList());
                 if (!OnlineMode)
+                {
                     await _localStore.DeleteSummariesAsync(group.Key.AccountId, group.Key.FolderName, uids);
+                    if (!inTrash.Contains(group.Key))
+                        await ForgetGmailCopiesAsync(group.Key.AccountId, group.ToList());
+                }
             }
 
             // Now the server deletes have landed, refresh folder unread counts — but only if an
@@ -8757,7 +8776,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var actionableKeys = new HashSet<(string, Guid, string)>(
             actionable.Select(m => (m.MessageId, m.AccountId, m.FolderName)));
         _rawMessages.RemoveAll(m => actionableKeys.Contains((m.MessageId, m.AccountId, m.FolderName)));
-        using var leaving = MarkLeaving(actionable);
+        using var removal = _removals.Begin(actionable, RemovalKind.Archive);
 
         RebuildActiveGroupView();
 
@@ -8804,6 +8823,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 await _imap.MoveMessagesAsync(
                     group.Key.AccountId, group.Key.FolderName, uids, dest.FullName, ct);
 
+                RemovalDone(removal, group.ToList());
                 if (!OnlineMode)
                     await _localStore.DeleteSummariesAsync(group.Key.AccountId, group.Key.FolderName, uids);
             }
@@ -11361,13 +11381,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // which then keeps only the rest on the clipboard).
         var moved = movedOut ?? new List<MailMessageSummary>(messages.Count);
         var notRemoved = new List<MailMessageSummary>();
+        using var removal = _removals.Begin(messages, RemovalKind.Move);
         try
         {
             // Own token per move (same rationale as delete) — a follow-up action no longer cancels
             // this move's in-flight IMAP work. Cancels only at app shutdown. (#311)
             using var actionCts = CancellationTokenSource.CreateLinkedTokenSource(_messageActionShutdownCts.Token);
-            using var leaving = MarkLeaving(messages);
             await TransferAsync(messages, destination, move: true, moved, notRemoved, actionCts.Token);
+            removal.Done(moved);
             RefreshDestinationCounts(messages, destination);
             RemoveFiledRows(moved, moveFocus, () =>
             {
@@ -11413,6 +11434,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     ? $" {notRemoved.Count} more {(notRemoved.Count == 1 ? "was" : "were")} copied there, but " +
                       $"{(notRemoved.Count == 1 ? "its original" : "their originals")} could not be removed: {ex.Message}"
                     : $" The rest could not be moved: {ex.Message}";
+                removal.Done(moved);
                 RemoveFiledRows(moved, moveFocus, () => SetStatus(
                     $"Moved {moved.Count} of {messages.Count} messages to {where}.{rest}", AnnouncementCategory.Result));
             }
@@ -11420,6 +11442,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         finally
         {
             IsBusy = false;
+            DropRowsTakenBy(removal);
             // Copied across already, so not to be pasted again: a second paste would make a second copy.
             movedOut?.AddRange(notRemoved);
         }

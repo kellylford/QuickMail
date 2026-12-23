@@ -125,16 +125,23 @@ public sealed class GraphClient : IDisposable
     /// enumeration (<c>Prefer: IdType="ImmutableId"</c>, #366). Folder enumeration does NOT send the
     /// header — the Prefer id-type governs message ids, not <c>mailFolder</c> ids.
     /// </summary>
-    public async Task<List<T>> GetAllPagesAsync<T>(AccountModel account, string path, string[]? scopes, bool silentOnly,
+    public Task<List<T>> GetAllPagesAsync<T>(AccountModel account, string path, string[]? scopes, bool silentOnly,
         IReadOnlyDictionary<string, string>? headers, CancellationToken ct = default)
+        => GetAllPagesAsync<T>(account, path, scopes, silentOnly, headers, onPage: null, ct);
+
+    /// <summary>As above, calling <paramref name="onPage"/> with the number of each page as it arrives.</summary>
+    public async Task<List<T>> GetAllPagesAsync<T>(AccountModel account, string path, string[]? scopes, bool silentOnly,
+        IReadOnlyDictionary<string, string>? headers, Action<int>? onPage, CancellationToken ct = default)
     {
         var all = new List<T>();
+        var pages = 0;
         string? next = path;
         while (!string.IsNullOrEmpty(next))
         {
             using var resp = await SendAsync(account, HttpMethod.Get, next, null, scopes, silentOnly, headers, ct);
             await EnsureSuccessAsync(resp, ct);
             var page = await resp.Content.ReadFromJsonAsync<GraphCollection<T>>(JsonOpts, ct);
+            onPage?.Invoke(++pages);
             if (page?.Value != null) all.AddRange(page.Value);
             next = page?.NextLink; // absolute URL; SendAsync passes it through unchanged
         }

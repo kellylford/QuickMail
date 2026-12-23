@@ -140,6 +140,14 @@ public interface IMailService : IDisposable
         => new(await GetFolderMessageIdsAsync(accountId, folderName, ct).ConfigureAwait(false), UnreadIds: null);
 
     /// <summary>
+    /// Of these ids, missing from the folder's latest listing, the ones that really are not in the folder.
+    /// A listing read in one go is its own proof, so the answer is all of them unless a backend pages.
+    /// </summary>
+    Task<IReadOnlyList<string>> ConfirmGoneAsync(
+        Guid accountId, string folderName, IReadOnlyList<string> messageIds, CancellationToken ct = default)
+        => Task.FromResult(messageIds);
+
+    /// <summary>
     /// Asks the server for messages matching <paramref name="query"/> (#717, phase 3), newest first, at most
     /// <paramref name="maxResults"/>. <paramref name="folderNames"/> are the folders to search where the server
     /// searches one folder at a time (IMAP); a server that searches the whole mailbox at once (Gmail, Microsoft

@@ -343,6 +343,34 @@ public class GraphMailServiceTests
             c => Assert.Equal("IdType=\"ImmutableId\"", c.Prefer));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ConfirmGone_AsksByIdOnlyAfterAPagedListing(bool paged)
+    {
+        const string inbox = "/me/mailFolders/inbox/messages";
+        var (svc, h) = Make(url =>
+              url.Contains("/me?")             ? (HttpStatusCode.OK, MeJson)
+            : url.Contains("skiptoken")        ? (HttpStatusCode.OK, """{"value":[{"id":"x2"}]}""")
+            : url.Contains(inbox)              ? (HttpStatusCode.OK, paged
+                ? """{"value":[{"id":"x1"}],"@odata.nextLink":"https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages?$skiptoken=P2"}"""
+                : """{"value":[{"id":"x1"}]}""")
+            : url.Contains("/messages/slipped") ? (HttpStatusCode.OK, """{"id":"slipped","parentFolderId":"F1"}""")
+            : url.Contains("/messages/moved")   ? (HttpStatusCode.OK, """{"id":"moved","parentFolderId":"F2"}""")
+            : url.Contains("/messages/deleted") ? (HttpStatusCode.NotFound, """{"error":{"code":"ErrorItemNotFound"}}""")
+            : (HttpStatusCode.OK, """{"id":"F1"}"""));
+        var account = GraphAccount();
+        var ct = TestContext.Current.CancellationToken;
+        await svc.ConnectAsync(account, ct: ct);
+        await svc.GetFolderMessageIdsAsync(account.Id, "inbox", ct);
+
+        var gone = await svc.ConfirmGoneAsync(account.Id, "inbox", ["slipped", "moved", "deleted"], ct);
+
+        string[] expected = paged ? ["moved", "deleted"] : ["slipped", "moved", "deleted"];
+        Assert.Equal(expected, gone);
+        Assert.Equal(paged, h.Requests.Any(u => u.Contains("/messages/slipped")));
+    }
+
     [Fact]
     public async Task GetMessageSummariesAsync_MapsFields()
     {

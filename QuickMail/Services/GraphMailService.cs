@@ -363,8 +363,42 @@ public class GraphMailService : IMailService, IConnectionProbe
     {
         var msgs = await _client.GetAllPagesAsync<GraphMessage>(
             Account(accountId), $"/me/mailFolders/{folderName}/messages?$select=id&$top=999",
-            scopes: null, silentOnly: false, GraphHeaders.ImmutableId, ct);
+            scopes: null, silentOnly: false, GraphHeaders.ImmutableId, onPage: NotePages(accountId, folderName), ct);
         return msgs.Select(m => m.Id).ToList();
+    }
+
+    // Whether each folder's latest listing took more than one page.
+    private readonly ConcurrentDictionary<(Guid Account, string Folder), bool> _listedInPages = new();
+
+    private Action<int> NotePages(Guid accountId, string folderName) =>
+        page => _listedInPages[(accountId, folderName)] = page > 1;
+
+    /// <summary>
+    /// Mail moving in or out while Graph is being read page by page can shift a message past the page
+    /// boundary, so that no page lists it. Before such a message is taken for gone, it is asked for by id.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> ConfirmGoneAsync(
+        Guid accountId, string folderName, IReadOnlyList<string> messageIds, CancellationToken ct = default)
+    {
+        if (!_listedInPages.GetValueOrDefault((accountId, folderName))) return messageIds;
+
+        var account = Account(accountId);
+        // The folder's own id: the name it was listed by can be a well-known one, such as "inbox".
+        var folderId = (await _client.GetAsync<GraphMailFolder>(account, $"/me/mailFolders/{folderName}?$select=id", ct))?.Id;
+        var gone = new List<string>();
+        foreach (var id in messageIds)
+        {
+            try
+            {
+                var found = await _client.GetAsync<GraphMessage>(
+                    account, $"/me/messages/{id}?$select=id,parentFolderId", GraphHeaders.ImmutableId, ct);
+                if (folderId != null && found?.ParentFolderId is { } parent && parent != folderId) gone.Add(id);
+            }
+            catch (HttpRequestException ex) when (IsAlreadyGone(ex)) { gone.Add(id); }
+        }
+        if (gone.Count < messageIds.Count)
+            LogService.Log($"Graph: {messageIds.Count - gone.Count} message(s) missing from a paged listing are still in the folder");
+        return gone;
     }
 
     public async Task<IReadOnlyList<(string Id, DateTimeOffset ReceivedUtc, bool IsRead)>> GetFolderMessageIdDatesAsync(
@@ -374,7 +408,7 @@ public class GraphMailService : IMailService, IConnectionProbe
         // projection so the sweep can window-filter and reconcile read state without a message fetch (#462).
         var msgs = await _client.GetAllPagesAsync<GraphMessage>(
             Account(accountId), $"/me/mailFolders/{folderName}/messages?$select=id,receivedDateTime,isRead&$top=999",
-            scopes: null, silentOnly: false, GraphHeaders.ImmutableId, ct);
+            scopes: null, silentOnly: false, GraphHeaders.ImmutableId, onPage: NotePages(accountId, folderName), ct);
         return msgs.Select(m => (m.Id, m.ReceivedDateTime.ToUniversalTime(), m.IsRead ?? false)).ToList();
     }
 

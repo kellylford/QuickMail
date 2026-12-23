@@ -44,6 +44,24 @@ public sealed partial class MessageWindowViewModel : ObservableObject
                 m.FolderName = mapped;
     }
 
+    /// <summary>
+    /// The copy this window's message was, <paramref name="oldKey"/>, has left its folder, and <paramref
+    /// name="copy"/> is where the message still is (#1385). Delete and the rest act on that one.
+    /// </summary>
+    public void ApplyCopyChange(string oldKey, MailMessageSummary copy)
+    {
+        var held = new System.Collections.Generic.List<MailMessageSummary>(MessageList);
+        if (SelectedMessage is { } selected) held.Add(selected);
+        if (OriginalSummary is { } original) held.Add(original);
+        if (MessageDetail is { } detail) held.Add(detail);
+        // Matched first: one object can be held in several of these.
+        foreach (var m in held.FindAll(m => Services.MessageDeduplicator.PerFolderKeyFor(m) == oldKey))
+        {
+            m.MessageId  = copy.MessageId;
+            m.FolderName = copy.FolderName;
+        }
+    }
+
     // Action callbacks wired by the window opener (MainWindow) so mail operations
     // execute against the correct MainViewModel state.
     public Action? ReplyAction       { get; set; }

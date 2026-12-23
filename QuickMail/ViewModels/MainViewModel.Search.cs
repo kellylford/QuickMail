@@ -356,6 +356,7 @@ public partial class MainViewModel
     private async Task FetchSearchResultsAsync(string text, IReadOnlyCollection<Guid> chosen)
     {
         var loadVersion = Interlocked.Increment(ref _folderLoadVersion);
+        using var reading = _removals.BeginLoad();
         var expectedFolder = SelectedFolder;
         ClearMessagesUnlessReloading();
         StatusText = "Searching…";
@@ -468,6 +469,7 @@ public partial class MainViewModel
 
         var expectedFolder = SelectedFolder;
         var loadVersion = _folderLoadVersion;
+        using var reading = _removals.BeginLoad();
         var ct = _folderCts?.Token ?? CancellationToken.None;
         var (query, accountIds) = ResolveSearchAccounts(text, chosen);
 
@@ -534,7 +536,8 @@ public partial class MainViewModel
             if (!string.IsNullOrWhiteSpace(m.InternetMessageId)) have.Add(MessageDeduplicator.CollapseKeyFor(m));
         }
         var added = found
-            .Where(m => !have.Contains(MessageDeduplicator.PerFolderKeyFor(m))
+            .Where(m => !IsBeingRemoved(m)
+                     && !have.Contains(MessageDeduplicator.PerFolderKeyFor(m))
                      && (string.IsNullOrWhiteSpace(m.InternetMessageId) || !have.Contains(MessageDeduplicator.CollapseKeyFor(m))))
             .ToList();
         // One copy of each message the servers returned in several folders.

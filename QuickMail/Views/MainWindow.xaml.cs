@@ -366,6 +366,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                                          interrupt: false, category: args.Category);
         vm.OpenInviteCardStatus += OnOpenInviteCardStatus;
         vm.FolderRenamed += OnFolderRenamed;   // #1083: message windows and the Rules window follow
+        vm.MessageCopyChanged += OnMessageCopyChanged;
         // #1083: a rename from the modeless Rename Folder window can finish while a modal dialog is
         // open. The ViewModel then defers the tree rebuild, and it is committed here once the last
         // modal loop has ended, the way each folder picker's caller commits its own.
@@ -8292,6 +8293,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         foreach (var w in _openMessageWindows.ToList())
             w.ApplyFolderRename(rename);
         _rulesVm?.ApplyFolderRenameAsync(rename).LogFaults("Rules window: follow folder rename");
+    }
+
+    private void OnMessageCopyChanged(string oldKey, MailMessageSummary copy)
+    {
+        foreach (var w in _openMessageWindows.ToList())
+            w.ApplyCopyChange(oldKey, copy);
     }
 
     // ── Calendar context menu handlers (issue #497) ──────────────────────────

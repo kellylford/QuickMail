@@ -57,6 +57,9 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     /// <summary>Follows a folder renamed in the main window (#1083); see <see cref="MessageWindowViewModel.ApplyFolderRename"/>.</summary>
     internal void ApplyFolderRename(FolderRename rename) => _vm.ApplyFolderRename(rename);
 
+    /// <summary>Follows its message to another copy; see <see cref="MessageWindowViewModel.ApplyCopyChange"/>.</summary>
+    internal void ApplyCopyChange(string oldKey, MailMessageSummary copy) => _vm.ApplyCopyChange(oldKey, copy);
+
     public MessageWindow(
         MessageWindowViewModel vm,
         IMailService imap,
