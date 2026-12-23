@@ -1,6 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:controls="clr-namespace:QuickMail.Controls">
+                    xmlns:controls="clr-namespace:QuickMail.Controls"
+                    xmlns:helpers="clr-namespace:QuickMail.Helpers">
 
     <!-- ══════════════════════════════════════════════════════════════════════
          ThemedControls.xaml — implicit, token-driven control templates.
@@ -922,16 +923,31 @@
 
     <!-- ── Lists & trees ──────────────────────────────────────────────────── -->
 
+    <!-- The focus ring, arrow keys and trigger are for an empty list; see the same ones in AccessibleStyles (#1425). -->
     <Style TargetType="ListBox">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusVisual}"/>
+        <Setter Property="helpers:EmptyListArrowKeys.StayInList" Value="True"/>
         <Setter Property="Background" Value="{DynamicResource Theme.SurfaceBackground}"/>
         <Setter Property="Foreground" Value="{DynamicResource Theme.TextPrimary}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource Theme.Border}"/>
+        <Style.Triggers>
+            <Trigger Property="HasItems" Value="False">
+                <Setter Property="IsTabStop" Value="True"/>
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <Style TargetType="ListView">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusVisual}"/>
+        <Setter Property="helpers:EmptyListArrowKeys.StayInList" Value="True"/>
         <Setter Property="Background" Value="{DynamicResource Theme.SurfaceBackground}"/>
         <Setter Property="Foreground" Value="{DynamicResource Theme.TextPrimary}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource Theme.Border}"/>
+        <Style.Triggers>
+            <Trigger Property="HasItems" Value="False">
+                <Setter Property="IsTabStop" Value="True"/>
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <Style TargetType="TreeView">

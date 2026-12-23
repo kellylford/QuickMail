@@ -1,6 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:controls="clr-namespace:QuickMail.Controls">
+                    xmlns:controls="clr-namespace:QuickMail.Controls"
+                    xmlns:helpers="clr-namespace:QuickMail.Helpers">
 
     <!-- Visible keyboard focus ring for all controls.
          Theme.FocusIndicator resolves to the theme's high-visibility ring color
@@ -66,16 +67,42 @@
          ContrastThemeStyleCoverTests holds that, and ContrastThemeXamlParseTests parses
          every window with ThemedControls out.
 
-         These are empty on purpose. An empty implicit style changes nothing a user
+         Most are empty on purpose. An empty implicit style changes nothing a user
          sees: the control keeps WPF's default template and its contrast theme colors,
          and ThemedControls' own style wins wherever it is merged, which is after this
-         file. The one setter, on ListBoxItem, gives list rows the same focus ring
-         ListViewItem and TreeViewItem get above. -->
+         file. Two have something in them: ListBoxItem gives list rows the same focus ring
+         ListViewItem and TreeViewItem get above, and ListBox and ListView keep an empty
+         list in the Tab order (below). -->
     <Style TargetType="ListBoxItem">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisual}"/>
     </Style>
-    <Style TargetType="ListBox"/>
-    <Style TargetType="ListView"/>
+
+    <!-- An empty list is a Tab stop, as a native list box is (#1425). WPF turns IsTabStop
+         off for ListBox and everything built on it, because Tab lands on a row; with no rows
+         Tab skipped the list. Only while it is empty: with rows, the row is the one stop.
+         A list that sets IsTabStop itself keeps its own value. While it is empty the list
+         itself has focus, so it needs the focus ring its rows have, and its arrow keys must
+         not move to a control nearby. ThemedControls repeats all three, since its style
+         replaces this one; a view's own list style gets them by being BasedOn the shared
+         style (EmptyListTabStopTests). -->
+    <Style TargetType="ListBox">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisual}"/>
+        <Setter Property="helpers:EmptyListArrowKeys.StayInList" Value="True"/>
+        <Style.Triggers>
+            <Trigger Property="HasItems" Value="False">
+                <Setter Property="IsTabStop" Value="True"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style TargetType="ListView">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisual}"/>
+        <Setter Property="helpers:EmptyListArrowKeys.StayInList" Value="True"/>
+        <Style.Triggers>
+            <Trigger Property="HasItems" Value="False">
+                <Setter Property="IsTabStop" Value="True"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
     <Style TargetType="ComboBox"/>
     <Style TargetType="ComboBoxItem"/>
     <Style TargetType="MenuItem"/>

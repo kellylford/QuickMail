@@ -434,7 +434,8 @@ public sealed class ViewManagerTabOrderTests
 
             TabOrderWalker.StartAt(window, Named<TextBox>(window, "NameBox"), "NameBox");
             var stops = TabOrderWalker.Walk(window);
-            Assert.Equal(new[] { "SaveEditButton", "CancelEditButton" }, stops.Take(2).ToList());
+            Assert.Equal(new[] { "SetHotkeyButton", "ClearHotkeyButton", "UnlimitedDaysCheckBox", "SaveEditButton", "CancelEditButton" },
+                stops.Take(5).ToList());
         }
         finally { CloseAndReleaseFocus(window); }
     }
@@ -456,6 +457,48 @@ public sealed class ViewManagerTabOrderTests
             Assert.False(Named<Button>(window, "SaveEditButton").IsVisible);
             Assert.True(Named<Button>(window, "SaveViewAndCloseButton").IsVisible);
             AssertNoSharedAccessKeys(window, "Save View");
+        }
+        finally { CloseAndReleaseFocus(window); }
+    }
+
+    /// <summary>
+    /// #1428: the name box, where Save View opens, was the last field, so Tab from it met Save View and
+    /// Cancel before the shortcut and the day limit drawn above it.
+    /// </summary>
+    [StaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SaveViewTabsFromTheNameThroughTheSettingsToTheButtons(bool allMessages)
+    {
+        var vm = new ViewManagerViewModel(new StubViewService(), new StubConfigService(), new StubCommandRegistry(),
+            [], null, null, ViewMode.Messages, MessageFilter.All, MessageSort.DateDescending, isCreateMode: true);
+        var window = OffScreen(new ViewManagerWindow(vm, createMode: true));
+        window.Show();
+        try
+        {
+            TabOrderWalker.Drain();
+            vm.EditName = "My view";               // Save View needs a name and a valid day limit
+            vm.EditUnlimitedDays = allMessages;
+            vm.EditDaysOfMail = "7";
+            window.UpdateLayout();
+            TabOrderWalker.Drain();
+
+            string[] expected = allMessages
+                ? ["SetHotkeyButton", "ClearHotkeyButton", "UnlimitedDaysCheckBox", "SaveViewAndCloseButton", "CloseButton", "NameBox"]
+                : ["SetHotkeyButton", "ClearHotkeyButton", "UnlimitedDaysCheckBox", "DayLimitBox", "SaveViewAndCloseButton", "CloseButton", "NameBox"];
+
+            var name = Named<TextBox>(window, "NameBox");
+            TabOrderWalker.StartAt(window, name, "NameBox");
+            Assert.Equal(expected, TabOrderWalker.Walk(window));
+
+            TabOrderWalker.StartAt(window, name, "NameBox");
+            Assert.Equal(expected.SkipLast(1).Reverse().Append("NameBox"), TabOrderWalker.WalkBackward(window));
+
+            // The order is the one drawn, top to bottom.
+            double Top(string field) => Named<FrameworkElement>(window, field).TranslatePoint(new Point(0, 0), window).Y;
+            Assert.True(Top("NameBox") < Top("SetHotkeyButton"));
+            Assert.True(Top("SetHotkeyButton") < Top("UnlimitedDaysCheckBox"));
+            Assert.True(Top("UnlimitedDaysCheckBox") < Top("SaveViewAndCloseButton"));
         }
         finally { CloseAndReleaseFocus(window); }
     }
@@ -847,7 +890,7 @@ public sealed class ViewManagerTabOrderTests
             TabOrderWalker.StartAt(window, Named<Button>(window, "SetHotkeyButton"), "SetHotkeyButton");
             var stops = TabOrderWalker.Walk(window);
             Assert.DoesNotContain("ViewsList", stops);
-            Assert.Equal(new[] { "ClearHotkeyButton", "UnlimitedDaysCheckBox", "NameBox", "SaveViewAndCloseButton", "CloseButton", "SetHotkeyButton" },
+            Assert.Equal(new[] { "ClearHotkeyButton", "UnlimitedDaysCheckBox", "SaveViewAndCloseButton", "CloseButton", "NameBox", "SetHotkeyButton" },
                 stops.Take(6).ToList());
         }
         finally { CloseAndReleaseFocus(window); }

@@ -386,7 +386,7 @@ public partial class AddAccountViewModel : AccountEditorViewModel, IDisposable
         if (ReferenceEquals(match, SelectedProvider)) return;
 
         _assigningFromUsernameMatch = true;
-        try { SelectedProvider = match; }
+        try { SelectProviderFromAddress(match); }
         finally { _assigningFromUsernameMatch = false; }
     }
 
@@ -443,7 +443,7 @@ public partial class AddAccountViewModel : AccountEditorViewModel, IDisposable
             {
                 // Never a silent empty state: say what happened, name the routes that need no server
                 // settings at all, and open the fields to be filled in.
-                IsAdvancedExpanded = true;
+                SetAdvancedExpanded(true);
                 SetStatusOutcome($"No settings found for {domain}. If this is a work or school Microsoft 365 "
                                + "account, choose Outlook.com / Microsoft 365 as the provider and sign in. "
                                + "Otherwise enter your IMAP host under Advanced settings.");
@@ -453,7 +453,7 @@ public partial class AddAccountViewModel : AccountEditorViewModel, IDisposable
                 // Name the provider its DNS points at, and say what the evidence was — this came from
                 // where the domain delivers its mail, not from anything the user typed.
                 var provider = SelectedProvider?.DisplayName ?? found.DisplayName ?? domain;
-                StatusText = $"{domain} delivers its mail to {provider}, according to its DNS records. "
+                StatusText = $"{domain} delivers its mail to {provider}, according to its DNS records.{NoPasswordNeeded} "
                            + "Open Advanced settings if you would rather enter your own servers.";
             }
             else if (found.Source != DiscoverySource.DnsMailHost && ApplyDiscovered(found))
@@ -462,7 +462,7 @@ public partial class AddAccountViewModel : AccountEditorViewModel, IDisposable
                 // Name the hosts, not just the provider. These servers are about to receive the
                 // user's password and they arrived over the network, so they should not be applied
                 // behind a collapsed expander without ever being stated.
-                StatusText = $"Settings found for {label}: {found.ImapHost} and {found.SmtpHost}.";
+                StatusText = $"Settings found for {label}: {found.ImapHost} and {found.SmtpHost}.{NoPasswordNeeded}";
             }
             else
             {
@@ -475,7 +475,7 @@ public partial class AddAccountViewModel : AccountEditorViewModel, IDisposable
         {
             // DiscoverAsync already absorbs network failures, so reaching here is unexpected — still
             // surface it rather than leaving the dialog looking like nothing happened.
-            IsAdvancedExpanded = true;
+            SetAdvancedExpanded(true);
             SetStatusOutcome($"Couldn't look up settings for {domain}: {ex.Message}");
         }
         finally
@@ -483,6 +483,15 @@ public partial class AddAccountViewModel : AccountEditorViewModel, IDisposable
             IsBusy = false;
         }
     }
+
+    /// <summary>
+    /// Added to a lookup's result when the account signs in on the provider's own page. The user is
+    /// usually in the password box by then, and it stays until they leave it.
+    /// </summary>
+    private string NoPasswordNeeded =>
+        IsOAuth2 ? " This address signs in with Microsoft, so no password is needed."
+        : IsGoogleOAuth ? " This address signs in with Google, so no password is needed."
+        : string.Empty;
 
     public AccountModel ToAccountModel()
     {
