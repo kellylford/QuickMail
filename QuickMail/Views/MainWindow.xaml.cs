@@ -130,6 +130,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // AND whenever Win32 focus sits inside the WebView2's child HWND — the two states this has to
     // tell apart (issue #672).
     private bool _messageBodyHasFocus;
+
+    // Where the user was when they went into a menu, the toolbar or the palette, or pressed a key.
+    private readonly CommandOrigin _origin = new();
     private CoreWebView2Environment? _webViewEnvironment;
 
     /// <summary>Pairs the reading pane's navigations with the links the user activated (#728 review).</summary>
@@ -302,9 +305,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // handler has to remember to clear it. handledEventsToo is needed for the CLEARING half:
         // focus landing on a control that marks the event handled must still reset the flag, and a
         // flag left set while another pane holds focus is the staleness the guards below reject.
-        AddHandler(UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(
-            (_, e) => _messageBodyHasFocus = MessageBodyFocusFlag.AfterWpfFocus(e.NewFocus, MessageBody)),
-            handledEventsToo: true);
+        AddHandler(UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(TrackWhereFocusIs), handledEventsToo: true);
         // The setting half's other source (#1244). GotKeyboardFocus names the body only when something
         // calls Focus() on it (Enter on a message, F6). Tab from the Date field, and the Shift+Tab that
         // comes back in from the account list, go in through WPF's keyboard navigation, which hands focus
@@ -425,6 +426,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // window, the one whose folder tree the command came from; when the box closes, Windows
         // reactivates it and WPF gives focus back to the tree item it was on, which keeps it
         // (FolderList_GotKeyboardFocus, #1273).
+        // Empty Trash goes by the folder tree's selection from the key, the menu, the toolbar and the
+        // palette alike, when the tree is where the user was (#1278).
+        vm.FolderTreePlaceRequested = () => (_origin.Current == FocusPlace.FolderTree, FolderList.SelectedItem as FolderTreeNode);
+        vm.FolderTreeHoldsFocusRequested = IsFolderTreeLogicallyFocused;
         vm.InformationRequested = (message, title) =>
             SafeModal.MessageBox(SafeModal.OwnerFor(this), message, title, MessageBoxButton.OK, MessageBoxImage.Warning);
         // Win32 file dialogs are View-layer (CLAUDE.md MVVM rules); the VM requests a
@@ -2444,7 +2449,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (Enum.TryParse<Key>(char.IsDigit(letter) ? "D" + letter : letter.ToString().ToUpperInvariant(), out var key)
             && _registry.FindByGesture(key, ModifierKeys.Alt) is { } command)
         {
-            command.Execute();
+            _origin.Run(FocusPlace.MessageBody, command.Execute);
             return;
         }
         _menuEnteredFromBody = _vm.IsMessageOpen;
@@ -2868,33 +2873,34 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var cmd = _registry.FindByGesture(key, modifiers);
         if (cmd != null)
         {
-            var available = cmd.IsAvailable?.Invoke() ?? true;
-            LogService.Debug($"OnWindowKeyDown registry: id='{cmd.Id}' key={key} mod={modifiers} focused={Keyboard.FocusedElement?.GetType().Name} isAvailable={available}");
-            if (available)
+            var place = ReferenceEquals(e.OriginalSource, MessageBody) ? FocusPlace.MessageBody : PlaceNow();
+            // Whether the command is available and what it acts on are both answered from the same place.
+            _origin.Run(place, () =>
             {
+                var available = cmd.IsAvailable?.Invoke() ?? true;
+                LogService.Debug($"OnWindowKeyDown registry: id='{cmd.Id}' key={key} mod={modifiers} focused={Keyboard.FocusedElement?.GetType().Name} isAvailable={available}");
+                if (!available) return;
                 // A key from the message body arrives inside WebView2's AcceleratorKeyPressed callback. It
                 // runs after that returns: see MessageWindow.DispatchRegistryGesture.
                 if (ReferenceEquals(e.OriginalSource, MessageBody))
                     RelayCommandFromBody(() => { if (cmd.IsAvailable?.Invoke() ?? true) cmd.Execute(); });
                 else cmd.Execute();
                 e.Handled = true;
-            }
+            });
         }
     }
 
-    private void OpenCommandPalette()
+    /// <param name="from">Where the user was, when that isn't where focus is now: chosen from a menu.</param>
+    private void OpenCommandPalette(FocusPlace? from = null)
     {
+        var place = from ?? PlaceNow();
         // Remember what had focus so it can be restored. Inside the message body WPF reports nothing focused
         // (#672), so note that separately: otherwise closing a palette opened while reading (#676) dropped
         // the user on the message list.
         var previousFocus = Keyboard.FocusedElement as IInputElement;
         var fromMessageBody = IsMessageBodyFocused;
 
-        var palette = new CommandPaletteWindow(_registry) { Owner = this };
-        // From the View menu, focus was already in the menu bar: what matters is where it was before that.
-        _targetBeforeOpening = TargetBehindMenu();
-        // Queued behind a chosen command, which the palette queues before it closes.
-        palette.Closed += (_, _) => Dispatcher.InvokeAsync(() => _targetBeforeOpening = null, DispatcherPriority.Input);
+        var palette = new CommandPaletteWindow(_registry) { Owner = this, RunChosen = command => _origin.Run(place, command) };
 
         if (!(fromMessageBody && _vm.IsMessageOpen))
         {
@@ -3106,14 +3112,15 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // Account-group nodes (IsHeader=true) and intermediate path nodes (Folder=null) are skipped.
     private async void FolderList_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        // Unmatched text is not recorded here: the same keystroke comes again as text input.
         if (TryGetTypeAheadKeyText(e, out var searchText) &&
-            TryPeekTypeAheadPrefix(searchText, FolderList, out var peeked) &&
-            TreeViewFocusHelper.TrySelectNextMatch(FolderList, FolderList.Items.OfType<FolderTreeNode>(), peeked))
+            _typeAhead.TrySelect(searchText, FolderList, SelectFolderByTypedName, recordUnmatched: false))
         {
-            CommitTypeAheadPrefix(peeked, FolderList);
             e.Handled = true;
             return;
         }
+
+        if (TreeViewFocusHelper.TryTypeAheadBackspace(e, _typeAhead, FolderList)) return;
 
         if (e.Key == Key.Enter &&
             FolderList.SelectedItem is FolderTreeNode node &&
@@ -3123,6 +3130,38 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             await NavigateThenFocusAsync(() => _vm.SelectFolderCommand.ExecuteAsync(node.Folder));
         }
     }
+
+    private void TrackWhereFocusIs(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        // Before the body flag below moves on: it says whether the body is where focus is coming from.
+        if (IsInMenuOrToolbar(e.NewFocus)) _origin.EnteredBar(ComingFrom(e.OldFocus));
+        else LeaveBar();
+        _messageBodyHasFocus = MessageBodyFocusFlag.AfterWpfFocus(e.NewFocus, MessageBody);
+    }
+
+    // The command still has to run: a menu queues its own at Render, and a toolbar button raises Click
+    // after giving focus back. Background is behind both.
+    private void LeaveBar()
+    {
+        if (_origin.LeftBar() is { } visit)
+            Dispatcher.InvokeAsync(() => _origin.Forget(visit), DispatcherPriority.Background);
+    }
+
+    // Null when focus was already in a menu or the toolbar, or nowhere: the window was activated again.
+    private FocusPlace? ComingFrom(object? oldFocus) =>
+        IsInMenuOrToolbar(oldFocus) || (oldFocus is null && !IsMessageBodyFocused) ? null : PlaceOf(oldFocus);
+
+    // The body is asked about first: while it has focus, nothing WPF reports can be where the user is.
+    private FocusPlace PlaceOf(object? focused) =>
+        IsMessageBodyFocused ? FocusPlace.MessageBody
+        : focused is DependencyObject element && IsDescendantOf(FolderList, element) ? FocusPlace.FolderTree
+        : FocusPlace.Elsewhere;
+
+    // Where the user is as they press a key. In a menu or the toolbar, where they went in from.
+    private FocusPlace PlaceNow() =>
+        IsInMenuOrToolbar(Keyboard.FocusedElement)
+            ? _origin.Current ?? FocusPlace.Elsewhere
+            : PlaceOf(Keyboard.FocusedElement);
 
     private void FolderList_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
@@ -3148,9 +3187,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // does, and that item is where the next Shift+F10 acts. Following the open folder here moved
         // focus and selection off it the moment the menu closed, so a second Delete Folder acted on
         // another folder. Only arriving from another pane of this window goes to the open folder.
-        if (e.NewFocus is TreeViewItem && IsFocusReturning(e.OldFocus))
+        // The toolbar gives focus back the same way, and before its button's click is raised, so
+        // following the open folder there changed which folder the button acted on (#1278).
+        if (e.NewFocus is TreeViewItem &&
+            (IsFocusReturning(e.OldFocus) || _origin is { InBar: true, Current: FocusPlace.FolderTree }))
         {
-            LogService.Debug("[FOCUS] folder tree: focus returned from a menu or another window; the item keeps it");
+            LogService.Debug("[FOCUS] folder tree: focus returned from a menu, the toolbar or another window; the item keeps it");
             return;
         }
 
@@ -3178,10 +3220,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // items — never the visible tree as a whole (see TreeViewFocusHelper.TrySelectNextMatch).
     private void FolderList_PreviewTextInput(object sender, System.Windows.Input.TextCompositionEventArgs e)
     {
-        if (TryBuildTypeAheadPrefix(e.Text, FolderList, out var prefix) &&
-            TreeViewFocusHelper.TrySelectNextMatch(FolderList, FolderList.Items.OfType<FolderTreeNode>(), prefix))
+        if (TreeViewFocusHelper.ModifiersAllowTypeAhead &&
+            _typeAhead.TrySelect(e.Text, FolderList, SelectFolderByTypedName))
             e.Handled = true;
     }
+
+    private bool SelectFolderByTypedName(string typed) =>
+        TreeViewFocusHelper.TrySelectNextMatch(FolderList, FolderList.Items.OfType<FolderTreeNode>(), typed);
 
     private void MessageList_PreviewTextInput(object sender, TextCompositionEventArgs e)
     {
@@ -5152,6 +5197,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var before = _messageBodyHasFocus;
         var wpfFocused = Keyboard.FocusedElement;
         _messageBodyHasFocus = MessageBodyFocusFlag.AfterBrowserFocus(before, wpfFocused, MessageBody);
+        // From the toolbar straight into the page, by a click, WPF reports no focus change at all.
+        if (wpfFocused is null) LeaveBar();
         // Measures #1244's assumption that this is raised every time the browser takes focus, Tab-in included.
         if (LogService.DebugMode)
             LogService.Debug($"[FOCUS] MessageBody GotFocus flag {before}->{_messageBodyHasFocus} " +
@@ -7171,7 +7218,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         Dispatcher.InvokeAsync(() =>
         {
             if (BodyKeyRelay.CanRun(this))
-                FailureReport.RunCommand(command, FailureReport.ChooseOwner(this, this));
+                FailureReport.RunCommand(() => _origin.Run(FocusPlace.MessageBody, command), FailureReport.ChooseOwner(this, this));
         }, DispatcherPriority.Input);
 
     Action? IParksMessageBodyFocus.MoveFocusOutOfMessageBody() => MoveFocusOutOfMessageBody();
@@ -8412,11 +8459,18 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // Where the move commands act: the Accounts list, or the folder tree.
     private bool IsArrangeScope() => AccountList.IsKeyboardFocusWithin || FolderList.IsKeyboardFocusWithin;
 
+    // A menu or the toolbar, which borrow keyboard focus and leave the window's logical focus alone:
+    // each is a focus scope of its own.
+    private bool IsInMenuOrToolbar(object? focused) =>
+        focused is DependencyObject element && FocusManager.GetFocusScope(element) is { } scope && !ReferenceEquals(scope, this);
+
     // The folder tree has keyboard focus, or had it when the menu bar or the Command Palette took it
     // for a moment: the window's logical focus survives both. The message body is checked first:
     // while the WebView2 has focus WPF reports nothing focused, and the window's logical focus can
-    // still name the tree item the user left (#672).
+    // still name the tree item the user left (#672). While a command is being asked for, where it was
+    // asked from is recorded, and that settles it (#1278).
     private bool IsFolderTreeLogicallyFocused() =>
+        _origin.Current is { } place ? place == FocusPlace.FolderTree :
         !IsMessageBodyFocused &&
         (FolderList.IsKeyboardFocusWithin ||
          (FocusManager.GetFocusedElement(this) is DependencyObject logical && IsDescendantOf(FolderList, logical)));
@@ -9346,7 +9400,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     }
 
     private void MenuCommandPalette_Click(object sender, RoutedEventArgs e)
-        => OpenCommandPalette();
+        => OpenCommandPalette(_origin.Current ?? FocusPlace.Elsewhere);
 
     private void MenuFolderPicker_Click(object sender, RoutedEventArgs e)
         => OpenFolderPicker();

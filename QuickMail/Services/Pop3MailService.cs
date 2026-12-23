@@ -1423,8 +1423,7 @@ public class Pop3MailService : IMailService
     {
         var text = MimeText.Body(msg, MimeKit.Text.TextFormat.Plain);
         if (string.IsNullOrWhiteSpace(text))
-            // includeLinkTargets: false because this is a preview — see HtmlStripper.
-            text = Helpers.HtmlStripper.ToPlainText(MimeText.Body(msg, MimeKit.Text.TextFormat.Html), includeLinkTargets: false);
+            text = Helpers.HtmlPreview.ToText(MimeText.Body(msg, MimeKit.Text.TextFormat.Html));
         if (string.IsNullOrWhiteSpace(text)) return string.Empty;
 
         var joined = ImapMailService.ExtractPreviewLines(text, 3);

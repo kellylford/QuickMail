@@ -211,9 +211,11 @@
                             <StackPanel>
                                 <CheckBox Content="Confirm before emptying _trash"
                                           IsChecked="{Binding ConfirmEmptyTrash, Mode=TwoWay}"
-                                          AutomationProperties.Name="Confirm before emptying trash"/>
-                                <TextBlock Text="Recommended: emptying trash cannot be undone."
-                                           Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,0"/>
+                                          AutomationProperties.Name="Confirm before emptying trash"
+                                          AutomationProperties.HelpText="With more than one account, QuickMail still asks if no folder is open, or if the folder tree and the folder you have open are for different accounts."/>
+                                <TextBlock Text="Recommended: emptying trash cannot be undone. With more than one account, QuickMail still asks if no folder is open, or if the folder tree and the folder you have open are for different accounts."
+                                           Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}"
+                                           TextWrapping="Wrap" Margin="0,3,0,0"/>
                                 <!-- Recent folders on the Move to Folder and Copy to Folder submenus. No access key: every
                                      letter in the label is already taken on this tab, and a shared one cycles. -->
                                 <Label x:Name="RecentFolderCountLabel"

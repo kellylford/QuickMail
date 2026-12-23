@@ -56,7 +56,7 @@ public class MessageBodyKeyRelayTests
         // WPF reports nothing focused inside the message body (#672), so the palette's own "restore what had
         // focus" fell back to the message list, and closing it read as the message having closed itself.
         var code = Source("MainWindow.xaml.cs");
-        var start = code.IndexOf("private void OpenCommandPalette()", StringComparison.Ordinal);
+        var start = code.IndexOf("private void OpenCommandPalette(", StringComparison.Ordinal);
         Assert.True(start >= 0, "OpenCommandPalette is gone.");
         var body = code[start..code.IndexOf("\n    }", start, StringComparison.Ordinal)];
 
@@ -77,7 +77,7 @@ public class MessageBodyKeyRelayTests
         // the message list it did not (#676, found by ear). That is the modal loop + WebView2 combination CLAUDE.md
         // describes for GrabAddresses, and the fix is the same: no ShowDialog on the path from the message body.
         var code = Source("MainWindow.xaml.cs");
-        var start = code.IndexOf("private void OpenCommandPalette()", StringComparison.Ordinal);
+        var start = code.IndexOf("private void OpenCommandPalette(", StringComparison.Ordinal);
         Assert.True(start >= 0, "OpenCommandPalette is gone.");
         var body = code[start..code.IndexOf("\n    }", start, StringComparison.Ordinal)];
         var branch = body.IndexOf("if (!(fromMessageBody && _vm.IsMessageOpen))", StringComparison.Ordinal);
@@ -102,7 +102,7 @@ public class MessageBodyKeyRelayTests
         // runs would open a dialog with a text box over a focused message body. So with a command chosen, the
         // return is queued behind it, and only taken while this window is active with the message still open.
         var code = Source("MainWindow.xaml.cs");
-        var start = code.IndexOf("private void OpenCommandPalette()", StringComparison.Ordinal);
+        var start = code.IndexOf("private void OpenCommandPalette(", StringComparison.Ordinal);
         Assert.True(start >= 0, "OpenCommandPalette is gone.");
         var body = code[start..code.IndexOf("\n    }", start, StringComparison.Ordinal)];
 
@@ -122,7 +122,7 @@ public class MessageBodyKeyRelayTests
         Assert.True(run >= 0, "RunSelected is gone.");
         var runBody = palette[run..palette.IndexOf("\n    }", run, StringComparison.Ordinal)];
         // Run through FailureReport.RunCommand (#1123), so a failing command is reported rather than kept unseen.
-        var queue = runBody.IndexOf("InvokeAsync(() => FailureReport.RunCommand(() => cmd.Execute()", StringComparison.Ordinal);
+        var queue = runBody.IndexOf("InvokeAsync(() => FailureReport.RunCommand(() => run(cmd.Execute)", StringComparison.Ordinal);
         var dismiss = runBody.IndexOf("Dismiss(chosen: true);", StringComparison.Ordinal);
         Assert.True(queue >= 0 && dismiss > queue, "The command must be queued before the palette closes.");
     }
@@ -134,7 +134,7 @@ public class MessageBodyKeyRelayTests
         // Unless it stands aside while the palette puts focus back, the two race, and OnActivated's could undo
         // where a chosen command put focus.
         var code = Source("MainWindow.xaml.cs");
-        var start = code.IndexOf("private void OpenCommandPalette()", StringComparison.Ordinal);
+        var start = code.IndexOf("private void OpenCommandPalette(", StringComparison.Ordinal);
         Assert.True(start >= 0, "OpenCommandPalette is gone.");
         var palette = code[start..code.IndexOf("\n    }", start, StringComparison.Ordinal)];
         var set = palette.IndexOf("_paletteRestoresFocus = true;", StringComparison.Ordinal);

@@ -215,6 +215,9 @@ public class MailServiceRouter : IMailService, IConnectionProbe
     public Task<int> EmptyTrashAsync(Guid accountId, CancellationToken ct = default)
         => For(accountId).EmptyTrashAsync(accountId, ct);
 
+    public Task<int> EmptyTrashFolderAsync(Guid accountId, string folderName, CancellationToken ct = default)
+        => For(accountId).EmptyTrashFolderAsync(accountId, folderName, ct);
+
     public bool ListingIsAuthoritativeForDeletions(Guid accountId)
         => For(accountId).ListingIsAuthoritativeForDeletions(accountId);
 
