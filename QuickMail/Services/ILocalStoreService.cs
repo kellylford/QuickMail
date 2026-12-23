@@ -159,6 +159,12 @@ public interface ILocalStoreService
     Task<Dictionary<string, bool>> LoadFolderReadStatesAsync(Guid accountId, string folderName);
 
     /// <summary>
+    /// Every cached copy, in any folder of the account, of the messages with these Message-ID headers.
+    /// The ids are matched as they were stored. Indexed, so it is quick however much mail is cached.
+    /// </summary>
+    Task<List<MailMessageSummary>> LoadCopiesAsync(Guid accountId, IReadOnlyCollection<string> internetMessageIds);
+
+    /// <summary>
     /// Id, date and read state for every message in the folder — the three columns an id listing is
     /// made of, and nothing else. The POP3 backend answers <c>GetFolderMessageIdDatesAsync</c> from
     /// the cache, which otherwise means materialising every fifteen-column summary in the folder

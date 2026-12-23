@@ -1328,6 +1328,24 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         finally { await folder.CloseAsync(false, ct); }
     }
 
+    public async Task<FolderListing> ListFolderAsync(Guid accountId, string folderName, CancellationToken ct = default)
+    {
+        using var lease = await RentClientAsync(accountId, ImapLeasePriority.Background, ct);
+        var client = lease.Client;
+        var folder = await client.GetFolderAsync(folderName, ct);
+        await folder.OpenAsync(FolderAccess.ReadOnly, ct);
+        try
+        {
+            if (folder.Count == 0) return new FolderListing([], new HashSet<string>());
+            // Two searches in one visit: ids alone, so it stays small however big the folder is.
+            var all    = await folder.SearchAsync(SearchQuery.All, ct);
+            var unread = await folder.SearchAsync(SearchQuery.NotSeen, ct);
+            static string Id(UniqueId u) => u.Id.ToString(CultureInfo.InvariantCulture);
+            return new FolderListing(all.Select(Id).ToList(), unread.Select(Id).ToHashSet(StringComparer.Ordinal));
+        }
+        finally { await folder.CloseAsync(false, ct); }
+    }
+
     // The sweep never routes an IMAP folder here: it only lists when a folder's numeric high-water mark is
     // "0", which for IMAP means an empty cache, and that case short-circuits to the initial fetch (IMAP UIDs
     // are numeric, so a populated folder always takes the incremental branch). Client rules call it once per

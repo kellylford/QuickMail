@@ -2813,12 +2813,26 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _folderCts?.Cancel();
         ReplaceCts(ref _folderCts, out var ct);
 
+        // How far each folder's cache had got when it was read. "Newer than" has to be asked from there:
+        // the folders are fetched one after another, and a message the live sync caches meanwhile is
+        // neither among the rows read nor newer than the cache by then, so it was left out (#1309).
+        var readUpTo = new Dictionary<(Guid, string), string>();
+
         try
         {
             if (!OnlineMode)
             {
                 // ── Phase 1: show cache immediately ──────────────────────────────────
-                var cached = await LoadCachedViewMessagesAsync(view);
+                var cached = new List<MailMessageSummary>();
+                foreach (var vf in view.Folders)
+                {
+                    // Guard: skip any sentinel folder names accidentally stored in older views.
+                    if (vf.FolderFullName.StartsWith('\x00')) continue;
+                    readUpTo[(vf.AccountId, vf.FolderFullName)] =
+                        await _localStore.GetMaxMessageKeyAsync(vf.AccountId, vf.FolderFullName);
+                    var msgs = await _localStore.LoadFolderSummariesAsync(vf.AccountId, vf.FolderFullName);
+                    cached.AddRange(msgs);
+                }
                 if (!IsCurrentFolderLoad(loadVersion, expectedFolder)) return;
 
                 await ResolveFlagNamesAsync(cached);
@@ -2832,6 +2846,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // ── Phase 2: IMAP fetch ────────────────────────────────────────────────
             ct.ThrowIfCancellationRequested();
             IsBusy = true;
+            var (shownBefore, isReload) = RowsBeforeFetch();
             var fetched = new AggregateFetch();
             var newMessages = fetched.Messages;
             foreach (var vf in view.Folders)
@@ -2847,72 +2862,44 @@ public partial class MainViewModel : ObservableObject, IDisposable
                             ? await _imap.GetMessagesSinceDateAsync(
                                 vf.AccountId, vf.FolderFullName, DateTime.UtcNow.AddDays(-_syncDays), ct)
                             : await _imap.GetMessageSummariesAsync(vf.AccountId, vf.FolderFullName, 50000, ct);
-                        fetched.Listed.Add((vf.AccountId, vf.FolderFullName));
                     }
                     else
                     {
-                        msgs = await FetchFolderNewMessagesAsync(vf.AccountId, vf.FolderFullName, fetched, ct);
+                        msgs = await FetchFolderNewMessagesAsync(
+                            vf.AccountId, vf.FolderFullName, ct, readUpTo[(vf.AccountId, vf.FolderFullName)]);
                     }
                     // Aggregate view — stamp each message with the stored view's plain folder name as a
                     // fallback; ApplyFolderDisplayNames below overwrites it with the account-qualified
                     // form for folders known to the cache (#423). Single-folder loads don't come here.
                     foreach (var m in msgs) m.FolderDisplayName = vf.FolderDisplayName;
                     newMessages.AddRange(msgs);
+                    fetched.Answered.Add((vf.AccountId, vf.FolderFullName));
                 }
                 catch (OperationCanceledException) { throw; }
                 catch (Exception ex)
                 {
+                    fetched.Failed.Add((vf.AccountId, vf.FolderFullName));
                     LogService.Log($"ViewFolders fetch {vf.AccountDisplayName}/{vf.FolderDisplayName}", ex);
                 }
             }
             if (!IsCurrentFolderLoad(loadVersion, expectedFolder)) return;
 
-            // #423 (Kelly round 2): Phase 2 inserts via InsertMessageSorted (not SetMessages), so these
-            // freshly-fetched rows must be account-qualified here too — otherwise a multi-account saved
-            // view shows qualified cached rows next to unqualified fresh ones. Keeps the plain stamp
-            // above as the miss fallback for folders not in the cache.
-            ApplyFolderDisplayNames(newMessages);
-            // Same reason, same rows: these bypass SetMessages, so the derived watch flag has to be
-            // stamped here too or the newest rows speak no watch state while the cached ones do.
-            StampWatchedFlags(newMessages);
-
-            // A saved view can span folders (and Gmail copies), so key by global message identity
-            // to collapse duplicate copies against what is already shown (issue #220).
-            var existingById = Messages
-                .ToDictionary(MessageDeduplicator.CollapseKeyFor, StringComparer.Ordinal);
-
-            foreach (var msg in newMessages.OrderByDescending(m => m.Date))
-            {
-                if (!IsCurrentFolderLoad(loadVersion, expectedFolder)) return;
-                var key = MessageDeduplicator.CollapseKeyFor(msg);
-                if (existingById.TryGetValue(key, out var prior))
-                {
-                    ReconcileMessageState(prior, msg);
-                    continue;
-                }
-                if (!MatchesFilter(msg) || !MatchesDayLimit(msg)) continue;
-                InsertMessageSorted(msg);
-                existingById[key] = msg;
-            }
-
-            RemoveVanishedMessages(fetched);
-
-            if (!IsCurrentFolderLoad(loadVersion, expectedFolder)) return;
+            if (OnlineMode) ShowServerListing(fetched, shownBefore, isReload);
+            else MergeFetched(fetched);
 
             if (!OnlineMode && newMessages.Count > 0)
                 CacheAndSettleRules(newMessages);
 
-            var count = Messages.Count;
-            StatusText = count == 0
-                ? $"No messages in {view.Name}."
-                : $"{count} messages in {view.Name}.";
+            string Loaded(int n) => n == 0 ? $"No messages in {view.Name}." : $"{n} messages in {view.Name}.";
+            StatusText = Loaded(Messages.Count);
 
             RebuildActiveGroupView();
 
             StartPrefetchTopOfFolder();
 
-            RemoveDeletedElsewhereAsync(fetched, () => LoadCachedViewMessagesAsync(view), loadVersion, expectedFolder, ct)
-                .LogFaults("reconcile after saved view load");
+            if (!OnlineMode)
+                RemoveDeletedElsewhereAsync(fetched, Loaded, loadVersion, expectedFolder, ct)
+                    .LogFaults("reconcile after saved view load");
         }
         catch (OperationCanceledException)
         {
@@ -2930,18 +2917,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (loadVersion == _folderLoadVersion)
                 IsBusy = false;
         }
-    }
-
-    private async Task<List<MailMessageSummary>> LoadCachedViewMessagesAsync(SavedView view)
-    {
-        var cached = new List<MailMessageSummary>();
-        foreach (var vf in view.Folders)
-        {
-            // Guard: skip any sentinel folder names accidentally stored in older views.
-            if (vf.FolderFullName.StartsWith('\x00')) continue;
-            cached.AddRange(await _localStore.LoadFolderSummariesAsync(vf.AccountId, vf.FolderFullName));
-        }
-        return cached;
     }
 
     internal void ApplySettings(ConfigModel cfg)
@@ -4068,6 +4043,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 }
 
                 var sweepNew = 0;
+                var anyFolderSynced = false;
                 var pacedDelays = 0;
 
                 foreach (var (account, folder, isInbox) in jobs)
@@ -4090,6 +4066,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                         var incoming = await _syncService.SyncFolderFullAsync(account, folder, ct)
                             .ConfigureAwait(false);
                         sweepNew += incoming.Count;
+                        anyFolderSynced = true;
                         // A POP3 Inbox sync is a collection: its server's word on the account (#1137).
                         // Quiet for an account already connected.
                         if (isInbox)
@@ -4136,6 +4113,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     try { await Task.Delay(TimeSpan.FromMilliseconds(250), ct).ConfigureAwait(false); pacedDelays++; }
                     catch (OperationCanceledException) { break; }
                 }
+
+                // A quiet account raises no FolderSynced, and it is still up to date as of now.
+                if (anyFolderSynced && !ct.IsCancellationRequested)
+                    _ui.Post(() => LastSyncText = $"Synced {DateTime.Now:t}");
 
                 // The offline-bodies pass (#637) rides the same timer, after the folders: it picks up
                 // where the startup pass stopped (the per-pass cap), and covers an account that was
@@ -4187,6 +4168,77 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     // ── FolderSynced merge ───────────────────────────────────────────────────────
 
+    /// <summary>
+    /// Which messages belong in the list shown for <paramref name="selected"/>, or null for a list that
+    /// takes no arrivals (a heading, or a saved view, which shows new mail when it is loaded).
+    /// </summary>
+    private Func<MailMessageSummary, bool>? ArrivalFilter(MailFolderModel selected)
+    {
+        if (selected.FullName == AllMailFolder.FullName)
+        {
+            // Global "All Mail" - accept messages from every account except shared mailboxes (#31).
+            return m => !IsSharedAccountId(m.AccountId);
+        }
+        else if (TryGetAccountIdFromSentinel(selected.FullName, out var watchedAccountId))
+        {
+            // Per-account "All Mail" - only messages belonging to that account.
+            return m => m.AccountId == watchedAccountId;
+        }
+        else if (selected.FullName == AllFlaggedFolder.FullName)
+        {
+            // All Flagged Mail — only accept flagged incoming messages (shared mailboxes excluded, #31).
+            return m => m.IsFlagged && !IsSharedAccountId(m.AccountId);
+        }
+        else if (selected.FullName == AllWatchedFolder.FullName)
+        {
+            // Watched Conversations — accept arrivals belonging to a watched conversation. This
+            // branch IS the feature: a reply to a watched thread joins the open folder during sync
+            // with no user action. It must stay above the real-folder branch below, which would
+            // otherwise never let an aggregate see these messages. Shared mailboxes are excluded here
+            // too (#31), so the live path agrees with the cache read in FetchWatchedAsync.
+            return m => IsWatchedMessage(m) && !IsSharedAccountId(m.AccountId);
+        }
+        else if (selected.FullName == OutboxFolder.FullName)
+        {
+            // The Outbox lists the local queue, never synced mail (#637).
+            return _ => false;
+        }
+        else if (IsFolderScopedAggregate(selected.FullName))
+        {
+            // Folder-scoped virtual folders (All Inboxes / Drafts / Sent / Trash / Archive) —
+            // accept messages that came from one of the real folders the aggregate spans.
+            // Build a lookup set once so the per-message check is O(1). Sourcing it from the
+            // same helper the fetch uses keeps live arrivals and the loaded list in agreement.
+            var matchingFolderKeys = new HashSet<(Guid, string)>(
+                FolderScopedAggregateSources(selected.FullName)
+                    .Select(s => (s.Account.Id, s.Folder.FullName.ToUpperInvariant())));
+            return m =>
+                matchingFolderKeys.Contains((m.AccountId, m.FolderName.ToUpperInvariant()));
+        }
+        else if (TryGetContactMailFromSentinel(selected.FullName, out var contactAddress, out var contactDirection))
+        {
+            // Contact mail results (#370) — only accept messages that still match the address, and
+            // never from a shared mailbox (#31), so the live path agrees with the cache read.
+            return m =>
+                MatchesContactAddress(m, contactAddress, contactDirection) && !IsSharedAccountId(m.AccountId);
+        }
+        else if (TryGetSearchResultsFromSentinel(selected.FullName, out var searchQuery, out var searchAccounts))
+        {
+            // Search Results (#717): an arrival joins if its row matches. A word only in its body is not
+            // known yet — the index has not read it — so such a message joins on the next refresh.
+            return m => BelongsInSearchResults(m, searchQuery, searchAccounts);
+        }
+        else if (!selected.IsHeader && selected.AccountId != Guid.Empty)
+        {
+            // Regular folder — only accept messages for this specific folder.
+            return m =>
+                m.AccountId == selected.AccountId &&
+                string.Equals(m.FolderName, selected.FullName, StringComparison.OrdinalIgnoreCase);
+        }
+
+        return null;
+    }
+
     // Called on the UI thread by SyncService after each folder sync.
     // Inserts truly new messages into the live collection in sorted order.
     private void OnFolderSynced(IReadOnlyList<MailMessageSummary> incoming)
@@ -4202,72 +4254,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var selected = SelectedFolder;
         if (selected == null) return;
 
-        IEnumerable<MailMessageSummary> relevant;
-        if (selected.FullName == AllMailFolder.FullName)
-        {
-            // Global "All Mail" - accept messages from every account except shared mailboxes (#31).
-            relevant = incoming.Where(m => !IsSharedAccountId(m.AccountId));
-        }
-        else if (TryGetAccountIdFromSentinel(selected.FullName, out var watchedAccountId))
-        {
-            // Per-account "All Mail" - only messages belonging to that account.
-            relevant = incoming.Where(m => m.AccountId == watchedAccountId);
-        }
-        else if (selected.FullName == AllFlaggedFolder.FullName)
-        {
-            // All Flagged Mail — only accept flagged incoming messages (shared mailboxes excluded, #31).
-            relevant = incoming.Where(m => m.IsFlagged && !IsSharedAccountId(m.AccountId));
-        }
-        else if (selected.FullName == AllWatchedFolder.FullName)
-        {
-            // Watched Conversations — accept arrivals belonging to a watched conversation. This
-            // branch IS the feature: a reply to a watched thread joins the open folder during sync
-            // with no user action. It must stay above the real-folder branch below, which would
-            // otherwise never let an aggregate see these messages. Shared mailboxes are excluded here
-            // too (#31), so the live path agrees with the cache read in FetchWatchedAsync.
-            relevant = incoming.Where(m => IsWatchedMessage(m) && !IsSharedAccountId(m.AccountId));
-        }
-        else if (selected.FullName == OutboxFolder.FullName)
-        {
-            // The Outbox lists the local queue, never synced mail (#637).
-            relevant = [];
-        }
-        else if (IsFolderScopedAggregate(selected.FullName))
-        {
-            // Folder-scoped virtual folders (All Inboxes / Drafts / Sent / Trash / Archive) —
-            // accept messages that came from one of the real folders the aggregate spans.
-            // Build a lookup set once so the per-message check is O(1). Sourcing it from the
-            // same helper the fetch uses keeps live arrivals and the loaded list in agreement.
-            var matchingFolderKeys = new HashSet<(Guid, string)>(
-                FolderScopedAggregateSources(selected.FullName)
-                    .Select(s => (s.Account.Id, s.Folder.FullName.ToUpperInvariant())));
-            relevant = incoming.Where(m =>
-                matchingFolderKeys.Contains((m.AccountId, m.FolderName.ToUpperInvariant())));
-        }
-        else if (TryGetContactMailFromSentinel(selected.FullName, out var contactAddress, out var contactDirection))
-        {
-            // Contact mail results (#370) — only accept messages that still match the address, and
-            // never from a shared mailbox (#31), so the live path agrees with the cache read.
-            relevant = incoming.Where(m =>
-                MatchesContactAddress(m, contactAddress, contactDirection) && !IsSharedAccountId(m.AccountId));
-        }
-        else if (TryGetSearchResultsFromSentinel(selected.FullName, out var searchQuery, out var searchAccounts))
-        {
-            // Search Results (#717): an arrival joins if its row matches. A word only in its body is not
-            // known yet — the index has not read it — so such a message joins on the next refresh.
-            relevant = incoming.Where(m => BelongsInSearchResults(m, searchQuery, searchAccounts));
-        }
-        else if (!selected.IsHeader && selected.AccountId != Guid.Empty)
-        {
-            // Regular folder — only accept messages for this specific folder.
-            relevant = incoming.Where(m =>
-                m.AccountId == selected.AccountId &&
-                string.Equals(m.FolderName, selected.FullName, StringComparison.OrdinalIgnoreCase));
-        }
-        else
-        {
-            return;
-        }
+        if (ArrivalFilter(selected) is not { } joins) return;
+        var relevant = incoming.Where(joins);
 
         // Build a lookup map once so dedupe and flag-reconciliation are both O(1) per incoming
         // item instead of O(n) scans — critical in All Mail views with thousands of messages.
@@ -4627,57 +4615,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _sounds.Play(SoundEvent.NewMail);
     }
 
-    // CA1859: the parameter type is fixed by the MessagesRemoved event delegate
-    // (Action<IReadOnlyList<MailMessageSummary>>) this handler is bound to in the ctor — narrowing it
-    // to List<> would break that method-group subscription. The analyzer only flags it because
-    // OnInboxMessagesRemoved (#366 delta path) also calls it directly with a List; that call site can't
-    // dictate the delegate-bound signature.
-#pragma warning disable CA1859
-    private void OnMessagesRemoved(IReadOnlyList<MailMessageSummary> removed)
-    {
-        // Build a key→item map once so each removed key is an O(1) lookup
-        // instead of a Messages.FirstOrDefault scan per item.
-        var byKey = new Dictionary<(string, Guid, string), MailMessageSummary>(Messages.Count);
-        foreach (var e in Messages)
-            byKey[(e.MessageId, e.AccountId, e.FolderName)] = e;
-
-        // Build a key set for fast _rawMessages removal.
-        var removedKeys = new HashSet<(string, Guid, string)>(removed.Count);
-        foreach (var msg in removed)
-            removedKeys.Add((msg.MessageId, msg.AccountId, msg.FolderName));
-
-        // Capture which messages are still in _rawMessages before removal so we only
-        // decrement inbox counts for messages we're actually removing here.  Messages
-        // removed by DeleteMessagesAsync have already been cleaned from _rawMessages
-        // (and their counts decremented), so they won't appear in this set.
-        var rawKeys = new HashSet<(string, Guid, string)>(
-            _rawMessages.Select(m => (m.MessageId, m.AccountId, m.FolderName)));
-        var actuallyRemovedFromRaw = removed
-            .Where(m => rawKeys.Contains((m.MessageId, m.AccountId, m.FolderName)))
-            .ToList();
-
-        _rawMessages.RemoveAll(m => removedKeys.Contains((m.MessageId, m.AccountId, m.FolderName)));
-
-        // Update account inbox counts for the messages we actually removed from _rawMessages.
-        UpdateAccountCountsAfterRemoval(actuallyRemovedFromRaw);
-
-        var leaving = new List<MailMessageSummary>(removed.Count);
-        foreach (var msg in removed)
-        {
-            var key = (msg.MessageId, msg.AccountId, msg.FolderName);
-            if (byKey.Remove(key, out var existing)) leaving.Add(existing);
-        }
-
-        LandBeforeBackgroundRemoval(leaving, closeOpenMessage: true);
-        foreach (var row in leaving) Messages.Remove(row);
-
-        if (removed.Count > 0)
-            StatusText = $"{Messages.Count} messages";
-
-        RebuildActiveGroupView();
-    }
-#pragma warning restore CA1859
-
     private int _lastRulesMatchCount;
     private DateTime _lastRulesRunTime;
 
@@ -4748,6 +4685,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var isReload = IsReloadOfShownFolder();
         string? stampedFor = null;
         var isVirtual = IsVirtualFolder(SelectedFolder);
+        // A message being deleted or archived has left the list, and the cache and the server still hold
+        // it until that is done. A reload meanwhile does not bring it back. (One being moved is still a row.)
+        if (isReload && _leavingKeys.Count > 0)
+        {
+            var rows = _rawMessages.Select(MessageDeduplicator.PerFolderKeyFor).ToHashSet(StringComparer.Ordinal);
+            list = list.Where(m => MessageDeduplicator.PerFolderKeyFor(m) is var key
+                && (!_leavingKeys.Contains(key) || rows.Contains(key))).ToList();
+        }
         if (isVirtual)
             list = MessageDeduplicator.CollapseForAggregate(list, ResolveFolderKind);
         if (isReload)
@@ -5266,148 +5211,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         existing.FlagName       = fresh.FlagName;
         existing.FlagColorHex   = fresh.FlagColorHex;
         existing.IsServerFlagged = fresh.IsServerFlagged;
-    }
-
-    /// <summary>
-    /// Removes messages that vanished from the server within the fetched range (deleted in another
-    /// client). Scoped per folder to the returned date range so messages older than the fetch window
-    /// — simply not returned — are not wrongly dropped. Call after an aggregate/virtual merge.
-    /// <para>Only folders in <see cref="AggregateFetch.Listed"/> count. A reply to "what is newer than
-    /// this?" leaves out everything already cached, so a cached message missing from it proves nothing,
-    /// and treating it as a listing dropped mail that is still on the server (#1385). Those folders are
-    /// checked against the server's own list by <see cref="RemoveDeletedElsewhereAsync"/>.</para>
-    /// </summary>
-    private void RemoveVanishedMessages(AggregateFetch fetched)
-    {
-        // Key by global message identity, not per-folder UID: in a deduped aggregate view the shown
-        // row is one representative copy, but a sibling copy in another folder keeps the message
-        // present. Removing on the per-folder key alone would drop the representative when only its
-        // home-folder copy vanished (e.g. a Gmail message archived out of INBOX while its All Mail
-        // copy remains) — a message that merely moved, not deleted (issue #220). CollapseKeyFor
-        // falls back to the per-folder key for messages with no Message-ID, preserving old behavior.
-        //
-        // Only folders whose listing can prove a deletion are scoped (#1113 review). A POP3 fetch
-        // returns its window plus whatever it just collected, whatever that message's Date header
-        // says, so one resent or delayed message dated last year would otherwise widen the "fetched
-        // range" back to then and drop every shown row in between that the window did not return.
-        var fetchedKeys = new HashSet<string>(StringComparer.Ordinal);
-        var minDateByFolder = new Dictionary<(Guid, string), DateTimeOffset>();
-        var authoritative = new Dictionary<Guid, bool>();
-        foreach (var m in fetched.Messages)
-        {
-            fetchedKeys.Add(MessageDeduplicator.CollapseKeyFor(m));
-            if (!fetched.Listed.Contains((m.AccountId, m.FolderName))) continue;
-            if (!authoritative.TryGetValue(m.AccountId, out var proves))
-                authoritative[m.AccountId] = proves = _imap.ListingIsAuthoritativeForDeletions(m.AccountId);
-            if (!proves) continue;
-            var fk = (m.AccountId, m.FolderName);
-            if (!minDateByFolder.TryGetValue(fk, out var min) || m.Date < min)
-                minDateByFolder[fk] = m.Date;
-        }
-
-        var vanished = Messages.Where(m =>
-            minDateByFolder.TryGetValue((m.AccountId, m.FolderName), out var min) &&
-            m.Date >= min &&
-            !fetchedKeys.Contains(MessageDeduplicator.CollapseKeyFor(m))).ToList();
-        if (vanished.Count == 0) return;
-
-        // Mirror RemoveFromActiveViewAsync: remove from the backing _rawMessages too (else they
-        // reappear when ApplyFiltersAndSearch rebuilds Messages), decrement account unread counts,
-        // and clear the reading pane if the open message was one of the removed ones. Messages in the
-        // visible list are always present in _rawMessages, so they are safe to count for removal.
-        var vanishedKeys = new HashSet<(string, Guid, string)>(
-            vanished.Select(m => (m.MessageId, m.AccountId, m.FolderName)));
-        _rawMessages.RemoveAll(m => vanishedKeys.Contains((m.MessageId, m.AccountId, m.FolderName)));
-
-        LandBeforeBackgroundRemoval(vanished, closeOpenMessage: true);
-        foreach (var m in vanished)
-            Messages.Remove(m);
-
-        UpdateAccountCountsAfterRemoval(vanished);
-    }
-
-    /// <summary>
-    /// Drops messages deleted or moved by another client from the folders an aggregate view asked only
-    /// for newer mail. Their replies cannot show a deletion, so each folder's full id listing is compared
-    /// with the cache, the same check opening the folder makes (#366). Runs after the view has loaded,
-    /// on that load's token, so new mail does not wait for it and navigating away stops it.
-    /// </summary>
-    private async Task RemoveDeletedElsewhereAsync(
-        AggregateFetch fetched, Func<Task<List<MailMessageSummary>>> loadCached,
-        int loadVersion, MailFolderModel? expectedFolder, CancellationToken ct)
-    {
-        // Accounts is UI-thread-owned, so resolve before the first await.
-        var perAccount = fetched.Incremental
-            .GroupBy(f => f.AccountId)
-            .Where(g => _imap.ListingIsAuthoritativeForDeletions(g.Key))
-            .Select(g => (Account: Accounts.FirstOrDefault(a => a.Id == g.Key), Folders: g.Select(f => f.FolderName).ToList()))
-            .Where(g => g.Account != null)
-            .ToList();
-
-        int[] removed;
-        try
-        {
-            removed = await Task.WhenAll(perAccount.Select(g => ReconcileFoldersAsync(g.Account!, g.Folders, ct)));
-        }
-        catch (OperationCanceledException) { return; }
-        if (removed.Sum() == 0 || !IsCurrentFolderLoad(loadVersion, expectedFolder)) return;
-
-        // The sync has taken the deleted copies out of the list. One of them may have stood for a message
-        // that is still in another folder, such as Gmail mail archived elsewhere: gone from the Inbox, still
-        // in All Mail (#220). The cache has that copy, so show it.
-        var cached = await loadCached();
-        if (!IsCurrentFolderLoad(loadVersion, expectedFolder)) return;
-        var held = _rawMessages.Concat(Messages).Select(MessageDeduplicator.CollapseKeyFor).ToHashSet(StringComparer.Ordinal);
-        if (cached.All(m => held.Contains(MessageDeduplicator.CollapseKeyFor(m)))) return;
-
-        await ResolveFlagNamesAsync(cached);
-        if (!IsCurrentFolderLoad(loadVersion, expectedFolder)) return;
-        SetMessages(cached.OrderByDescending(m => m.Date));
-    }
-
-    private async Task<int> ReconcileFoldersAsync(AccountModel account, List<string> folderNames, CancellationToken ct)
-    {
-        var removed = 0;
-        foreach (var name in folderNames)
-        {
-            ct.ThrowIfCancellationRequested();
-            try
-            {
-                var folder = new MailFolderModel { AccountId = account.Id, FullName = name, DisplayName = name };
-                removed += await _syncService.ReconcileFolderAsync(account, folder, ct);
-            }
-            catch (OperationCanceledException) { throw; }
-            catch (Exception ex)
-            {
-                LogService.Log($"Reconcile after aggregate load {account.AccountLabel}/{name}", ex);
-            }
-        }
-        return removed;
-    }
-
-    /// <summary>What the server returned for an aggregate view, and what each folder's reply can prove.</summary>
-    private sealed class AggregateFetch
-    {
-        public List<MailMessageSummary> Messages { get; init; } = [];
-
-        /// <summary>Folders whose reply lists everything in its date range, so a cached message in that
-        /// range that is missing from it is gone from the folder.</summary>
-        public HashSet<(Guid AccountId, string FolderName)> Listed { get; } = [];
-
-        /// <summary>Folders asked only for mail newer than the cache holds.</summary>
-        public List<(Guid AccountId, string FolderName)> Incremental { get; } = [];
-
-        public static AggregateFetch Combine(IEnumerable<AggregateFetch> parts)
-        {
-            var all = new AggregateFetch();
-            foreach (var part in parts)
-            {
-                all.Messages.AddRange(part.Messages);
-                all.Listed.UnionWith(part.Listed);
-                all.Incremental.AddRange(part.Incremental);
-            }
-            return all;
-        }
+        // Rows cached before recipients were kept have none until a full fetch brings them.
+        if (string.IsNullOrWhiteSpace(existing.To)) existing.To = fresh.To;
+        if (string.IsNullOrWhiteSpace(existing.Cc)) existing.Cc = fresh.Cc;
     }
 
     // ── Account / folder selection ───────────────────────────────────────────────
@@ -7096,6 +6902,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             var needsRecipientRepair = !OnlineMode && ViewMode == ViewMode.To &&
                 (cached.Any(m => string.IsNullOrWhiteSpace(m.To))
                     || await _localStore.HasSummariesMissingRecipientsAsync());
+            var (shownBefore, isReload) = RowsBeforeFetch();
             var perAccountTasks = Accounts
                 // Connected, not merely cached: this phase issues live IMAP fetches, and since #516
                 // the folder cache is populated before any account connects.
@@ -7109,95 +6916,29 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (!IsCurrentFolderLoad(loadVersion, AllMailFolder))
                 return;
 
-            // #423: All Mail's incremental adds go through InsertMessageSorted (not SetMessages), so
-            // stamp the source folder here too — otherwise newly-fetched rows announce no folder.
-            ApplyFolderDisplayNames(newMessages);
-            // Same reason, same rows: these bypass SetMessages, so the derived watch flag has to be
-            // stamped here too or the newest rows speak no watch state while the cached ones do.
-            StampWatchedFlags(newMessages);
-
-            if (needsRecipientRepair)
-            {
-                if (!IsCurrentFolderLoad(loadVersion, AllMailFolder))
-                    return;
-
-                var repaired = newMessages
-                    .GroupBy(m => (m.AccountId, m.FolderName, m.MessageId))
-                    .Select(g => g.OrderByDescending(m => m.Date).First())
-                    .OrderByDescending(m => m.Date)
-                    .ToList();
-
-                SetMessages(repaired);
-                if (!OnlineMode)
-                    CacheAndSettleRules(repaired, "local store: upsert repaired summaries");
-
-                var totalCount = Messages.Count;
-                StatusText = totalCount == 0
-                    ? "No messages across connected accounts."
-                    : $"{totalCount} messages across all accounts.";
-
-                RebuildActiveGroupView();
-                return;
-            }
+            static string Loaded(int n) =>
+                n == 0 ? "No messages across connected accounts." : $"{n} messages across all accounts.";
 
             if (OnlineMode)
             {
-                // In online mode the list is fresh from IMAP — set directly rather than
-                // merging with (empty) cache so the sorted order is correct.
-                var sorted = newMessages.OrderByDescending(m => m.Date).ToList();
-                SetMessages(sorted);
-                var onlineCount = Messages.Count;
-                StatusText = onlineCount == 0
-                    ? "No messages across connected accounts."
-                    : $"{onlineCount} messages across all accounts.";
+                ShowServerListing(fetched, shownBefore, isReload);
+                StatusText = Loaded(Messages.Count);
                 RebuildActiveGroupView();
                 return;
             }
 
-            // All Mail unions every folder, so key by global message identity — a message's INBOX
-            // and Gmail All Mail/label copies collapse to the one already shown (issue #220).
-            var existingById = Messages
-                .ToDictionary(MessageDeduplicator.CollapseKeyFor, StringComparer.Ordinal);
-
-            foreach (var msg in newMessages.OrderByDescending(m => m.Date))
-            {
-                if (!IsCurrentFolderLoad(loadVersion, AllMailFolder))
-                    return;
-
-                var key = MessageDeduplicator.CollapseKeyFor(msg);
-                if (existingById.TryGetValue(key, out var prior))
-                {
-                    ReconcileMessageState(prior, msg);
-                    continue;
-                }
-
-                if (!MatchesFilter(msg) || !MatchesDayLimit(msg))
-                    continue;
-
-                InsertMessageSorted(msg);
-                existingById[key] = msg;
-            }
-
-            RemoveVanishedMessages(fetched);
-
-            if (!IsCurrentFolderLoad(loadVersion, AllMailFolder))
-                return;
+            MergeFetched(fetched);
 
             if (newMessages.Count > 0)
                 CacheAndSettleRules(newMessages);
 
-            var count = Messages.Count;
-            StatusText = count == 0
-                ? "No messages across connected accounts."
-                : $"{count} messages across all accounts.";
+            StatusText = Loaded(Messages.Count);
 
             RebuildActiveGroupView();
 
             StartPrefetchTopOfFolder();
 
-            RemoveDeletedElsewhereAsync(
-                    fetched, async () => ExcludeSharedMail(await _localStore.LoadAllSummariesAsync()),
-                    loadVersion, AllMailFolder, ct)
+            RemoveDeletedElsewhereAsync(fetched, Loaded, loadVersion, AllMailFolder, ct)
                 .LogFaults("reconcile after All Mail load");
         }
         catch (OperationCanceledException)
@@ -7231,11 +6972,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
             try
             {
                 result.Messages.AddRange(await FetchFolderListAsync(account.Id, folder.FullName, ct));
-                result.Listed.Add((account.Id, folder.FullName));
+                result.Answered.Add((account.Id, folder.FullName));
             }
             catch (OperationCanceledException) { throw; }
             catch (Exception ex)
             {
+                result.Failed.Add((account.Id, folder.FullName));
                 LogService.Log($"AllMail fetch {account.AccountLabel}/{folder.FullName}", ex);
             }
         }
@@ -7259,11 +7001,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
             ct.ThrowIfCancellationRequested();
             try
             {
-                result.Messages.AddRange(await FetchFolderNewMessagesAsync(account.Id, folder.FullName, result, ct));
+                result.Messages.AddRange(await FetchFolderNewMessagesAsync(account.Id, folder.FullName, ct));
+                result.Answered.Add((account.Id, folder.FullName));
             }
             catch (OperationCanceledException) { throw; }
             catch (Exception ex)
             {
+                result.Failed.Add((account.Id, folder.FullName));
                 LogService.Log($"AllMail new-msg fetch {account.AccountLabel}/{folder.FullName}", ex);
             }
         }
@@ -7271,25 +7015,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Fetches one folder's mail newer than the cache holds, and records in <paramref name="fetched"/>
-    /// what the reply can prove. A folder with no numeric high-water mark (every Graph folder, and any
-    /// folder with nothing cached) is answered with a listing; the rest with new mail only.
+    /// Fetches one folder's mail newer than the cache holds. The reply never shows that a cached message
+    /// is gone (#1385): that is <see cref="RemoveDeletedElsewhereAsync"/>'s question.
     /// </summary>
+    /// <param name="newerThan">Where to ask from, when not from where the cache is now.</param>
     private async Task<List<MailMessageSummary>> FetchFolderNewMessagesAsync(
-        Guid accountId, string folderFullName, AggregateFetch fetched, CancellationToken ct)
+        Guid accountId, string folderFullName, CancellationToken ct, string? newerThan = null)
     {
-        var maxKey = await _localStore.GetMaxMessageKeyAsync(accountId, folderFullName);
+        var maxKey = newerThan ?? await _localStore.GetMaxMessageKeyAsync(accountId, folderFullName);
         // Fresh start with a date filter: use SEARCH SINCE rather than the last-N fallback.
         // Otherwise key-based is correct (fetch everything newer than last seen).
-        var messages = maxKey == "0" && _syncDays > 0
+        return maxKey == "0" && _syncDays > 0
             ? await _imap.GetMessagesSinceDateAsync(accountId, folderFullName, DateTime.UtcNow.AddDays(-_syncDays), ct)
             : await _imap.GetMessagesSinceAsync(accountId, folderFullName, maxKey, _configService.Load().InitialSyncCount, ct);
-
-        if (maxKey == "0") fetched.Listed.Add((accountId, folderFullName));
-        else fetched.Incremental.Add((accountId, folderFullName));
-        return messages;
     }
-
 
     private Task FetchVirtualAsync(MailFolderModel folder)
     {
@@ -7876,7 +7615,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var firstIndex = Messages.IndexOf(leaving[0]);
 
         // The open message may be one of the rows leaving. Clear the reading pane before removing
-        // them, exactly as delete, archive, RemoveVanishedMessages and OnMessagesRemoved all do —
+        // them, exactly as delete, archive and OnMessagesRemoved all do —
         // otherwise the pane keeps rendering a message that is no longer in the list, and every
         // command gated on IsMessageOpen stays live against it.
         if (leaving.Any(m => ReferenceEquals(m, SelectedMessage)) || SelectedMessage == null)
@@ -8131,72 +7870,34 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // ── Phase 2: IMAP fetch ────────────────────────────────────────────────
             ct.ThrowIfCancellationRequested();
             IsBusy = true;
+            var (shownBefore, isReload) = RowsBeforeFetch();
             var fetched = OnlineMode
                 ? await FetchAccountAllFoldersAsync(account, ct)
                 : await FetchAccountNewMessagesAsync(account, ct);
             var newMessages = fetched.Messages;
             if (!IsCurrentFolderLoad(loadVersion, expectedFolder)) return;
 
-            // #423: per-account All Mail's incremental adds go through InsertMessageSorted (not
-            // SetMessages), so stamp the source folder here too — otherwise the newest rows (at the
-            // top) announce no folder while the cached rows below them do. Mirrors FetchAllMailAsync.
-            // The OnlineMode branch below is already covered — it flows through SetMessages.
-            ApplyFolderDisplayNames(newMessages);
-            // Same reason, same rows: these bypass SetMessages, so the derived watch flag has to be
-            // stamped here too or the newest rows speak no watch state while the cached ones do.
-            StampWatchedFlags(newMessages);
+            string Loaded(int n) =>
+                n == 0 ? $"No messages in {account.AccountLabel}." : $"{n} messages in {account.AccountLabel}.";
 
             if (OnlineMode)
             {
-                var sorted = newMessages.OrderByDescending(m => m.Date).ToList();
-                SetMessages(sorted);
-                var onlineCount = Messages.Count;
-                StatusText = onlineCount == 0
-                    ? $"No messages in {account.AccountLabel}."
-                    : $"{onlineCount} messages in {account.AccountLabel}.";
+                ShowServerListing(fetched, shownBefore, isReload);
+                StatusText = Loaded(Messages.Count);
                 RebuildActiveGroupView();
                 return;
             }
 
-            // Per-account All Mail unions the account's folders, so key by global message identity
-            // to collapse Gmail's per-folder duplicate copies against what is shown (issue #220).
-            var existingById = Messages
-                .ToDictionary(MessageDeduplicator.CollapseKeyFor, StringComparer.Ordinal);
-
-            foreach (var msg in newMessages.OrderByDescending(m => m.Date))
-            {
-                if (!IsCurrentFolderLoad(loadVersion, expectedFolder)) return;
-
-                var key = MessageDeduplicator.CollapseKeyFor(msg);
-                if (existingById.TryGetValue(key, out var prior))
-                {
-                    ReconcileMessageState(prior, msg);
-                    continue;
-                }
-
-                if (!MatchesFilter(msg) || !MatchesDayLimit(msg))
-                    continue;
-
-                InsertMessageSorted(msg);
-                existingById[key] = msg;
-            }
-
-            RemoveVanishedMessages(fetched);
-
-            if (!IsCurrentFolderLoad(loadVersion, expectedFolder)) return;
+            MergeFetched(fetched);
 
             if (newMessages.Count > 0)
                 CacheAndSettleRules(newMessages);
 
-            var count = Messages.Count;
-            StatusText = count == 0
-                ? $"No messages in {account.AccountLabel}."
-                : $"{count} messages in {account.AccountLabel}.";
+            StatusText = Loaded(Messages.Count);
 
             RebuildActiveGroupView();
 
-            RemoveDeletedElsewhereAsync(
-                    fetched, () => _localStore.LoadAllSummariesAsync(accountId), loadVersion, expectedFolder, ct)
+            RemoveDeletedElsewhereAsync(fetched, Loaded, loadVersion, expectedFolder, ct)
                 .LogFaults("reconcile after account load");
         }
         catch (OperationCanceledException)
@@ -8606,6 +8307,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var toDeleteKeys = new HashSet<(string, Guid, string)>(
             toDelete.Select(m => (m.MessageId, m.AccountId, m.FolderName)));
         _rawMessages.RemoveAll(m => toDeleteKeys.Contains((m.MessageId, m.AccountId, m.FolderName)));
+
+        using var leaving = MarkLeaving(toDelete);
 
         // Immediately update account inbox counts for messages deleted from Inbox-kind folders.
         UpdateAccountCountsAfterRemoval(toDelete);
@@ -9054,6 +8757,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var actionableKeys = new HashSet<(string, Guid, string)>(
             actionable.Select(m => (m.MessageId, m.AccountId, m.FolderName)));
         _rawMessages.RemoveAll(m => actionableKeys.Contains((m.MessageId, m.AccountId, m.FolderName)));
+        using var leaving = MarkLeaving(actionable);
 
         RebuildActiveGroupView();
 
@@ -11662,6 +11366,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Own token per move (same rationale as delete) — a follow-up action no longer cancels
             // this move's in-flight IMAP work. Cancels only at app shutdown. (#311)
             using var actionCts = CancellationTokenSource.CreateLinkedTokenSource(_messageActionShutdownCts.Token);
+            using var leaving = MarkLeaving(messages);
             await TransferAsync(messages, destination, move: true, moved, notRemoved, actionCts.Token);
             RefreshDestinationCounts(messages, destination);
             RemoveFiledRows(moved, moveFocus, () =>
@@ -11944,6 +11649,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             SelectedMessage = FindSurvivorOf(leaving);
         foreach (var msg in leaving)
             Messages.Remove(msg);
+        // Or clearing a search, or changing the filter, would put them back.
+        var filed = new HashSet<MailMessageSummary>(leaving, ReferenceEqualityComparer.Instance);
+        _rawMessages.RemoveAll(filed.Contains);
 
         // Was missing the To-view branch before §2.1; helper covers all three.
         RebuildActiveGroupView();

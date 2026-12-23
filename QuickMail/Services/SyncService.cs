@@ -785,7 +785,7 @@ public partial class SyncService : ISyncService
             _ui.Post(() => FolderSynced?.Invoke(incoming));
 
         // ── Remote deletions ─────────────────────────────────────────────────────
-        await ReconcileFolderAsync(account, folder, ct);
+        await ReconcileFolderCoreAsync(account, folder, ct);
 
         return incoming;
     }
@@ -861,7 +861,8 @@ public partial class SyncService : ISyncService
         // row updated and the change surfaced. Messages just fetched above already carry current read
         // state, so exclude them.
         var fetchedIds = fetched.Count == 0 ? null : new HashSet<string>(fetched.Select(m => m.MessageId));
-        await ReconcileReadStatesAsync(account, folder, serverIdDates, cacheReadStates, fetchedIds);
+        await ReconcileReadStatesAsync(
+            account, folder, serverIdDates.Select(m => (m.Id, m.IsRead)), cacheReadStates, fetchedIds);
 
         // ── Remote deletions ── the FULL server id set (any age) vs the cache; reuse the listing we
         // already have (no second server round-trip).
@@ -882,7 +883,7 @@ public partial class SyncService : ISyncService
     /// </summary>
     private async Task ReconcileReadStatesAsync(
         AccountModel account, MailFolderModel folder,
-        IReadOnlyList<(string Id, DateTimeOffset ReceivedUtc, bool IsRead)> serverIdDates,
+        IEnumerable<(string Id, bool IsRead)> serverStates,
         Dictionary<string, bool> cacheReadStates,
         HashSet<string>? justFetchedIds)
     {
@@ -890,7 +891,7 @@ public partial class SyncService : ISyncService
         var toUnread = new List<(Guid, string, string)>();
         var changed  = new List<MailMessageSummary>();
 
-        foreach (var m in serverIdDates)
+        foreach (var m in serverStates)
         {
             if (justFetchedIds != null && justFetchedIds.Contains(m.Id)) continue; // already current from the fetch
             if (!cacheReadStates.TryGetValue(m.Id, out var cachedRead)) continue;  // not cached (or a new arrival)
@@ -942,18 +943,29 @@ public partial class SyncService : ISyncService
     /// while the app is running. Cheap: one id-only listing plus a set difference. No-ops (returns 0)
     /// when the folder has no local data yet. Returns the number of ghosts removed.
     /// </summary>
-    public async Task<int> ReconcileFolderAsync(AccountModel account, MailFolderModel folder, CancellationToken ct)
+    public Task<int> ReconcileFolderAsync(AccountModel account, MailFolderModel folder, CancellationToken ct)
+        // Off the caller's thread: a view opening asks from the UI thread, and the store's reads and
+        // writes run on whichever thread makes them, for a whole folder at a time.
+        => Task.Run(() => ReconcileFolderCoreAsync(account, folder, ct), ct);
+
+    private async Task<int> ReconcileFolderCoreAsync(AccountModel account, MailFolderModel folder, CancellationToken ct)
     {
         // Never reconcile against the probe stub: its empty server listing would delete the seeded
         // fixture mail and blank the visual-QA captures (see _probeMode).
         if (_probeMode) return 0;
+        if (!_imap.ListingIsAuthoritativeForDeletions(account.Id)) return 0;
 
-        // Only meaningful when we already have local data for this folder.
-        var localIds = await _store.GetAllMessageIdsAsync(account.Id, folder.FullName);
-        if (localIds.Count == 0) return 0;
+        // Only meaningful when we already have local data for this folder. Read before the server is
+        // asked: mail that arrives in between is then in neither comparison, and a message marked read
+        // in between is compared as it was, so an answer already out of date changes nothing.
+        var cached = await _store.LoadFolderReadStatesAsync(account.Id, folder.FullName);
+        if (cached.Count == 0) return 0;
 
-        var serverIds  = await _imap.GetFolderMessageIdsAsync(account.Id, folder.FullName, ct);
-        return await ReconcileDeletionsAsync(account, folder, localIds, serverIds);
+        var listing = await _imap.ListFolderAsync(account.Id, folder.FullName, ct);
+        if (listing.UnreadIds is { } unread)
+            await ReconcileReadStatesAsync(
+                account, folder, listing.Ids.Select(id => (id, !unread.Contains(id))), cached, justFetchedIds: null);
+        return await ReconcileDeletionsAsync(account, folder, [.. cached.Keys], listing.Ids);
     }
 
     /// <summary>

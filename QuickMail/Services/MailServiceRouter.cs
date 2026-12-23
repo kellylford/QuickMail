@@ -199,6 +199,9 @@ public class MailServiceRouter : IMailService, IConnectionProbe
     public Task<IList<string>> GetFolderMessageIdsAsync(Guid accountId, string folderName, CancellationToken ct = default)
         => For(accountId).GetFolderMessageIdsAsync(accountId, folderName, ct);
 
+    public Task<FolderListing> ListFolderAsync(Guid accountId, string folderName, CancellationToken ct = default)
+        => For(accountId).ListFolderAsync(accountId, folderName, ct);
+
     public Task<List<MailMessageSummary>> SearchServerAsync(Guid accountId, MessageSearchQuery query, IReadOnlyList<string> folderNames, int maxResults, CancellationToken ct = default)
         => For(accountId).SearchServerAsync(accountId, query, folderNames, maxResults, ct);
 

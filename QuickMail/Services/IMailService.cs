@@ -133,6 +133,13 @@ public interface IMailService : IDisposable
     Task<IList<string>> GetFolderMessageIdsAsync(Guid accountId, string folderName, CancellationToken ct = default);
 
     /// <summary>
+    /// Every message id in the folder and, where the server can say so cheaply, which of them are unread.
+    /// Throws when the listing fails or is cut short: a short listing would read as deletions.
+    /// </summary>
+    async Task<FolderListing> ListFolderAsync(Guid accountId, string folderName, CancellationToken ct = default)
+        => new(await GetFolderMessageIdsAsync(accountId, folderName, ct).ConfigureAwait(false), UnreadIds: null);
+
+    /// <summary>
     /// Asks the server for messages matching <paramref name="query"/> (#717, phase 3), newest first, at most
     /// <paramref name="maxResults"/>. <paramref name="folderNames"/> are the folders to search where the server
     /// searches one folder at a time (IMAP); a server that searches the whole mailbox at once (Gmail, Microsoft
@@ -328,3 +335,6 @@ public interface IMailService : IDisposable
     /// <summary>Recursively copies a folder and all its messages into a new parent folder.</summary>
     Task CopyFolderAsync(Guid accountId, string folderName, string? destinationParentName, CancellationToken ct = default);
 }
+
+/// <summary>What a folder holds on the server. <see cref="UnreadIds"/> is null when the backend did not say.</summary>
+public sealed record FolderListing(IList<string> Ids, IReadOnlySet<string>? UnreadIds);

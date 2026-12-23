@@ -49,6 +49,38 @@ public sealed class NewerThanTests
         }
     }
 
+    [Fact]
+    public async Task AFolderListingGivesEveryIdAndWhichAreUnread()
+    {
+        _greenMail.RequireServers();
+        var ct = TestContext.Current.CancellationToken;
+        var account = _greenMail.CreateAccount("folderlisting");
+        using var imap = new ImapMailService(new NoOpOAuthService());
+        await imap.ConnectAsync(account, "pw", ct);
+        try
+        {
+            var empty = await imap.ListFolderAsync(account.Id, "INBOX", ct);
+            Assert.Empty(empty.Ids);
+            Assert.NotNull(empty.UnreadIds);
+
+            await AppendAsync(account, "read", daysAgo: 1, ct);
+            await AppendAsync(account, "unread", daysAgo: 2, ct);
+            var all = await imap.GetMessagesSinceAsync(account.Id, "INBOX", "0", 10, ct);
+            string Id(string subject) => all.Single(m => m.Subject == subject).MessageId;
+            await imap.MarkReadAsync(account.Id, "INBOX", Id("read"), ct);
+
+            var listing = await imap.ListFolderAsync(account.Id, "INBOX", ct);
+
+            Assert.Equal([Id("read"), Id("unread")], listing.Ids);
+            Assert.Equal([Id("unread")], listing.UnreadIds!);
+            await Assert.ThrowsAnyAsync<Exception>(() => imap.ListFolderAsync(account.Id, "NoSuchFolder", ct));
+        }
+        finally
+        {
+            await imap.DisconnectAsync(account.Id, ct);
+        }
+    }
+
     private static async Task AppendAsync(AccountModel account, string subject, int daysAgo, CancellationToken ct)
     {
         var date = DateTimeOffset.UtcNow.AddDays(-daysAgo);
