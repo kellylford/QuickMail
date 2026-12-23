@@ -454,6 +454,25 @@ public class MessageBeingReadTests
         Assert.Equal(1, asked + f.Focused.Count);
     }
 
+    /// <summary>A grouped view's rebuild gives focus to its empty tree. Asked for as well, it would go to the row that is leaving first.</summary>
+    [Theory]
+    [InlineData("delete")]
+    [InlineData("archive")]
+    public async Task TheOnlyMessageLeavingAGroupedViewAsksForNoFocus(string command)
+    {
+        var f = await Fixture.ReadingAsync(inATab: true);
+        foreach (var other in f.Vm.Messages.Where(m => m.MessageId != "read").ToList()) f.Vm.Messages.Remove(other);
+        f.Vm.ViewMode = ViewMode.Conversations;
+        f.Vm.SelectedMessage = f.Row("read");
+        var asked = 0;
+        f.Vm.MessagePanelFocusRequested += _ => asked++;
+
+        await f.RunAsync(command);
+
+        Assert.Empty(f.Vm.Messages);
+        Assert.Equal(0, asked);
+    }
+
     /// <summary>The same for a tab's message moved from another folder, with the folder that is open empty.</summary>
     [Fact]
     public async Task AMoveFromATabOverAnEmptyListSendsFocusToTheList()

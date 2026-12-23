@@ -1946,6 +1946,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private bool LeavesTheListAsItIs(IReadOnlyList<MailMessageSummary> leaving) =>
         (ViewMode != ViewMode.Messages || IsCalendarView) && !leaving.Any(Messages.Contains);
 
+    /// <summary>True when the flat list has no row left to land on. A grouped view's rebuild puts focus on its empty
+    /// tree; asking as well would first focus the row that is going.</summary>
+    private bool LeavesNoRow(IReadOnlyList<MailMessageSummary> leaving) =>
+        ViewMode == ViewMode.Messages && Messages.All(leaving.Contains);
+
     /// <summary>
     /// Activates the permanent message-list tab (Tab mode), revealing the message list while
     /// leaving any open message tabs in the strip. Returns false when there is no message-list
@@ -8817,7 +8822,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         IsBusy        = true;
         var keep = SelectionToKeep(toDelete);
         var pageCloses = IsMessageOpen;
-        var focusList = pageCloses && IsReadingHere() && (LeavesTheListAsItIs(toDelete) || Messages.All(toDelete.Contains));   // or no row is left to land on
+        var focusList = pageCloses && IsReadingHere() && (LeavesTheListAsItIs(toDelete) || LeavesNoRow(toDelete));
         MessageDetail = null;
         IsMessageOpen = false;
         CloseTabsOf(toDelete, pageCloses);
@@ -9277,7 +9282,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         IsBusy        = true;
         var keep = SelectionToKeep(actionable);
         var pageCloses = IsMessageOpen;
-        var focusList = pageCloses && IsReadingHere() && (LeavesTheListAsItIs(actionable) || Messages.All(actionable.Contains));   // as in delete
+        var focusList = pageCloses && IsReadingHere() && (LeavesTheListAsItIs(actionable) || LeavesNoRow(actionable));
         MessageDetail = null;
         IsMessageOpen = false;
         CloseTabsOf(actionable, pageCloses);

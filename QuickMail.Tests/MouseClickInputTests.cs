@@ -690,6 +690,46 @@ public class MouseClickInputTests
     }
 
     /// <summary>
+    /// Delete on the tab strip, whose tab then closes: focus goes to the next message in the flat list, and to the
+    /// strip's active tab in a grouped view, never to the bare strip, where the arrow keys do nothing (#1469).
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void DeleteOnTheTabStripLeavesFocusWhereTheArrowKeysWork(bool conversations, bool withAnotherTab)
+    {
+        Run(app =>
+        {
+            app.ReadInTabs(withAnotherTab ? [app.Messages[3], app.Messages[0]] : [app.Messages[0]]);
+            if (conversations) app.ShowConversations();
+            app.Settle();
+            app.FocusTheActiveTab();
+            app.Settle();
+
+            OsInput.PressKey(OsInput.VK_DELETE);
+            app.WaitUntil(() => app.Mail.Trashed.Count == 1, () => "Delete deleted nothing; focus is on " + app.FocusedDescription);
+            if (conversations) app.ShowConversations();   // the rebuild, which this harness has to make itself
+            app.Settle();
+
+            if (!conversations)
+            {
+                var landed = app.FocusedMessage;
+                Assert.True(landed is not null, "focus is on " + app.FocusedDescription);
+                OsInput.PressKey(OsInput.VK_UP);   // newest first, so this is the last row
+                app.WaitUntil(() => app.FocusedMessage is { } now && now != landed, () => "Up did nothing; focus is on " + app.FocusedDescription);
+                return;
+            }
+            Assert.True(app.FocusedTab == "Messages", "focus is on " + app.FocusedDescription);
+            if (!withAnotherTab) return;   // there is nowhere for the arrow keys to go
+            OsInput.PressKey(OsInput.VK_RIGHT);
+            app.WaitUntil(() => app.FocusedTab == "Message 4", () => "Right did nothing; focus is on " + app.FocusedDescription);
+        });
+    }
+
+    /// <summary>
     /// A move can finish long after it was asked for. Focus it puts back in the grouped view must not come out of
     /// the toolbar, or out of another window, such as a reply being written (#1469).
     /// </summary>
@@ -697,6 +737,7 @@ public class MouseClickInputTests
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
     [InlineData("the message")]
     [InlineData("the toolbar")]
+    [InlineData("the tab strip")]
     [InlineData("another window")]
     public void AMoveThatFinishesLateTakesFocusOnlyFromTheMessage(string userIsIn)
     {
@@ -712,6 +753,7 @@ public class MouseClickInputTests
             app.WaitUntil(() => app.Mail.Moved.Count == 1, "nothing was moved");
             app.TakeFromTheList(app.Messages[0]);   // as a tab's message from another folder: no group changes
             if (userIsIn == "the toolbar") app.FocusToolbarButton("Accounts");
+            if (userIsIn == "the tab strip") app.FocusTheActiveTab();
             if (userIsIn == "another window") app.TypeInAnotherWindow();
             app.Settle();
 
@@ -721,6 +763,7 @@ public class MouseClickInputTests
 
             var where = "focus is on " + app.FocusedDescription;
             if (userIsIn == "the toolbar") Assert.True(app.IsToolbarButtonFocused("Accounts"), where);
+            else if (userIsIn == "the tab strip") Assert.True(app.FocusedTab == "Messages", where);
             else if (userIsIn == "another window") Assert.True(app.IsOtherWindowsTextFocused, where);
             else Assert.True(app.FocusedConversationIndex >= 0, where);
         });
@@ -2396,6 +2439,16 @@ public class MouseClickInputTests
                 OpenMessageWithItsBody(message);
             }
         }
+
+        public void FocusTheActiveTab() => On(() =>
+        {
+            var strip = Find<ListBox>("TabStrip");
+            Assert.True(((ListBoxItem)strip.ItemContainerGenerator.ContainerFromItem(strip.SelectedItem)).Focus(), "the active tab did not take focus");
+        });
+
+        /// <summary>The tab with focus, itself or on its close button, or null.</summary>
+        public string? FocusedTab => On(() => System.Windows.Input.Keyboard.FocusedElement is FrameworkElement { DataContext: TabSessionViewModel t }
+            ? t is MessageTabViewModel m ? m.Summary.Subject : t.Title : null);
 
         /// <summary>The tab strip's tabs, a message's by its subject in the list, with a star on the one marked active.</summary>
         public string Tabs => On(() => string.Join(", ", Find<ListBox>("TabStrip").Items.OfType<TabSessionViewModel>()

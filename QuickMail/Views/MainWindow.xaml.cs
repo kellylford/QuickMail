@@ -364,6 +364,18 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             if (!IsActive || (afterMove && (InputManager.Current.IsInMenuMode || IsMenuOrToolbarFocused()))) return;
             FocusActiveMessagePanel();
         }, DispatcherPriority.Input);
+        // A tab that closes because its message has gone leaves focus on the bare strip, where the arrow keys do
+        // nothing, unless it has gone to the list by then: put it on the active tab, or on the list if there is none.
+        vm.OpenTabs.CollectionChanged += (_, e) =>
+        {
+            if (e.Action != System.Collections.Specialized.NotifyCollectionChangedAction.Remove || !_vm.IsLeavingTabWithoutFocus || !TabStrip.IsKeyboardFocusWithin) return;
+            Dispatcher.InvokeAsync(() =>
+            {
+                if (!IsActive || !(TabStrip.IsKeyboardFocused || Keyboard.FocusedElement is null or Window)) return;
+                if (TabStrip.SelectedIndex >= 0) FocusActiveTabStripItem();
+                else FocusActiveMessagePanel();
+            }, DispatcherPriority.Background);
+        };
         // An opened .eml file or attached email (#939) gets its own message window.
         vm.OpenedMessageRequested += detail => OpenMessageInNewWindow(detail, detail);
         vm.MessageListFocusNowRequested += FocusSelectedMessageRowNow;
