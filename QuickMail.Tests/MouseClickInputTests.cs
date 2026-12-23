@@ -462,10 +462,12 @@ public class MouseClickInputTests
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
     [InlineData("another window")]
     [InlineData("a dialog from the toolbar")]
+    [InlineData("its own question")]
     public void TheToolbarStillKnowsItWasEnteredFromTheFolderTreeAfter(string away)
     {
-        // When the window is activated again, WPF focuses the toolbar button again and names nothing as
-        // the focus before it. That is not a new visit from somewhere else (#1278 third review).
+        // When the window is activated again, WPF focuses the toolbar button again. Coming from another
+        // app or a message box it names nothing as the focus before it, and from one of the app's own
+        // dialogs an element there. Neither is a new visit from somewhere else (#1278 third review).
         Run(app =>
         {
             app.ClickFolderLabel(app.Inbox);
@@ -479,9 +481,18 @@ public class MouseClickInputTests
             app.WaitUntil(() => app.FocusedTreeItemLabel == "Clients",
                           () => "End did not move to Clients; focus is on " + app.FocusedTreeItemLabel);
             app.Settle();
-            var asked = app.RecordQuestions(answer: false);
-
-            if (away == "another window")
+            if (away == "its own question")
+            {
+                app.PutMailInTheTrash();
+                app.FocusToolbarButton("Empty Trash");
+                app.Settle();
+                OsInput.PressKey(OsInput.VK_RETURN);
+                app.WaitUntil(() => !app.IsMainWindowActive, "Enter on Empty Trash asked nothing");
+                app.Settle();
+                OsInput.PressKey(OsInput.VK_ESCAPE);
+                app.WaitUntil(() => app.IsMainWindowActive, "Escape did not close the question");
+            }
+            else if (away == "another window")
             {
                 app.FocusToolbarButton("Empty Trash");
                 app.Settle();
@@ -503,6 +514,7 @@ public class MouseClickInputTests
             }
             app.Settle();
             Assert.True(app.IsToolbarFocused, "focus did not come back to the toolbar; it is on " + app.FocusedDescription);
+            var asked = app.RecordQuestions(answer: false);
             app.FocusToolbarButton("Empty Trash");
             app.Settle();
             OsInput.PressKey(OsInput.VK_SPACE);
@@ -1769,26 +1781,43 @@ public class MouseClickInputTests
         public void ClickEmptyTrashButton() =>
             Click(() => ToolbarButton("Empty Trash"), hit => IsWithin(hit, ToolbarButton("Empty Trash")));
 
-        /// <summary>Another window takes activation and closes, as switching away and back does.</summary>
+        /// <summary>
+        /// Another window takes activation and closes, as switching to another app and back does. It has a
+        /// thread of its own: WPF tracks focus per thread, so this one sees focus go nowhere, as it does then.
+        /// </summary>
         public void SwitchToAnotherWindowAndBack()
         {
+            using var shown = new ManualResetEventSlim();
             Window? other = null;
-            On(() =>
+            var thread = new Thread(() =>
             {
                 other = new Window { Title = "Other", Width = 200, Height = 120, Topmost = true };
+                other.Closed += (_, _) => Dispatcher.CurrentDispatcher.InvokeShutdown();
                 other.Show();
                 other.Activate();
-            });
-            WaitUntil(() => !IsMainWindowActive, "the other window never took activation");
-            Settle();
-            On(() =>
+                shown.Set();
+                Dispatcher.Run();
+            }) { IsBackground = true };
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            Assert.True(shown.Wait(TimeSpan.FromSeconds(10)), "the other window was not shown.");
+            try
             {
-                other!.Close();
-                _window.Activate();
-            });
+                WaitUntil(() => !IsMainWindowActive, "the other window never took activation");
+                Settle();
+            }
+            finally
+            {
+                other!.Dispatcher.Invoke(other.Close);
+                Assert.True(thread.Join(TimeSpan.FromSeconds(10)), "the other window's thread did not end.");
+            }
+            On(() => _window.Activate());
             WaitUntil(() => IsMainWindowActive, "the main window did not get activation back");
             Settle();
         }
+
+        /// <summary>Every Trash holds mail from here on, so Empty Trash asks, in the app's own message box.</summary>
+        public void PutMailInTheTrash() => On(() => { _mail.TrashCount = 2; });
 
         public bool IsToolbarFocused => On(() => ((ToolBar)_window.FindName("MainToolbar")).IsKeyboardFocusWithin);
 
