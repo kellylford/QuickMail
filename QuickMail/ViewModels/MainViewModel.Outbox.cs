@@ -166,9 +166,9 @@ public partial class MainViewModel
 
     /// <summary>Enter on an Outbox row: reopen it in the compose window, with everything it was saved with.</summary>
     [RelayCommand]
-    private async Task OpenOutboxItemAsync()
+    private async Task OpenOutboxItemAsync(MailMessageSummary? item)
     {
-        var id = SelectedMessage?.MessageId;
+        var id = item?.MessageId;
         if (id == null || _outbox == null) return;
 
         ComposeModel? compose;

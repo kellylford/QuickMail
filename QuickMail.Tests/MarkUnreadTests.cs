@@ -350,7 +350,9 @@ public class MarkUnreadTests
         Assert.Contains("OpenMessageInNewWindow(tab.Summary, onShow: tab.IsOpening ? null : tab.Detail);", source);
         Assert.Contains("await _vm.ShowTabMessageAsync(msgTab);", source);
         Assert.Contains("_vm.OpenMessageTab(msg, target.OnShow);", source);
-        Assert.Contains("OpenMessageInNewWindow(msg, onShow: target.OnShow);", source);
+        Assert.Contains("OpenMessageInNewWindow(msg, onShow: target.IsOpenMessage ? _vm.MessageDetail : null);", source);
+        // Whether it opens in compose instead is the target's to say, not the folder that is open (#1469).
+        Assert.Matches(@"if \(_vm\.ReopensInCompose\(target\)\)\s*_ = ReportOpenFailureAsync\(_vm\.ReopenInComposeAsync\(msg\)", source);
         Assert.Contains("winVm.MarkReadOnOpenAction = _vm.MarkOpened;", source);
         // A body that is not the message's own is neither handed to a window nor kept on a tab.
         Assert.Matches(@"if \(onShow != null && MainViewModel\.IsDetailOf\(onShow, summary\)\)\s*\{\s*winVm\.MessageDetail = onShow;", source);

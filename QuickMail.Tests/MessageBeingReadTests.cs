@@ -238,6 +238,58 @@ public class MessageBeingReadTests
         Assert.Equal("chosen", f.Vm.SelectedMessage?.MessageId);
     }
 
+    [Fact]
+    public async Task InATabAMoveThatEndsWithTheUserInAnotherPaneMovesNoFocus()
+    {
+        var f = await Fixture.ReadingAsync(inATab: true);
+        var landed = f.Server.Hold = new TaskCompletionSource();
+        var move = f.RunAsync("move");
+        f.InSidePane = true;   // Ctrl+2 to the folder tree
+
+        landed.SetResult();
+        await move;
+
+        Assert.False(f.Vm.IsMessageOpen);
+        Assert.Empty(f.Focused);
+    }
+
+    [Fact]
+    public async Task OpeningItInAWindowWithTheDraftsFolderOpenDoesNotMakeItADraft()
+    {
+        var f = await Fixture.ReadingAsync(inATab: true);
+        await f.Vm.SelectFolderCommand.ExecuteAsync(Server.Folder("Drafts", SpecialFolderKind.Drafts));
+        Assert.True(f.Vm.IsSelectedFolderDrafts);
+        if (!f.Vm.IsMessageOpen)
+        {
+            await f.Vm.ShowTabMessageAsync(Assert.IsType<MessageTabViewModel>(f.Vm.ActiveTab));
+            f.Vm.IsMessageOpen = true;
+        }
+
+        MessageTarget target = f.Vm.CurrentMessageTarget();
+        Assert.True(target.IsOpenMessage);
+        Assert.Equal("read", target.One?.MessageId);
+        Assert.False(f.Vm.ReopensInCompose(target));
+
+        // A row of that folder is a draft, and so is a message being read that is in it.
+        MailMessageSummary draft = Msg("draft", 0);
+        draft.FolderName = "Drafts";
+        Assert.True(f.Vm.ReopensInCompose(new MessageTarget([draft], FolderTreeFocused: false)));
+        Assert.True(f.Vm.ReopensInCompose(new MessageTarget([draft], FolderTreeFocused: false, IsOpenMessage: true)));
+    }
+
+    [Fact]
+    public async Task ADraftOpenedInComposeIsTheOneGivenNotTheOneSelected()
+    {
+        var f = await Fixture.ReadingAsync(inATab: false);
+        ComposeModel? composed = null;
+        f.Vm.ComposeRequested += m => composed = m;
+
+        await f.Vm.ReopenInComposeAsync(f.Row("next"));
+
+        Assert.Equal("next", composed?.DraftMessageId);
+        Assert.Equal("chosen", f.Vm.SelectedMessage?.MessageId);
+    }
+
     private static MailMessageSummary Copy(MailMessageSummary m) => new()
     {
         MessageId = m.MessageId, AccountId = m.AccountId, FolderName = m.FolderName,
@@ -256,6 +308,8 @@ public class MessageBeingReadTests
         public required Server Server { get; init; }
         /// <summary>Focus is in the message; what the window works out from the focused element.</summary>
         public bool Reading { get; set; } = true;
+        /// <summary>Focus is in the folder tree, say.</summary>
+        public bool InSidePane { get; set; }
         public IReadOnlyList<MailMessageSummary>? Group { get; set; }
         public IReadOnlyList<MailMessageSummary>? Several { get; set; }
         /// <summary>The row selected each time focus was asked for.</summary>
@@ -296,7 +350,7 @@ public class MessageBeingReadTests
                 await vm.ShowTabMessageAsync(Assert.IsType<MessageTabViewModel>(vm.ActiveTab));
                 vm.IsMessageOpen = true;
                 Assert.False(vm.IsMessageListAreaVisible);
-                f.Reading = false;   // focus on the tab itself, say: the message covers the list
+                f.Reading = false;   // focus nowhere, say: the message covers the list
             }
             else await vm.SelectMessageCommand.ExecuteAsync(f.Row("read"));
             Assert.Same(f.Row("read"), vm.OpenMessage);
@@ -304,6 +358,7 @@ public class MessageBeingReadTests
             vm.SelectedMessage = f.Row("chosen");
             vm.MessageTargetResolver = f.Target;
             vm.ReadingPaneHasFocusQuery += () => f.Reading;
+            vm.SidePaneHasFocusQuery += () => f.InSidePane;
             vm.MessageListFocusNowRequested += () => { f.Focused.Add(vm.SelectedMessage?.MessageId); return true; };
             vm.MessageListFocusRequested += () => f.Focused.Add("later: " + vm.SelectedMessage?.MessageId);
             return f;
@@ -355,7 +410,8 @@ public class MessageBeingReadTests
 
         public override Task<List<MailFolderModel>> GetFoldersAsync(Guid accountId, CancellationToken ct = default) =>
             Task.FromResult<List<MailFolderModel>>([Folder("INBOX", SpecialFolderKind.Inbox), Folder("Archive", SpecialFolderKind.Archive),
-                                                    Folder("Trash", SpecialFolderKind.Trash), Folder("Projects")]);
+                                                    Folder("Trash", SpecialFolderKind.Trash), Folder("Drafts", SpecialFolderKind.Drafts),
+                                                    Folder("Projects")]);
 
         public override Task<List<MailMessageSummary>> GetMessageSummariesAsync(Guid accountId, string folderName, int maxMessages, CancellationToken ct = default) =>
             Task.FromResult(_mail.Select(Copy).ToList());

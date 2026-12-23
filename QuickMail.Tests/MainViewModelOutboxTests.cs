@@ -169,7 +169,7 @@ public class MainViewModelOutboxTests
         f.Vm.ComposeRequested += m => opened = m;
 
         f.Vm.SelectedMessage = f.Vm.Messages[0];
-        await f.Vm.OpenOutboxItemCommand.ExecuteAsync(null);
+        await f.Vm.OpenOutboxItemCommand.ExecuteAsync(f.Vm.SelectedMessage);
 
         Assert.NotNull(opened);
         Assert.Equal(row.Id, opened.OutboxId);
@@ -188,7 +188,7 @@ public class MainViewModelOutboxTests
         f.Vm.SelectedMessage = f.Vm.Messages[0];
         f.Outbox.Items.Clear();   // sent by a drain in the meantime; no compose stored
 
-        await f.Vm.OpenOutboxItemCommand.ExecuteAsync(null);
+        await f.Vm.OpenOutboxItemCommand.ExecuteAsync(f.Vm.SelectedMessage);
 
         Assert.Equal("Outbox is empty.", f.Vm.StatusText);
         Assert.Empty(f.Vm.Messages);

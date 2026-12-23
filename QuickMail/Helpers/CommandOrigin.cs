@@ -30,12 +30,28 @@ public sealed class CommandOrigin
     // While a command run by a key or the palette is starting, which knows its own place.
     private FocusPlace? _running;
     private int _visit;
+    // The message, or not: which of the two the user was in last.
+    private FocusPlace _lastIn = FocusPlace.Elsewhere;
 
     /// <summary>Whether focus is in a menu or the toolbar, as last reported.</summary>
     public bool InBar { get; private set; }
 
     /// <summary>Where the command being run, or about to be, was asked for; null when none is.</summary>
     public FocusPlace? Current => _running ?? _borrowed;
+
+    /// <summary>
+    /// Where the user is taken to be in a place they only pass through, which is the status bar: still in the
+    /// message, if that is what they were in last (#1469). F6 goes from the message to the toolbar by way of it.
+    /// Never the folder tree, which only the tree itself, or a menu or the toolbar entered from it, counts as.
+    /// </summary>
+    public FocusPlace LastIn => _lastIn;
+
+    /// <summary>Focus landed in, or is leaving, <paramref name="place"/>, which is not one only passed through.</summary>
+    public void WasIn(FocusPlace place) =>
+        _lastIn = place is FocusPlace.MessageBody or FocusPlace.MessageFields ? place : FocusPlace.Elsewhere;
+
+    /// <summary>The message was closed, so nobody is in it.</summary>
+    public void MessageClosed() => _lastIn = FocusPlace.Elsewhere;
 
     /// <summary>Focus landed in a menu or the toolbar.</summary>
     /// <param name="from">

@@ -694,6 +694,97 @@ public class MouseClickInputTests
         });
     }
 
+    /// <summary>
+    /// F6 goes from the message to the toolbar by way of the status bar, and the user is still in the message on
+    /// both, so Delete there takes the message (#1469). Every step is a key press, since where focus was before
+    /// each one is what is under test.
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("F6, F6, the Delete button")]
+    [InlineData("F6, the Message menu")]
+    [InlineData("F6, the Delete key")]
+    [InlineData("F6, the palette")]
+    [InlineData("F6, F6, Shift+F6, the Delete key")]
+    public void DeleteFromAPaneReachedFromTheMessageTakesTheMessage(string way)
+    {
+        Run(app =>
+        {
+            app.ReadOneMessageWithAnotherSelected();
+            app.PressF6To("the status bar", () => app.IsStatusBarFocused);
+            if (way.StartsWith("F6, F6", StringComparison.Ordinal)) app.PressF6To("the toolbar", () => app.IsToolbarFocused);
+            if (way.Contains("Shift+F6", StringComparison.Ordinal)) app.PressF6To("the status bar", () => app.IsStatusBarFocused, back: true);
+            DeleteFromHere(app, way);
+
+            app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "nothing was deleted; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal([app.Messages[0].MessageId], app.Mail.Trashed);
+            Assert.False(app.IsMessageOpen);
+            Assert.True(app.SelectedMessageIs(app.Messages[2]), "the list's selection moved. " + app.MessageListState);
+        });
+    }
+
+    /// <summary>
+    /// The other way round, Shift+F6 goes through the message list, the folder tree and the accounts, so the user
+    /// has left the message, and Delete takes the selection though the message is still open. So it does from the
+    /// status bar beyond the toolbar.
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("from the message, the Delete button")]
+    [InlineData("from the list, the Delete button")]
+    [InlineData("from the list, the Message menu")]
+    [InlineData("from the list, on to the status bar, the Delete key")]
+    public void DeleteFromAPaneReachedFromTheListTakesTheSelection(string way)
+    {
+        Run(app =>
+        {
+            app.ReadOneMessageWithAnotherSelected();
+            if (way.StartsWith("from the message", StringComparison.Ordinal))
+                app.PressF6To("the message list", () => app.FocusedMessage == app.Messages[2], back: true);
+            else
+            {
+                app.FocusMessageRow(app.Messages[2]);
+                app.WaitUntil(() => app.FocusedMessage == app.Messages[2], () => "setup: focus is on " + app.FocusedDescription);
+                app.Settle();
+            }
+            app.PressF6To("the folder tree", () => app.FocusedTreeItemLabel == app.Inbox.Label, back: true);
+            app.PressF6To("the accounts", () => app.FocusedAccount is not null, back: true);
+            app.PressF6To("the toolbar", () => app.IsToolbarFocused, back: true);
+            if (way.Contains("status bar", StringComparison.Ordinal)) app.PressF6To("the status bar", () => app.IsStatusBarFocused, back: true);
+            Assert.True(app.IsMessageOpen, "setup: moving between panes closed the message.");
+            DeleteFromHere(app, way);
+
+            app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "nothing was deleted; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal([app.Messages[2].MessageId], app.Mail.Trashed);
+        });
+    }
+
+    /// <summary>Asks for Delete from where focus is, by the last part of <paramref name="way"/>.</summary>
+    private static void DeleteFromHere(AppUnderMouse app, string way)
+    {
+        if (way.EndsWith("the Delete key", StringComparison.Ordinal)) OsInput.PressKey(OsInput.VK_DELETE);
+        else if (way.EndsWith("the palette", StringComparison.Ordinal)) ChooseFromThePalette(app, "mail.delete");
+        else if (way.EndsWith("the Message menu", StringComparison.Ordinal))
+        {
+            OsInput.PressAltKey(OsInput.VK_M);
+            app.WaitUntil(() => app.IsAMenuOpen, () => "Alt+M opened no menu; focus is on " + app.FocusedDescription);
+            app.Settle();
+            app.ChooseOpenMenuItem("mail.delete");
+        }
+        else
+        {
+            for (var i = 0; i < 10 && !app.IsToolbarButtonFocused("Delete"); i++)
+            {
+                OsInput.PressKey(OsInput.VK_RIGHT);
+                app.Settle();
+            }
+            Assert.True(app.IsToolbarButtonFocused("Delete"), "Right did not reach the Delete button; focus is on " + app.FocusedDescription);
+            OsInput.PressKey(OsInput.VK_SPACE);
+        }
+    }
+
     /// <summary>From the list, the same commands act on everything selected there, with another message open.</summary>
     [StaTheory(Skip = InputTests.SkipReason,
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
@@ -2115,6 +2206,18 @@ public class MouseClickInputTests
         {
             _ = _window.MoveMessageToFolderAsync(new MailFolderModel { AccountId = AccountId, FullName = folder, DisplayName = folder });
         });
+
+        /// <summary>Presses F6, or Shift+F6 to go <paramref name="back"/>, and waits for focus to arrive.</summary>
+        public void PressF6To(string where, Func<bool> arrived, bool back = false)
+        {
+            OsInput.PressKey(OsInput.VK_F6, shift: back);
+            WaitUntil(arrived, () => (back ? "Shift+F6" : "F6") + " did not go to " + where + "; focus is on " + FocusedDescription);
+            Settle();
+        }
+
+        public bool IsStatusBarFocused => On(() => ((FrameworkElement)_window.FindName("MainStatusBar")).IsKeyboardFocusWithin);
+
+        public bool IsToolbarButtonFocused(string text) => On(() => ToolbarButton(text).IsKeyboardFocused);
 
         public bool IsToolbarFocused => On(() => ((ToolBar)_window.FindName("MainToolbar")).IsKeyboardFocusWithin);
 

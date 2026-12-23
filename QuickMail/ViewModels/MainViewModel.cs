@@ -4856,6 +4856,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Whether focus, in the active window, is in the reading pane.</summary>
     public event Func<bool>? ReadingPaneHasFocusQuery;
 
+    /// <summary>Whether focus is in a pane beside the messages: the folder tree, the account list, the tab strip or
+    /// the status bar.</summary>
+    public event Func<bool>? SidePaneHasFocusQuery;
+
     /// <summary>An empty list has no place to keep, and the rows arriving in it have to replace it:
     /// the replacement is what moves focus into a folder that had nothing cached.</summary>
     private bool IsReloadOfShownFolder() =>
@@ -8517,9 +8521,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
             { One = SelectedMessage is { } current && selected.Contains(current) ? current : null };
     }
 
-    /// <summary>True while the user is in the open message: focus is there, or it covers the list.</summary>
+    /// <summary>True while the user is in the open message: focus is there, or it covers the list and focus is not
+    /// in a pane beside it.</summary>
     private bool IsReadingHere() =>
-        IsMessageOpen && (!IsMessageListAreaVisible || ReadingPaneHasFocusQuery?.Invoke() == true);
+        IsMessageOpen && (ReadingPaneHasFocusQuery?.Invoke() == true
+                          || (!IsMessageListAreaVisible && SidePaneHasFocusQuery?.Invoke() != true));
 
     /// <summary>
     /// The list's selection, when the open message is among those leaving and the selection is another
@@ -8583,6 +8589,26 @@ public partial class MainViewModel : ObservableObject, IDisposable
             RebuildActiveGroupView();
     }
 
+    /// <summary>The row to land on when these leave: the first after them that stays, or else the last before them.</summary>
+    private MailMessageSummary? FindSurvivorOf(IReadOnlyList<MailMessageSummary> leaving)
+    {
+        var doomed = new HashSet<MailMessageSummary>(leaving);
+
+        var first = int.MaxValue;
+        foreach (var m in leaving)
+        {
+            var i = Messages.IndexOf(m);
+            if (i >= 0 && i < first) first = i;
+        }
+        if (first == int.MaxValue) return null;
+
+        for (var i = first + 1; i < Messages.Count; i++)
+            if (!doomed.Contains(Messages[i])) return Messages[i];
+        for (var i = first - 1; i >= 0; i--)
+            if (!doomed.Contains(Messages[i])) return Messages[i];
+        return null;
+    }
+
     /// <summary>
     /// Moves selection and keyboard focus onto the row that will survive <paramref name="leaving"/>,
     /// <em>before</em> those rows are taken out of <see cref="Messages"/>. Returns the row it landed
@@ -8609,25 +8635,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <param name="parkOnEmptyList">When every row is leaving, clear the selection and ask for focus on the list
     /// itself, before the rows go (#670, move and unwatch). Delete leaves it false.</param>
     /// <param name="keep">From <see cref="SelectionToKeep"/>: land here rather than on a neighbor.</param>
-    private MailMessageSummary? FindSurvivorOf(IReadOnlyList<MailMessageSummary> leaving)
-    {
-        var doomed = new HashSet<MailMessageSummary>(leaving);
-
-        var first = int.MaxValue;
-        foreach (var m in leaving)
-        {
-            var i = Messages.IndexOf(m);
-            if (i >= 0 && i < first) first = i;
-        }
-        if (first == int.MaxValue) return null;
-
-        for (var i = first + 1; i < Messages.Count; i++)
-            if (!doomed.Contains(Messages[i])) return Messages[i];
-        for (var i = first - 1; i >= 0; i--)
-            if (!doomed.Contains(Messages[i])) return Messages[i];
-        return null;
-    }
-
     private MailMessageSummary? LandFocusBeforeRemoval(IReadOnlyList<MailMessageSummary> leaving, bool parkOnEmptyList = false,
         MailMessageSummary? keep = null)
     {
@@ -10082,10 +10089,24 @@ public partial class MainViewModel : ObservableObject, IDisposable
         return ids;
     }
 
+    /// <summary>
+    /// Whether opening <paramref name="target"/> in a window means compose, since it is a draft or in the Outbox.
+    /// A row goes by the folder it is listed in. The message being read goes by its own: opened in compose, any
+    /// other message would be taken for the server copy of a draft, which saving or sending it removes (#1469).
+    /// </summary>
+    internal bool ReopensInCompose(MessageTarget target) =>
+        !target.IsOpenMessage ? IsSelectedFolderOutbox || IsSelectedFolderDrafts
+        : target.One is { } open
+          && (IsOutboxRow(open) || CachedFolder(open.AccountId, open.FolderName)?.Kind == SpecialFolderKind.Drafts);
+
+    /// <summary>Opens a draft, or an Outbox item, in compose.</summary>
+    internal Task ReopenInComposeAsync(MailMessageSummary message) =>
+        IsOutboxRow(message) ? OpenOutboxItemCommand.ExecuteAsync(message) : OpenDraftCommand.ExecuteAsync(message);
+
+    /// <summary>Opens <paramref name="summary"/>, a draft, in compose.</summary>
     [RelayCommand]
-    private async Task OpenDraftAsync()
+    private async Task OpenDraftAsync(MailMessageSummary? summary)
     {
-        var summary = SelectedMessage;
         if (summary == null || SelectedAccount == null) return;
 
         IsBusy = true;

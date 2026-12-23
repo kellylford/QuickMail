@@ -363,6 +363,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         vm.MessageListFocusNowRequested += FocusSelectedMessageRowNow;
         vm.MessageListHasFocusQuery += () => IsActive && MessageList.IsKeyboardFocusWithin;
         vm.ReadingPaneHasFocusQuery += () => IsActive && IsReadingPaneFocused;
+        vm.SidePaneHasFocusQuery += IsFocusInSidePane;
         // Normally the main window is where a VM announcement belongs. _announceTarget redirects it
         // for the duration of a call made on behalf of another window — a UIA notification raised on
         // a background window's peer is not what the user is looking at.
@@ -525,6 +526,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             if (e.PropertyName == nameof(MainViewModel.ActiveTab) && !_tabStripArrowNavInProgress)
                 await OnActiveTabChangedAsync();
 
+            if (e.PropertyName == nameof(MainViewModel.IsMessageOpen) && !_vm.IsMessageOpen) _origin.MessageClosed();
             if (e.PropertyName == nameof(MainViewModel.IsMessageOpen) && !_vm.IsMessageOpen && _webViewReady)
                 MessageBody.CoreWebView2.NavigateToString("<html><body></body></html>");
 
@@ -3130,11 +3132,25 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     private void TrackWhereFocusIs(object sender, KeyboardFocusChangedEventArgs e)
     {
-        // Before the body flag below moves on: it says whether the body is where focus is coming from.
+        // Before the body flag below moves on: it says whether the body is where focus is coming from. Leaving is
+        // noted as well as landing: the browser can take focus with no report of it here, and WPF can lose track.
+        NoteWhereTheUserIs(e.OldFocus);
         if (IsInMenuOrToolbar(e.NewFocus)) _origin.EnteredBar(IsInListContextMenu(e.NewFocus) ? FocusPlace.Elsewhere : ComingFrom(e.OldFocus));
         else LeaveBar();
         _messageBodyHasFocus = MessageBodyFocusFlag.AfterWpfFocus(e.NewFocus, MessageBody);
+        NoteWhereTheUserIs(e.NewFocus);
     }
+
+    // The status bar, the toolbar and the menus are only passed through: they leave the note as it is.
+    private void NoteWhereTheUserIs(object? focused)
+    {
+        if (!IsMessageBodyFocused
+            && (focused is null || ReferenceEquals(focused, this) || IsInMenuOrToolbar(focused) || IsInStatusBar(focused))) return;
+        _origin.WasIn(PlaceOf(focused));
+    }
+
+    private bool IsInStatusBar(object? focused) =>
+        focused is DependencyObject element && IsDescendantOf(MainStatusBar, element);
 
     // The command still has to run: a menu queues its own at Render, and a toolbar button raises Click
     // after giving focus back. Background is behind both.
@@ -3152,6 +3168,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private FocusPlace PlaceOf(object? focused) =>
         IsMessageBodyFocused ? FocusPlace.MessageBody
         : focused is not DependencyObject element ? FocusPlace.Elsewhere
+        : IsInStatusBar(element) ? _origin.LastIn
         : IsDescendantOf(FolderList, element) ? FocusPlace.FolderTree
         // The attachments are in the same panel as the fields.
         : DateField.Parent is { } fields && IsDescendantOf(fields, element) ? FocusPlace.MessageFields
@@ -4355,19 +4372,21 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     /// <summary>
     /// Open in New Window (#1010). An Outbox or Drafts row is not a message to read: it reopens in
-    /// compose, as Enter does, rather than in a window that would find nothing on the server.
+    /// compose, as Enter does, rather than in a window that would find nothing on the server. While reading,
+    /// the folder open in the list says nothing about the message (#1469): see <see cref="MainViewModel.ReopensInCompose"/>.
     /// </summary>
     private void OpenTargetInNewWindow()
     {
-        if (MessageToOpen() is not { Message: { } msg } target) return;
-        if (_vm.IsSelectedFolderOutbox || _vm.IsSelectedFolderDrafts)
-            _ = ReportOpenFailureAsync(OpenMessageFromListAsync(msg), "draft window");
+        var target = CurrentMessageTarget();
+        if (target.One is not { } msg) return;
+        if (_vm.ReopensInCompose(target))
+            _ = ReportOpenFailureAsync(_vm.ReopenInComposeAsync(msg), "draft window");
         else
-            OpenMessageInNewWindow(msg, onShow: target.OnShow);
+            OpenMessageInNewWindow(msg, onShow: target.IsOpenMessage ? _vm.MessageDetail : null);
     }
 
     /// <summary>
-    /// What Open in New Tab and Open in New Window act on. While reading it is the open message, which is
+    /// What Open in New Tab acts on. While reading it is the open message, which is
     /// moved rather than opened, so it comes with what is on show (see <see cref="MainViewModel.OpenMessageTab"/>).
     /// </summary>
     private (MailMessageSummary? Message, MailMessageDetail? OnShow) MessageToOpen() =>
@@ -6605,7 +6624,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }
     }
 
+    // Focus itself, so not the status bar, which PlaceOf can count as the message.
     private bool IsReadingPaneFocused =>
+        !IsInStatusBar(Keyboard.FocusedElement) &&
         PlaceOf(Keyboard.FocusedElement) is FocusPlace.MessageBody or FocusPlace.MessageFields;
 
     private void MenuMarkRead_Click(object sender, RoutedEventArgs e) => _registry.FindById("mail.markRead")?.Execute();
@@ -7351,12 +7372,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // An Outbox row is a message that has not gone anywhere yet; it reopens in compose (#637).
         if (_vm.IsSelectedFolderOutbox)
         {
-            await _vm.OpenOutboxItemCommand.ExecuteAsync(null);
+            await _vm.OpenOutboxItemCommand.ExecuteAsync(summary);
             return;
         }
         if (_vm.IsSelectedFolderDrafts)
         {
-            await _vm.OpenDraftCommand.ExecuteAsync(null);
+            await _vm.OpenDraftCommand.ExecuteAsync(summary);
             return;
         }
 
