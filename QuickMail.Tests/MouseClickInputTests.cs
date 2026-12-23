@@ -753,7 +753,7 @@ public class MouseClickInputTests
             app.WaitUntil(() => app.Mail.Moved.Count == 1, "nothing was moved");
             app.TakeFromTheList(app.Messages[0]);   // as a tab's message from another folder: no group changes
             app.Settle();
-            if (userIsIn == "the toolbar") app.FocusToolbarButton("Accounts");
+            if (userIsIn == "the toolbar") app.FocusToolbarButton("New");   // the first: a late one can be in the overflow
             if (userIsIn == "the tab strip") app.FocusTheActiveTab();
             if (userIsIn == "another window") app.TypeInAnotherWindow();
             app.Settle();
@@ -763,7 +763,7 @@ public class MouseClickInputTests
             app.Settle();
 
             var where = "focus is on " + app.FocusedDescription;
-            if (userIsIn == "the toolbar") Assert.True(app.IsToolbarButtonFocused("Accounts"), where);
+            if (userIsIn == "the toolbar") Assert.True(app.IsToolbarButtonFocused("New"), where);
             else if (userIsIn == "the tab strip") Assert.True(app.FocusedTab == "Messages", where);
             else if (userIsIn == "another window") Assert.True(app.IsOtherWindowsTextFocused, where);
             else Assert.True(app.FocusedConversationIndex >= 0, where);
