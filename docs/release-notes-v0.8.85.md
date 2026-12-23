@@ -12,6 +12,7 @@
 - An empty calendar view shows "No appointments" instead of "No messages". Screen readers no longer say "No messages" when the calendar opens.
 - Typing quickly in the Command Palette's filter box no longer loses letters when a screen reader is running. The list of commands now updates once you pause typing. Enter, the arrow keys and Escape still act on everything you have typed.
 - Tab now reaches a list when it is empty. Before, it skipped most empty lists.
+- Right after you add your first account, Tab reaches the message list. Before, it did not until QuickMail was restarted.
 
 ## Reporting Issues
 
