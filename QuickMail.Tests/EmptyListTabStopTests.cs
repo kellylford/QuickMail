@@ -5,7 +5,9 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Xml.Linq;
+using QuickMail.Helpers;
 using Xunit;
 
 namespace QuickMail.Tests;
@@ -36,30 +38,17 @@ public class EmptyListTabStopTests
     [MemberData(nameof(Lists))]
     public void AListIsOneTabStopEmptyOrNot(Type listType, bool contrastTheme, bool ownStyle)
     {
-        WpfTestHost.EnsureApplication();   // pack: URIs need one
-
         var rows = new ObservableCollection<string>();
         var before = new Button { Name = "Before", Content = "Before" };
         var after = new Button { Name = "After", Content = "After" };
-        var list = (ListBox)Activator.CreateInstance(listType)!;
-        list.Name = "TheList";
-        list.ItemsSource = rows;
-
-        var window = new Window
-        {
-            WindowStyle = WindowStyle.None, ShowInTaskbar = false, ShowActivated = false,
-            Width = 300, Height = 300,
-        };
-        window.Resources.MergedDictionaries.Add(Styles("AccessibleStyles"));
-        if (!contrastTheme) window.Resources.MergedDictionaries.Add(Styles("ThemedControls"));
-        // As a view's own list style is written: BasedOn the shared one.
-        if (ownStyle) list.Style = new Style(listType, (Style)window.FindResource(listType));
+        var (window, list) = ListWindow(listType, contrastTheme, ownStyle, rows);
 
         window.Content = new StackPanel { Children = { before, list, after } };
         window.Show();
         try
         {
             AssertRing("empty");
+            Assert.Same(window.FindResource("FocusVisual"), list.FocusVisualStyle);
 
             rows.Add("One");
             rows.Add("Two");
@@ -83,6 +72,118 @@ public class EmptyListTabStopTests
             var back = string.Join(" -> ", TabOrderWalker.WalkBackward(window));
             Assert.True(back == "After -> TheList -> Before", $"Shift+Tab, {state}: {back}");
         }
+    }
+
+    /// <summary>
+    /// With no row to move to, an arrow key would go to the nearest control. Real keyboard focus and
+    /// WPF's own input pipeline, since directional navigation happens after the key event.
+    /// </summary>
+    [StaTheory]
+    [MemberData(nameof(Lists))]
+    public void ArrowKeysStayInAListWhileItIsEmpty(Type listType, bool contrastTheme, bool ownStyle)
+    {
+        var rows = new ObservableCollection<string>();
+        var (window, list) = ListWindow(listType, contrastTheme, ownStyle, rows);
+        var panel = new DockPanel();
+        foreach (var side in new[] { Dock.Left, Dock.Top, Dock.Right, Dock.Bottom })
+        {
+            var button = new Button { Name = side.ToString(), Content = side.ToString() };
+            DockPanel.SetDock(button, side);
+            panel.Children.Add(button);
+        }
+        panel.Children.Add(list);
+        window.Content = panel;
+        window.ShowActivated = true;
+        window.Show();
+        window.Activate();
+        try
+        {
+            FocusTheList();
+            AssertArrowsStay("empty");
+
+            // Without the shared behavior the key does leave, so the checks here mean something.
+            EmptyListArrowKeys.SetStayInList(list, false);
+            Press(Key.Down);
+            Assert.Equal("Bottom", FocusedName());
+            list.ClearValue(EmptyListArrowKeys.StayInListProperty);
+
+            // Rows arrive while the empty list has focus: the arrow keys move in them.
+            FocusTheList();
+            rows.Add("One");
+            rows.Add("Two");
+            Settle();
+            Press(Key.Down);
+            Assert.True(Keyboard.FocusedElement is ListBoxItem, $"filled while focused, then Down: {FocusedName()}");
+
+            // And they go while one of them has focus.
+            rows.Clear();
+            Settle();
+            Assert.Equal("TheList", FocusedName());
+            AssertArrowsStay("emptied while focused");
+        }
+        finally { window.Close(); }
+
+        void FocusTheList()
+        {
+            Settle();
+            list.Focus();
+            Settle();
+            Assert.SkipUnless(window.IsActive,
+                "Windows would not make the test window active, so keyboard focus cannot be checked here.");
+            Assert.Equal("TheList", FocusedName());
+        }
+
+        void AssertArrowsStay(string state)
+        {
+            foreach (var key in new[] { Key.Up, Key.Down, Key.Left, Key.Right })
+            {
+                Press(key);
+                Assert.True(FocusedName() == "TheList", $"{key}, {state}: {FocusedName()}");
+            }
+        }
+
+        void Press(Key key)
+        {
+            InputManager.Current.ProcessInput(
+                new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window)!, 0, key)
+                {
+                    RoutedEvent = Keyboard.KeyDownEvent,
+                });
+            Settle();
+        }
+
+        void Settle()
+        {
+            window.UpdateLayout();
+            TabOrderWalker.Drain();
+        }
+
+        static string FocusedName() =>
+            Keyboard.FocusedElement is FrameworkElement { Name.Length: > 0 } named
+                ? named.Name
+                : Keyboard.FocusedElement?.GetType().Name ?? "nothing";
+    }
+
+    /// <summary>A window with the app's list styles, and a list that gets them; the caller places it.</summary>
+    private static (Window Window, ListBox List) ListWindow(
+        Type listType, bool contrastTheme, bool ownStyle, ObservableCollection<string> rows)
+    {
+        WpfTestHost.EnsureApplication();   // pack: URIs need one
+
+        var list = (ListBox)Activator.CreateInstance(listType)!;
+        list.Name = "TheList";
+        list.ItemsSource = rows;
+
+        var window = new Window
+        {
+            WindowStyle = WindowStyle.None, ShowInTaskbar = false, ShowActivated = false,
+            Width = 300, Height = 300,
+        };
+        window.Resources.MergedDictionaries.Add(Styles("AccessibleStyles"));
+        if (!contrastTheme) window.Resources.MergedDictionaries.Add(Styles("ThemedControls"));
+        // As a view's own list style is written: BasedOn the shared one.
+        if (ownStyle) list.Style = new Style(listType, (Style)window.FindResource(listType));
+        return (window, list);
     }
 
     private static ResourceDictionary Styles(string name) =>
@@ -163,6 +264,12 @@ public class EmptyListStyleInheritanceTests
         var setter = Assert.Single(trigger.Elements());
         Assert.Equal("IsTabStop", (string?)setter.Attribute("Property"));
         Assert.Equal("True", (string?)setter.Attribute("Value"));
+
+        // The list itself has focus while it is empty: the app's focus ring, and arrow keys that stay.
+        string? Set(string property) => (string?)style.Elements()
+            .SingleOrDefault(e => (string?)e.Attribute("Property") == property)?.Attribute("Value");
+        Assert.Contains("FocusVisual}", Set("FocusVisualStyle"), StringComparison.Ordinal);
+        Assert.Equal("True", Set("helpers:EmptyListArrowKeys.StayInList"));
     }
 
     private static IEnumerable<string> XamlFiles() => XamlIn("Views").Concat(XamlIn("Controls"));

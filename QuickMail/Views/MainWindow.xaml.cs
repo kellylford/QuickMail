@@ -3449,20 +3449,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // Enter/T are dispatched through the CommandRegistry (calendar.openSourceMessage,
     // calendar.toggleTodayFilter — registered in OnLoaded), and F5 through mail.refresh
     // (RefreshAsync delegates to the calendar while it's the active view). All three fire
-    // before this handler since Window.PreviewKeyDown tunnels first. This handler only
-    // guards the empty-list case, which is UI-only and not a registrable command.
+    // before this handler since Window.PreviewKeyDown tunnels first. Arrow keys in an empty
+    // list are held by the shared list style (EmptyListArrowKeys).
     // Escape is handled at the window level (returns focus to the folder tree).
     private void CalendarList_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (TryShiftTabToFolderTree(e)) return;
-
-        // Prevent arrow keys from escaping an empty ListBox to the toolbar/status bar.
-        if ((e.Key == Key.Up || e.Key == Key.Down || e.Key == Key.Left || e.Key == Key.Right)
-            && Keyboard.Modifiers == ModifierKeys.None
-            && CalendarList.Items.Count == 0)
-        {
-            e.Handled = true;
-        }
+        TryShiftTabToFolderTree(e);
     }
 
     private void MonthGrid_PreviewKeyDown(object sender, KeyEventArgs e) => TryShiftTabToFolderTree(e);
@@ -4094,13 +4086,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             e.Handled = true;
             if (MessageList.Items.Count > 0)
                 SelectOnlyMessageAt(e.Key == Key.Home ? 0 : MessageList.Items.Count - 1);
-        }
-        else if ((e.Key == Key.Up || e.Key == Key.Down || e.Key == Key.Left || e.Key == Key.Right)
-                 && Keyboard.Modifiers == ModifierKeys.None
-                 && MessageList.Items.Count == 0)
-        {
-            // Prevent arrow keys from escaping an empty ListView to the toolbar.
-            e.Handled = true;
         }
     }
 
