@@ -2862,16 +2862,16 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var cmd = _registry.FindByGesture(key, modifiers);
         if (cmd != null)
         {
-            var fromBody = ReferenceEquals(e.OriginalSource, MessageBody);
+            var place = ReferenceEquals(e.OriginalSource, MessageBody) ? FocusPlace.MessageBody : PlaceNow();
             // Whether the command is available and what it acts on are both answered from the same place.
-            _origin.Run(fromBody ? FocusPlace.MessageBody : PlaceNow(), () =>
+            _origin.Run(place, () =>
             {
                 var available = cmd.IsAvailable?.Invoke() ?? true;
                 LogService.Debug($"OnWindowKeyDown registry: id='{cmd.Id}' key={key} mod={modifiers} focused={Keyboard.FocusedElement?.GetType().Name} isAvailable={available}");
                 if (!available) return;
                 // A key from the message body arrives inside WebView2's AcceleratorKeyPressed callback. It
                 // runs after that returns: see MessageWindow.DispatchRegistryGesture.
-                if (fromBody)
+                if (ReferenceEquals(e.OriginalSource, MessageBody))
                     RelayCommandFromBody(() => { if (cmd.IsAvailable?.Invoke() ?? true) cmd.Execute(); });
                 else cmd.Execute();
                 e.Handled = true;
