@@ -1455,6 +1455,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             isAvailable: () => !CalendarHasFocus));
 
         _registry.Register(new CommandDefinition(
+            id: "mail.markUnread", category: "Mail", title: "Mark as Unread",
+            execute: async () => await MarkUnreadCommand(),
+            defaultKey: Key.U, defaultModifiers: ModifierKeys.Control,
+            isAvailable: () => !CalendarHasFocus));
+
+        _registry.Register(new CommandDefinition(
             id: "mail.jumpToFirstInGroup", category: "Mail", title: "First Message in Group",
             execute: JumpToFirstMessageInGroup,
             defaultKey: Key.OemComma, defaultModifiers: ModifierKeys.Shift,
@@ -4636,6 +4642,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 // palette above. preventDefault also keeps the browser's own Save page / Print from running.
                 +"else if(e.ctrlKey&&!e.shiftKey&&!e.altKey&&(e.key==='s'||e.key==='S')){window.chrome.webview.postMessage('ctrl-s');e.preventDefault();}"
                 +"else if(e.ctrlKey&&!e.shiftKey&&!e.altKey&&(e.key==='p'||e.key==='P')){window.chrome.webview.postMessage('ctrl-p');e.preventDefault();}"
+                // Mark as Unread (#1416). Ctrl+U is also the browser's View Source.
+                +"else if(e.ctrlKey&&!e.shiftKey&&!e.altKey&&(e.key==='u'||e.key==='U')){window.chrome.webview.postMessage('ctrl-u');e.preventDefault();}"
                 +"else if(e.key==='F12'&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){window.chrome.webview.postMessage('f12');e.preventDefault();}"
                 +"});"
                 // The live region the link menu writes outcomes into (issues #671, #329).
@@ -4696,6 +4704,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     RelayCommandFromBody(() => _registry.FindByGesture(Key.S, ModifierKeys.Control)?.Execute());
                 else if (msg == "ctrl-p")
                     RelayCommandFromBody(() => _registry.FindByGesture(Key.P, ModifierKeys.Control)?.Execute());
+                else if (msg == "ctrl-u")
+                    RelayCommandFromBody(() => _registry.FindByGesture(Key.U, ModifierKeys.Control)?.Execute());
                 else if (msg == "f12")
                     RelayCommandFromBody(() => _registry.FindByGesture(Key.F12, ModifierKeys.None)?.Execute());
             };
@@ -6510,29 +6520,38 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             forward ? "No unread messages below." : "No unread messages above.",
             category: AnnouncementCategory.Result);
 
-    // ── Mark as Read ─────────────────────────────────────────────────────────
+    // ── Mark as Read, Mark as Unread ─────────────────────────────────────────
 
     private async Task MarkReadCommand()
     {
-        // Priority: group header selected → mark whole group.
-        // Then: individual message selected → mark that message.
-        // Then: folder tree focused → mark all loaded messages in the current folder/view.
-        IReadOnlyList<MailMessageSummary>? targets = null;
-
-        if (_vm.IsConversationsView && ConversationTree.SelectedItem is ConversationGroup convGroup)
-            targets = convGroup.Messages;
-        else if (_vm.IsFromView && SenderGroupTree.SelectedItem is SenderGroup fromGroup)
-            targets = fromGroup.Messages;
-        else if (_vm.IsToView && ToGroupTree.SelectedItem is SenderGroup toGroup)
-            targets = toGroup.Messages;
-        else if (_vm.SelectedMessage != null)
-            targets = [_vm.SelectedMessage];
-        else if (FolderList.IsKeyboardFocusWithin && _vm.SelectedFolder != null)
+        var targets = ReadStateTargets();
+        // Nothing selected and the folder tree focused → mark all loaded messages in the folder/view.
+        if (targets.Count == 0 && FolderList.IsKeyboardFocusWithin && _vm.SelectedFolder != null)
             targets = _vm.LoadedMessages;
 
-        if (targets != null)
-            await _vm.MarkMessagesReadAsync(targets);
+        await _vm.MarkMessagesReadAsync(targets);
     }
+
+    // Not a whole folder from the folder tree, as Mark as Read does: which of its messages had been
+    // read could not be got back (#1416).
+    private async Task MarkUnreadCommand() => await _vm.MarkMessagesUnreadAsync(ReadStateTargets());
+
+    /// <summary>
+    /// What Mark as Read and Mark as Unread act on: a selected group header's messages, else the open
+    /// message when the key came from its body, else every selected message.
+    /// </summary>
+    private IReadOnlyList<MailMessageSummary> ReadStateTargets()
+    {
+        if (SelectedGroupTarget() is { } group) return group.Messages;
+        if (IsMessageBodyFocused && _vm.SelectedMessage is { } open) return [open];
+        return GetSelectedMessages();
+    }
+
+    private void MenuMarkRead_Click(object sender, RoutedEventArgs e) =>
+        _registry.FindById("mail.markRead")?.Execute();
+
+    private void MenuMarkUnread_Click(object sender, RoutedEventArgs e) =>
+        _registry.FindById("mail.markUnread")?.Execute();
 
     // ── Message-level focus helpers for grouped views ────────────────────────
 
@@ -7536,6 +7555,14 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         {
             if (winVm.SelectedMessage != null)
                 _ = _vm.MarkMessagesReadAsync([winVm.SelectedMessage]);
+        };
+        // Mark as Unread (#1416). Said in the message window, where the user is.
+        winVm.MarkUnreadAction = () =>
+        {
+            if (winVm.IsInMailbox && winVm.SelectedMessage is { } toMark)
+                _vm.MarkMessagesUnreadAsync([toMark],
+                        text => AccessibilityHelper.Announce(win, text, category: AnnouncementCategory.Status))
+                    .LogFaults("MessageWindow mark unread");
         };
         // Move to Archive (#1010): the window's own message, and the window closes as after Delete. When
         // there is nothing to do (no Archive folder, or already in it) it says why, here, and stays open.

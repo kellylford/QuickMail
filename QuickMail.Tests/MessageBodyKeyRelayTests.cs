@@ -21,7 +21,9 @@ public class MessageBodyKeyRelayTests
     private static readonly string[] Shared =
         ["escape", "f6", "shift-f6", "shift-tab", "focus-attachments", "ctrl-w", "ctrl-shift-w", "ctrl-shift-p",
          // Save, Print and Save As (#728): focus is in the body while reading, where the window never sees them.
-         "ctrl-s", "ctrl-p", "f12"];
+         "ctrl-s", "ctrl-p", "f12",
+         // Mark as Unread (#1416): Ctrl+U is View Source to the browser.
+         "ctrl-u"];
 
     [Theory]
     [InlineData("MainWindow.xaml.cs")]

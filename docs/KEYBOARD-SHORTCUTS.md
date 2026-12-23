@@ -30,7 +30,8 @@ A menu item or button names its command with `sc:CommandShortcut.Id` (`Helpers/C
 | *(unassigned)* | `mail.editAsNew` | Edit as New Message — a new message with the selected message's recipients, subject, body and attachments (#1151). Message menu. Message window: `message.editAsNew` |
 | Delete | `mail.delete` | Delete |
 | Ctrl+Shift+M | `mail.archive` | Move to Archive (the account's Archive folder). Message window: `message.archive`, which closes the window as Delete does (#1010) |
-| Ctrl+Q | `mail.markRead` | Mark as Read |
+| Ctrl+Q | `mail.markRead` | Mark as Read — every selected message, or a group header's messages. Message window: `message.markRead` |
+| Ctrl+U | `mail.markUnread` | Mark as Unread — the same targets, except that with the folder tree focused and no message selected it does nothing, where Mark as Read marks the whole folder (#1416). Message window: `message.markUnread`. Relayed out of both message bodies, where Ctrl+U is the browser's View Source. In a compose window Ctrl+U is Underline |
 | Ctrl+S | `mail.save` | Save — the selection (or a group header's messages) in the default format, into the save folder, without asking (#728). The message window registers `message.save` on the same key |
 | F12 | `mail.saveAs` | Save As… — the Save dialog, with a type list; several messages ask for a folder and format for all (#728). Message window: `message.saveAs` |
 | *(unassigned)* | `mail.saveAttachments` | Save All Attachments… — every attachment of the selection (or a group header's messages) into one folder the user picks, without opening the messages (#931). On the message, conversation, sender and recipient context menus |

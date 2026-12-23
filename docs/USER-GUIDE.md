@@ -1232,6 +1232,7 @@ When **Message Open Mode** is set to **Window**, messages open in a separate win
 | `Delete` | Delete |
 | `Ctrl+Shift+M` | Move to Archive |
 | `Ctrl+Q` | Mark as Read |
+| `Ctrl+U` | Mark as Unread |
 | `Ctrl+Shift+G` | Grab Addresses |
 | `Ctrl+Shift+W` | Watch or unwatch this message's conversation |
 | `Alt+A` | Focus the attachment list |
@@ -1331,9 +1332,18 @@ QuickMail only fetches the headers when you ask for them, so opening Properties 
 
 A message with an unusually large set of headers is listed only in part: at most 1,000 headers, and at most about 2,000 characters of any one header. A row at the end says what was left out, and **Copy raw headers** copies all of it. Headers longer than 1 MB in all are cut off there, and a **Truncated** row says so.
 
-### Marking as Read
+### Marking as Read or Unread
 
 Press `Ctrl+Q` to mark the selected message or messages as read. Messages are also marked read when you open them.
+
+Press `Ctrl+U` to mark the selected message or messages as unread again.
+
+- With a conversation, or a sender or recipient group, selected, both commands mark all of its messages.
+- While you are reading a message, `Ctrl+U` marks that message unread and leaves it open. It stays unread until you open it again.
+- **Mark as Read** and **Mark as Unread** are also on the **Message** menu, in a message's context menu (**Shift+F10**), and in the command palette.
+- For IMAP and Microsoft 365 accounts, the change is made on the server too, so your other mail programs show it. For POP3 accounts it is kept on this computer.
+
+When you are writing a message, `Ctrl+U` is Underline.
 
 ### Deleting Messages
 
@@ -3217,6 +3227,7 @@ Every announcement is optional and controlled by the settings above. No custom s
 | `Delete` | Delete |
 | `Ctrl+Shift+M` | Move to Archive (the account's Archive folder) |
 | `Ctrl+Q` | Mark as Read |
+| `Ctrl+U` | Mark as Unread |
 | `Ctrl+S` | Save the selected messages (default format and folder) |
 | `F12` | Save As |
 | `Ctrl+P` | Print |

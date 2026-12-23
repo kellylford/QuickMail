@@ -113,6 +113,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             ["message.delete"]          = "mail.delete",
             ["message.archive"]         = "mail.archive",
             ["message.markRead"]        = "mail.markRead",
+            ["message.markUnread"]      = "mail.markUnread",
             ["message.copyAttachment"]  = "mail.copyAttachment",
             ["message.copyAllAttachments"] = "mail.copyAllAttachments",
             ["message.grabAddresses"]   = "contacts.grabAddresses",
@@ -201,6 +202,12 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             id: "message.markRead", category: "Mail", title: "Mark as Read",
             execute: () => _vm.MarkReadCommand.Execute(null),
             defaultKey: Key.Q, defaultModifiers: ModifierKeys.Control,
+            isAvailable: () => _vm.IsInMailbox));
+
+        _localRegistry.Register(new CommandDefinition(
+            id: "message.markUnread", category: "Mail", title: "Mark as Unread",
+            execute: () => _vm.MarkUnreadCommand.Execute(null),
+            defaultKey: Key.U, defaultModifiers: ModifierKeys.Control,
             isAvailable: () => _vm.IsInMailbox));
 
         _localRegistry.Register(new CommandDefinition(
@@ -413,6 +420,8 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                 // Save, Save As and Print (#728); see the reading pane's copy of this script.
                 "else if(e.ctrlKey&&!e.shiftKey&&!e.altKey&&(e.key==='s'||e.key==='S')){window.chrome.webview.postMessage('ctrl-s');e.preventDefault();}" +
                 "else if(e.ctrlKey&&!e.shiftKey&&!e.altKey&&(e.key==='p'||e.key==='P')){window.chrome.webview.postMessage('ctrl-p');e.preventDefault();}" +
+                // Mark as Unread (#1416). Ctrl+U is also the browser's View Source.
+                "else if(e.ctrlKey&&!e.shiftKey&&!e.altKey&&(e.key==='u'||e.key==='U')){window.chrome.webview.postMessage('ctrl-u');e.preventDefault();}" +
                 "else if(e.key==='F12'&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){window.chrome.webview.postMessage('f12');e.preventDefault();}" +
                 "});" +
                 // The live region that link outcomes, such as "Could not open the link.", are written
@@ -450,6 +459,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                     case "ctrl-shift-p": RelayCommandPalette(); break;
                     case "ctrl-s":       RelayGesture(Key.S, ModifierKeys.Control); break;
                     case "ctrl-p":       RelayGesture(Key.P, ModifierKeys.Control); break;
+                    case "ctrl-u":       RelayGesture(Key.U, ModifierKeys.Control); break;
                     case "f12":          RelayGesture(Key.F12, ModifierKeys.None); break;
                     case { } alt when alt.StartsWith(MenuBarAccess.AltKeyMessagePrefix, StringComparison.Ordinal)
                                       && alt.Length == MenuBarAccess.AltKeyMessagePrefix.Length + 1:

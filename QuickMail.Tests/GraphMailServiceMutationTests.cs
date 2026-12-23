@@ -180,7 +180,29 @@ public class GraphMailServiceMutationTests : IDisposable
 
         var patches = h.Calls.Where(c => c.Method == "PATCH" && c.Url.Contains("/me/messages/")).ToList();
         Assert.Equal(2, patches.Count);
-        Assert.All(patches, c => Assert.Contains("isRead", c.Body));
+        Assert.All(patches, c => Assert.Contains("\"isRead\":true", c.Body));
+    }
+
+    [Fact]
+    public async Task MarkUnreadPatchesIsReadFalsePerMessage()
+    {
+        var (svc, h, acct) = await ConnectedAsync();
+
+        await svc.MarkUnreadBatchAsync(acct.Id, "inbox", new[] { "m1", "m2" });
+
+        var patches = h.Calls.Where(c => c.Method == "PATCH" && c.Url.Contains("/me/messages/")).ToList();
+        Assert.Equal(2, patches.Count);
+        Assert.All(patches, c => Assert.Contains("\"isRead\":false", c.Body));
+    }
+
+    [Fact]
+    public async Task AServerErrorOnMarkUnreadSurfaces()
+    {
+        var (svc, _, acct) = await ConnectedAsync(url =>
+            url.EndsWith("/me/messages/boom", StringComparison.Ordinal) ? (HttpStatusCode.InternalServerError, "{}") : Ok());
+
+        await Assert.ThrowsAsync<HttpRequestException>(
+            () => svc.MarkUnreadBatchAsync(acct.Id, "inbox", new[] { "boom" }));
     }
 
     [Fact]

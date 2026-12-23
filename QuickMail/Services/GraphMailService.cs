@@ -399,11 +399,17 @@ public class GraphMailService : IMailService, IConnectionProbe
     private const string DeletedItemsFolderId = "deleteditems";
     private const string RootFolderId         = "msgfolderroot";
 
-    public async Task MarkReadBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
+    public Task MarkReadBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
+        => SetIsReadBatchAsync(accountId, messageIds, isRead: true, ct);
+
+    public Task MarkUnreadBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
+        => SetIsReadBatchAsync(accountId, messageIds, isRead: false, ct);
+
+    private async Task SetIsReadBatchAsync(Guid accountId, IList<string> messageIds, bool isRead, CancellationToken ct)
     {
         var account = Account(accountId);
         foreach (var id in messageIds)
-            await _client.PatchAsync(account, $"/me/messages/{id}", new { isRead = true }, GraphHeaders.ImmutableId, ct);
+            await _client.PatchAsync(account, $"/me/messages/{id}", new { isRead }, GraphHeaders.ImmutableId, ct);
     }
 
     public Task MoveToTrashAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)

@@ -606,14 +606,25 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         finally { await folder.CloseAsync(false, ct); }
     }
 
-    public async Task MarkReadBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
+    public Task MarkReadBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
+        => SetSeenBatchAsync(accountId, folderName, messageIds, seen: true, ct);
+
+    public Task MarkUnreadBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
+        => SetSeenBatchAsync(accountId, folderName, messageIds, seen: false, ct);
+
+    private async Task SetSeenBatchAsync(Guid accountId, string folderName, IList<string> messageIds, bool seen, CancellationToken ct)
     {
         if (messageIds.Count == 0) return;
         using var lease = await RentClientAsync(accountId, ImapLeasePriority.Foreground, ct);
         var client = lease.Client;
         var folder = await client.GetFolderAsync(folderName, ct);
         await folder.OpenAsync(FolderAccess.ReadWrite, ct);
-        try   { await folder.AddFlagsAsync(messageIds.Select(ToUid).ToList(), MessageFlags.Seen, true, ct); }
+        try
+        {
+            var uids = messageIds.Select(ToUid).ToList();
+            if (seen) await folder.AddFlagsAsync(uids, MessageFlags.Seen, true, ct);
+            else      await folder.RemoveFlagsAsync(uids, MessageFlags.Seen, true, ct);
+        }
         finally { await folder.CloseAsync(false, ct); }
     }
 

@@ -8296,32 +8296,79 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     public Task MarkMessagesReadAsync(IReadOnlyList<MailMessageSummary> messages)
     {
-        var unread = messages.Where(m => !m.IsRead).ToList();
-        if (unread.Count == 0) return Task.CompletedTask;
+        SetReadState(messages.Where(m => !m.IsRead).ToList(), isRead: true, report: null);
+        return Task.CompletedTask;
+    }
 
-        foreach (var m in unread)
-            m.IsRead = true;
+    /// <summary>
+    /// Mark as Unread (#1416), the reverse of <see cref="MarkMessagesReadAsync"/>. A message that is open
+    /// stays open and unread: only opening it again marks it read. Outbox rows and opened email files are
+    /// on no server, so they are left alone.
+    /// </summary>
+    /// <param name="report">Says the outcome in another window, for a message window's own message.
+    /// Null says it here, as Mark as Read does.</param>
+    public Task MarkMessagesUnreadAsync(IReadOnlyList<MailMessageSummary> messages, Action<string>? report = null)
+    {
+        var read = messages
+            .Where(m => m.IsRead && !IsOutboxRow(m) && !OpenedMessageService.IsOpenedMessage(m))
+            .ToList();
+        SetReadState(read, isRead: false, report);
+        if (read.Count > 0) UpdateListRowsMarkedUnread(read);
+        return Task.CompletedTask;
+    }
 
-        var label = unread.Count == 1 ? "message" : $"{unread.Count} messages";
-        StatusText = $"Marked {label} as read.";
+    private void SetReadState(List<MailMessageSummary> changing, bool isRead, Action<string>? report)
+    {
+        if (changing.Count == 0) return;
 
-        _localStore.UpdateIsReadBatchAsync(
-                unread.Select(m => (m.AccountId, m.FolderName, m.MessageId)), true)
-            .LogFaults("local store: update is-read batch");
+        foreach (var m in changing)
+            m.IsRead = isRead;
 
-        foreach (var group in unread.GroupBy(m => (m.AccountId, m.FolderName)))
+        var state = isRead ? "read" : "unread";
+        var label = changing.Count == 1 ? "message" : $"{changing.Count} messages";
+        var text = $"Marked {label} as {state}.";
+        if (report is null) StatusText = text;
+        else
         {
-            var uids = group.Select(m => m.MessageId).ToList();
-            _imap.MarkReadBatchAsync(group.Key.AccountId, group.Key.FolderName, uids)
-                .LogFaults($"mark read batch ({group.Key.FolderName}, {uids.Count} messages)");
+            SetStatusSilently(text);
+            report(text);
         }
 
-        // Refresh folder unread counts once the server has the reads (issue #227). Debounced and
-        // server-authoritative so Gmail's cross-label \Seen propagation is reflected in every folder.
-        foreach (var accountId in unread.Select(m => m.AccountId).Distinct())
-            ScheduleFolderCountRefresh(accountId);
+        _localStore.UpdateIsReadBatchAsync(
+                changing.Select(m => (m.AccountId, m.FolderName, m.MessageId)), isRead)
+            .LogFaults("local store: update is-read batch");
 
-        return Task.CompletedTask;
+        foreach (var group in changing.GroupBy(m => (m.AccountId, m.FolderName)))
+        {
+            var uids = group.Select(m => m.MessageId).ToList();
+            var sent = isRead
+                ? _imap.MarkReadBatchAsync(group.Key.AccountId, group.Key.FolderName, uids)
+                : _imap.MarkUnreadBatchAsync(group.Key.AccountId, group.Key.FolderName, uids);
+            sent.LogFaults($"mark {state} batch ({group.Key.FolderName}, {uids.Count} messages)");
+        }
+
+        // Refresh folder unread counts once the server has the change (issue #227). Debounced and
+        // server-authoritative so Gmail's cross-label \Seen propagation is reflected in every folder.
+        foreach (var accountId in changing.Select(m => m.AccountId).Distinct())
+            ScheduleFolderCountRefresh(accountId);
+    }
+
+    /// <summary>
+    /// A message open in a window or tab can outlive its row: the list may have been reloaded since, or
+    /// the Unread filter may have dropped the row once it was read. The row is brought into line, and
+    /// back into the list if the view shows it now. Nothing is taken out, as with Mark as Read.
+    /// </summary>
+    private void UpdateListRowsMarkedUnread(List<MailMessageSummary> unread)
+    {
+        var keys = unread.Select(MessageDeduplicator.PerFolderKeyFor).ToHashSet(StringComparer.Ordinal);
+        var rows = _rawMessages.Where(m => keys.Contains(MessageDeduplicator.PerFolderKeyFor(m))).ToList();
+        foreach (var row in rows)
+            row.IsRead = false;
+
+        var shown = new HashSet<MailMessageSummary>(Messages, ReferenceEqualityComparer.Instance);
+        var comingBack = rows.Where(m => !shown.Contains(m) && ShouldShowInList(m)).ToList();
+        if (comingBack.Count > 0 && ApplyArrivalsAndStateChanges([], comingBack))
+            RebuildActiveGroupView();
     }
 
     /// <summary>
