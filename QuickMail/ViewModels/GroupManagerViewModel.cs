@@ -73,7 +73,66 @@ public partial class GroupManagerViewModel : ObservableObject
     [ObservableProperty]
     private string _candidateSearch = string.Empty;
 
-    partial void OnSelectedGroupChanged(GroupModel? value) => RebuildMembers();
+    partial void OnSelectedGroupChanged(GroupModel? value)
+    {
+        // An edit belongs to the group it was started on. Null is only the list being refilled.
+        if (value is not null && _renamingGroupId is int id && value.Id != id) CancelRename();
+        RebuildMembers();
+    }
+
+    // ── Rename ───────────────────────────────────────────────────────────────
+    // The name box serves both new groups and renames. Which one Enter does cannot be read from the
+    // selection, since a group is selected from the moment the window opens (#1470): it creates a
+    // group unless F2 or Rename started an edit.
+
+    private int? _renamingGroupId;
+
+    /// <summary>Whether the name box holds an edit of the selected group's name.</summary>
+    public bool IsRenaming => _renamingGroupId is not null;
+
+    /// <summary>Raised when an edit starts, with the group's name, so the View can go to the name box.</summary>
+    public event Action<string>? RenameStarted;
+
+    /// <summary>
+    /// Raised when a deleted group is about to leave <see cref="Groups"/>, with the selection already
+    /// on the group taking its place.
+    /// </summary>
+    public event Action? GroupRemoving;
+
+    /// <summary>Raised once a deleted group has left <see cref="Groups"/>.</summary>
+    public event Action? GroupDeleted;
+
+    /// <summary>Starts an edit of the selected group's name in the name box.</summary>
+    public void BeginRename()
+    {
+        if (SelectedGroup is not { } g) return;
+        _renamingGroupId = g.Id;
+        NewName = g.Name;
+        RenameStarted?.Invoke(g.Name);
+    }
+
+    /// <summary>Drops an edit, leaving the group's name as it was.</summary>
+    public void CancelRename()
+    {
+        if (!IsRenaming) return;
+        _renamingGroupId = null;
+        NewName = string.Empty;
+    }
+
+    /// <summary>Enter in the name box.</summary>
+    [RelayCommand]
+    private Task SubmitNameAsync() => IsRenaming ? RenameSelectedAsync() : CreateGroupAsync();
+
+    /// <summary>
+    /// The Rename button: renames to the name typed in the box, or with nothing typed starts an edit,
+    /// as F2 does.
+    /// </summary>
+    [RelayCommand]
+    private async Task RenameAsync()
+    {
+        if (!IsRenaming && string.IsNullOrWhiteSpace(NewName)) BeginRename();
+        else await RenameSelectedAsync();
+    }
 
     partial void OnCandidateSearchChanged(string value) => ApplyCandidateFilter();
 
@@ -91,7 +150,12 @@ public partial class GroupManagerViewModel : ObservableObject
     {
         if (SelectedGroup is not { } g) return;
         var newName = NewName?.Trim();
-        if (string.IsNullOrEmpty(newName) || newName == g.Name) return;
+        if (string.IsNullOrEmpty(newName)) return;
+        if (newName == g.Name)
+        {
+            CancelRename();   // nothing to change, so the edit is over
+            return;
+        }
         try
         {
             await _contactService.RenameGroupAsync(g.Id, newName);
@@ -102,6 +166,7 @@ public partial class GroupManagerViewModel : ObservableObject
             return;
         }
         catch (ArgumentException) { return; }
+        _renamingGroupId = null;
         NewName = string.Empty;
         await ReloadGroupsAsync();
         SelectedGroup = Groups.FirstOrDefault(x => x.Id == g.Id);
@@ -123,8 +188,18 @@ public partial class GroupManagerViewModel : ObservableObject
         var ok = await RequestConfirmAsync("Confirm", body);
         if (!ok) return;
         await _contactService.DeleteGroupAsync(g.Id);
-        await ReloadGroupsAsync();
-        SelectedGroup = null;
+        if (_renamingGroupId == g.Id) CancelRename();
+        // As on the address book's Groups tab (#265): the selection goes to the neighboring group
+        // first, and then just this row goes. Refilling the list would replace every row, the one
+        // that had just taken focus included.
+        var row = Groups.FirstOrDefault(x => x.Id == g.Id);
+        if (row is not null)
+        {
+            SelectedGroup = AddressBookViewModel.FindLandingRow(Groups, [row]);
+            GroupRemoving?.Invoke();
+            Groups.Remove(row);
+        }
+        GroupDeleted?.Invoke();
         Announce("Group deleted", AnnouncementCategory.Result);
         GroupsChanged?.Invoke();
     }
@@ -191,6 +266,7 @@ public partial class GroupManagerViewModel : ObservableObject
             return;
         }
         catch (ArgumentException) { return; }
+        _renamingGroupId = null;
         NewName = string.Empty;
         await ReloadGroupsAsync();
         SelectedGroup = Groups.FirstOrDefault(x => x.Id == id);
@@ -202,8 +278,10 @@ public partial class GroupManagerViewModel : ObservableObject
 
     private async Task ReloadGroupsAsync()
     {
+        // Loaded before the list is cleared, so it is never empty while focus is in it.
+        var groups = await _contactService.LoadAllGroupsAsync();
         Groups.Clear();
-        foreach (var g in await _contactService.LoadAllGroupsAsync())
+        foreach (var g in groups)
             Groups.Add(g);
     }
 
