@@ -242,7 +242,7 @@ public sealed class SaveAttachmentsFromListTests : IDisposable
 
         await f.Vm.SaveAttachmentsOfMessagesAsync([Msg("m1")]);
 
-        Assert.Equal($"Attachments are not available offline. {CertificateRevocation.Explanation}", f.Vm.StatusText);
+        Assert.Equal($"Attachments are not available offline. {CertificateRevocation.ShortSentence}", f.Vm.StatusText);
     }
 
     [Fact]

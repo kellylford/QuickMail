@@ -259,6 +259,29 @@ public class MainViewModelConnectivityTests
         f.Vm.Dispose();
     }
 
+    [Fact]
+    public async Task OfflineDoesNotRepeatWhatReconnectHasJustExplained()
+    {
+        var f = new Fixture();
+        var said = new System.Collections.Generic.List<string>();
+        f.Vm.AnnouncementRequested += (_, a) => said.Add(a.Text);
+        f.Mail.FailCount = int.MaxValue;
+        f.Mail.FailFirstWith = new RevocationNotCheckedException(new MailKit.Security.SslHandshakeException());
+        await f.Vm.ReconnectAccountCommand.ExecuteAsync(f.Account);
+        Assert.EndsWith(CertificateRevocation.Explanation, f.Vm.StatusText, StringComparison.Ordinal);
+
+        f.Connectivity.RaiseOnlineChanged(false);
+        Assert.Equal("Offline. Showing cached messages.", Assert.Single(said, s => s.StartsWith("Offline", StringComparison.Ordinal)));
+
+        // The next outage is explained again, once.
+        f.Connectivity.RaiseOnlineChanged(true);
+        said.Clear();
+        f.Connectivity.RaiseOnlineChanged(false);
+        Assert.Equal($"Offline. Showing cached messages. {CertificateRevocation.Explanation}",
+            Assert.Single(said, s => s.StartsWith("Offline", StringComparison.Ordinal)));
+        f.Vm.Dispose();
+    }
+
     private sealed class QuietNetwork : INetworkAvailabilitySource
     {
         public bool IsAvailable => true;

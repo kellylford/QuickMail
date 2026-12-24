@@ -37,7 +37,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
     private readonly ConcurrentDictionary<Guid, int> _idleRetryCount = new();
     private bool _disposed;
 
-    public event Action<Guid, bool>? AccountReachabilityChanged;
+    public event Action<Guid, bool, Exception?>? AccountReachabilityChanged;
     public event Action<Guid>? InboxNewMailDetected;
 #pragma warning disable CS0067 // IMAP IDLE reports new mail but gives no removal signal; declared to satisfy IChangeNotifier. IMAP removals are caught by reconcile-on-open / periodic reconcile (#366).
     public event Action<Guid, IReadOnlyList<string>>? InboxMessagesRemoved;
@@ -109,7 +109,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
     /// with no way to tell what decided that. Bare <c>Invoke</c> calls defeat the whole exercise —
     /// raise reachability through here.
     /// </summary>
-    private void RaiseReachability(Guid accountId, bool reachable, string reason)
+    private void RaiseReachability(Guid accountId, bool reachable, string reason, Exception? cause = null)
     {
         var label = _accounts.TryGetValue(accountId, out var a) ? a.AccountLabel : accountId.ToString();
         var host  = a?.ImapHost ?? "-";
@@ -118,7 +118,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
             ConnectionEventKind.Status, label, host,
             reachable ? "reachable" : "unreachable", reason);
 
-        AccountReachabilityChanged?.Invoke(accountId, reachable);
+        AccountReachabilityChanged?.Invoke(accountId, reachable, cause);
     }
 
     public async Task DisconnectAsync(Guid accountId, CancellationToken ct = default)
@@ -1693,7 +1693,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
                 // wrong and the bug is here, not in the network.
                 if (retryCount == 1)
                     RaiseReachability(accountId, false,
-                        $"IDLE watcher failed once ({ex.GetType().Name}); not yet retried");
+                        $"IDLE watcher failed once ({ex.GetType().Name}); not yet retried", ex);
 
                 if (client != null) DisposeClient(client);
                 client = null;
@@ -2006,7 +2006,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         }
         catch (Exception ex)
         {
-            return new ProbeResult(ProbeOutcome.Unreachable, sw.ElapsedMilliseconds, LogService.FormatException(ex));
+            return new ProbeResult(ProbeOutcome.Unreachable, sw.ElapsedMilliseconds, ProbeFailureDetail(ex));
         }
         finally
         {
@@ -2016,6 +2016,14 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
                 await DisconnectAndDisposeAsync(client, CancellationToken.None);
         }
     }
+
+    /// <summary>
+    /// The detail Connection Diagnostics shows and speaks. The whole chain, except for a certificate that
+    /// could not be checked (#1503), where the explanation says it all; the failed connect that
+    /// <see cref="CreateAuthenticatedClientAsync"/> journals keeps the chain either way.
+    /// </summary>
+    internal static string ProbeFailureDetail(Exception ex) =>
+        CertificateRevocation.IsCause(ex) ? CertificateRevocation.Explanation : LogService.FormatException(ex);
 
     private int GetMaxConnectionsPerAccount()
     {

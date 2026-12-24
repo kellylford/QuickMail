@@ -30,10 +30,10 @@ public interface IChangeNotifier
     event Action<Guid, IReadOnlyList<string>>? InboxMessagesRemoved;
 
     /// <summary>
-    /// Raised when an account's watcher loses (false) or regains (true) connectivity. Fired on the
-    /// ThreadPool; handlers should marshal to the UI thread if needed.
+    /// Raised when an account's watcher loses (false) or regains (true) connectivity, with the
+    /// failure that lost it. Fired on the ThreadPool; handlers should marshal to the UI thread if needed.
     /// </summary>
-    event Action<Guid, bool>? AccountReachabilityChanged;
+    event Action<Guid, bool, Exception?>? AccountReachabilityChanged;
 
     /// <summary>
     /// Starts (or restarts) one watcher per account. Call after all accounts are connected. Safe to

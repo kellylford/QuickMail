@@ -341,10 +341,10 @@ public class ChangeNotifierRouterTests
 
         public event Action<Guid>? InboxNewMailDetected;
         public event Action<Guid, IReadOnlyList<string>>? InboxMessagesRemoved;
-        public event Action<Guid, bool>? AccountReachabilityChanged;
+        public event Action<Guid, bool, Exception?>? AccountReachabilityChanged;
         public void RaiseNewMail(Guid accountId) => InboxNewMailDetected?.Invoke(accountId);
         public void RaiseRemoved(Guid accountId, IReadOnlyList<string> ids) => InboxMessagesRemoved?.Invoke(accountId, ids);
-        public void RaiseReachability(Guid accountId, bool reachable) => AccountReachabilityChanged?.Invoke(accountId, reachable);
+        public void RaiseReachability(Guid accountId, bool reachable, Exception? cause) => AccountReachabilityChanged?.Invoke(accountId, reachable, cause);
     }
 
     [Fact]
@@ -389,13 +389,14 @@ public class ChangeNotifierRouterTests
         var graph = new RecordingChangeNotifier();
         var router = new ChangeNotifierRouter(new IChangeNotifier[] { imap, graph });
 
-        var seen = new List<(Guid Id, bool Reachable)>();
-        router.AccountReachabilityChanged += (id, r) => seen.Add((id, r));
+        var seen = new List<(Guid Id, bool Reachable, Exception? Cause)>();
+        router.AccountReachabilityChanged += (id, r, cause) => seen.Add((id, r, cause));
 
         var acct = Guid.NewGuid();
-        imap.RaiseReachability(acct, false);
+        var cause = new System.IO.IOException("dropped");
+        imap.RaiseReachability(acct, false, cause);
 
-        Assert.Equal(new[] { (acct, false) }, seen);
+        Assert.Equal([(acct, false, cause)], seen);
     }
 
     [Fact]

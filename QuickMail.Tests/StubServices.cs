@@ -877,6 +877,7 @@ sealed class StubConnectivityService : IConnectivityService
     {
         var was = AccountState(accountId);
         _accounts[accountId] = AccountConnectivity.Online;
+        RevocationNotChecked.Remove(accountId);
         Notes.Add((accountId, source, true));
         if (RaiseOnNote && was == AccountConnectivity.Offline) AccountOnlineChanged?.Invoke(accountId, true);
     }
@@ -884,7 +885,9 @@ sealed class StubConnectivityService : IConnectivityService
     public bool IsRevocationNotChecked(Guid accountId) => RevocationNotChecked.Contains(accountId);
     public void NoteAccountUnreachable(Guid accountId, string source, Exception? cause = null)
     {
+        // As the real service: "not connected", or no cause, is not a new reason.
         if (CertificateRevocation.IsCause(cause)) RevocationNotChecked.Add(accountId);
+        else if (cause is not null and not AccountNotConnectedException) RevocationNotChecked.Remove(accountId);
         var was = AccountState(accountId);
         _accounts[accountId] = AccountConnectivity.Offline;
         Notes.Add((accountId, source, false));
@@ -895,7 +898,11 @@ sealed class StubConnectivityService : IConnectivityService
         if (ex != null && ConnectionFailure.IsConnectionFailure(ex, callerToken)) NoteAccountUnreachable(accountId, source, ex);
         else NoteAccountReachable(accountId, source);
     }
-    public void Forget(Guid accountId) => _accounts.Remove(accountId);
+    public void Forget(Guid accountId)
+    {
+        _accounts.Remove(accountId);
+        RevocationNotChecked.Remove(accountId);
+    }
 
     public event Action<bool>? OnlineChanged;
     public event Action<Guid, bool>? AccountOnlineChanged;

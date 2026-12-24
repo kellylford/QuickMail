@@ -1073,7 +1073,7 @@ public abstract partial class AccountEditorViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            return $"failed — {ex.Message}";
+            return $"failed — {CertificateRevocation.Message(ex)}";
         }
     }
 }

@@ -460,7 +460,7 @@ public class ComposeViewModelOutboxTests
         await h.Vm.SaveDraftCommand.ExecuteAsync(null);
 
         Assert.Equal(DraftSaveOutcome.SavedLocally, h.Vm.LastSaveOutcome);
-        Assert.Equal($"Draft saved on this computer. It will upload when QuickMail can connect. {CertificateRevocation.Explanation}", h.Status.Last.Text);
+        Assert.Equal($"Draft saved on this computer. It will upload when QuickMail can connect. {CertificateRevocation.ShortSentence}", h.Status.Last.Text);
     }
 
     [Fact]

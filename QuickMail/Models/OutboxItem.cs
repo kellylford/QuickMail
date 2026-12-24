@@ -65,10 +65,10 @@ public sealed class OutboxItem
         (_, OutboxState.Failed)             => string.IsNullOrWhiteSpace(LastError) ? "Failed" : $"Failed: {LastError}",
         (_, OutboxState.Pending) when LastError == AwaitingSignInReason => AwaitingSignInReason,
         // Not the usual "waiting": waiting alone won't send it (#1503).
-        (OutboxKind.Send, OutboxState.Pending) when LastError == CertificateRevocation.Explanation
-            => "Waiting to send: the server's certificate could not be checked",
-        (OutboxKind.Draft, OutboxState.Pending) when LastError == CertificateRevocation.Explanation
-            => "Waiting to upload draft: the server's certificate could not be checked",
+        (OutboxKind.Send, OutboxState.Pending) when LastError == CertificateRevocation.ShortSentence
+            => $"Waiting to send: {CertificateRevocation.ShortReason}",
+        (OutboxKind.Draft, OutboxState.Pending) when LastError == CertificateRevocation.ShortSentence
+            => $"Waiting to upload draft: {CertificateRevocation.ShortReason}",
         (OutboxKind.Send, OutboxState.Sending)  => "Sending…",
         (OutboxKind.Draft, OutboxState.Sending) => "Uploading draft…",
         (OutboxKind.Send, _)                => "Waiting to send",

@@ -820,8 +820,7 @@ public class SoundEventsTests
 
         await vm.EmptyTrashCommand.ExecuteAsync(null);
 
-        Assert.Equal("Could not empty Work: could not check the server's certificate. Could not empty Home: could not check the server's certificate. "
-            + CertificateRevocation.Explanation, vm.StatusText);
+        Assert.Equal("Could not empty Work: could not check the server's certificate. Could not empty Home: could not check the server's certificate.", vm.StatusText);
     }
 
     [Fact]

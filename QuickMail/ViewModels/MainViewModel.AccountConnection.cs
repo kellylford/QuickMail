@@ -72,6 +72,7 @@ public partial class MainViewModel
         }
         _truthProbe?.NoteConnected(accountId, source);
         _lastConnectFailure.TryRemove(accountId, out _);
+        _certificateExplained.Remove(accountId);
         if (evidence == ServerEvidence.Reachable)
             _connectivity?.NoteAccountReachable(accountId, source);
 
@@ -143,6 +144,7 @@ public partial class MainViewModel
         Debug.Assert(_ui.CheckAccess(), "Connection state is UI-thread-owned.");
         var left = _connectedAccountIds.Remove(accountId);
         _lastConnectFailure.TryRemove(accountId, out _);
+        _certificateExplained.Remove(accountId);
         _storeConnectRefused.Remove(accountId);
         _lastConnectError.TryRemove(accountId, out _);
         BumpConnectGeneration(accountId);   // a connect still running for it is discarded when it lands

@@ -140,8 +140,12 @@ public partial class MainViewModel
             _connectionLostSounded = true;
             _sounds?.Play(SoundEvent.ConnectionLost);
         }
-        Announce(CertificateRevocation.Explain(OnlineMode ? "Offline." : "Offline. Showing cached messages.",
-                                               AnyRevocationNotChecked()), AnnouncementCategory.Status);
+        var notChecked = Accounts.Where(a => RevocationNotChecked(a.Id)).Select(a => a.Id).ToList();
+        // Not when a failed reconnect, say, has just explained it for this outage (#1503).
+        var explain = notChecked.Any(id => !_certificateExplained.Contains(id));
+        _certificateExplained.UnionWith(notChecked);
+        Announce(CertificateRevocation.Explain(OnlineMode ? "Offline." : "Offline. Showing cached messages.", explain),
+                 AnnouncementCategory.Status);
     }
 
     // ── Offline bodies (#637) ───────────────────────────────────────────────────
@@ -302,7 +306,7 @@ public partial class MainViewModel
     /// </summary>
     private string OfflineOrErrorStatus(Guid accountId, Exception ex, Func<string> offline, Func<string> error, CancellationToken ct = default)
         => ConnectionFailure.IsConnectionFailure(ex, ct)
-            ? CertificateRevocation.Explain(offline(), RevocationNotChecked(accountId, ex))
+            ? CertificateRevocation.AddReason(offline(), RevocationNotChecked(accountId, ex))
             : error();
 
     /// <summary>
@@ -312,7 +316,25 @@ public partial class MainViewModel
     private bool RevocationNotChecked(Guid accountId, Exception? ex = null)
         => CertificateRevocation.IsCause(ex) || _connectivity?.IsRevocationNotChecked(accountId) == true;
 
-    private bool AnyRevocationNotChecked() => Accounts.Any(a => RevocationNotChecked(a.Id));
+    /// <summary>
+    /// The accounts whose uncheckable certificate has been explained in full since they, or the app, were
+    /// last online, so the "Offline" announcement does not explain it again. UI-thread-owned.
+    /// </summary>
+    private readonly HashSet<Guid> _certificateExplained = [];
+
+    /// <summary>
+    /// <paramref name="text"/> and the full explanation when any of <paramref name="failed"/> failed on its
+    /// certificate, naming the accounts it is about when others failed for some other reason.
+    /// </summary>
+    private string ExplainFor(string text, IReadOnlyCollection<AccountModel> failed, List<AccountModel> notChecked)
+    {
+        if (notChecked.Count == 0) return text;
+        _certificateExplained.UnionWith(notChecked.Select(a => a.Id));
+        if (notChecked.Count == failed.Count) return CertificateRevocation.Explain(text, isCause: true);
+        var names = notChecked.Select(a => a.AccountLabel).ToList();
+        var list = names.Count == 1 ? names[0] : $"{string.Join(", ", names.SkipLast(1))} and {names[^1]}";
+        return $"{text} For {list}, {CertificateRevocation.Explanation}";
+    }
 
     private static string CachedCountText(int count)
         => $"Offline — showing {count} cached {(count == 1 ? "message" : "messages")}.";
@@ -333,6 +355,7 @@ public partial class MainViewModel
         if (online)
         {
             StopOfflineRetryLoop();
+            _certificateExplained.Clear();
             if (_announcedOffline)
             {
                 _announcedOffline = false;

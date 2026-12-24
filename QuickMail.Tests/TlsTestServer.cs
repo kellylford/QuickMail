@@ -19,19 +19,29 @@ namespace QuickMail.Tests;
 internal sealed class TlsTestServer : IDisposable
 {
     public const string Host = "localhost";
+    /// <summary>What every test root's subject starts with, so one left in a trust store can be found.</summary>
+    public const string RootSubject = "CN=QuickMail test root";
 
     private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
     private readonly CancellationTokenSource _stop = new();
     private readonly X509Certificate2 _certificate;
 
+    private readonly string? _startTls;
+    private int _handshakes;
+
     public X509Certificate2 Root { get; }
+    public bool StartTls => _startTls != null;
+    /// <summary>How many connections got as far as TLS.</summary>
+    public int Handshakes => Volatile.Read(ref _handshakes);
     public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
 
-    public TlsTestServer(string certificateName = Host, bool expired = false)
+    /// <param name="startTls">The protocol to speak in the clear until the client asks for STARTTLS; null for TLS from the start.</param>
+    public TlsTestServer(string certificateName = Host, bool expired = false, string? startTls = null)
     {
+        _startTls = startTls;
         var now = DateTimeOffset.UtcNow;
         using var rootKey = RSA.Create(2048);
-        var rootRequest = new CertificateRequest($"CN=QuickMail test root {Guid.NewGuid():N}", rootKey,
+        var rootRequest = new CertificateRequest($"{RootSubject} {Guid.NewGuid():N}", rootKey,
             HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         rootRequest.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
         rootRequest.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
@@ -64,6 +74,8 @@ internal sealed class TlsTestServer : IDisposable
                 using var client = await _listener.AcceptTcpClientAsync(_stop.Token);
                 try
                 {
+                    if (StartTls && !await NegotiateStartTlsAsync(client.GetStream())) continue;
+                    Interlocked.Increment(ref _handshakes);
                     using var tls = new SslStream(client.GetStream());
                     await tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions { ServerCertificate = _certificate }, _stop.Token);
                     // The client accepted it. Greet every protocol's client with something none of them accepts.
@@ -76,6 +88,43 @@ internal sealed class TlsTestServer : IDisposable
             }
         }
         catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException or SocketException) { }
+    }
+
+    /// <summary>The few lines each protocol exchanges before TLS. False if the client left instead.</summary>
+    private async Task<bool> NegotiateStartTlsAsync(NetworkStream stream)
+    {
+        await SendAsync(_startTls switch { "IMAP" => "* OK ready", "POP3" => "+OK ready", _ => "220 localhost ready" });
+        while (await ReadLineAsync() is { } line)
+        {
+            var tag = line.Split(' ')[0];
+            var upgrade = line.EndsWith("STARTTLS", StringComparison.OrdinalIgnoreCase) || line == "STLS";
+            await SendAsync((_startTls, upgrade) switch
+            {
+                ("IMAP", true)  => $"{tag} OK begin",
+                ("IMAP", false) => $"* CAPABILITY IMAP4rev1 STARTTLS\r\n{tag} OK done",
+                ("POP3", true)  => "+OK begin",
+                ("POP3", false) => "+OK\r\nUSER\r\nSTLS\r\n.",
+                (_, true)       => "220 begin",
+                _               => "250-localhost\r\n250 STARTTLS",
+            });
+            if (upgrade) return true;
+        }
+        return false;
+
+        Task SendAsync(string text) => stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes(text + "\r\n"), _stop.Token).AsTask();
+
+        // A byte at a time: anything read past the line would be the start of the handshake.
+        async Task<string?> ReadLineAsync()
+        {
+            var line = new System.Text.StringBuilder();
+            var one = new byte[1];
+            while (await stream.ReadAsync(one, _stop.Token) == 1)
+            {
+                if (one[0] == '\n') return line.ToString().TrimEnd('\r');
+                line.Append((char)one[0]);
+            }
+            return null;
+        }
     }
 
     public void Dispose()

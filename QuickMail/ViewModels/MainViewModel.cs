@@ -247,7 +247,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private EventHandler? _onFlagDefinitionsChanged;
     private bool _flagRefreshDeferred;
     private bool _flagRefreshPending;
-    private Action<Guid, bool>? _onReachabilityChanged;
+    private Action<Guid, bool, Exception?>? _onReachabilityChanged;
 
     // Folder lists per account. Since #516 this is ALSO seeded from the local store at startup, so
     // presence here no longer implies the account connected — see _connectedAccountIds below.
@@ -4029,14 +4029,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 // The watcher talks to the server (IMAP IDLE; Graph's delta poll raises no reachability
                 // events; POP3 has no watcher), so its word is real evidence either way. The owner
                 // resolves the account by id and ignores a removed one.
-                _onReachabilityChanged = (accountId, isReachable) => _ui.Post(() =>
+                _onReachabilityChanged = (accountId, isReachable, cause) => _ui.Post(() =>
                 {
                     if (isReachable)
                         MarkAccountConnected(accountId,
                             _cachedFolders.TryGetValue(accountId, out var f) ? f : null,
                             ServerEvidence.Reachable, "reachability-event");
                     else
-                        MarkAccountDisconnected(accountId, EvidenceFromConnectFailure(accountId), "reachability-event");
+                        MarkAccountDisconnected(accountId, EvidenceFromConnectFailure(accountId), "reachability-event", cause);
                 });
                 _changeNotifier.AccountReachabilityChanged += _onReachabilityChanged;
             }
@@ -6383,7 +6383,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
-            SetStatusAndAnnounce($"Connection failed: {ex.Message}", AnnouncementCategory.Status);
+            if (CertificateRevocation.IsCause(ex)) _certificateExplained.Add(account.Id);
+            SetStatusAndAnnounce($"Connection failed: {CertificateRevocation.Message(ex)}", AnnouncementCategory.Status);
             LogService.Log("SelectAccount", ex);
         }
         finally
@@ -6557,8 +6558,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 {
                     StatusText = cached.Count > 0
                         ? CachedCountText(cached.Count)
-                        : CertificateRevocation.Explain($"Offline — no cached messages in {folder.DisplayName}.",
-                                                        RevocationNotChecked(accountId));
+                        : CertificateRevocation.AddReason($"Offline — no cached messages in {folder.DisplayName}.",
+                                                          RevocationNotChecked(accountId));
                     if (cached.Count > 0 && IsConversationsView)
                         ScheduleConversationRebuild();
                     IsBusy = false;
@@ -8984,7 +8985,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             // Honest uncertainty message — the delete may have partially or fully succeeded. Kept as a
             // Result (not MessageAction) so the failure is still heard even if delete/archive chatter is off.
-            SetStatus(CertificateRevocation.Explain("Delete may not have completed — refreshing.", ex), AnnouncementCategory.Result);
+            SetStatus(CertificateRevocation.AddReason("Delete may not have completed — refreshing.", ex), AnnouncementCategory.Result);
             _sounds?.Play(SoundEvent.ActionFailed);
             LogService.Log("DeleteMessages", ex);
 
@@ -9377,7 +9378,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             // Kept as a Result (not MessageAction) so the failure is heard even if archive chatter is off.
-            SetStatus(CertificateRevocation.Explain("Archive may not have completed — refreshing.", ex), AnnouncementCategory.Result);
+            SetStatus(CertificateRevocation.AddReason("Archive may not have completed — refreshing.", ex), AnnouncementCategory.Result);
             _sounds?.Play(SoundEvent.ActionFailed);
             LogService.Log("ArchiveMessages", ex);
 
@@ -9822,7 +9823,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                             NoteFetchUnreachable(detail.AccountId, null, "attachment-download-failed", offlineFailure);
                         // Result, not Status: the outcome of the user's Forward, as Edit as New reports it (#1151).
                         SetStatusAndAnnounce(offlineFailures == failed
-                            ? CertificateRevocation.Explain(
+                            ? CertificateRevocation.AddReason(
                                 $"{downloaded} of {total} attachment{(total == 1 ? "" : "s")} included — attachments are not available offline.",
                                 RevocationNotChecked(detail.AccountId, offlineFailure))
                             : AttachmentsIncludedText(downloaded, total, failed));
@@ -10951,9 +10952,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                             : IsTrashFolder(m.AccountId, m.FolderName)
                               && _cachedFolders[m.AccountId].Count(f => f.Kind == SpecialFolderKind.Trash) == 1)).ToList());
 
-        var result = CertificateRevocation.Explain(
-            DescribeEmptyTrash(accountsToEmpty, failures, noTrashFolder, removedMail, totalDeleted, confirmedByCheck, nameInResult),
-            failures.Any(f => f.Reason == EmptyTrashCertificateNotChecked));
+        var result = DescribeEmptyTrash(accountsToEmpty, failures, noTrashFolder, removedMail, totalDeleted, confirmedByCheck, nameInResult);
         // A refusal after the user said Yes is said in a box, as the refusals before the question are.
         var box = refused ? InformationRequested : null;
         if (box is null) SetStatusAndAnnounce(result);
@@ -11043,15 +11042,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private const string EmptyTrashTimedOut = "it timed out";
 
-    // Short, because it is said for each account; the explanation follows once, after them all (#1503).
-    private const string EmptyTrashCertificateNotChecked = "could not check the server's certificate";
-
     /// <summary>Why an account's trash wasn't emptied, in words fit to read out. The log has the detail.</summary>
     private string EmptyTrashFailureReason(Guid accountId, Exception ex)
     {
         if (ex is OperationCanceledException) return EmptyTrashTimedOut;
         if (ConnectionFailure.IsConnectionFailure(ex) && RevocationNotChecked(accountId, ex))
-            return EmptyTrashCertificateNotChecked;
+            return CertificateRevocation.ShortReason;
         return ConnectionFailure.IsConnectionFailure(ex) ? "could not reach the server" : ex.Message.TrimEnd('.');
     }
 
@@ -13493,7 +13489,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (saved == 0 && notWritten == 0 && notDownloaded > 0 && downloadFailure is not null
             && ConnectionFailure.IsConnectionFailure(downloadFailure, CancellationToken.None))
         {
-            SetStatusEvenIfUnchanged(CertificateRevocation.Explain("Attachments are not available offline.",
+            SetStatusEvenIfUnchanged(CertificateRevocation.AddReason("Attachments are not available offline.",
                 RevocationNotChecked(failedAccount, downloadFailure)), AnnouncementCategory.Result);
             return;
         }
@@ -13933,7 +13929,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             LogService.Log($"SendIcsReply ({partStat})", ex);
-            HostAnnounce($"Failed to send calendar response: {ex.Message}");
+            HostAnnounce($"Failed to send calendar response: {CertificateRevocation.Message(ex)}");
             // A failed send would otherwise be silent in the reading pane too (host announce dropped),
             // and the buttons remain so the user can retry.
             CardStatus("Couldn't send your reply. You can try again.");

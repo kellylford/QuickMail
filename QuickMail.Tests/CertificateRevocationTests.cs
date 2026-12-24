@@ -63,24 +63,30 @@ public class CertificateRevocationTests
             _      => new TrustingSmtp(root),
         };
         var ex = await Record.ExceptionAsync(() => CertificateRevocation.ConnectAsync(client, TlsTestServer.Host, server.Port,
-            SecureSocketOptions.SslOnConnect, acceptInvalid, TestContext.Current.CancellationToken));
+            server.StartTls ? SecureSocketOptions.StartTls : SecureSocketOptions.SslOnConnect, acceptInvalid, TestContext.Current.CancellationToken));
         Assert.False(client.IsConnected);
         Assert.NotNull(ex);
         return ex;
     }
 
     [Theory]
-    [InlineData("IMAP")]
-    [InlineData("POP3")]
-    [InlineData("SMTP")]
-    public async Task RevocationThatCannotBeCheckedIsRefusedAndExplained(string protocol)
+    [InlineData("IMAP", false)]
+    [InlineData("POP3", false)]
+    [InlineData("SMTP", false)]
+    [InlineData("IMAP", true)]
+    [InlineData("POP3", true)]
+    [InlineData("SMTP", true)]
+    public async Task RevocationThatCannotBeCheckedIsRefusedAndExplained(string protocol, bool startTls)
     {
-        using var server = new TlsTestServer();
+        using var server = new TlsTestServer(startTls: startTls ? protocol : null);
 
         var ex = await ConnectAsync(protocol, server);
 
+        Assert.Equal(1, server.Handshakes);   // it got as far as TLS, with STARTTLS too
+
         Assert.IsType<RevocationNotCheckedException>(ex);
-        Assert.Equal(CertificateRevocation.Explanation, ex.Message);
+        Assert.Equal(CertificateRevocation.ShortSentence, ex.Message);
+        Assert.Equal(CertificateRevocation.Explanation, CertificateRevocation.Message(ex));
         Assert.IsType<SslHandshakeException>(ex.InnerException);   // MailKit's own reasons, for the log
         Assert.True(ConnectionFailure.IsConnectionFailure(ex, TestContext.Current.CancellationToken));   // offline and retried, as before
     }
@@ -144,6 +150,17 @@ public class CertificateRevocationTests
         Assert.True(CertificateRevocation.IsCause(new InvalidOperationException("wrapper", cause)));
         Assert.False(CertificateRevocation.IsCause(new SslHandshakeException()));
         Assert.False(CertificateRevocation.IsCause(null));
+    }
+
+    [Fact]
+    public void ConnectionDiagnosticsGivesTheExplanationAloneAndTheChainForAnythingElse()
+    {
+        var cause = new RevocationNotCheckedException(new SslHandshakeException("the raw reasons"));
+        Assert.Equal(CertificateRevocation.Explanation, ImapMailService.ProbeFailureDetail(cause));
+        Assert.Contains("the raw reasons", LogService.FormatException(cause), StringComparison.Ordinal);   // what the log has
+
+        var other = new SslHandshakeException("expired");
+        Assert.Equal(LogService.FormatException(other), ImapMailService.ProbeFailureDetail(other));
     }
 
     [Fact]

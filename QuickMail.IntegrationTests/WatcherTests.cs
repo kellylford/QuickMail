@@ -135,7 +135,7 @@ public sealed class WatcherTests : IDisposable
         var events = new List<(Guid Id, bool Reachable)>();
         var gotDown = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var gotUp   = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        imap.AccountReachabilityChanged += (id, reachable) =>
+        imap.AccountReachabilityChanged += (id, reachable, _) =>
         {
             lock (events) events.Add((id, reachable));
             if (!reachable) gotDown.TrySetResult();

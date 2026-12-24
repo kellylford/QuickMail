@@ -646,7 +646,7 @@ public class OutboxServiceTests
         var row = await svc.GetAsync(id, TestContext.Current.CancellationToken);
         Assert.NotNull(row);
         Assert.Equal(OutboxState.Pending, row.State);   // retried like any connection failure
-        Assert.Equal("Waiting to send: the server's certificate could not be checked", row.StateDisplay);
+        Assert.Equal("Waiting to send: could not check the server's certificate", row.StateDisplay);
 
         // The next failure is for another reason, so the row and the result stop saying that one.
         f.Smtp.SendFailure = Unreachable();

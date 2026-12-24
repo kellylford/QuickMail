@@ -221,7 +221,7 @@ public sealed class OutboxService : IOutboxService, IDisposable
                         break;
                     case Outcome.Deferred:
                         deferred++;
-                        revocationNotChecked |= item.LastError == CertificateRevocation.Explanation;
+                        revocationNotChecked |= item.LastError == CertificateRevocation.ShortSentence;
                         break;
                     case Outcome.AwaitingSignIn: awaitingSignIn++; break;
                     default:                    skipped++;  break;
@@ -304,7 +304,7 @@ public sealed class OutboxService : IOutboxService, IDisposable
         {
             if (ConnectionFailure.IsConnectionFailure(ex, token))
             {
-                item.LastError = CertificateRevocation.IsCause(ex) ? CertificateRevocation.Explanation : ex.Message;
+                item.LastError = CertificateRevocation.IsCause(ex) ? CertificateRevocation.ShortSentence : ex.Message;
                 if (force)
                 {
                     // The user asked and the network was not there. That is not a strike against the

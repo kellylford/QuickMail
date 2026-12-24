@@ -397,7 +397,7 @@ public sealed class MessageSaverTests : IDisposable
 
         await saver.SaveAsync([Summary()], false, ui, ct: TestContext.Current.CancellationToken);
 
-        Assert.Contains($"only on the server. {CertificateRevocation.Explanation}", Assert.Single(ui.Explanations), StringComparison.Ordinal);
+        Assert.Contains($"only on the server. {CertificateRevocation.ShortSentence}", Assert.Single(ui.Explanations), StringComparison.Ordinal);
     }
 
     [Fact]

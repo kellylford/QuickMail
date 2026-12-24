@@ -46,7 +46,8 @@ public partial class MainViewModel
 
             // Receive. Known offline, the server would only time out; say so instead, as F5 does.
             var received = IsKnownOffline
-                ? CertificateRevocation.Explain("You're offline, so QuickMail could not check for new mail.", AnyRevocationNotChecked())
+                ? ExplainFor("You're offline, so QuickMail could not check for new mail.",
+                             Accounts, Accounts.Where(a => RevocationNotChecked(a.Id)).ToList())
                 : await CheckInboxesForNewMailAsync();
 
             // One closing sentence with both halves: said separately, the send outcome was replaced by the
@@ -102,8 +103,8 @@ public partial class MainViewModel
 
         // Accounts and the folder cache are UI-thread-owned; read them before leaving it.
         var jobs = new List<(AccountModel Account, MailFolderModel Inbox)>();
-        var unreachable = new List<string>();
-        var revocationNotChecked = false;
+        var unreachable = new List<AccountModel>();
+        var notChecked = new List<AccountModel>();
         foreach (var account in Accounts)
         {
             var inbox = _connectedAccountIds.Contains(account.Id) && _cachedFolders.TryGetValue(account.Id, out var folders)
@@ -112,8 +113,8 @@ public partial class MainViewModel
             if (inbox != null) jobs.Add((account, inbox));
             else
             {
-                unreachable.Add(account.AccountLabel);
-                revocationNotChecked |= RevocationNotChecked(account.Id);
+                unreachable.Add(account);
+                if (RevocationNotChecked(account.Id)) notChecked.Add(account);
             }
         }
 
@@ -149,8 +150,8 @@ public partial class MainViewModel
             ApplyCollectOutcome(account.Id, inboxName, reached, error, "send-receive-collect");
             if (!reached)
             {
-                unreachable.Add(account.AccountLabel);
-                revocationNotChecked |= RevocationNotChecked(account.Id, error);
+                unreachable.Add(account);
+                if (RevocationNotChecked(account.Id, error)) notChecked.Add(account);
                 continue;
             }
             newCount += arrived.Count;
@@ -162,10 +163,10 @@ public partial class MainViewModel
             ScheduleFolderCountRefresh(account.Id);
         }
 
-        return CertificateRevocation.Explain(SendReceiveSummary(
+        return ExplainFor(SendReceiveSummary(
             checkedCount: results.Count(r => r.Reached),
             newCount: OnlineMode ? null : newCount,
-            unreachable: unreachable), revocationNotChecked);
+            unreachable: unreachable.ConvertAll(a => a.AccountLabel)), unreachable, notChecked);
     }
 
     /// <summary>

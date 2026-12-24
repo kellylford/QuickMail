@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading;
 using System.Threading.Tasks;
@@ -44,6 +45,9 @@ public class CertificateRevocationTrustStoreTests
         using var server = new TlsTestServer(expired: expired);
         using var store = new X509Store(StoreName.Root, StoreLocation.LocalMachine);
         store.Open(OpenFlags.ReadWrite);
+        // A run that was killed never reached its finally.
+        foreach (var left in store.Certificates.Where(c => c.Subject.StartsWith(TlsTestServer.RootSubject, StringComparison.Ordinal)))
+            store.Remove(left);
         store.Add(server.Root);
         try
         {
@@ -66,7 +70,7 @@ public class CertificateRevocationTrustStoreTests
                 Assert.IsType<MailKit.Security.SslHandshakeException>(ex);
                 return;
             }
-            Assert.Equal(CertificateRevocation.Explanation, ex.Message);
+            Assert.Equal(CertificateRevocation.Explanation, CertificateRevocation.Message(ex));
             // The text in the report, so this is that failure and not a similar one. Windows words it in
             // its own language; the machines this runs on are English.
             Assert.Contains("The revocation function was unable to check revocation for the certificate.",

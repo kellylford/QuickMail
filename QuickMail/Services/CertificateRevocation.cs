@@ -12,15 +12,15 @@ namespace QuickMail.Services;
 /// <summary>
 /// The server's certificate is good in every way that could be checked, but whether it has been
 /// revoked could not be (#1503). The connection was refused, as it is for any other certificate
-/// problem; <see cref="Exception.Message"/> is the explanation the user gets, and the inner exception
-/// is MailKit's own, for the log.
+/// problem; <see cref="Exception.Message"/> is the short reason, for the many places that show whatever
+/// an exception says, and the inner exception is MailKit's own, for the log.
 /// </summary>
 /// <remarks>
 /// Derived from MailKit's exception so that everything that decides by type (is this offline, is it
 /// worth a retry) treats it exactly as before.
 /// </remarks>
 public sealed class RevocationNotCheckedException(Exception innerException)
-    : SslHandshakeException(CertificateRevocation.Explanation, innerException);
+    : SslHandshakeException(CertificateRevocation.ShortSentence, innerException);
 
 /// <summary>
 /// Makes MailKit connections, and explains the one certificate failure whose usual cause is on the
@@ -29,11 +29,20 @@ public sealed class RevocationNotCheckedException(Exception innerException)
 /// </summary>
 public static class CertificateRevocation
 {
-    /// <summary>What the user is told. Spoken, so kept short.</summary>
+    /// <summary>
+    /// The full text, with what to try. For what the user asked to connect, test, send or reconnect, and
+    /// once per outage in the "Offline" announcement: it is spoken, and too long to hear every time.
+    /// </summary>
     public const string Explanation =
         "QuickMail did not connect because it could not check whether the server's certificate has been revoked. " +
         "Antivirus mail scanning or a network that blocks the check may be the cause. " +
         "Try turning off mail scanning in your antivirus program, or try another network.";
+
+    /// <summary>The reason everywhere else, to go inside a sentence.</summary>
+    public const string ShortReason = "could not check the server's certificate";
+
+    /// <summary><see cref="ShortReason"/> as a sentence.</summary>
+    public const string ShortSentence = $"QuickMail {ShortReason}.";
 
     private const X509ChainStatusFlags NotChecked =
         X509ChainStatusFlags.RevocationStatusUnknown | X509ChainStatusFlags.OfflineRevocation;
@@ -91,13 +100,20 @@ public static class CertificateRevocation
     public static bool IsCause(Exception? ex) =>
         ex != null && ConnectionFailure.Flatten(ex).Any(e => e is RevocationNotCheckedException);
 
-    /// <summary>
-    /// <paramref name="text"/> followed by the explanation when <paramref name="ex"/> is this failure,
-    /// and unchanged otherwise. For messages that say only that the server could not be reached.
-    /// </summary>
-    public static string Explain(string text, Exception? ex) => Explain(text, IsCause(ex));
+    /// <summary>What to say about <paramref name="ex"/> where the full text belongs: its own message, or the explanation.</summary>
+    public static string Message(Exception ex) => IsCause(ex) ? Explanation : ex.Message;
 
-    /// <inheritdoc cref="Explain(string, Exception?)"/>
-    public static string Explain(string text, bool isCause) =>
-        !isCause ? text : $"{text}{(text.EndsWith('.') ? "" : ".")} {Explanation}";
+    /// <summary><paramref name="text"/>, followed by the full explanation when <paramref name="isCause"/>.</summary>
+    public static string Explain(string text, bool isCause) => isCause ? Append(text, Explanation) : text;
+
+    /// <summary>
+    /// <paramref name="text"/>, followed by the short reason when <paramref name="isCause"/>. For messages
+    /// that otherwise say only that something is not available offline.
+    /// </summary>
+    public static string AddReason(string text, bool isCause) => isCause ? Append(text, ShortSentence) : text;
+
+    /// <inheritdoc cref="AddReason(string, bool)"/>
+    public static string AddReason(string text, Exception? ex) => AddReason(text, IsCause(ex));
+
+    private static string Append(string text, string sentence) => $"{text}{(text.EndsWith('.') ? "" : ".")} {sentence}";
 }

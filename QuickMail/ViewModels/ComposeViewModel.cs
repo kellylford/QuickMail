@@ -651,7 +651,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             {
                 LastSaveOutcome = DraftSaveOutcome.SavedLocally;
                 SetStatusOutcome(CertificateRevocation.IsCause(ex) || _connectivity?.IsRevocationNotChecked(account.Id) == true
-                    ? CertificateRevocation.Explain("Draft saved on this computer. It will upload when QuickMail can connect.", isCause: true)
+                    ? CertificateRevocation.AddReason("Draft saved on this computer. It will upload when QuickMail can connect.", isCause: true)
                     : "Draft saved on this computer. It will upload when you're online.");
             }
             else
@@ -1449,7 +1449,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
-            SetStatusOutcome($"Send failed: {ex.Message}");
+            SetStatusOutcome($"Send failed: {CertificateRevocation.Message(ex)}");
             _sounds?.Play(SoundEvent.SendFailed);
         }
         finally
