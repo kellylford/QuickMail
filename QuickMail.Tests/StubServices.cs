@@ -41,6 +41,8 @@ sealed class StubImapMailService : IMailService
     /// <summary>Messages moved to Trash, or to a folder, in order.</summary>
     public System.Collections.Concurrent.ConcurrentQueue<string> Trashed { get; } = new();
     public System.Collections.Concurrent.ConcurrentQueue<string> Moved { get; } = new();
+    /// <summary>The folder each move went to.</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<string> MovedTo { get; } = new();
     /// <summary>When set, a move waits for it, as a slow server would.</summary>
     public TaskCompletionSource? HoldMoves { get; set; }
     public Task MoveToTrashBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
@@ -73,6 +75,7 @@ sealed class StubImapMailService : IMailService
     public Task MoveMessagesAsync(Guid accountId, string folderName, IList<string> messageIds, string destinationFolder, CancellationToken ct = default)
     {
         foreach (var id in messageIds) Moved.Enqueue(id);
+        MovedTo.Enqueue(destinationFolder);
         return HoldMoves?.Task ?? Task.CompletedTask;
     }
     public Task CreateFolderAsync(Guid accountId, string? parentFolderName, string name, CancellationToken ct = default) => Task.CompletedTask;

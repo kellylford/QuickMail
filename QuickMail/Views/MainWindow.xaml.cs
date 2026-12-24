@@ -9533,17 +9533,21 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private static bool IsTextEntryFocused() => Keyboard.FocusedElement is TextBoxBase;
 
     /// <summary>
-    /// Pastes into the folder selected in the folder tree when it has focus, or else into the folder
-    /// the message list is showing. From the tree focus stays put; the paste is about that folder.
+    /// Where Paste Messages pastes: the folder selected in the folder tree if the user is there, or was when
+    /// they opened the menu or palette, or else the folder the message list is showing. Not live focus: a
+    /// closing menu can give that to a tree item left long ago (#1278, #1511).
     /// </summary>
-    private async Task PasteMessagesAsync()
+    private (MailFolderModel? Folder, bool InTree) PasteDestination() =>
+        IsFolderTreeLogicallyFocused()
+            ? ((FolderList.SelectedItem as FolderTreeNode)?.Folder, true)
+            : (_vm.SelectedFolder, false);
+
+    /// <summary>Pastes into <see cref="PasteDestination"/>. From the tree focus stays put; the paste is about
+    /// that folder.</summary>
+    private Task PasteMessagesAsync()
     {
-        if (FolderList.IsKeyboardFocusWithin)
-        {
-            await _vm.PasteMessagesAsync((FolderList.SelectedItem as FolderTreeNode)?.Folder, moveFocus: false);
-            return;
-        }
-        await _vm.PasteMessagesAsync(_vm.SelectedFolder);
+        var (folder, inTree) = PasteDestination();
+        return _vm.PasteMessagesAsync(folder, moveFocus: !inTree);
     }
 
     // ── Save / Save As / Print (#728) ────────────────────────────────────────

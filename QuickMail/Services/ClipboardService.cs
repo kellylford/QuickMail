@@ -72,10 +72,16 @@ public sealed class ClipboardService : IClipboardService
         }, fallback: false);
     }
 
-    public string? GetMarker() =>
-        Retry("read", () => Clipboard.GetDataObject() is { } data && data.GetDataPresent(MarkerFormat)
-            ? data.GetData(MarkerFormat) as string
-            : null, fallback: null);
+    public string? GetMarker() => TryGetMarker(out var marker) ? marker : null;
+
+    public bool TryGetMarker(out string? marker)
+    {
+        (var read, marker) = Retry<(bool, string?)>("read", () =>
+            (true, Clipboard.GetDataObject() is { } data && data.GetDataPresent(MarkerFormat)
+                ? data.GetData(MarkerFormat) as string
+                : null), fallback: (false, null));
+        return read;
+    }
 
     private static T Retry<T>(string what, Func<T> action, T fallback)
     {

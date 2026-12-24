@@ -12718,12 +12718,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>
     /// Forgets the copied messages if the Windows clipboard no longer holds them: the user has copied
     /// something else since, and pasting then must not resurrect messages they moved on from.
+    /// False, with the copy kept, when another program has the clipboard and there is no telling (#1511).
     /// </summary>
-    private void ForgetCopyIfReplaced()
+    private bool ForgetCopyIfReplaced()
     {
-        if (_clipboard == null || MessageClipboard.IsEmpty) return;
-        if (_clipboard.GetMarker() != _messageClipboardToken)
+        if (_clipboard == null || MessageClipboard.IsEmpty) return true;
+        if (!_clipboard.TryGetMarker(out var marker)) return false;
+        if (marker != _messageClipboardToken)
             MessageClipboard.Clear();
+        return true;
     }
     /// <summary>
     /// Pastes the copied or cut messages into <paramref name="destination"/>: a copy runs Copy to
@@ -12743,7 +12746,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     private async Task PasteMessagesCoreAsync(MailFolderModel? destination, bool moveFocus)
-    {        ForgetCopyIfReplaced();
+    {
+        if (!ForgetCopyIfReplaced())
+        {
+            SetStatus("Another program is using the clipboard. Try pasting again.", AnnouncementCategory.Result);
+            return;
+        }
         var clip = MessageClipboard;
         var plan = clip.Plan(destination, IsVirtualFolder);
         switch (plan)

@@ -42,7 +42,8 @@ public sealed class CopiedMessagesAsFilesTests : IDisposable
         public bool SetFiles(IReadOnlyList<string> paths, string marker) { Marker = marker; Files = paths; FileSets++; return true; }
         public bool Busy { get; set; }
         public bool SetMarker(string marker) { if (Busy) return false; Marker = marker; Files = []; return true; }
-        public string? GetMarker() => Marker;
+        public string? GetMarker() => Busy ? null : Marker;
+        public bool TryGetMarker(out string? marker) { marker = GetMarker(); return !Busy; }
 
         public void CopyTextElsewhere() => SetText("something else");
     }
@@ -351,6 +352,23 @@ public sealed class CopiedMessagesAsFilesTests : IDisposable
         Assert.False(f.Vm.MessageClipboard.IsEmpty);   // the earlier copy still stands
         Assert.Equal(AnnouncementCategory.Result, f.Announced.Last.Category);
         Assert.StartsWith("Could not copy report.pdf", f.Announced.Last.Text);
+    }
+
+    [Fact]
+    public async Task PastingWhileAnotherProgramHasTheClipboardKeepsTheCut()
+    {
+        // It used to read as "something else was copied": "Nothing to paste", and the cut was forgotten (#1511).
+        var f = await CreateAsync();
+        await f.Vm.CutMessagesToClipboardAsync([f.Row("a0")]);
+
+        f.Clipboard.Busy = true;
+        await f.Vm.PasteMessagesAsync(f.Archive);
+        Assert.Empty(f.Mail.Transfers);
+        Assert.Equal("Another program is using the clipboard. Try pasting again.", f.Announced.Last.Text);
+
+        f.Clipboard.Busy = false;
+        await f.Vm.PasteMessagesAsync(f.Archive);
+        Assert.Single(f.Mail.Transfers);
     }
 
     [Fact]
