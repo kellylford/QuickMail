@@ -60,25 +60,10 @@ public sealed class ConnectivityService : IConnectivityService, IDisposable
     // ── Feeders ─────────────────────────────────────────────────────────────────
 
     public void NoteAccountReachable(Guid accountId, string source)
-    {
-        lock (_gate) _revocationNotChecked.Remove(accountId);
-        NoteAccount(accountId, AccountConnectivity.Online, source);
-    }
+        => NoteAccount(accountId, AccountConnectivity.Online, source, cause: null);
 
     public void NoteAccountUnreachable(Guid accountId, string source, Exception? cause = null)
-    {
-        // Before the state changes: the events that raises are what read this.
-        lock (_gate)
-        {
-            if (_disposed) return;
-            if (CertificateRevocation.IsCause(cause))
-                _revocationNotChecked.Add(accountId);
-            // "Not connected" is what follows from the failed connect, not a new reason.
-            else if (cause is not null and not AccountNotConnectedException)
-                _revocationNotChecked.Remove(accountId);
-        }
-        NoteAccount(accountId, AccountConnectivity.Offline, source);
-    }
+        => NoteAccount(accountId, AccountConnectivity.Offline, source, cause);
 
     public bool IsRevocationNotChecked(Guid accountId)
     {
@@ -103,12 +88,17 @@ public sealed class ConnectivityService : IConnectivityService, IDisposable
         Recompute($"forget:{accountId}");
     }
 
-    private void NoteAccount(Guid accountId, AccountConnectivity state, string source)
+    private void NoteAccount(Guid accountId, AccountConnectivity state, string source, Exception? cause)
     {
         bool flipped;
         lock (_gate)
         {
             if (_disposed) return;
+            if (state == AccountConnectivity.Offline && CertificateRevocation.IsCause(cause))
+                _revocationNotChecked.Add(accountId);
+            // No cause, or "not connected", is what follows from a failed connect, not a new reason.
+            else if (state == AccountConnectivity.Online || cause is not null and not AccountNotConnectedException)
+                _revocationNotChecked.Remove(accountId);
             var was = AccountStateCore(accountId);
             if (was == state) return;
             _accounts[accountId] = state;

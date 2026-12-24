@@ -258,4 +258,35 @@ public class MainViewModelConnectivityTests
                                    : "Offline. Showing cached messages.", said);
         f.Vm.Dispose();
     }
+
+    private sealed class QuietNetwork : INetworkAvailabilitySource
+    {
+        public bool IsAvailable => true;
+        public event Action<bool>? AvailabilityChanged { add { } remove { } }
+        public void Dispose() { }
+    }
+
+    [Fact]
+    public async Task ATimeoutReplacesTheCertificateAsTheReason()
+    {
+        // The real connectivity service: what it remembers between two connects is what is tested.
+        using var connectivity = new ConnectivityService(new QuietNetwork());
+        var mail = new CountingMailService { FailCount = 2 };
+        var account = new AccountModel { AccountName = "Work", Username = "work@example.com", AuthType = AuthType.OAuth2Microsoft };
+        using var vm = new MainViewModel(
+            mail, new StubAccountService(), new StubCredentialService(),
+            new StubLocalStoreService(), new StubOAuthService(), new StubSyncService(),
+            new StubConfigService(), new StubCommandRegistry(), new StubViewService(),
+            new StubRuleService(), new StubSmtpService(),
+            connectivity: connectivity);
+        vm.Accounts.Add(account);
+
+        mail.FailFirstWith = new RevocationNotCheckedException(new MailKit.Security.SslHandshakeException());
+        await vm.ReconnectAccountCommand.ExecuteAsync(account);
+        Assert.Equal($"Could not reconnect Work. {CertificateRevocation.Explanation}", vm.StatusText);
+
+        mail.FailFirstWith = new OperationCanceledException();
+        await vm.ReconnectAccountCommand.ExecuteAsync(account);
+        Assert.Equal("Could not reconnect Work. The server could not be reached.", vm.StatusText);
+    }
 }

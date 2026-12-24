@@ -5669,11 +5669,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 catch { /* best effort */ }
                 continue;
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException ex)
             {
                 // Outer CTS cancelled — exit immediately
                 LogService.Log($"ConnectAll/{account.AccountLabel}: cancelled by user");
                 _lastConnectFailure[account.Id] = ConnectFailureKind.Transport;
+                // So a timeout replaces an earlier reason, such as a certificate that could not be checked (#1503).
+                _lastConnectError[account.Id] = ex;
                 return (account.Id, null);
             }
             catch (Exception ex)
@@ -8982,7 +8984,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             // Honest uncertainty message — the delete may have partially or fully succeeded. Kept as a
             // Result (not MessageAction) so the failure is still heard even if delete/archive chatter is off.
-            SetStatus("Delete may not have completed — refreshing.", AnnouncementCategory.Result);
+            SetStatus(CertificateRevocation.Explain("Delete may not have completed — refreshing.", ex), AnnouncementCategory.Result);
             _sounds?.Play(SoundEvent.ActionFailed);
             LogService.Log("DeleteMessages", ex);
 
@@ -9375,7 +9377,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             // Kept as a Result (not MessageAction) so the failure is heard even if archive chatter is off.
-            SetStatus("Archive may not have completed — refreshing.", AnnouncementCategory.Result);
+            SetStatus(CertificateRevocation.Explain("Archive may not have completed — refreshing.", ex), AnnouncementCategory.Result);
             _sounds?.Play(SoundEvent.ActionFailed);
             LogService.Log("ArchiveMessages", ex);
 
@@ -10949,7 +10951,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
                             : IsTrashFolder(m.AccountId, m.FolderName)
                               && _cachedFolders[m.AccountId].Count(f => f.Kind == SpecialFolderKind.Trash) == 1)).ToList());
 
-        var result = DescribeEmptyTrash(accountsToEmpty, failures, noTrashFolder, removedMail, totalDeleted, confirmedByCheck, nameInResult);
+        var result = CertificateRevocation.Explain(
+            DescribeEmptyTrash(accountsToEmpty, failures, noTrashFolder, removedMail, totalDeleted, confirmedByCheck, nameInResult),
+            failures.Any(f => f.Reason == EmptyTrashCertificateNotChecked));
         // A refusal after the user said Yes is said in a box, as the refusals before the question are.
         var box = refused ? InformationRequested : null;
         if (box is null) SetStatusAndAnnounce(result);
@@ -11039,12 +11043,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private const string EmptyTrashTimedOut = "it timed out";
 
+    // Short, because it is said for each account; the explanation follows once, after them all (#1503).
+    private const string EmptyTrashCertificateNotChecked = "could not check the server's certificate";
+
     /// <summary>Why an account's trash wasn't emptied, in words fit to read out. The log has the detail.</summary>
     private string EmptyTrashFailureReason(Guid accountId, Exception ex)
     {
         if (ex is OperationCanceledException) return EmptyTrashTimedOut;
         if (ConnectionFailure.IsConnectionFailure(ex) && RevocationNotChecked(accountId, ex))
-            return CertificateRevocation.Explanation.TrimEnd('.');   // the sentence it goes in ends with one
+            return EmptyTrashCertificateNotChecked;
         return ConnectionFailure.IsConnectionFailure(ex) ? "could not reach the server" : ex.Message.TrimEnd('.');
     }
 

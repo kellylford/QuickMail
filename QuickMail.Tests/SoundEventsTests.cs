@@ -815,11 +815,13 @@ public class SoundEventsTests
     {
         var mail = new TrashMail();
         mail.Failures[Work] = new RevocationNotCheckedException(new MailKit.Security.SslHandshakeException());
+        mail.Failures[Home] = mail.Failures[Work];
         var (vm, _, _) = await MakeWithFoldersAsync(mail);
 
         await vm.EmptyTrashCommand.ExecuteAsync(null);
 
-        Assert.EndsWith($"Could not empty Work: {CertificateRevocation.Explanation}", vm.StatusText, StringComparison.Ordinal);
+        Assert.Equal("Could not empty Work: could not check the server's certificate. Could not empty Home: could not check the server's certificate. "
+            + CertificateRevocation.Explanation, vm.StatusText);
     }
 
     [Fact]
