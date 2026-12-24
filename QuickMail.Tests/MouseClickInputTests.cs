@@ -51,6 +51,10 @@ public class MouseClickInputTests
 {
     private static readonly Guid AccountId = Guid.Parse("33333333-3333-3333-3333-333333333333");
 
+    /// <summary>Message menu items that do nothing with no message selected.</summary>
+    private static readonly string[] NeedAMessage =
+        ["mail.reply", "mail.forward", "mail.delete", "mail.archive", "mail.toggleWatch", "mail.moveToFolder", "mail.createRuleFromMessage"];
+
     // -- The folder tree ------------------------------------------------------
 
     [StaFact(Skip = InputTests.MouseSkipReason,
@@ -1097,7 +1101,7 @@ public class MouseClickInputTests
             }
 
             Assert.Equal(21, reached.Select(r => r.Id).Distinct().Count());
-            foreach (var id in new[] { "mail.reply", "mail.forward", "mail.delete", "mail.archive", "mail.toggleWatch", "mail.moveToFolder", "mail.createRuleFromMessage" })
+            foreach (var id in NeedAMessage)
                 Assert.False(reached.Single(r => r.Id == id).Enabled, id + " is reported as available with no message selected");
             Assert.True(reached.Single(r => r.Id == "mail.sendReceive").Enabled);
 

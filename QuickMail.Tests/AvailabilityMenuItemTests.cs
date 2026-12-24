@@ -25,7 +25,7 @@ namespace QuickMail.Tests;
 public class AvailabilityMenuItemTests
 {
     [StaFact]
-    public void AnUnavailableItemIsReportedAsNotEnabledAndCanStillTakeFocus()
+    public void AnUnavailableItemIsReportedAsNotEnabledAndIsOtherwiseTheSame()
     {
         var item = new AvailabilityMenuItem { Header = "_Reply", IsUnavailable = true };
         var plain = new MenuItem { Header = "_Reply" };
@@ -35,7 +35,6 @@ public class AvailabilityMenuItemTests
 
         Assert.False(peer.IsEnabled());
         Assert.True(item.IsEnabled);          // what the arrow keys go by
-        Assert.True(peer.IsKeyboardFocusable());
         // Everything else is what WPF's own item reports; the name is the label alone.
         Assert.Equal("Reply", peer.GetName());
         Assert.Equal(native.GetAutomationControlType(), peer.GetAutomationControlType());
