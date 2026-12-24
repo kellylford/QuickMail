@@ -4378,19 +4378,23 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             folderTreeFocused: place == FocusPlace.FolderTree);
     }
 
-    // Keeps the Message menu's Watch Conversation check state, and the Move/Copy to Folder dimming,
-    // honest: both targets can change without SelectedMessage changing (a group header selection),
-    // so they are recomputed as the menu opens.
+    // Keeps the Message menu's Watch Conversation check state, and which items are unavailable, honest: what
+    // the commands act on can change without SelectedMessage changing (a group header selection), so it is
+    // all recomputed as the menu opens.
     private void MessageMenu_SubmenuOpened(object sender, RoutedEventArgs e)
     {
-        _vm.RefreshWatchTarget();
-        _vm.RefreshMessageTarget();
-
         // SubmenuOpened bubbles: opening the Move to Folder submenu itself raises it here too, and
         // refilling that submenu as it opens would replace the items being shown.
-        if (ReferenceEquals(e.OriginalSource, sender))
-            FillMessageRecentFolderMenus((ItemsControl)sender);
+        if (!ReferenceEquals(e.OriginalSource, sender)) return;
+        FillMessageRecentFolderMenus((ItemsControl)sender);
+        // The menu can open before it has taken focus and recorded where the user came from.
+        _origin.Run(_origin.Current ?? PlaceNow(), () => _vm.RefreshMessageMenu(MenuPasteDestination()));
     }
+
+    // Where PasteMessagesAsync will paste once the menu has closed and focus is back where the window's logical
+    // focus is, which is what it goes by.
+    private MailFolderModel? MenuPasteDestination() =>
+        IsFolderTreeLogicallyFocused() ? (FolderList.SelectedItem as FolderTreeNode)?.Folder : _vm.SelectedFolder;
 
     /// <summary>
     /// Open in New Window (#1010). An Outbox or Drafts row is not a message to read: it reopens in
@@ -9385,16 +9389,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             return;
         }
 
-        var list = new InternetAddressList();
-        AddressParser.AddAddresses(list, detail.From);
-        AddressParser.AddAddresses(list, detail.To);
-        AddressParser.AddAddresses(list, detail.Cc);
-
-        var addresses = list.OfType<MailboxAddress>()
-            .Select(a => (Name: a.Name ?? string.Empty, a.Address))
-            .DistinctBy(x => x.Address, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
+        var addresses = MainViewModel.GrabbableAddresses(detail);
         if (addresses.Count == 0) return;
 
         new GrabAddressesDialog(addresses, _contactService) { Owner = this }.Show();
