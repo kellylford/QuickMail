@@ -228,19 +228,28 @@ public class ListWindowOpeningFocusTests
         finally { window.Close(); }
     }
 
+    private static MainViewModel TabsVm(MessageOpenMode mode, params string[] subjects)
+    {
+        WpfTestHost.EnsureStyles("AccessibleStyles", "ThemedControls");
+        var config = new StubConfigService();
+        var model = config.Load();
+        model.Windowing.MessageOpenMode = mode;
+        config.Save(model);
+        var vm = new MainViewModel(
+            new StubImapMailService(), new StubAccountService(), new StubCredentialService(),
+            new StubLocalStoreService(), new StubOAuthService(), new StubSyncService(), config,
+            new StubCommandRegistry(), new StubViewService(), new StubRuleService(), new StubSmtpService());
+        foreach (var subject in subjects)
+            vm.OpenMessageTab(new MailMessageSummary { MessageId = subject, FolderName = "INBOX", Subject = subject });
+        return vm;
+    }
+
     // While its rows were not Tab stops, Down from a row went to a close button, and with no name of
     // its own a row was read as the name of its class.
     [StaFact]
     public void TheTabListOpensOnTheActiveTabAndArrowsMoveBetweenRows()
     {
-        WpfTestHost.EnsureStyles("AccessibleStyles", "ThemedControls");
-        var config = new StubConfigService();
-        var vm = new MainViewModel(
-            new StubImapMailService(), new StubAccountService(), new StubCredentialService(),
-            new StubLocalStoreService(), new StubOAuthService(), new StubSyncService(), config,
-            new StubCommandRegistry(), new StubViewService(), new StubRuleService(), new StubSmtpService());
-        foreach (var subject in new[] { "First", "Second", "Third" })
-            vm.OpenMessageTab(new MailMessageSummary { MessageId = subject, FolderName = "INBOX", Subject = subject });
+        var vm = TabsVm(MessageOpenMode.ReadingPane, "First", "Second", "Third");
         vm.ActiveTab = vm.OpenTabs[1];
 
         var window = new TabListWindow(vm);
@@ -256,6 +265,57 @@ public class ListWindowOpeningFocusTests
             Assert.Same(list.ItemContainerGenerator.ContainerFromIndex(0), row.PredictFocus(FocusNavigationDirection.Up));
         }
         finally { window.Close(); }
+    }
+
+    // Removing the row with focus: focus has to end on the row that takes its place, not on the window,
+    // where nothing is read and the arrow keys do nothing.
+    [StaFact]
+    public void ClosingTabsFromTheTabListKeepsFocusOnARow()
+    {
+        var vm = TabsVm(MessageOpenMode.Tab, "First", "Second", "Third");   // after the Messages tab
+        vm.ActiveTab = vm.OpenTabs[2];
+        var window = new TabListWindow(vm);
+        try
+        {
+            Show(window);
+            var list = Named<ListBox>(window, "TabList");
+            var messages = vm.OpenTabs[0];
+            var first = vm.OpenTabs[1];
+            var third = vm.OpenTabs[3];
+
+            // The active tab, in the middle: the next one takes its place.
+            Press(Keyboard.FocusedElement, Key.Delete);
+            Drain();
+            Assert.Equal([messages, first, third], vm.OpenTabs);
+            AssertOnRow(list, third);
+
+            // The last in the list: the one before.
+            Press(Keyboard.FocusedElement, Key.Delete);
+            Drain();
+            AssertOnRow(list, first);
+
+            // The last message: Messages, which stays.
+            Press(Keyboard.FocusedElement, Key.Delete);
+            Drain();
+            Assert.Equal([messages], vm.OpenTabs);
+            AssertOnRow(list, messages);
+        }
+        finally { window.Close(); }
+    }
+
+    [StaFact]
+    public void ClosingTheOnlyTabClosesTheTabList()
+    {
+        var vm = TabsVm(MessageOpenMode.ReadingPane, "Only");
+        var window = new TabListWindow(vm);
+        window.Loaded += (_, _) => window.Dispatcher.InvokeAsync(
+            () => Press(Named<ListBox>(window, "TabList"), Key.Delete), DispatcherPriority.ApplicationIdle);
+        // If Delete does not close it, this does, and the result is then false.
+        var giveUp = new DispatcherTimer(TimeSpan.FromSeconds(10), DispatcherPriority.Normal,
+            (_, _) => window.Close(), window.Dispatcher);
+        try { Assert.True(window.ShowDialog()); }
+        finally { giveUp.Stop(); }
+        Assert.Empty(vm.OpenTabs);
     }
 
     // ── Group Manager ───────────────────────────────────────────────────────────
@@ -277,13 +337,27 @@ public class ListWindowOpeningFocusTests
             foreach (var name in names) service.CreateGroupAsync(name).GetAwaiter().GetResult();
             _previousContext = ResumeOnDispatcher();   // after the blocking calls, which it would deadlock
             Vm = new GroupManagerViewModel(service);
+            Vm.AnnouncementRequested += (text, _) => Announced.Add(text);
             Window = new GroupManagerWindow(Vm) { AskYesNo = (_, _) => true };
-            Show(Window);
-            Assert.True(PumpUntil(() => Vm.Groups.Count == names.Length
-                                        && (names.Length == 0 || List.IsKeyboardFocusWithin)),
-                        "setup: the groups did not load, or the list did not get focus; it is on " + Keyboard.FocusedElement);
-            Drain();
+            try
+            {
+                Show(Window);
+                Assert.True(PumpUntil(() => Vm.Groups.Count == names.Length
+                                            && (names.Length == 0 || List.IsKeyboardFocusWithin)),
+                            "setup: the groups did not load, or the list did not get focus; it is on " + Keyboard.FocusedElement);
+                Drain();
+            }
+            catch
+            {
+                // The caller has nothing to dispose when this throws, and a window left open would
+                // take focus from the tests after it.
+                Dispose();
+                throw;
+            }
         }
+
+        /// <summary>What the window was asked to say, in order.</summary>
+        public List<string> Announced { get; } = [];
 
         public string[] Names => [.. Vm.Groups.Select(g => g.Name).Order(StringComparer.Ordinal)];
 
@@ -371,7 +445,8 @@ public class ListWindowOpeningFocusTests
         Press(Keyboard.FocusedElement, Key.F2);
         g.NameBox.Text = other;
         Press(g.NameBox, Key.Enter);
-        PumpFor(TimeSpan.FromMilliseconds(300));
+        Assert.True(PumpUntil(() => g.Announced.Any(a => a.Contains("already exists"))), "the name was not refused.");
+        Drain();
         Assert.True(g.Vm.IsRenaming);
         Assert.Equal(other, g.NameBox.Text);
         Assert.True(g.NameBox.IsKeyboardFocused);
@@ -441,6 +516,44 @@ public class ListWindowOpeningFocusTests
         Press(Keyboard.FocusedElement, Key.Delete);
         Assert.True(PumpUntil(() => g.Vm.Groups.Count == 0));
         Drain();
+        Assert.Same(g.List, Keyboard.FocusedElement);
+    }
+
+    // Alt+R and Alt+N from the list: the buttons work without taking focus, and the list is refilled
+    // with new rows under the one that has it.
+    [StaFact]
+    public void RenamingOrCreatingFromTheListKeepsFocusOnTheGroupsRow()
+    {
+        using var g = new Groups("One", "Two", "Three");
+        g.List.SelectedIndex = 1;
+        ListRowFocus.FocusSelectedRow(g.List);
+
+        g.NameBox.Text = "Renamed";
+        Named<Button>(g.Window, "RenameButton").Command.Execute(null);
+        Assert.True(PumpUntil(() => g.Announced.Contains("Renamed group to 'Renamed'")), "nothing was renamed.");
+        Drain();
+        AssertOnRow(g.List, g.Vm.Groups.Single(x => x.Name == "Renamed"));
+
+        g.NameBox.Text = "Four";
+        Named<Button>(g.Window, "NewGroupButton").Command.Execute(null);
+        Assert.True(PumpUntil(() => g.Announced.Contains("Group 'Four' created")), "no group was created.");
+        Drain();
+        AssertOnRow(g.List, g.Vm.Groups.Single(x => x.Name == "Four"));
+    }
+
+    [StaFact]
+    public void TheLastGroupIsNotSelectedAgainAsItGoes()
+    {
+        using var g = new Groups("Only");
+        List<GroupModel?> selected = [];
+        g.Vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(g.Vm.SelectedGroup)) selected.Add(g.Vm.SelectedGroup);
+        };
+        Press(Keyboard.FocusedElement, Key.Delete);
+        Assert.True(PumpUntil(() => g.Vm.Groups.Count == 0));
+        Drain();
+        Assert.All(selected, Assert.Null);
         Assert.Same(g.List, Keyboard.FocusedElement);
     }
 
@@ -533,14 +646,89 @@ public class ListWindowOpeningFocusTests
         WithAddressBook(["One"], (window, vm) =>
         {
             var box = Named<TextBox>(window, "NewGroupNameBox");
+            List<string> announced = [];
+            vm.AnnouncementRequested += (text, _) => announced.Add(text);
             Named<Button>(window, "NewGroupButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Drain();
             box.Text = "one";
             Press(box, Key.Enter);
-            PumpFor(TimeSpan.FromMilliseconds(300));
+            Assert.True(PumpUntil(() => announced.Any(a => a.Contains("already exists"))), "the name was not refused.");
+            Drain();
             Assert.Single(vm.Groups);
             Assert.True(box.IsKeyboardFocused, "focus left the name box; it is on " + Keyboard.FocusedElement);
             Assert.Equal("one", box.Text);
+        });
+
+    // Closing the Group Manager reloads the groups under the row that has focus.
+    [StaFact]
+    public void ReloadingTheGroupsKeepsFocusOnTheSameGroup() =>
+        WithAddressBook(["One", "Two", "Three"], (window, vm) =>
+        {
+            var list = Named<ListView>(window, "GroupsList");
+            list.SelectedIndex = 1;
+            ListRowFocus.FocusSelectedRow(list);
+            var before = vm.Groups[1];
+
+            var load = vm.LoadAsync();
+            Assert.True(PumpUntil(() => load.IsCompleted));
+            Drain();
+            Assert.NotSame(before, vm.Groups[1]);
+            AssertOnRow(list, vm.Groups.Single(g => g.Id == before.Id));
+        });
+
+    // On a second visit the tab's box exists but is hidden until the next layout pass. Focus stayed on
+    // the tab's header, and the letters typed were taken as access keys: a D pressed Delete group.
+    [StaFact]
+    public void NewGroupFromTheContactsTabGoesToTheNameBox() =>
+        WithAddressBook(["One"], (window, _) =>
+        {
+            var tabs = Named<TabControl>(window, "MainTabs");
+            tabs.SelectedIndex = 0;
+            Drain();
+            Assert.True(((TabItem)tabs.Items[0]!).Focus(), "setup: the tab header would not take focus.");
+
+            RunGesture(window, Key.N, ModifierKeys.Control | ModifierKeys.Shift);
+            Drain();
+            Assert.Same(Named<TextBox>(window, "NewGroupNameBox"), Keyboard.FocusedElement);
+        });
+
+    [StaFact]
+    public void F2RenamesTheFocusedGroupWhateverIsSelectedLater() =>
+        WithAddressBook(["One", "Two", "Three"], (window, vm) =>
+        {
+            var list = Named<ListView>(window, "GroupsList");
+            var box = Named<TextBox>(window, "NewGroupNameBox");
+            var target = vm.Groups[1];
+            ListRowFocus.FocusRow(list, 1);   // focus without selection, as Ctrl+Down leaves it
+            Assert.NotSame(target, vm.SelectedGroup);
+
+            Press(Keyboard.FocusedElement, Key.F2);
+            Drain();
+            Assert.Equal(target.Name, box.Text);
+
+            vm.SelectedGroup = vm.Groups[2];
+            box.Text = "Renamed";
+            Press(box, Key.Enter);
+            Assert.True(PumpUntil(() => vm.Groups.Any(g => g.Name == "Renamed") && !box.IsVisible), "not renamed.");
+            Drain();
+            var renamed = vm.Groups.Single(g => g.Name == "Renamed");
+            Assert.Equal(target.Id, renamed.Id);
+            AssertOnRow(list, renamed);
+            Assert.Null(vm.RenamingGroupId);
+        });
+
+    [StaFact]
+    public void DeleteAsksAboutTheFocusedGroup() =>
+        WithAddressBook(["One", "Two"], (window, vm) =>
+        {
+            var target = vm.Groups[1];
+            ListRowFocus.FocusRow(Named<ListView>(window, "GroupsList"), 1);
+            string? asked = null;
+            window.ConfirmForTests = body => { asked = body; return false; };
+            Press(Keyboard.FocusedElement, Key.Delete);
+            Assert.True(PumpUntil(() => asked is not null), "nothing was asked.");
+            Assert.Contains($"'{target.Name}'", asked);
+            Assert.Equal(2, vm.Groups.Count);
         });
 
     [StaFact]
@@ -569,6 +757,16 @@ public class ListWindowOpeningFocusTests
             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
         Assert.NotNull(pane);
         pane.Invoke(window, null);
+    }
+
+    /// <summary>Runs the window's command for a key with modifiers, which raised events cannot hold down.</summary>
+    private static void RunGesture(AddressBookWindow window, Key key, ModifierKeys modifiers)
+    {
+        var field = typeof(AddressBookWindow).GetField("_registry",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        var command = Assert.IsType<CommandRegistry>(field?.GetValue(window)).FindByGesture(key, modifiers);
+        Assert.NotNull(command);
+        command.Execute();
     }
 
     /// <summary>Has awaits resume on the dispatcher, as in the app; returns the context to put back.</summary>
@@ -615,12 +813,6 @@ public class ListWindowOpeningFocusTests
         element.RaiseEvent(preview);
         if (preview.Handled) return;
         element.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, key) { RoutedEvent = Keyboard.KeyDownEvent });
-    }
-
-    private static void PumpFor(TimeSpan time)
-    {
-        var until = DateTime.UtcNow + time;
-        while (DateTime.UtcNow < until) { Drain(); Thread.Sleep(10); }
     }
 
     private static bool PumpUntil(Func<bool> condition, int timeoutMs = 5000)
