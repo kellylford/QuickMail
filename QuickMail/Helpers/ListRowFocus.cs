@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace QuickMail.Helpers;
@@ -9,7 +10,8 @@ namespace QuickMail.Helpers;
 /// <summary>
 /// Keyboard focus in a list goes to its selected row, never to the list itself, as in a native list
 /// box. One way of doing it for every list in the main window: the message list, the calendar's
-/// event list and the account list (#1354), which each had a copy of their own before.
+/// event list and the account list (#1354), which each had a copy of their own before; and, through
+/// <see cref="OpenOnRow"/>, for a window that opens on a list (#1470).
 ///
 /// <para>
 /// Focus on the list itself is read as just the list's name, with no row, and the arrow keys can
@@ -78,6 +80,88 @@ internal static class ListRowFocus
         }, DispatcherPriority.Input);
     }
 
+    // ── Rows replaced while the window is not in front (#1470) ───────────────
+    // While a window has the keyboard, focus on a row that goes falls to the list, and the redirect above
+    // moves it to the selected row. While another window is in front it does not: coming back, WPF finds
+    // the row it would return to gone, and puts focus on the window itself. Nothing is read then, and
+    // the arrow keys do nothing.
+
+    /// <summary>
+    /// Whether focus that lands on the window itself goes back to this list's selected row, when the list
+    /// was the last place in the window with focus. For lists in dialogs; <see cref="OpenOnRow"/> turns
+    /// it on. The main window's lists do not use it: that window places focus itself.
+    /// </summary>
+    public static readonly DependencyProperty ReturnFocusFromWindowProperty =
+        DependencyProperty.RegisterAttached(
+            "ReturnFocusFromWindow", typeof(bool), typeof(ListRowFocus),
+            new PropertyMetadata(false, OnReturnFocusFromWindowChanged));
+
+    public static bool GetReturnFocusFromWindow(DependencyObject d) =>
+        (bool)d.GetValue(ReturnFocusFromWindowProperty);
+
+    public static void SetReturnFocusFromWindow(DependencyObject d, bool value) =>
+        d.SetValue(ReturnFocusFromWindowProperty, value);
+
+    private static readonly DependencyProperty WindowFocusReturnProperty =
+        DependencyProperty.RegisterAttached("WindowFocusReturn", typeof(WindowFocusReturn), typeof(ListRowFocus));
+
+    private static void OnReturnFocusFromWindowChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not ListBox list) return;
+        (list.GetValue(WindowFocusReturnProperty) as WindowFocusReturn)?.Detach();
+        list.SetValue(WindowFocusReturnProperty, (bool)e.NewValue ? new WindowFocusReturn(list) : null);
+    }
+
+    private sealed class WindowFocusReturn
+    {
+        private readonly ListBox _list;
+        private readonly KeyboardFocusChangedEventHandler _onWindowFocus;
+        private Window? _window;
+        private bool _listHadFocus;
+
+        public WindowFocusReturn(ListBox list)
+        {
+            _list = list;
+            _onWindowFocus = OnWindowGotKeyboardFocus;
+            list.GotKeyboardFocus += OnListGotKeyboardFocus;
+        }
+
+        public void Detach()
+        {
+            _list.GotKeyboardFocus -= OnListGotKeyboardFocus;
+            _window?.RemoveHandler(Keyboard.GotKeyboardFocusEvent, _onWindowFocus);
+            _window = null;
+        }
+
+        private void OnListGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            _listHadFocus = true;
+            if (_window is not null) return;
+            _window = Window.GetWindow(_list);
+            // Handled events too: a control that handles its own focus event still has focus.
+            _window?.AddHandler(Keyboard.GotKeyboardFocusEvent, _onWindowFocus, handledEventsToo: true);
+        }
+
+        private void OnWindowGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (ReferenceEquals(e.NewFocus, _window))
+            {
+                // Input priority, as the redirect: if the user or the window's own code has put focus
+                // somewhere by then, that has the last word.
+                if (_listHadFocus)
+                    _list.Dispatcher.InvokeAsync(() =>
+                    {
+                        if (_listHadFocus && _list.IsVisible && ReferenceEquals(Keyboard.FocusedElement, _window))
+                            FocusSelectedRow(_list);
+                    }, DispatcherPriority.Input);
+                return;
+            }
+            // A menu open over the window is not a move: focus comes back from it.
+            if (e.NewFocus is Visual focused && _window?.IsAncestorOf(focused) == false) return;
+            if (!_list.IsKeyboardFocusWithin) _listHadFocus = false;
+        }
+    }
+
     private static bool IsOnListItself(ListBox list) => ReferenceEquals(Keyboard.FocusedElement, list);
 
     /// <summary>
@@ -102,6 +186,50 @@ internal static class ListRowFocus
         FocusRow(list, item, WhileFocusStays(list));
         // No row yet (the list is being rebuilt): the list itself meanwhile, so the key is not lost.
         if (!list.IsKeyboardFocusWithin) list.Focus();
+    }
+
+    /// <summary>
+    /// The rule for a window that opens on a list (#1470): focus starts on the selected row, or on the
+    /// first row, selected, when nothing is. A row with focus but no selection is not enough: in a list
+    /// of one, Up and Down then do nothing, and the window's commands have nothing to act on. An empty
+    /// list takes focus itself. From then on <see cref="FocusSelectedRowOnEntryProperty"/> is on, so
+    /// focus that comes back to the list, or falls to it when a row goes, lands on a row too; and so is
+    /// <see cref="ReturnFocusFromWindowProperty"/>, for rows replaced while another window is in front.
+    ///
+    /// <para>
+    /// Call it once the list has its rows: on Loaded, or after the load that fills it. Focus that has
+    /// already gone somewhere else in the window (the user pressed Tab while it loaded) stays there.
+    /// </para>
+    /// </summary>
+    public static void OpenOnRow(ListBox list)
+    {
+        SetFocusSelectedRowOnEntry(list, true);
+        SetReturnFocusFromWindow(list, true);
+        if (HasLeftTheStart(list)) return;
+        if (list.Items.Count == 0) { list.Focus(); return; }
+        if (list.SelectedIndex < 0) list.SelectedIndex = 0;
+
+        var index = list.SelectedIndex >= 0 ? list.SelectedIndex : 0;
+        list.ScrollIntoView(list.Items[index]);
+        list.UpdateLayout();
+        // Focus()'s result is not checked. Before the window is active it sets only the window's own
+        // focused element, which gets the keyboard on activation, and returns false; falling back to
+        // the list then would put focus on the list after all.
+        if (list.ItemContainerGenerator.ContainerFromIndex(index) is ListBoxItem row) row.Focus();
+        else list.Focus();
+    }
+
+    /// <summary>
+    /// Whether focus is anywhere in the window but on the window itself or on the list itself. Asks the
+    /// window's own focused element as well as the keyboard's, for a window that is not active yet.
+    /// </summary>
+    private static bool HasLeftTheStart(ListBox list)
+    {
+        if (Window.GetWindow(list) is not { } window) return false;
+        bool AtStart(IInputElement? focused) =>
+            focused is null || ReferenceEquals(focused, window) || ReferenceEquals(focused, list);
+        return !AtStart(FocusManager.GetFocusedElement(window))
+               || (window.IsKeyboardFocusWithin && !AtStart(Keyboard.FocusedElement));
     }
 
     /// <summary>Puts focus on the row at <paramref name="index"/>; the list itself if there is none.</summary>

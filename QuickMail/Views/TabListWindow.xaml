@@ -34,19 +34,22 @@
                        Padding="10,8,10,4"
                        Foreground="{DynamicResource Theme.TextPrimary}"/>
 
+            <!-- One Tab stop, and the rows are what the arrow keys move between: while a row was not a
+                 stop, Up and Down from one went to a close button in it (#1470). -->
             <ListBox x:Name="TabList"
                      Margin="4,0,4,4"
                      MaxHeight="360"
                      BorderThickness="0"
                      Background="Transparent"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     KeyboardNavigation.TabNavigation="Once"
                      AutomationProperties.Name="Open tabs. Arrow keys to navigate, Enter to activate, Delete to close, Escape to cancel."
                      MouseDoubleClick="TabList_MouseDoubleClick">
                 <ListBox.ItemContainerStyle>
                     <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
                         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                         <Setter Property="Padding" Value="8,5"/>
-                        <Setter Property="IsTabStop" Value="False"/>
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Title}"/>
                     </Style>
                 </ListBox.ItemContainerStyle>
                 <ListBox.ItemTemplate>

@@ -33,7 +33,7 @@ public partial class FlagManagerWindow : Window
             _loadCts = new CancellationTokenSource();
             try { await _vm.LoadAsync(_loadCts.Token); }
             catch (OperationCanceledException) { return; }
-            FocusPane(FlagList);
+            Helpers.ListRowFocus.OpenOnRow(FlagList);
         };
     }
 
@@ -135,18 +135,15 @@ public partial class FlagManagerWindow : Window
 
     private static void FocusPane(UIElement pane)
     {
+        if (pane is System.Windows.Controls.ListBox list)
+        {
+            Helpers.ListRowFocus.FocusSelectedRow(list);
+            return;
+        }
         pane.Focus();
         if (pane is System.Windows.Controls.ToolBar tb)
         {
             tb.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
-            return;
-        }
-        if (pane is System.Windows.Controls.Primitives.Selector sel &&
-            sel.Items.Count > 0 &&
-            sel.ItemContainerGenerator.ContainerFromIndex(
-                sel.SelectedIndex >= 0 ? sel.SelectedIndex : 0) is IInputElement item)
-        {
-            item.Focus();
             return;
         }
         pane.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));

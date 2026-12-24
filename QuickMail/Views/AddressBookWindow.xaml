@@ -4,6 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:QuickMail.Views"
+        xmlns:helpers="clr-namespace:QuickMail.Helpers"
         mc:Ignorable="d"
         Title="Address Book"
         Height="520" Width="700"
@@ -325,6 +326,8 @@
                                   IsTextSearchEnabled="True"
                                   TextSearch.TextPath="Name"
                                   TabIndex="20"
+                                  helpers:ListRowFocus.FocusSelectedRowOnEntry="True"
+                                  helpers:ListRowFocus.ReturnFocusFromWindow="True"
                                   KeyboardNavigation.TabNavigation="Once"
                                   PreviewKeyDown="GroupsList_PreviewKeyDown">
                             <ListView.ItemContainerStyle>
@@ -452,7 +455,9 @@
                                 MinWidth="60" Margin="0,0,4,0" TabIndex="24"
                                 Click="RenameGroupButton_Click"/>
                         <Button Grid.Row="1" Grid.Column="2"
+                                x:Name="DeleteGroupButton"
                                 Content="_Delete"
+                                Click="DeleteGroupButton_Click"
                                 Command="{Binding DeleteGroupCommand}"
                                 IsEnabled="{Binding HasSelectedGroup}"
                                 AutomationProperties.Name="Delete selected group"
