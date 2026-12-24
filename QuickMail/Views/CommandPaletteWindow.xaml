@@ -48,20 +48,14 @@
                  implicit TextBox style does NOT reach a subclass, and without this the box
                  renders default light chrome in every dark theme.
                  ContextMenu is nulled because the palette can be modeless (#676), where the
-                 default Cut/Copy/Paste menu deactivates the window and dismisses it.
-                 Delay: the list is filtered once typing pauses, not on every key. Each filter
-                 changes the list and its selection, and with a screen reader running the UI
-                 Automation events that follow put the UI thread into COM waits; a key that
-                 arrives during one is lost ("prulenbak" for "prullenbak", measured in the VM
-                 with NVDA). Keys that act on the list (Enter, the arrows, Escape, a click)
-                 apply a pending filter first; see FlushFilter. -->
+                 default Cut/Copy/Paste menu deactivates the window and dismisses it. -->
             <controls:ControllingTextBox x:Name="FilterBox"
                                          Grid.Row="0"
                                          Style="{DynamicResource {x:Type TextBox}}"
                                          Margin="4,4,4,6"
                                          Padding="6,4"
                                          ContextMenu="{x:Null}"
-                                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=150}"
+                                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="{x:Static res:Strings.CommandPalette_FilterName}"/>
 
             <ListBox x:Name="CommandList"

@@ -368,6 +368,12 @@ public class Pop3MailService : IMailService
         await _store.UpdateIsReadBatchAsync(messageIds.Select(id => (accountId, folderName, id)), isRead: true);
     }
 
+    public async Task MarkUnreadBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
+    {
+        if (_onlineMode) return;
+        await _store.UpdateIsReadBatchAsync(messageIds.Select(id => (accountId, folderName, id)), isRead: false);
+    }
+
     public async Task SetMessageFlaggedAsync(Guid accountId, string folderName, string messageId, bool flagged, CancellationToken ct = default)
     {
         if (_onlineMode) return;
@@ -1410,8 +1416,7 @@ public class Pop3MailService : IMailService
     {
         var text = MimeText.Body(msg, MimeKit.Text.TextFormat.Plain);
         if (string.IsNullOrWhiteSpace(text))
-            // includeLinkTargets: false because this is a preview — see HtmlStripper.
-            text = Helpers.HtmlStripper.ToPlainText(MimeText.Body(msg, MimeKit.Text.TextFormat.Html), includeLinkTargets: false);
+            text = Helpers.HtmlPreview.ToText(MimeText.Body(msg, MimeKit.Text.TextFormat.Html));
         if (string.IsNullOrWhiteSpace(text)) return string.Empty;
 
         var joined = ImapMailService.ExtractPreviewLines(text, 3);

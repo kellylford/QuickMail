@@ -306,6 +306,7 @@ jobs:
             Where-Object { $_.testName -like '*AddressBookTypeAheadTests*' -or
                            $_.testName -like '*ComposeToolbarArrowKeyTests.RealArrowKeys*' -or
                            $_.testName -like '*ComposeFocusCycleWindowTests.Real*' -or
+                           $_.testName -like '*TabRingInputTests.Real*' -or
                            $_.testName -like '*MouseClickInputTests*' })
           $notPassed = @($inputResults | Where-Object { $_.outcome -ne 'Passed' })
           if ($inputResults.Count -eq 0 -or $notPassed.Count -gt 0) {

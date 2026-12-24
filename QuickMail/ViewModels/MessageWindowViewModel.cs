@@ -40,6 +40,7 @@ public sealed partial class MessageWindowViewModel : ObservableObject
         var held = new System.Collections.Generic.List<MailMessageSummary>(MessageList);
         if (SelectedMessage is { } selected) held.Add(selected);
         if (OriginalSummary is { } original) held.Add(original);
+        if (MessageDetail is { } body) held.Add(body);   // matched to its message by folder
         foreach (var m in held)
             if (m.AccountId == rename.AccountId && rename.Map(m.FolderName) is { } mapped)
                 m.FolderName = mapped;
@@ -58,6 +59,10 @@ public sealed partial class MessageWindowViewModel : ObservableObject
     /// <summary>Move to Archive (#1010): the main window's Ctrl+Shift+M, on this window's message.</summary>
     public Action? ArchiveAction     { get; set; }
     public Action? MarkReadAction    { get; set; }
+    /// <summary>Marks the message read because this window has just opened it. Says nothing.</summary>
+    public Action<MailMessageSummary>? MarkReadOnOpenAction { get; set; }
+    /// <summary>Mark as Unread (#1416), on this window's message. The window stays open.</summary>
+    public Action? MarkUnreadAction  { get; set; }
     public Action? GrabAddressesAction { get; set; }
 
     /// <summary>
@@ -95,7 +100,7 @@ public sealed partial class MessageWindowViewModel : ObservableObject
 
     /// <summary>
     /// False for a message that is in no mailbox: an opened .eml file or attached email (#939). Delete,
-    /// Mark as Read, Create Rule and Move to Main Window are hidden, and their keys do nothing.
+    /// Mark as Read, Mark as Unread, Create Rule and Move to Main Window are hidden, and their keys do nothing.
     /// </summary>
     public bool IsInMailbox { get; init; } = true;
 
@@ -164,6 +169,9 @@ public sealed partial class MessageWindowViewModel : ObservableObject
 
     [RelayCommand]
     private void MarkRead() => MarkReadAction?.Invoke();
+
+    [RelayCommand]
+    private void MarkUnread() => MarkUnreadAction?.Invoke();
 
     [RelayCommand]
     private void GrabAddresses() => GrabAddressesAction?.Invoke();

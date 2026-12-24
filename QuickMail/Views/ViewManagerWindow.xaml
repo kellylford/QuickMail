@@ -73,21 +73,7 @@
                          SelectedItem="{Binding SelectedView, Mode=TwoWay}"
                          DisplayMemberPath="Name"
                          AutomationProperties.Name="{x:Static res:Strings.ViewManager_SavedViewsName}"
-                         KeyboardNavigation.TabNavigation="Once">
-                    <!-- WPF's ListBox is never a Tab stop itself (IsTabStop defaults to false): its
-                         items are. With no saved views there is no item, so after one Tab the list
-                         could not be reached again. Empty, the list is the stop, as a native list
-                         box is; with items it stays out, so Tab lands on a view, not the container. -->
-                    <ListBox.Style>
-                        <Style TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
-                            <Style.Triggers>
-                                <Trigger Property="HasItems" Value="False">
-                                    <Setter Property="IsTabStop" Value="True"/>
-                                </Trigger>
-                            </Style.Triggers>
-                        </Style>
-                    </ListBox.Style>
-                </ListBox>
+                         KeyboardNavigation.TabNavigation="Once"/>
             </DockPanel>
 
             <!-- Separator -->
@@ -169,7 +155,19 @@
 
                     <!-- ── Edit state: view selected and editing ──────────────────── -->
 
-                    <!-- Keyboard Shortcut (first focus target). A group named by its header, so Set…
+                    <!-- Name first: focus starts here, so Tab goes on through the shortcut and the day limit
+                         to the buttons, in the order they are drawn. When it was last, Tab from it met the
+                         buttons before the settings above it (#1428). The suggested name still follows the
+                         day limit until it is edited. -->
+                    <TextBlock Style="{StaticResource SectionLabel}" Text="{x:Static res:Strings.ViewManager_Name}"
+                               Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}"/>
+                    <TextBox x:Name="NameBox"
+                             Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="{x:Static res:Strings.ViewManager_ViewNameName}"
+                             MaxLength="120"
+                             Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}"/>
+
+                    <!-- Keyboard Shortcut. A group named by its header, so Set…
                          and Clear are read inside "Keyboard Shortcut" while keeping their own labels
                          as their names (#1102). Styled by ThemedControls' implicit GroupBox style. -->
                     <GroupBox x:Name="ShortcutGroup"
@@ -234,15 +232,6 @@
                          a startup folder no longer needs a saved view at all: use the folder tree's
                          "Set as Startup Folder", or File > Settings > Startup. The whole Options
                          section went with it, being that checkbox and nothing else. -->
-
-                    <!-- Name (last before Save — shown after day limit so the suggestion already includes it) -->
-                    <TextBlock Style="{StaticResource SectionLabel}" Text="{x:Static res:Strings.ViewManager_Name}"
-                               Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}"/>
-                    <TextBox x:Name="NameBox"
-                             Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}"
-                             AutomationProperties.Name="{x:Static res:Strings.ViewManager_ViewNameName}"
-                             MaxLength="120"
-                             Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}"/>
 
                     <!-- Save / Cancel buttons -->
                     <StackPanel Orientation="Horizontal" Margin="0,14,0,0"

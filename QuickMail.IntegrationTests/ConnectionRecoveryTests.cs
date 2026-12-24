@@ -72,6 +72,35 @@ public sealed class ConnectionRecoveryTests : IDisposable
     }
 
     [Fact]
+    public async Task ReadAndUnreadMarks_AfterKilledConnection_ReconnectAndComplete()
+    {
+        // #1416: a mark is announced before it is sent, so one lost to a dead connection is lost silently.
+        _greenMail.RequireServers();
+        var ct = TestContext.Current.CancellationToken;
+        var account = CreateRelayedAccount("mark-retry");
+        await SeedAsync(account.Username, "to be marked", ct);
+
+        using var imap = new ImapMailService(new NoOpOAuthService());
+        await imap.ConnectAsync(account, "pw", ct);
+        try
+        {
+            var summary = await WaitForMessageAsync(imap, account.Id, ct);
+
+            Assert.True(_relay.KillActiveConnections() >= 1, "Kill hit no connections — nothing to recover from.");
+            await imap.MarkReadAsync(account.Id, "INBOX", summary.MessageId, ct);
+            Assert.True((await imap.GetMessageSummariesAsync(account.Id, "INBOX", 10, ct))[0].IsRead);
+
+            Assert.True(_relay.KillActiveConnections() >= 1, "Kill hit no connections — nothing to recover from.");
+            await imap.MarkUnreadBatchAsync(account.Id, "INBOX", [summary.MessageId], ct);
+            Assert.False((await imap.GetMessageSummariesAsync(account.Id, "INBOX", 10, ct))[0].IsRead);
+        }
+        finally
+        {
+            await imap.DisconnectAsync(account.Id, ct);
+        }
+    }
+
+    [Fact]
     public async Task FetchAndStatus_AfterKilledConnection_RecoverOnRetry()
     {
         _greenMail.RequireServers();

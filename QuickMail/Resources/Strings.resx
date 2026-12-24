@@ -360,9 +360,25 @@
     <value>{0} delivers its mail to {1}, according to its DNS records. Open Advanced settings if you would rather enter your own servers.</value>
     <comment>Add Account status. {0} is the domain; {1} is the mail provider's name.</comment>
   </data>
+  <data name="AddAccount_DnsProviderSignsInWithMicrosoft" xml:space="preserve">
+    <value>{0} delivers its mail to {1}, according to its DNS records. This address signs in with Microsoft, so no password is needed. Open Advanced settings if you would rather enter your own servers.</value>
+    <comment>Add Account status, in place of AddAccount_DnsProvider when the address signs in with Microsoft. {0} is the domain; {1} is the mail provider's name.</comment>
+  </data>
+  <data name="AddAccount_DnsProviderSignsInWithGoogle" xml:space="preserve">
+    <value>{0} delivers its mail to {1}, according to its DNS records. This address signs in with Google, so no password is needed. Open Advanced settings if you would rather enter your own servers.</value>
+    <comment>Add Account status, in place of AddAccount_DnsProvider when the address signs in with Google. {0} is the domain; {1} is the mail provider's name.</comment>
+  </data>
   <data name="AddAccount_SettingsFound" xml:space="preserve">
     <value>Settings found for {0}: {1} and {2}.</value>
     <comment>Add Account status. {0} is the provider or domain; {1} is the incoming server; {2} is the outgoing server.</comment>
+  </data>
+  <data name="AddAccount_SettingsFoundSignsInWithMicrosoft" xml:space="preserve">
+    <value>Settings found for {0}: {1} and {2}. This address signs in with Microsoft, so no password is needed.</value>
+    <comment>Add Account status, in place of AddAccount_SettingsFound when the address signs in with Microsoft. {0} is the provider or domain; {1} is the incoming server; {2} is the outgoing server.</comment>
+  </data>
+  <data name="AddAccount_SettingsFoundSignsInWithGoogle" xml:space="preserve">
+    <value>Settings found for {0}: {1} and {2}. This address signs in with Google, so no password is needed.</value>
+    <comment>Add Account status, in place of AddAccount_SettingsFound when the address signs in with Google. {0} is the provider or domain; {1} is the incoming server; {2} is the outgoing server.</comment>
   </data>
   <data name="AddAccount_SettingsFoundKept" xml:space="preserve">
     <value>Settings found for {0}, but your own server settings were kept.</value>
@@ -821,13 +837,37 @@
     <value>Move to Archive</value>
     <comment>Main window: screen reader name. Used in: Message actions, MenuItem. The same words as MainWindow_MoveToArchive, without the underscore or the ellipsis.</comment>
   </data>
+  <data name="MainWindow_MarkAsRead" xml:space="preserve">
+    <value>Mar_k as Read</value>
+    <comment>Main window. Used in: Message actions, MenuItem; Main menu &gt; Message, MenuItem. The underscore marks the access key; it must be unique in every menu listed.</comment>
+  </data>
+  <data name="MainWindow_MarkAsReadName" xml:space="preserve">
+    <value>Mark as Read</value>
+    <comment>Main window: screen reader name. Used in: Message actions, MenuItem. Use the same words as MainWindow_MarkAsRead, without the underscore.</comment>
+  </data>
+  <data name="MainWindow_MarkAsUnread" xml:space="preserve">
+    <value>Mark as _Unread</value>
+    <comment>Main window. Used in: Main menu &gt; Message, MenuItem. The underscore marks the access key; it must be unique among its neighbors.</comment>
+  </data>
+  <data name="MainWindow_MarkAsUnreadContext" xml:space="preserve">
+    <value>Mark as Unr_ead</value>
+    <comment>Main window: Mark as Unread on the message list's shortcut menu. Used in: Message actions, MenuItem. The underscore marks the access key; it must be unique among its neighbors.</comment>
+  </data>
+  <data name="MainWindow_MarkAsUnreadName" xml:space="preserve">
+    <value>Mark as Unread</value>
+    <comment>Main window: screen reader name. Used in: Message actions, MenuItem. Use the same words as MainWindow_MarkAsUnreadContext, without the underscore.</comment>
+  </data>
   <data name="MainWindow_CreateRuleFromMessage" xml:space="preserve">
     <value>Crea_te Rule from Message…</value>
     <comment>Main window. Used in: Message actions, MenuItem. The underscore marks the access key; it must be unique among its neighbors.</comment>
   </data>
   <data name="MainWindow_CreateRuleFromMessageName" xml:space="preserve">
     <value>Create Rule from Message</value>
-    <comment>Main window: screen reader name. Used in: Message actions, MenuItem; Main menu &gt; Message, MenuItem. The same words as MainWindow_CreateRuleFromMessage and MainWindow_CreateRuleFromMessage2, without the underscore or the ellipsis.</comment>
+    <comment>Main window: screen reader name. Used in: Message actions, MenuItem. The same words as MainWindow_CreateRuleFromMessage, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="MainWindow_CreateRuleFromMessage2Name" xml:space="preserve">
+    <value>Create Rule from Message</value>
+    <comment>Main window: screen reader name. Used in: Main menu &gt; Message, MenuItem. Use the same words as MainWindow_CreateRuleFromMessage2, without the underscore or the ellipsis.</comment>
   </data>
   <data name="MainWindow_FolderActionsName" xml:space="preserve">
     <value>Folder actions</value>
@@ -1146,7 +1186,7 @@
     <comment>Main window. Used in: Main menu &gt; Message, MenuItem. The underscore marks the access key; it must be unique among its neighbors.</comment>
   </data>
   <data name="MainWindow_CreateRuleFromMessage2" xml:space="preserve">
-    <value>Create R_ule from Message…</value>
+    <value>Create Ru_le from Message…</value>
     <comment>Main window. Used in: Main menu &gt; Message, MenuItem. The underscore marks the access key; it must be unique among its neighbors.</comment>
   </data>
   <data name="MainWindow_Folder" xml:space="preserve">
@@ -1746,7 +1786,7 @@
     <comment>Main window, calendar: screen reader name of the Agenda view's radio button. The same words as MainWindow_Agenda, without the underscore.</comment>
   </data>
   <data name="MainWindow_Day" xml:space="preserve">
-    <value>_Day</value>
+    <value>Da_y</value>
     <comment>Main window, calendar toolbar: radio button in the view group. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
   </data>
   <data name="MainWindow_DayViewName" xml:space="preserve">
@@ -1762,7 +1802,7 @@
     <comment>Main window, calendar: screen reader name of the Week view's radio button. The same words as MainWindow_Week, without the underscore.</comment>
   </data>
   <data name="MainWindow_Month" xml:space="preserve">
-    <value>_Month</value>
+    <value>M_onth</value>
     <comment>Main window, calendar toolbar: radio button in the view group. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
   </data>
   <data name="MainWindow_MonthViewName" xml:space="preserve">
@@ -1965,6 +2005,10 @@
   <data name="MainWindow_CmdMailMarkRead" xml:space="preserve">
     <value>Mark as Read</value>
     <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.markRead. Also used for the same command in the message window's command palette.</comment>
+  </data>
+  <data name="MainWindow_CmdMailMarkUnread" xml:space="preserve">
+    <value>Mark as Unread</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.markUnread. Also used for the same command in the message window's command palette.</comment>
   </data>
   <data name="MainWindow_CmdMailJumpToFirstInGroup" xml:space="preserve">
     <value>First Message in Group</value>
@@ -2644,7 +2688,7 @@
   </data>
   <data name="MainWindow_MessageNotInAnyAccount" xml:space="preserve">
     <value>This message is not in any of your accounts.</value>
-    <comment>Spoken in a message window when Move to Archive is used on an opened .eml file or attached message.</comment>
+    <comment>Spoken in a message window when Move to Archive is used on an opened .eml file or attached message. Also the status line and spoken when Mark as Read or Mark as Unread is used on such a message.</comment>
   </data>
   <data name="MainWindow_TabStripHint" xml:space="preserve">
     <value>Ctrl+Tab for next tab, Ctrl+Shift+Tab for previous, Ctrl+W to close.</value>
@@ -4648,9 +4692,49 @@
     <value>Marked {0} messages as read.</value>
     <comment>Status line after messages are marked read. {0} is the number of messages.</comment>
   </data>
+  <data name="MainVm_MarkedUnread_One" xml:space="preserve">
+    <value>Marked message as unread.</value>
+    <comment>Status line and spoken after one message is marked unread. {0}, the number (1), is not shown.</comment>
+  </data>
+  <data name="MainVm_MarkedUnread_Other" xml:space="preserve">
+    <value>Marked {0} messages as unread.</value>
+    <comment>Status line and spoken after messages are marked unread. {0} is the number of messages.</comment>
+  </data>
+  <data name="MainVm_MessageAlreadyRead" xml:space="preserve">
+    <value>The message is already read.</value>
+    <comment>Status line and spoken when Mark as Read is used on one message that is already read.</comment>
+  </data>
+  <data name="MainVm_MessagesAlreadyRead" xml:space="preserve">
+    <value>The messages are already read.</value>
+    <comment>Status line and spoken when Mark as Read is used on several messages that are all already read.</comment>
+  </data>
+  <data name="MainVm_MessageAlreadyUnread" xml:space="preserve">
+    <value>The message is already unread.</value>
+    <comment>Status line and spoken when Mark as Unread is used on one message that is already unread.</comment>
+  </data>
+  <data name="MainVm_MessagesAlreadyUnread" xml:space="preserve">
+    <value>The messages are already unread.</value>
+    <comment>Status line and spoken when Mark as Unread is used on several messages that are all already unread.</comment>
+  </data>
+  <data name="MainVm_OutboxCannotBeMarkedRead" xml:space="preserve">
+    <value>Messages in the Outbox cannot be marked as read.</value>
+    <comment>Status line and spoken when Mark as Read is used on messages waiting in the Outbox.</comment>
+  </data>
+  <data name="MainVm_OutboxCannotBeMarkedUnread" xml:space="preserve">
+    <value>Messages in the Outbox cannot be marked as unread.</value>
+    <comment>Status line and spoken when Mark as Unread is used on messages waiting in the Outbox.</comment>
+  </data>
   <data name="MainVm_NoMessageSelected" xml:space="preserve">
     <value>No message is selected.</value>
     <comment>Status line and spoken, when a message command is used with no message selected.</comment>
+  </data>
+  <data name="MainVm_MessageNotADraft" xml:space="preserve">
+    <value>That message is not a draft.</value>
+    <comment>Status line and spoken when a message that is not a draft is asked to open as a draft in the New Message window.</comment>
+  </data>
+  <data name="MainVm_MessageNotInOutbox" xml:space="preserve">
+    <value>That message is not in the Outbox.</value>
+    <comment>Status line and spoken when Enter reopens an Outbox message but the row is another folder's, still listed while the Outbox loads.</comment>
   </data>
   <data name="MainVm_Deleting_One" xml:space="preserve">
     <value>Deleting message…</value>
@@ -4944,6 +5028,14 @@
     <value>You can turn off this confirmation in Settings.</value>
     <comment>Last sentence of the Empty Trash question.</comment>
   </data>
+  <data name="MainVm_EmptyTrashAsksWithNoFolder" xml:space="preserve">
+    <value>QuickMail always asks when no folder is open.</value>
+    <comment>Last sentence of the Empty Trash question, in place of MainVm_EmptyTrashTurnOff, when more than one account is set up and no folder is open.</comment>
+  </data>
+  <data name="MainVm_EmptyTrashAsksForAnotherAccount" xml:space="preserve">
+    <value>QuickMail always asks when the folder tree and the folder you have open are for different accounts.</value>
+    <comment>Last sentence of the Empty Trash question, in place of MainVm_EmptyTrashTurnOff, when Empty Trash is used in the folder tree on another account than the folder that is open.</comment>
+  </data>
   <data name="MainVm_EmptyingTrash" xml:space="preserve">
     <value>Emptying trash…</value>
     <comment>Status line while Trash is emptied.</comment>
@@ -4956,21 +5048,41 @@
     <value>could not reach the server</value>
     <comment>Why an account's Trash was not emptied, placed after a colon as in: Could not empty Work: could not reach the server.</comment>
   </data>
+  <data name="MainVm_EmptyTrashReasonTrashChanged" xml:space="preserve">
+    <value>its Trash folder is not the one you were asked about</value>
+    <comment>Why an account's Trash was not emptied: it was renamed or deleted after the question. Placed after a colon as in: Could not empty Work: its Trash folder is not the one you were asked about.</comment>
+  </data>
+  <data name="MainVm_EmptyTrashReasonTrashUnknown" xml:space="preserve">
+    <value>the server did not say which folder is its Trash</value>
+    <comment>Why an account's Trash was not emptied. Placed after a colon as in: Could not empty Work: the server did not say which folder is its Trash.</comment>
+  </data>
   <data name="MainVm_NoTrashFolderFound" xml:space="preserve">
     <value>No trash folder found.</value>
     <comment>Status line and spoken after Empty Trash when no account has a Trash folder.</comment>
   </data>
   <data name="MainVm_NoTrashFolderFoundFor" xml:space="preserve">
     <value>No trash folder found for {0}.</value>
-    <comment>Sentence added to the Empty Trash result. {0} is a comma-separated list of accounts.</comment>
+    <comment>Empty Trash result, with more than one account set up: on its own when no account had a Trash folder, or a sentence added to the result. {0} is a comma-separated list of accounts.</comment>
   </data>
   <data name="MainVm_EmptyTrashTimedOut" xml:space="preserve">
     <value>Empty trash timed out.</value>
     <comment>Status line and spoken when emptying Trash takes too long.</comment>
   </data>
+  <data name="MainVm_EmptyTrashTimedOutFor" xml:space="preserve">
+    <value>Empty trash timed out for {0}.</value>
+    <comment>Status line and spoken when emptying one account's Trash takes too long, with more than one account set up. {0} is the account name.</comment>
+  </data>
   <data name="MainVm_EmptyTrashFailed" xml:space="preserve">
     <value>Empty trash failed: {0}.</value>
     <comment>Status line and spoken when emptying Trash fails. {0} is the reason.</comment>
+  </data>
+  <data name="MainVm_EmptyTrashFailedFor" xml:space="preserve">
+    <value>Empty trash failed for {0}: {1}.</value>
+    <comment>Status line and spoken when emptying one account's Trash fails, with more than one account set up. {0} is the account name; {1} is the reason.</comment>
+  </data>
+  <data name="MainVm_EmptiedTrash" xml:space="preserve">
+    <value>Emptied trash.</value>
+    <comment>Empty Trash result when some accounts failed, followed by the ones that could not be emptied (MainVm_CouldNotEmpty). Used when the result names no accounts; MainVm_EmptiedTrashFor names them.</comment>
   </data>
   <data name="MainVm_EmptiedTrashFor" xml:space="preserve">
     <value>Emptied trash for {0}.</value>
@@ -4984,6 +5096,10 @@
     <value>Trash emptied.</value>
     <comment>Status line and spoken after Empty Trash.</comment>
   </data>
+  <data name="MainVm_TrashEmptiedFor" xml:space="preserve">
+    <value>Trash emptied for {0}.</value>
+    <comment>Status line and spoken after Empty Trash, with more than one account set up. {0} is a comma-separated list of the accounts emptied.</comment>
+  </data>
   <data name="MainVm_DeletedFromTrash_One" xml:space="preserve">
     <value>{0} message deleted from trash.</value>
     <comment>Status line and spoken after Empty Trash. {0} is the number of messages (1).</comment>
@@ -4992,9 +5108,21 @@
     <value>{0} messages deleted from trash.</value>
     <comment>Status line and spoken after Empty Trash. {0} is the number of messages.</comment>
   </data>
+  <data name="MainVm_DeletedFromTrashFor_One" xml:space="preserve">
+    <value>{0} message deleted from trash for {1}.</value>
+    <comment>Status line and spoken after Empty Trash, with more than one account set up. {0} is the number of messages (1); {1} is a comma-separated list of the accounts.</comment>
+  </data>
+  <data name="MainVm_DeletedFromTrashFor_Other" xml:space="preserve">
+    <value>{0} messages deleted from trash for {1}.</value>
+    <comment>Status line and spoken after Empty Trash, with more than one account set up. {0} is the number of messages; {1} is a comma-separated list of the accounts.</comment>
+  </data>
   <data name="MainVm_TrashAlreadyEmpty" xml:space="preserve">
     <value>Trash was already empty.</value>
     <comment>Status line and spoken after Empty Trash when there was nothing to delete.</comment>
+  </data>
+  <data name="MainVm_TrashAlreadyEmptyFor" xml:space="preserve">
+    <value>Trash was already empty for {0}.</value>
+    <comment>Status line and spoken after Empty Trash when there was nothing to delete, with more than one account set up. {0} is a comma-separated list of the accounts.</comment>
   </data>
   <data name="MainVm_RemoveAccountQuestion" xml:space="preserve">
     <value>Remove the account '{0}'? This only removes it from QuickMail — your mail on the server is not affected.</value>
@@ -5915,9 +6043,13 @@
     <value>Confirm before emptying trash</value>
     <comment>Settings window, General tab, Mail Actions group: screen reader name of the check box. Use the same words as Settings_ConfirmBeforeEmptyingTrash, without the underscore.</comment>
   </data>
+  <data name="Settings_ConfirmBeforeEmptyingTrashHelp" xml:space="preserve">
+    <value>With more than one account, QuickMail still asks if no folder is open, or if the folder tree and the folder you have open are for different accounts.</value>
+    <comment>Settings window, General tab, Mail Actions group: screen reader help text of the check box Confirm before emptying trash. Word it as the second sentence of Settings_RecommendedEmptyingTrashCannotBeUndone, which shows it under the check box.</comment>
+  </data>
   <data name="Settings_RecommendedEmptyingTrashCannotBeUndone" xml:space="preserve">
-    <value>Recommended: emptying trash cannot be undone.</value>
-    <comment>Settings window, General tab, Mail Actions group: explanatory text.</comment>
+    <value>Recommended: emptying trash cannot be undone. With more than one account, QuickMail still asks if no folder is open, or if the folder tree and the folder you have open are for different accounts.</value>
+    <comment>Settings window, General tab, Mail Actions group: explanatory text under the check box Confirm before emptying trash. Its second sentence is the check box's help text, Settings_ConfirmBeforeEmptyingTrashHelp.</comment>
   </data>
   <data name="Settings_RecentFoldersOnMoveAndCopy" xml:space="preserve">
     <value>Recent folders on Move and Copy menus:</value>
@@ -8722,7 +8854,7 @@
   </data>
   <data name="MessageWindow_Reply" xml:space="preserve">
     <value>_Reply</value>
-    <comment>Message window, Message menu. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Grab Addresses from Message, Create Rule from Message.</comment>
+    <comment>Message window, Message menu. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Mark as Unread, Grab Addresses from Message, Create Rule from Message.</comment>
   </data>
   <data name="MessageWindow_ReplyName" xml:space="preserve">
     <value>Reply</value>
@@ -8730,7 +8862,7 @@
   </data>
   <data name="MessageWindow_ReplyAll" xml:space="preserve">
     <value>Reply _All</value>
-    <comment>Message window, Message menu. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Grab Addresses from Message, Create Rule from Message.</comment>
+    <comment>Message window, Message menu. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Mark as Unread, Grab Addresses from Message, Create Rule from Message.</comment>
   </data>
   <data name="MessageWindow_ReplyAllName" xml:space="preserve">
     <value>Reply All</value>
@@ -8738,7 +8870,7 @@
   </data>
   <data name="MessageWindow_Forward" xml:space="preserve">
     <value>_Forward</value>
-    <comment>Message window, Message menu. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Grab Addresses from Message, Create Rule from Message.</comment>
+    <comment>Message window, Message menu. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Mark as Unread, Grab Addresses from Message, Create Rule from Message.</comment>
   </data>
   <data name="MessageWindow_ForwardName" xml:space="preserve">
     <value>Forward</value>
@@ -8746,7 +8878,7 @@
   </data>
   <data name="MessageWindow_EditAsNew" xml:space="preserve">
     <value>_Edit as New Message</value>
-    <comment>Message window, Message menu: starts a new message holding a copy of this one. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Grab Addresses from Message, Create Rule from Message.</comment>
+    <comment>Message window, Message menu: starts a new message holding a copy of this one. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Mark as Unread, Grab Addresses from Message, Create Rule from Message.</comment>
   </data>
   <data name="MessageWindow_EditAsNewName" xml:space="preserve">
     <value>Edit as New Message</value>
@@ -8754,7 +8886,7 @@
   </data>
   <data name="MessageWindow_Delete" xml:space="preserve">
     <value>_Delete</value>
-    <comment>Message window, Message menu. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Grab Addresses from Message, Create Rule from Message.</comment>
+    <comment>Message window, Message menu. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Mark as Unread, Grab Addresses from Message, Create Rule from Message.</comment>
   </data>
   <data name="MessageWindow_DeleteName" xml:space="preserve">
     <value>Delete</value>
@@ -8762,7 +8894,7 @@
   </data>
   <data name="MessageWindow_MoveToArchive" xml:space="preserve">
     <value>Move to Arc_hive</value>
-    <comment>Message window, Message menu. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Grab Addresses from Message, Create Rule from Message.</comment>
+    <comment>Message window, Message menu. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Mark as Unread, Grab Addresses from Message, Create Rule from Message.</comment>
   </data>
   <data name="MessageWindow_MoveToArchiveName" xml:space="preserve">
     <value>Move to Archive</value>
@@ -8770,15 +8902,23 @@
   </data>
   <data name="MessageWindow_MarkAsRead" xml:space="preserve">
     <value>_Mark as Read</value>
-    <comment>Message window, Message menu. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Grab Addresses from Message, Create Rule from Message.</comment>
+    <comment>Message window, Message menu. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Mark as Unread, Grab Addresses from Message, Create Rule from Message.</comment>
   </data>
   <data name="MessageWindow_MarkAsReadName" xml:space="preserve">
     <value>Mark as Read</value>
     <comment>Message window, Message menu: screen reader name of Mark as Read. Use the same words as MessageWindow_MarkAsRead, without the underscore.</comment>
   </data>
+  <data name="MessageWindow_MarkAsUnread" xml:space="preserve">
+    <value>Mark as _Unread</value>
+    <comment>Message window, Message menu. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Mark as Unread, Grab Addresses from Message, Create Rule from Message.</comment>
+  </data>
+  <data name="MessageWindow_MarkAsUnreadName" xml:space="preserve">
+    <value>Mark as Unread</value>
+    <comment>Message window, Message menu: screen reader name of Mark as Unread. Use the same words as MessageWindow_MarkAsUnread, without the underscore.</comment>
+  </data>
   <data name="MessageWindow_GrabAddresses" xml:space="preserve">
     <value>_Grab Addresses from Message</value>
-    <comment>Message window, Message menu: offers this message's addresses for the address book. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Grab Addresses from Message, Create Rule from Message.</comment>
+    <comment>Message window, Message menu: offers this message's addresses for the address book. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Mark as Unread, Grab Addresses from Message, Create Rule from Message.</comment>
   </data>
   <data name="MessageWindow_GrabAddressesName" xml:space="preserve">
     <value>Grab Addresses from Message</value>
@@ -8786,7 +8926,7 @@
   </data>
   <data name="MessageWindow_CreateRule" xml:space="preserve">
     <value>Crea_te Rule from Message…</value>
-    <comment>Message window, Message menu: opens a new rule filled in from this message. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Grab Addresses from Message, Create Rule from Message.</comment>
+    <comment>Message window, Message menu: opens a new rule filled in from this message. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Mark as Unread, Grab Addresses from Message, Create Rule from Message.</comment>
   </data>
   <data name="MessageWindow_CreateRuleName" xml:space="preserve">
     <value>Create Rule from Message</value>

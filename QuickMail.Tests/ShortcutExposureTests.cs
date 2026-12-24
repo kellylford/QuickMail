@@ -163,6 +163,8 @@ public class ShortcutExposureTests
             ["Save _As…"] = "F12",
             ["_Print…"] = "Ctrl+P",
             ["S_ettings…"] = "Ctrl+,",
+            ["Mar_k as Read"] = "Ctrl+Q", ["Mark as _Unread"] = "Ctrl+U",   // #1416: the main window had neither
+            ["Mark as Read"] = "Ctrl+Q", ["Mark as Unread"] = "Ctrl+U",
             ["_Reply"] = "Ctrl+R",
             ["Reply _All"] = "Ctrl+Shift+R",
             ["_Forward"] = "Ctrl+Shift+F",
@@ -211,6 +213,7 @@ public class ShortcutExposureTests
             ["Move to Archive"] = "Ctrl+Shift+M",   // #1010: new, so it showed nothing before
             ["New Message"] = "Ctrl+N",   // #1350: new, so it showed nothing before
             ["Mark as Read"] = "Ctrl+Q",
+            ["Mark as Unread"] = "Ctrl+U",   // #1416: new
             ["Grab Addresses from Message"] = "Ctrl+Shift+G",
             ["Create Rule from Message"] = "Ctrl+Shift+T",
             ["Previous Message"] = "Alt+Left",

@@ -650,7 +650,7 @@ public class SoundEventsTests
         await vm.EmptyTrashCommand.ExecuteAsync(null);
         Assert.Equal([SoundEvent.TrashEmptied], sounds.Played);
         Assert.Equal([Work, Home], mail.Attempted);
-        Assert.Equal("6 messages deleted from trash.", vm.StatusText);
+        Assert.Equal("6 messages deleted from trash for Work, Home.", vm.StatusText);
     }
 
     [Fact]
@@ -663,9 +663,9 @@ public class SoundEventsTests
         await vm.EmptyTrashCommand.ExecuteAsync(null);
 
         var spoken = announced.Announced
-            .Where(a => a.Text == "6 messages deleted from trash." && a.Category != AnnouncementCategory.Silent)
+            .Where(a => a.Text == "6 messages deleted from trash for Work, Home." && a.Category != AnnouncementCategory.Silent)
             .ToList();
-        Assert.Equal([("6 messages deleted from trash.", AnnouncementCategory.Result)], spoken);
+        Assert.Equal([("6 messages deleted from trash for Work, Home.", AnnouncementCategory.Result)], spoken);
     }
 
     [Fact]
@@ -730,7 +730,7 @@ public class SoundEventsTests
         var (vm, sounds, _) = await MakeWithFoldersAsync(new TrashMail { Deleted = 0 });
         await vm.EmptyTrashCommand.ExecuteAsync(null);
         Assert.Empty(sounds.Played);
-        Assert.Equal("Trash was already empty.", vm.StatusText);
+        Assert.Equal("Trash was already empty for Work, Home.", vm.StatusText);
     }
 
     [Fact]
@@ -836,7 +836,7 @@ public class SoundEventsTests
 
         await vm.EmptyTrashCommand.ExecuteAsync(null);
 
-        Assert.Contains(("6 messages deleted from trash.", AnnouncementCategory.Result), announced);
+        Assert.Contains(("6 messages deleted from trash for Work, Home.", AnnouncementCategory.Result), announced);
     }
 
     [Fact]
@@ -984,9 +984,9 @@ public class SoundEventsTests
     }
 
     [Theory]
-    [InlineData(false, "Empty trash failed: server said no.")]
-    [InlineData(true, "Empty trash timed out.")]
-    public async Task OneAccountsFailureIsWordedWithoutNamingIt(bool timeout, string expected)
+    [InlineData(false, "Empty trash failed for Work: server said no.")]
+    [InlineData(true, "Empty trash timed out for Work.")]
+    public async Task OneAccountsFailureNamesItWhenThereAreOthers(bool timeout, string expected)
     {
         var mail = new TrashMail();
         mail.Failures[Work] = timeout ? new OperationCanceledException() : ServerSaidNo;
@@ -1032,7 +1032,7 @@ public class SoundEventsTests
 
         Assert.Same(home, Assert.Single(vm.Messages));
         Assert.Equal([SoundEvent.TrashEmptied], sounds.Played);
-        Assert.Equal("3 messages deleted from trash. No trash folder found for Home.", vm.StatusText);
+        Assert.Equal("3 messages deleted from trash for Work. No trash folder found for Home.", vm.StatusText);
     }
 
     [Fact]
@@ -1047,7 +1047,7 @@ public class SoundEventsTests
         await vm.EmptyTrashCommand.ExecuteAsync(null);
 
         Assert.Empty(sounds.Played);
-        Assert.Equal("No trash folder found.", vm.StatusText);
+        Assert.Equal("No trash folder found for Work, Home.", vm.StatusText);
         Assert.Equal(2, vm.Messages.Count);
     }
 
@@ -1161,7 +1161,7 @@ public class SoundEventsTests
         var (vm, sounds, _) = await MakeWithFoldersAsync(mail);
         await vm.EmptyTrashCommand.ExecuteAsync(null);
         Assert.Equal([SoundEvent.TrashEmptied], sounds.Played);
-        Assert.Equal("Trash emptied.", vm.StatusText);
+        Assert.Equal("Trash emptied for Work, Home.", vm.StatusText);
     }
 
     [Fact]

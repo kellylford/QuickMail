@@ -14,24 +14,52 @@ namespace QuickMail.Tests;
 
 sealed class StubImapMailService : IMailService
 {
+    /// <summary>What every folder lists; nothing unless a test puts messages here.</summary>
+    public List<MailMessageSummary> Listed { get; set; } = [];
     public Task ConnectAsync(AccountModel account, string? password = null, CancellationToken ct = default) => Task.CompletedTask;
     public bool IsConnected(Guid accountId) => true;
     public Task DisconnectAsync(Guid accountId, CancellationToken ct = default) => Task.CompletedTask;
     public Task<List<MailFolderModel>> GetFoldersAsync(Guid accountId, CancellationToken ct = default) => Task.FromResult(new List<MailFolderModel>());
-    public Task<List<MailMessageSummary>> GetMessageSummariesAsync(Guid accountId, string folderName, int maxMessages, CancellationToken ct = default) => Task.FromResult(new List<MailMessageSummary>());
-    public Task<List<MailMessageSummary>> GetMessagesSinceDateAsync(Guid accountId, string folderName, DateTime since, CancellationToken ct = default) => Task.FromResult(new List<MailMessageSummary>());
+    public Task<List<MailMessageSummary>> GetMessageSummariesAsync(Guid accountId, string folderName, int maxMessages, CancellationToken ct = default) => Task.FromResult(Listed.ToList());
+    public Task<List<MailMessageSummary>> GetMessagesSinceDateAsync(Guid accountId, string folderName, DateTime since, CancellationToken ct = default) => Task.FromResult(Listed.ToList());
     public Task<List<MailMessageSummary>> GetMessagesSinceAsync(Guid accountId, string folderName, string sinceMessageId, int initialCount, CancellationToken ct = default) => Task.FromResult(new List<MailMessageSummary>());
-    public Task<MailMessageDetail> GetMessageDetailAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default) => Task.FromResult(new MailMessageDetail());
-    public Task<MailMessageDetail> PrefetchMessageDetailAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default) => Task.FromResult(new MailMessageDetail());
+    /// <summary>Messages whose body was asked for, in order; with <see cref="NoBodies"/>, none is given.</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<string> BodiesAsked { get; } = new();
+    public bool NoBodies { get; set; }
+    public Task<MailMessageDetail> GetMessageDetailAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
+    {
+        BodiesAsked.Enqueue(messageId);
+        return NoBodies ? Task.FromException<MailMessageDetail>(new InvalidOperationException("no body")) : Task.FromResult(new MailMessageDetail());
+    }
+    public Task<MailMessageDetail> PrefetchMessageDetailAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default) =>
+        GetMessageDetailAsync(accountId, folderName, messageId, ct);
     public Task MarkReadAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default) => Task.CompletedTask;
     public Task MarkReadBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default) => Task.CompletedTask;
+    public Task MarkUnreadBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default) => Task.CompletedTask;
     public Task SetMessageFlaggedAsync(Guid accountId, string folderName, string messageId, bool flagged, CancellationToken ct = default) => Task.CompletedTask;
     public Task MoveToTrashAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default) => Task.CompletedTask;
-    public Task MoveToTrashBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default) => Task.CompletedTask;
+    /// <summary>Messages moved to Trash, or to a folder, in order.</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<string> Trashed { get; } = new();
+    public System.Collections.Concurrent.ConcurrentQueue<string> Moved { get; } = new();
+    /// <summary>When set, a move waits for it, as a slow server would.</summary>
+    public TaskCompletionSource? HoldMoves { get; set; }
+    public Task MoveToTrashBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
+    {
+        foreach (var id in messageIds) Trashed.Enqueue(id);
+        return Task.CompletedTask;
+    }
     public Task PermanentlyDeleteBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default) => Task.CompletedTask;
     public Task NoOpAsync(Guid accountId, CancellationToken ct = default) => Task.CompletedTask;
-    public Task<int> CountTrashMessagesAsync(Guid accountId, CancellationToken ct = default) => Task.FromResult(0);
-    public Task<int> EmptyTrashAsync(Guid accountId, CancellationToken ct = default) => Task.FromResult(0);
+    /// <summary>What every Trash holds. Empty Trash asks nothing when it is 0.</summary>
+    public int TrashCount { get; set; }
+    public Task<int> CountTrashMessagesAsync(Guid accountId, CancellationToken ct = default) => Task.FromResult(TrashCount);
+    /// <summary>The accounts whose Trash was emptied, in order.</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<Guid> EmptiedTrash { get; } = new();
+    public Task<int> EmptyTrashAsync(Guid accountId, CancellationToken ct = default)
+    {
+        EmptiedTrash.Enqueue(accountId);
+        return Task.FromResult(0);
+    }
     public Task<IList<string>> GetFolderMessageIdsAsync(Guid accountId, string folderName, CancellationToken ct = default) => Task.FromResult<IList<string>>(Array.Empty<string>());
     public Task<IReadOnlyList<(string Id, DateTimeOffset ReceivedUtc, bool IsRead)>> GetFolderMessageIdDatesAsync(Guid accountId, string folderName, CancellationToken ct = default) => Task.FromResult<IReadOnlyList<(string, DateTimeOffset, bool)>>([]);
     public Task<IReadOnlyDictionary<string, string>> FetchPreviewsAsync(Guid accountId, string folderName, IList<string> messageIds, int maxLines, CancellationToken ct = default) => Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>());
@@ -42,7 +70,11 @@ sealed class StubImapMailService : IMailService
     public Task AppendToSentAsync(Guid accountId, ComposeModel sent, CancellationToken ct = default) => Task.CompletedTask;
     public Task<byte[]> DownloadAttachmentAsync(Guid accountId, string folderName, string messageId, string partSpecifier, CancellationToken ct = default) => Task.FromResult(Array.Empty<byte>());
     public Task CopyMessagesAsync(Guid accountId, string folderName, IList<string> messageIds, string destinationFolder, CancellationToken ct = default) => Task.CompletedTask;
-    public Task MoveMessagesAsync(Guid accountId, string folderName, IList<string> messageIds, string destinationFolder, CancellationToken ct = default) => Task.CompletedTask;
+    public Task MoveMessagesAsync(Guid accountId, string folderName, IList<string> messageIds, string destinationFolder, CancellationToken ct = default)
+    {
+        foreach (var id in messageIds) Moved.Enqueue(id);
+        return HoldMoves?.Task ?? Task.CompletedTask;
+    }
     public Task CreateFolderAsync(Guid accountId, string? parentFolderName, string name, CancellationToken ct = default) => Task.CompletedTask;
     public Task DeleteFolderAsync(Guid accountId, string folderName, CancellationToken ct = default) => Task.CompletedTask;
     public Task<string> RenameFolderAsync(Guid accountId, string folderName, string newName, string? newParentFolderName, CancellationToken ct = default) => Task.FromResult(folderName);
@@ -76,7 +108,8 @@ class StubImapMailServiceBase : IMailService
     // Virtual, with MoveToTrashBatchAsync below: a client rule can do several things to a message (#682), and a
     // double records them to show the order they run in.
     public virtual Task MarkReadAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default) => _inner.MarkReadAsync(accountId, folderName, messageId, ct);
-    public Task MarkReadBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default) => _inner.MarkReadBatchAsync(accountId, folderName, messageIds, ct);
+    public virtual Task MarkReadBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default) => _inner.MarkReadBatchAsync(accountId, folderName, messageIds, ct);
+    public virtual Task MarkUnreadBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default) => _inner.MarkUnreadBatchAsync(accountId, folderName, messageIds, ct);
     public Task SetMessageFlaggedAsync(Guid accountId, string folderName, string messageId, bool flagged, CancellationToken ct = default) => _inner.SetMessageFlaggedAsync(accountId, folderName, messageId, flagged, ct);
     public virtual Task MoveToTrashAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default) => _inner.MoveToTrashAsync(accountId, folderName, messageId, ct);
     public virtual Task MoveToTrashBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default) => _inner.MoveToTrashBatchAsync(accountId, folderName, messageIds, ct);
@@ -884,6 +917,8 @@ sealed class StubSyncService : ISyncService
 #pragma warning restore CS0067
     public event Action<int, int>? SenderEmailBackfillProgressChanged;
     public event Action<int, int>? SenderEmailBackfillEnded;
+    /// <summary>The server reports these as gone.</summary>
+    public void RaiseRemoved(params MailMessageSummary[] messages) => MessagesRemoved?.Invoke(messages);
     public void RaiseSenderEmailBackfillProgress(int done, int total) => SenderEmailBackfillProgressChanged?.Invoke(done, total);
     public void RaiseSenderEmailBackfillEnded(int filled, int planned) => SenderEmailBackfillEnded?.Invoke(filled, planned);
     /// <summary>Every backfill request (#637), so a test can assert Settings triggered one.</summary>
@@ -1214,6 +1249,19 @@ sealed class StubUiDispatcher : IUiDispatcher
     public void Invoke(Action action) => action();
     public void Post(Action action) => action();
     // Runs everything inline: there is no UI thread to be off.
+    public bool CheckAccess() => true;
+}
+
+/// <summary>
+/// Runs one call at a time, as the app's UI thread does, for tests where background work comes back from
+/// several threads at once. State the view model keeps to the UI thread would otherwise be changed by two of
+/// them together, which the app never does.
+/// </summary>
+sealed class OneAtATimeUiDispatcher : IUiDispatcher
+{
+    private readonly System.Threading.Lock _turn = new();
+    public void Invoke(Action action) { lock (_turn) action(); }
+    public void Post(Action action) => Invoke(action);
     public bool CheckAccess() => true;
 }
 

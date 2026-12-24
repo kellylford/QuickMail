@@ -114,6 +114,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             ["message.delete"]          = "mail.delete",
             ["message.archive"]         = "mail.archive",
             ["message.markRead"]        = "mail.markRead",
+            ["message.markUnread"]      = "mail.markUnread",
             ["message.copyAttachment"]  = "mail.copyAttachment",
             ["message.copyAllAttachments"] = "mail.copyAllAttachments",
             ["message.grabAddresses"]   = "contacts.grabAddresses",
@@ -202,6 +203,12 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             id: "message.markRead", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailMarkRead,
             execute: () => _vm.MarkReadCommand.Execute(null),
             defaultKey: Key.Q, defaultModifiers: ModifierKeys.Control,
+            isAvailable: () => _vm.IsInMailbox));
+
+        _localRegistry.Register(new CommandDefinition(
+            id: "message.markUnread", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailMarkUnread,
+            execute: () => _vm.MarkUnreadCommand.Execute(null),
+            defaultKey: Key.U, defaultModifiers: ModifierKeys.Control,
             isAvailable: () => _vm.IsInMailbox));
 
         _localRegistry.Register(new CommandDefinition(
@@ -414,12 +421,16 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                 // Save, Save As and Print (#728); see the reading pane's copy of this script.
                 "else if(e.ctrlKey&&!e.shiftKey&&!e.altKey&&(e.key==='s'||e.key==='S')){window.chrome.webview.postMessage('ctrl-s');e.preventDefault();}" +
                 "else if(e.ctrlKey&&!e.shiftKey&&!e.altKey&&(e.key==='p'||e.key==='P')){window.chrome.webview.postMessage('ctrl-p');e.preventDefault();}" +
+                // Mark as Unread (#1416). Ctrl+U is also the browser's View Source.
+                "else if(e.ctrlKey&&!e.shiftKey&&!e.altKey&&(e.key==='u'||e.key==='U')){window.chrome.webview.postMessage('ctrl-u');e.preventDefault();}" +
                 "else if(e.key==='F12'&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){window.chrome.webview.postMessage('f12');e.preventDefault();}" +
                 "});" +
                 // The live region that link outcomes, such as "Could not open the link.", are written
                 // into, as in the reading pane. Without it TextScript finds nowhere to write and the
                 // outcome is silent (found in the VM test of #1196).
                 LinkContextMenuSupport.StatusRegionScript +
+                // And the one a command's outcome is spoken from while focus is in the message (#1416).
+                MessageBodyAnnouncer.RegionScript +
                 // Which link the user activated, so a navigation can be matched to it (#728 review).
                 LinkActivationGate.ReportActivationsScript +
                 // Alt+letter opens that menu, as it does outside the message.
@@ -451,6 +462,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                     case "ctrl-shift-p": RelayCommandPalette(); break;
                     case "ctrl-s":       RelayGesture(Key.S, ModifierKeys.Control); break;
                     case "ctrl-p":       RelayGesture(Key.P, ModifierKeys.Control); break;
+                    case "ctrl-u":       RelayGesture(Key.U, ModifierKeys.Control); break;
                     case "f12":          RelayGesture(Key.F12, ModifierKeys.None); break;
                     case { } alt when alt.StartsWith(MenuBarAccess.AltKeyMessagePrefix, StringComparison.Ordinal)
                                       && alt.Length == MenuBarAccess.AltKeyMessagePrefix.Length + 1:
@@ -569,12 +581,10 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             // Opening a message in a standalone window must mark it read on the server, same as
             // the reading pane and tabs do. Loading here is cache-first, so relying on the body
             // fetch's \Seen side effect would leave prefetched (cache-hit) messages unread in
-            // other clients (issue #225). MarkReadCommand invokes MarkReadAction, which MainWindow
-            // wires to MainViewModel.MarkMessagesReadAsync — that updates the summary, the local
-            // store, and the server, and is a no-op when already read. Runs after the body is
-            // shown so a load failure never marks an unread message.
-            if (summary.IsRead == false)
-                _vm.MarkReadCommand.Execute(null);
+            // other clients (issue #225). MainWindow wires MarkReadOnOpenAction to
+            // MainViewModel.MarkOpened — that updates the summary, the local store, and
+            // the server. Runs after the body is shown so a load failure never marks an unread message.
+            _vm.MarkReadOnOpenAction?.Invoke(summary);
         }
         catch (OperationCanceledException) { /* window closed mid-load — normal */ }
         catch (Exception ex)
@@ -597,13 +607,10 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     private EmbeddedPictureHost? _pictureHost;
 
     /// <summary>The message the user chose Load Pictures for (#508); it lasts while that message is open.</summary>
-    private string? _webPicturesAllowedFor;
+    private readonly WebPicturePermission _webPictures = new();
 
     /// <summary>How many pictures from the web the document on show left out.</summary>
     private int _blockedWebPictures;
-
-    private static string PictureKey(MailMessageDetail detail) =>
-        $"{detail.AccountId:N}|{detail.FolderName}|{detail.MessageId}";
 
     /// <summary>
     /// Builds the message document off the UI thread, with the pictures this message may show: its
@@ -614,7 +621,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     private async Task<string> BuildMessageDocumentAsync(MailMessageDetail detail, bool plainText, int version)
     {
         var cfg = _configService?.Load();
-        var web = (cfg?.LoadWebPictures ?? false) || _webPicturesAllowedFor == PictureKey(detail);
+        var web = (cfg?.LoadWebPictures ?? false) || _webPictures.IsAllowedFor(detail);
         var sources = _pictureHost?.BeginMessage(cfg?.ShowEmbeddedPictures ?? true, web, plainText, detail,
                           () => EmbeddedPictureLoader.LoadAsync(_imap, detail))
                       ?? PictureSources.None;
@@ -655,13 +662,13 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             text = Strings.MainWindow_NoMessageOpen;
         else if (ReadAsPlainText())
             text = Strings.MainWindow_PicturesNotInPlainText;
-        else if ((_configService?.Load().LoadWebPictures ?? false) || _webPicturesAllowedFor == PictureKey(detail))
+        else if ((_configService?.Load().LoadWebPictures ?? false) || _webPictures.IsAllowedFor(detail))
             text = Strings.MainWindow_PicturesAlreadyShown;
         else if (_blockedWebPictures == 0)
             text = Strings.MainWindow_NoWebPictures;
         else
         {
-            _webPicturesAllowedFor = PictureKey(detail);
+            _webPictures.Allow(detail);
             RerenderInPlace();
             text = Strings.MainWindow_LoadingPictures;
         }
@@ -796,7 +803,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         var opened = System.Diagnostics.Stopwatch.StartNew();
         var plainText = ReadAsPlainText();
         // A newly shown message starts with its pictures from the web blocked again.
-        if (_webPicturesAllowedFor != PictureKey(detail)) _webPicturesAllowedFor = null;
+        _webPictures.OnShowing(detail);
         // The builder prepends the calendar invite event card when this message is an invitation.
         var html = await BuildMessageDocumentAsync(detail, plainText, version);
         if (version != _renderVersion) return;
@@ -1173,6 +1180,35 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
 
     Action? IParksMessageBodyFocus.MoveFocusOutOfMessageBody() => MoveFocusOutOfMessageBody();
 
+    /// <summary>Set while a palette opened from the message body is up, until focus is back in the body.</summary>
+    private bool _paletteOpenedFromBody;
+
+    /// <summary>
+    /// Says a command's outcome once, in the message when focus is there (see <see cref="MessageBodyAnnouncer"/>).
+    /// One chosen from the menu bar or the palette, opened while reading, waits until focus is back in the
+    /// message: both returns are queued at Input priority.
+    /// </summary>
+    internal void SayWhereFocusIs(string text)
+    {
+        if (_menuEnteredFromBody || _paletteOpenedFromBody)
+            Dispatcher.InvokeAsync(Say, DispatcherPriority.Background);
+        else
+            Say();
+
+        void Say()
+        {
+            // Inside the WebView2 body WPF reports nothing focused, or this window (#672).
+            var inBody = MessageBodyHoldsFocus || ReferenceEquals(Keyboard.FocusedElement, this);
+            var core = inBody && _webViewReady ? MessageBody.CoreWebView2 : null;
+            MessageBodyAnnouncer.SayAsync(
+                    text,
+                    AccessibilityHelper.WouldAnnounce(AnnouncementCategory.Result),
+                    core is null ? null : core.ExecuteScriptAsync,
+                    said => AccessibilityHelper.Announce(this, said, category: AnnouncementCategory.Result))
+                .LogFaults("say command outcome");
+        }
+    }
+
     private void OpenCommandPalette()
     {
         var prev = Keyboard.FocusedElement as IInputElement;
@@ -1191,8 +1227,10 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         // from there it crashed a screen reader (#676), the modal loop + WebView2 combination CLAUDE.md
         // describes. Focus goes back into the body, the way Tab and F6 enter it, once a chosen command,
         // queued before the palette closes, has run, unless that command put focus somewhere of its own.
+        _paletteOpenedFromBody = true;
         palette.Closed += (_, _) => Dispatcher.InvokeAsync(() =>
         {
+            _paletteOpenedFromBody = false;
             if (!IsActive) return;
             if (palette.CommandChosen)
             {

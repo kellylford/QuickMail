@@ -597,25 +597,32 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
 
     // ── Mutations ────────────────────────────────────────────────────────────────
 
-    public async Task MarkReadAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
-    {
-        using var lease = await RentClientAsync(accountId, ImapLeasePriority.Foreground, ct);
-        var client = lease.Client;
-        var folder = await client.GetFolderAsync(folderName, ct);
-        await folder.OpenAsync(FolderAccess.ReadWrite, ct);
-        try   { await folder.AddFlagsAsync(ToUid(messageId), MessageFlags.Seen, true, ct); }
-        finally { await folder.CloseAsync(false, ct); }
-    }
+    public Task MarkReadAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
+        => SetSeenBatchAsync(accountId, folderName, [messageId], seen: true, ct);
 
-    public async Task MarkReadBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
+    public Task MarkReadBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
+        => SetSeenBatchAsync(accountId, folderName, messageIds, seen: true, ct);
+
+    public Task MarkUnreadBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
+        => SetSeenBatchAsync(accountId, folderName, messageIds, seen: false, ct);
+
+    private async Task SetSeenBatchAsync(Guid accountId, string folderName, IList<string> messageIds, bool seen, CancellationToken ct)
     {
         if (messageIds.Count == 0) return;
-        using var lease = await RentClientAsync(accountId, ImapLeasePriority.Foreground, ct);
-        var client = lease.Client;
-        var folder = await client.GetFolderAsync(folderName, ct);
-        await folder.OpenAsync(FolderAccess.ReadWrite, ct);
-        try   { await folder.AddFlagsAsync(messageIds.Select(ToUid).ToList(), MessageFlags.Seen, true, ct); }
-        finally { await folder.CloseAsync(false, ct); }
+        var uids = messageIds.Select(ToUid).ToList();
+        // Retry once on a fresh connection if the pooled one was silently dropped (#311): the mark has
+        // already been reported as done. Setting or clearing a flag twice does no harm.
+        await ExecuteWithReconnectAsync(accountId, ImapLeasePriority.Foreground, async (client, token) =>
+        {
+            var folder = await client.GetFolderAsync(folderName, token);
+            await folder.OpenAsync(FolderAccess.ReadWrite, token);
+            try
+            {
+                if (seen) await folder.AddFlagsAsync(uids, MessageFlags.Seen, true, token);
+                else      await folder.RemoveFlagsAsync(uids, MessageFlags.Seen, true, token);
+            }
+            finally { await folder.CloseAsync(false, token); }
+        }, ct);
     }
 
     public async Task SetMessageFlaggedAsync(Guid accountId, string folderName, string messageId, bool flagged, CancellationToken ct = default)
@@ -1277,7 +1284,13 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
             await CopyFolderCoreAsync(client, sub.FullName, newFolder.FullName, ct);
     }
 
-    public async Task<int> EmptyTrashAsync(Guid accountId, CancellationToken ct = default)
+    public Task<int> EmptyTrashAsync(Guid accountId, CancellationToken ct = default) =>
+        EmptyTrashAsync(accountId, askedAbout: null, ct);
+
+    public Task<int> EmptyTrashFolderAsync(Guid accountId, string folderName, CancellationToken ct = default) =>
+        EmptyTrashAsync(accountId, folderName, ct);
+
+    private async Task<int> EmptyTrashAsync(Guid accountId, string? askedAbout, CancellationToken ct)
     {
         using var lease = await RentClientAsync(accountId, ImapLeasePriority.Foreground, ct);
         var client = lease.Client;
@@ -1291,6 +1304,11 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         {
             LogService.Log($"EmptyTrash: no Trash folder found for account {accountId}");
             throw new TrashFolderNotFoundException();
+        }
+        if (askedAbout != null && !string.Equals(trash.FullName, askedAbout, StringComparison.Ordinal))
+        {
+            LogService.Log($"EmptyTrash: asked about {askedAbout}, but the Trash folder of account {accountId} is now {trash.FullName}");
+            throw new TrashFolderChangedException();
         }
 
         await trash.OpenAsync(FolderAccess.ReadWrite, ct);
@@ -1391,13 +1409,12 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
                     else if (s.HtmlBody != null)
                     {
                         var part = await folder.GetBodyPartAsync(s.UniqueId, s.HtmlBody, ct);
-                        // HtmlStripper, not a tag-stripping regex: it decodes entities and skips
+                        // HtmlPreview, over HtmlStripper, not a tag-stripping regex: it decodes entities and skips
                         // script/style/head content, which the regex left in — HTML mail routinely
                         // previewed as a run of CSS. It is what the POP3 backend already builds
                         // previews with, so the same message reads the same way whichever fetched it.
-                        // includeLinkTargets: false because this is a preview — see HtmlStripper.
                         if (part is TextPart tp)
-                            text = Helpers.HtmlStripper.ToPlainText(MimeText.Read(tp), includeLinkTargets: false);
+                            text = Helpers.HtmlPreview.ToText(MimeText.Read(tp));
                     }
 
                     var preview = ExtractPreviewLines(text, maxLines);
@@ -1854,7 +1871,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
     /// to the user — e.g. issue #311's "Delete may not have completed." The dead client is discarded
     /// when its lease returns, so the retry gets a newly created/authenticated connection.
     /// Use only for operations that are safe to repeat (moves/deletes by UID are: a UID already gone
-    /// from the source folder is simply ignored on the retry).
+    /// from the source folder is simply ignored on the retry; so are flag changes).
     /// </summary>
     private async Task ExecuteWithReconnectAsync(
         Guid accountId, ImapLeasePriority priority,
@@ -1890,7 +1907,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
     private async Task<ImapClient> CreateAuthenticatedClientAsync(
         AccountModel account, string? password, CancellationToken ct)
     {
-        var client = new ImapClient();
+        var client = new PreviewImapClient();   // table cells kept apart in previews (#1430)
         var sw = Stopwatch.StartNew();
         var connected = false;
         try
@@ -2791,11 +2808,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
     /// <summary>Shared with <see cref="Pop3MailService"/>: the message list shows both backends'
     /// messages side by side, so the preview text has to be built the same way in both.</summary>
     internal static string ExtractPreviewLines(string text, int maxLines) =>
-        string.Join(" ", text
-            .Split('\n')
-            .Select(l => l.Trim())
-            .Where(l => l.Length > 0)
-            .Take(maxLines));
+        Helpers.HtmlPreview.FirstLines(text, maxLines);
 
     // #613: top-level folders Exchange creates that are not the user's mail. Calendar, Contacts and
     // Tasks report their items over IMAP but cannot be opened as mail; Suggested Contacts and

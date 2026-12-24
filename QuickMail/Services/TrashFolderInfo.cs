@@ -14,17 +14,24 @@ public sealed record TrashFolderInfo(string FullName, bool IsNested);
 /// What <see cref="IMailService.FindTrashFolderAsync"/> learned about an account's Trash: the folder,
 /// that the account has none, or nothing either way (#1263). "None" is said only when the folders were
 /// listed and none of them is Trash, since Delete Folder then deletes the folder's mail for good and
-/// says so; a list the server refused, or a backend with no folder to name, is <see cref="Unknown"/>.
+/// says so; a list the server refused is <see cref="Unknown"/>, and a backend with no folder to name <see cref="Fixed"/>.
 /// </summary>
 public sealed class TrashLookup
 {
-    private TrashLookup(TrashFolderInfo? folder, bool known)
+    private TrashLookup(TrashFolderInfo? folder, bool known, bool isFixed = false)
     {
-        Folder = folder;
-        Known  = known;
+        Folder  = folder;
+        Known   = known;
+        IsFixed = isFixed;
     }
 
-    /// <summary>Nothing is known: the folders could not be listed, or the backend names no Trash folder.</summary>
+    /// <summary>
+    /// The backend's Trash is fixed (Graph's Deleted Items, POP3's own) and it names no folder. There
+    /// is nothing to look up, so this is an answer where <see cref="Unknown"/> is the lack of one.
+    /// </summary>
+    public static TrashLookup Fixed { get; } = new(null, known: false, isFixed: true);
+
+    /// <summary>Nothing is known: the folders could not be listed.</summary>
     public static TrashLookup Unknown { get; } = new(null, known: false);
 
     /// <summary>The folders were listed, and none of them is Trash.</summary>
@@ -39,9 +46,12 @@ public sealed class TrashLookup
     /// <summary>Whether the lookup gave an answer, Trash or none.</summary>
     public bool Known { get; }
 
+    /// <summary>True for <see cref="Fixed"/>.</summary>
+    public bool IsFixed { get; }
+
     /// <summary>True only when the folders were listed and the account has no Trash among them.</summary>
     public bool AccountHasNoTrash => Known && Folder == null;
 
     public override string ToString() =>
-        Folder is { } f ? $"Trash: {f.FullName}" : Known ? "No Trash" : "Trash unknown";
+        Folder is { } f ? $"Trash: {f.FullName}" : Known ? "No Trash" : IsFixed ? "Trash fixed" : "Trash unknown";
 }

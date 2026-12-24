@@ -239,9 +239,11 @@
                             <StackPanel>
                                 <CheckBox Content="{x:Static res:Strings.Settings_ConfirmBeforeEmptyingTrash}"
                                           IsChecked="{Binding ConfirmEmptyTrash, Mode=TwoWay}"
-                                          AutomationProperties.Name="{x:Static res:Strings.Settings_ConfirmBeforeEmptyingTrashName}"/>
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_ConfirmBeforeEmptyingTrashName}"
+                                          AutomationProperties.HelpText="{x:Static res:Strings.Settings_ConfirmBeforeEmptyingTrashHelp}"/>
                                 <TextBlock Text="{x:Static res:Strings.Settings_RecommendedEmptyingTrashCannotBeUndone}"
-                                           Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,0"/>
+                                           Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}"
+                                           TextWrapping="Wrap" Margin="0,3,0,0"/>
                                 <!-- Recent folders on the Move to Folder and Copy to Folder submenus. No access key: every
                                      letter in the label is already taken on this tab, and a shared one cycles. -->
                                 <Label x:Name="RecentFolderCountLabel"

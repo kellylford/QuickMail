@@ -40,7 +40,7 @@ namespace QuickMail.Tests;
 /// list to a different item type that lacks the property is as silent as the rename this does catch.</item>
 /// <item>QuickMail's own hand-rolled accumulator (<c>TypeAheadPrefixTracker</c> +
 /// <c>TypeAheadMatcher</c>, serving the folder tree, message list, group trees, and the folder
-/// picker's tree) is a separate mechanism that declares no TextPath; it is covered
+/// picker's tree and list) is a separate mechanism that declares no TextPath; it is covered
 /// deterministically by <see cref="TypeAheadLogicTests"/> (issue #415).</item>
 /// <item>Keys stolen before <c>TextSearch</c> sees them (mnemonics, <c>PreviewKeyDown</c> handlers) —
 /// the way type-ahead has actually broken in this repo. See the notes in
@@ -66,7 +66,6 @@ public class TypeAheadWiringTests
         new("Views/AddressBookWindow.xaml",    "SentToList",       "TypeAheadText",           typeof(RememberedPerson)),
         new("Views/AccountManagerDialog.xaml", "AccountListBox",   "AccountLabelWithDefault", typeof(AccountModel)),
         new("Views/MainWindow.xaml",           "AccountList",      "AccountLabel",            typeof(AccountModel)),
-        new("Views/FolderPickerWindow.xaml",   "FolderListBox",    "FolderPath",              typeof(FolderPickerWindow.FolderPickerItem)),
         new("Views/WatchedConversationsWindow.xaml", "WatchList",  "Label",                   typeof(WatchRow)),
         new("Views/SoundGalleryWindow.xaml",   "SchemeList",       "Name",                    typeof(SoundGalleryRow)),
         new("Views/SoundTutorialWindow.xaml",  "SoundEventList",   "Label",                   typeof(SoundTutorialRow)),
@@ -197,6 +196,22 @@ public class TypeAheadWiringTests
 
         Assert.Null(list!.Attribute(TextPathAttr));
         Assert.DoesNotContain(Sites, s => s.ElementName == "CommandList");
+    }
+
+    /// <summary>
+    /// The folder picker's flat list has its own type-ahead, because WPF's matches one property and an
+    /// item there has two names (#1429). WPF's has to stay off, or both would act on each letter.
+    /// </summary>
+    [Fact]
+    public void TheFolderPickersListUsesItsOwnTypeAhead()
+    {
+        var doc = XamlDocuments().Single(d => d.Relative == "Views/FolderPickerWindow.xaml").Doc;
+        var list = doc.Descendants().FirstOrDefault(e => (string?)e.Attribute(X + "Name") == "FolderListBox");
+        Assert.NotNull(list);
+
+        Assert.Equal("False", (string?)list!.Attribute(TextEnabledAttr));
+        Assert.Null(list.Attribute(TextPathAttr));
+        Assert.Equal("FolderListBox_PreviewTextInput", (string?)list.Attribute("PreviewTextInput"));
     }
 
     [Fact]

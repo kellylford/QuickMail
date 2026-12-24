@@ -12,7 +12,7 @@ public partial class MainWindow
 {
     /// <summary>The Message menu and the message context menu: what Move to Folder acts on.</summary>
     private void FillMessageRecentFolderMenus(ItemsControl menu) =>
-        RecentFolderMenu.Fill(menu, _vm.RecentDestinationsFor(MessageClipboardTarget()),
+        RecentFolderMenu.Fill(menu, _vm.RecentDestinationsFor(CurrentMessageTarget().Messages),
             MoveMessageToFolderAsync, CopyMessageToFolderAsync);
 
     private void MessageContextMenu_Opened(object sender, RoutedEventArgs e)

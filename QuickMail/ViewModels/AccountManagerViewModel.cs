@@ -195,7 +195,7 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
         // edit. Restoring the saved value is what stops merely opening an account in this dialog
         // from downgrading it from "STARTTLS required" to "STARTTLS if the server feels like it".
         RequireStartTls = value.RequireStartTls;
-        IsAdvancedExpanded = false;
+        SetAdvancedExpanded(false);
         // Last, once every field holds the account's saved value: this is what "unsaved" is measured from.
         _savedEdits = CaptureEdits();
     }

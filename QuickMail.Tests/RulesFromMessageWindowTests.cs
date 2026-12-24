@@ -232,7 +232,7 @@ public class RulesFromMessageWindowTests
         // It was only on the message list's context menu.
         var xaml = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml"));
 
-        Assert.Contains("Header=\"Create R_ule from Message…\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("Header=\"Create Ru_le from Message…\"", xaml, StringComparison.Ordinal);
         Assert.Contains("Click=\"MenuCreateRule_Click\"", xaml, StringComparison.Ordinal);
     }
 

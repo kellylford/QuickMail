@@ -160,6 +160,53 @@ public abstract partial class AccountEditorViewModel : ObservableObject
     [ObservableProperty]
     private bool _isAdvancedExpanded;
 
+    // True while this view model is the one changing IsAdvancedExpanded.
+    private bool _settingAdvancedExpanded;
+
+    // The section is open because the user opened it, not because a provider or a lookup did.
+    private bool _advancedOpenedByUser;
+
+    // A provider is being applied because the address matched it or a lookup found it, not picked.
+    private bool _applyingProviderFromAddress;
+
+    /// <summary>
+    /// Supplied by the View: whether focus is on the Advanced settings header or inside the section.
+    /// Asked before a lookup closes the section, since only the View knows where focus is.
+    /// </summary>
+    public Func<bool>? IsFocusInAdvanced { get; set; }
+
+    // Anything but SetAdvancedExpanded is the user: the header, through its two-way binding, or the
+    // View opening the section to take them to a field in it.
+    partial void OnIsAdvancedExpandedChanged(bool value) =>
+        _advancedOpenedByUser = value && !_settingAdvancedExpanded;
+
+    /// <summary>Opens or closes the section on this view model's own account.</summary>
+    protected void SetAdvancedExpanded(bool value)
+    {
+        _settingAdvancedExpanded = true;
+        try { IsAdvancedExpanded = value; }
+        finally { _settingAdvancedExpanded = false; }
+    }
+
+    /// <summary>
+    /// The settings are known, so the section has nothing left to ask for. When they came from the
+    /// address, the user may be anywhere by now: a section they opened stays open, and so does one
+    /// focus is in, since closing it would take the focused control away.
+    /// </summary>
+    private void CloseAdvancedNowSettingsAreKnown(bool fromAddress)
+    {
+        if (fromAddress && (_advancedOpenedByUser || IsFocusInAdvanced?.Invoke() == true)) return;
+        SetAdvancedExpanded(false);
+    }
+
+    /// <summary>Selects a provider the address led to, rather than one the user picked.</summary>
+    protected void SelectProviderFromAddress(MailProvider provider)
+    {
+        _applyingProviderFromAddress = true;
+        try { SelectedProvider = provider; }
+        finally { _applyingProviderFromAddress = false; }
+    }
+
     /// <summary>
     /// Set once the user edits a server field by hand. Guards their edits: a later provider match or
     /// discovery result must not silently overwrite hosts they deliberately typed.
@@ -209,7 +256,7 @@ public abstract partial class AccountEditorViewModel : ObservableObject
         {
             // Nothing to fill in — open Advanced so the user can enter servers themselves. Their
             // existing field values are deliberately left alone.
-            IsAdvancedExpanded = true;
+            SetAdvancedExpanded(true);
             return false;
         }
 
@@ -271,7 +318,7 @@ public abstract partial class AccountEditorViewModel : ObservableObject
         // Every catalog provider genuinely offers implicit TLS or STARTTLS on the ports listed.
         HostsUserEdited = false;
         RequireStartTls = true;
-        if (collapseAdvanced) IsAdvancedExpanded = false;
+        if (collapseAdvanced) CloseAdvancedNowSettingsAreKnown(_applyingProviderFromAddress);
         return true;
     }
 
@@ -318,7 +365,7 @@ public abstract partial class AccountEditorViewModel : ObservableObject
         // hostile, especially with a screen reader. Put the expander back the way the user had it.
         var wasExpanded = IsAdvancedExpanded;
         SelectedProvider = Catalog.Other;
-        IsAdvancedExpanded = wasExpanded;
+        SetAdvancedExpanded(wasExpanded);
     }
 
     /// <summary>
@@ -328,6 +375,18 @@ public abstract partial class AccountEditorViewModel : ObservableObject
     protected bool ApplyDiscovered(DiscoveredSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        if (!FillFromDiscovered(settings)) return false;
+        DiscoveredSettingsFilled?.Invoke();
+        return true;
+    }
+
+    /// <summary>
+    /// A lookup has just filled in the server fields. The View may have focus in one of them.
+    /// </summary>
+    public event Action? DiscoveredSettingsFilled;
+
+    private bool FillFromDiscovered(DiscoveredSettings settings)
+    {
         if (HostsUserEdited) return false;
 
         // A catalog-backed result carries a provider, which brings its auth type and app-password
@@ -341,12 +400,14 @@ public abstract partial class AccountEditorViewModel : ObservableObject
             // re-apply the provider's DEFAULT backend and quietly undo that.
             if (!ReferenceEquals(provider, SelectedProvider))
             {
-                SelectedProvider = provider;
+                SelectProviderFromAddress(provider);
                 return true;
             }
 
             // Already selected, so no change notification will fire — apply it directly.
-            return ApplyProvider(provider);
+            _applyingProviderFromAddress = true;
+            try { return ApplyProvider(provider); }
+            finally { _applyingProviderFromAddress = false; }
         }
 
         var wasApplying = _applyingSettings;
@@ -371,7 +432,7 @@ public abstract partial class AccountEditorViewModel : ObservableObject
         // Discovery names these hosts, not the user, so encryption on them is mandatory: a server
         // that offers no STARTTLS must fail the connection rather than take the password in the clear.
         RequireStartTls = settings.RequireStartTls;
-        IsAdvancedExpanded = false;
+        CloseAdvancedNowSettingsAreKnown(fromAddress: true);
         return true;
     }
 

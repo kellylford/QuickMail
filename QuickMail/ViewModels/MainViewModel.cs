@@ -1326,6 +1326,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(WindowTitle))]
     private MailMessageDetail? _messageDetail;
 
+    /// <summary>
+    /// The message <see cref="MessageDetail"/> is of, set and cleared with it. Not
+    /// <see cref="SelectedMessage"/>, which is the list's selection: that moves while a message stays open,
+    /// and is cleared when a refresh or a filter takes the open message's row away (#1416).
+    /// </summary>
+    public MailMessageSummary? OpenMessage { get; private set; }
+
+    partial void OnMessageDetailChanged(MailMessageDetail? value)
+    {
+        if (value is null) OpenMessage = null;
+    }
+
     /// <summary>True when a message body has been loaded and the reading pane should be shown.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(WindowTitle))]
@@ -1343,6 +1355,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private MessageSort _activeSort = MessageSort.DateDescending;
 
     // ── Search ───────────────────────────────────────────────────────────────────
+
+    /// <summary>Which messages were marked read or unread here lately. Every fetched or cached message is
+    /// checked against it as it enters the list (#1416).</summary>
+    private readonly ReadStateLedger _readStates;
 
     // Raw messages before search filtering; repopulated by SetMessages().
     private List<MailMessageSummary> _rawMessages = [];
@@ -1817,24 +1833,47 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     // ── Tab commands ──────────────────────────────────────────────────────────────
 
-    public void OpenMessageTab(MailMessageSummary summary)
+    /// <summary>
+    /// Shows a message in a tab. Choosing a message to read is opening it, which marks it read, also when it
+    /// has a tab already. Showing again what is already on show is not: switching tabs, or moving a message
+    /// between the reading pane, a tab and a window, leaves it as it is (#1416).
+    /// </summary>
+    /// <param name="onShow">When the message is being moved here from the reading pane or a window, what
+    /// that was showing. Null when it is being opened.</param>
+    /// <returns>True when the message moved here was already on show in its tab. Nothing is loaded then, so
+    /// giving the message focus is left to the caller.</returns>
+    public bool OpenMessageTab(MailMessageSummary summary, MailMessageDetail? onShow = null)
     {
         EnsureMessageListTab(); // no-op unless Tab mode is active
+        // A window moved before its message had loaded has not opened it yet.
+        if (onShow != null && !IsDetailOf(onShow, summary)) onShow = null;
 
         // Duplicate: activate the existing tab if already open.
         var existing = OpenTabs.OfType<MessageTabViewModel>()
                                .FirstOrDefault(t => t.Summary.MessageId == summary.MessageId
-                                                 && t.Summary.AccountId == summary.AccountId);
+                                                 && t.Summary.AccountId == summary.AccountId
+                                                 // An IMAP id is only unique within its folder.
+                                                 && t.Summary.FolderName == summary.FolderName);
         if (existing != null)
         {
-            ActiveTab = existing;
-            return;
+            // A message moved here has been opened, even if this tab's own first load never finished.
+            existing.IsOpening = onShow == null;
+            if (onShow == null) existing.IsMessageGone = false;   // it is back, or it could not have been chosen
+            if (onShow != null) existing.Detail = onShow;
+            if (!ReferenceEquals(ActiveTab, existing)) ActiveTab = existing;
+            // Already the active tab, but the reading pane may be showing another message, or nothing if this one
+            // was in a window. The window loads a tab on this change.
+            else if (onShow == null || !IsMessageOpen || LoadedDetailFor(summary) == null) OnPropertyChanged(nameof(ActiveTab));
+            else return true;
+            return false;
         }
 
         var tab = new MessageTabViewModel(summary)
         {
             SourceFolderName = summary.FolderName,
             AccountId        = summary.AccountId,
+            Detail           = onShow,
+            IsOpening        = onShow == null,
         };
         tab.CloseRequested += t => CloseTab(t);
         OpenTabs.Add(tab);
@@ -1843,17 +1882,26 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var msgTabCount = OpenTabs.OfType<MessageTabViewModel>().Count();
         Announce(StringsHelper.Format(Strings.Tabs_Opened, tab.Title,
             StringsHelper.Count(msgTabCount, Strings.Tabs_OpenCount_One, Strings.Tabs_OpenCount_Other)));
+        return false;
     }
 
-    public void CloseTab(TabSessionViewModel tab)
+    public void CloseTab(TabSessionViewModel tab) => CloseTab(tab, messageGone: false);
+
+    /// <param name="messageGone">The message left its folder, so the tab closes with it: silently, as the command
+    /// says its own outcome, and back to the list, where the command puts focus, not on to the next tab.</param>
+    private void CloseTab(TabSessionViewModel tab, bool messageGone)
     {
         if (tab is MessageListTabViewModel) return; // permanent tab, never closed by user
 
         var idx = OpenTabs.IndexOf(tab);
         if (idx < 0) return;
 
+        // Before the tab goes: the strip's selection is bound to ActiveTab, and removing the selected item clears it.
+        if (messageGone && ActiveTab == tab) ShowListInPlaceOfTab();
+
         OpenTabs.Remove(tab);
         OnPropertyChanged(nameof(ShowTabStrip));
+        if (messageGone) return;
 
         var remaining = OpenTabs.OfType<MessageTabViewModel>().Count();
         Announce(StringsHelper.Count(remaining, Strings.MainVm_ClosedTab_One, Strings.MainVm_ClosedTab_Other, tab.Title));
@@ -1875,6 +1923,75 @@ public partial class MainViewModel : ObservableObject, IDisposable
             }
         }
     }
+
+    /// <summary>Raised to put focus on the list, grouped view or calendar that is showing. True after a move, which
+    /// can finish long after it was asked for, when the user may be in a menu or the toolbar.</summary>
+    public event Action<bool>? MessagePanelFocusRequested;
+
+    /// <summary>True while a tab is being left because its message was taken away. The command that took it puts
+    /// focus where it belongs, so the window's own focus move for a change of tab would be a second one.</summary>
+    internal bool IsLeavingTabWithoutFocus { get; private set; }
+
+    /// <summary>No tab is active, or the message-list tab in Tab mode, and no message is on show.</summary>
+    private void ShowListInPlaceOfTab()
+    {
+        ActiveTab     = OpenTabs.OfType<MessageListTabViewModel>().FirstOrDefault();
+        IsMessageOpen = false;
+        MessageDetail = null;
+    }
+
+    private bool IsOnShow(MessageTabViewModel tab) =>
+        IsMessageOpen && OpenMessage is { } open && IsSameMessage(tab.Summary, open);
+
+    /// <summary>
+    /// Closes the tabs of messages that have left their folder by a command, or going back to one would show a
+    /// message that isn't there (#1469).
+    /// </summary>
+    /// <param name="pageClosed">The command closed the message on show, whichever it was, so no message tab is
+    /// active any more.</param>
+    private void CloseTabsOf(IReadOnlyList<MailMessageSummary> gone, bool pageClosed)
+    {
+        IsLeavingTabWithoutFocus = true;
+        try
+        {
+            foreach (var tab in TabsOf(gone)) CloseTab(tab, messageGone: true);
+            if (pageClosed && ActiveTab is MessageTabViewModel) ShowListInPlaceOfTab();
+        }
+        finally { IsLeavingTabWithoutFocus = false; }
+    }
+
+    /// <summary>
+    /// The same for a removal nobody here asked for. The page is not taken from someone reading it: a tab whose
+    /// message is still on show closes once another is shown (<see cref="CloseTabsNoLongerRead"/>).
+    /// </summary>
+    private void CloseTabsAfterBackgroundRemoval(IReadOnlyList<MailMessageSummary> gone)
+    {
+        foreach (var tab in TabsOf(gone)) tab.IsMessageGone = true;
+        CloseTabsNoLongerRead();
+    }
+
+    /// <summary>Closes each tab whose message has gone and is not on show. The window asks after a change of tab.</summary>
+    internal void CloseTabsNoLongerRead()
+    {
+        var closing = OpenTabs.OfType<MessageTabViewModel>().Where(t => t.IsMessageGone && !IsOnShow(t)).ToList();
+        CloseTabsOf(closing.ConvertAll(t => t.Summary), pageClosed: false);
+    }
+
+    private List<MessageTabViewModel> TabsOf(IReadOnlyList<MailMessageSummary> messages) =>
+        OpenTabs.OfType<MessageTabViewModel>().Where(t => messages.Any(m => IsSameMessage(m, t.Summary))).ToList();
+
+    /// <summary>
+    /// True when taking <paramref name="leaving"/> away changes nothing in a grouped view or the calendar, as with
+    /// a tab's message from another folder. A grouped view takes focus only when its groups change, so focus would
+    /// be left in the page that closed. The command then asks for it with <see cref="MessagePanelFocusRequested"/>.
+    /// </summary>
+    private bool LeavesTheListAsItIs(IReadOnlyList<MailMessageSummary> leaving) =>
+        (ViewMode != ViewMode.Messages || IsCalendarView) && !leaving.Any(Messages.Contains);
+
+    /// <summary>True when the flat list has no row left to land on. A grouped view's rebuild puts focus on its empty
+    /// tree; asking as well would first focus the row that is going.</summary>
+    private bool LeavesNoRow(IReadOnlyList<MailMessageSummary> leaving) =>
+        ViewMode == ViewMode.Messages && Messages.All(leaving.Contains);
 
     /// <summary>
     /// Activates the permanent message-list tab (Tab mode), revealing the message list while
@@ -2032,8 +2149,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         IClipboardService? clipboard = null,
         ClipboardStaging? clipboardStaging = null,
         OpenedMessageService? openedMessages = null,
-        ISoundGalleryService? soundGallery = null)
+        ISoundGalleryService? soundGallery = null,
+        ReadStateLedger? readStates = null)
     {
+        _readStates = readStates ?? new ReadStateLedger();
         _openedMessages = openedMessages;
         _soundGallery = soundGallery;
         _sounds = soundService;
@@ -2935,6 +3054,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Same reason, same rows: these bypass SetMessages, so the derived watch flag has to be
             // stamped here too or the newest rows speak no watch state while the cached ones do.
             StampWatchedFlags(newMessages);
+            _readStates.BringUpToDate(newMessages);
 
             // A saved view can span folders (and Gmail copies), so key by global message identity
             // to collapse duplicate copies against what is already shown (issue #220).
@@ -4243,6 +4363,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // screen readers don't re-announce the focused message on every insert.
         if (_suppressFolderSyncUpdates) return;
 
+        // This was posted from the sync's thread, some time after the server was asked (#1416).
+        _readStates.BringUpToDate(incoming);
+
         // Update sync time whenever any folder syncs (targeted IDLE syncs, manual refreshes, etc.)
         LastSyncText = StringsHelper.Format(Strings.MainVm_SyncedAt, DateTime.Now);
 
@@ -4355,9 +4478,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     // web — must not keep showing the stale state here. IsRead is observable, so this
                     // refreshes the row; folder unread counts reconcile via the debounced,
                     // STATUS-authoritative refresh already scheduled on the sync path.
-                    if (existing.IsRead != msg.IsRead)
+                    var isRead = ReadStateFor(existing, msg);
+                    if (existing.IsRead != isRead)
                     {
-                        existing.IsRead = msg.IsRead;
+                        existing.IsRead = isRead;
                         readReconciled.Add(existing); // its filter membership may have changed
                     }
 
@@ -4405,6 +4529,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (rowsChanged || ActiveSort == MessageSort.FlaggedFirst) RebuildActiveGroupView();
     }
 
+    /// <summary>
+    /// The read state a shown row takes from a fetched message already checked against the ledger. In an
+    /// aggregate view that can be the copy in another folder, which knows nothing of a mark made on the shown one.
+    /// </summary>
+    private bool ReadStateFor(MailMessageSummary shown, MailMessageSummary fetched) =>
+        MessageDeduplicator.PerFolderKeyFor(shown) == MessageDeduplicator.PerFolderKeyFor(fetched)
+            ? fetched.IsRead
+            : _readStates.RecordedStateOf(shown) ?? fetched.IsRead;
+
     // ── Read/unread reconcile (#462) ──────────────────────────────────────────────
     // Called on the UI thread by SyncService when the periodic sweep finds a cached message whose
     // read/unread state was changed by another client (e.g. read on the phone). The store is already
@@ -4415,6 +4548,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (_suppressFolderSyncUpdates) return;
         if (changed.Count == 0) return;
+        _readStates.BringUpToDate(changed);
 
         // Refresh the matching visible rows when a folder is selected. Match by per-folder identity
         // (account, folder, uid) — which the changed summaries carry — so a real-folder view and an
@@ -4717,6 +4851,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         LandBeforeBackgroundRemoval(leaving, closeOpenMessage: true);
         foreach (var row in leaving) Messages.Remove(row);
+        CloseTabsAfterBackgroundRemoval(removed);
 
         if (removed.Count > 0)
             StatusText = StringsHelper.Format(Strings.MainVm_MessagesCountNoPeriod, Messages.Count);
@@ -4791,6 +4926,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void SetMessages(IEnumerable<MailMessageSummary> messages)
     {
         var list = messages as List<MailMessageSummary> ?? messages.ToList();
+        _readStates.BringUpToDate(list);
         // Aggregate/virtual views union multiple folders, so one physical message can arrive as
         // several per-folder copies (notably Gmail: INBOX + All Mail + labels). Collapse them to one
         // representative here (issue #220). Single real-folder views show their own contents as-is.
@@ -4854,6 +4990,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>Whether focus, in the active window, is in the reading pane.</summary>
     public event Func<bool>? ReadingPaneHasFocusQuery;
+
+    /// <summary>Whether focus is in a pane beside the messages: the folder tree, the account list, the tab strip or
+    /// the status bar.</summary>
+    public event Func<bool>? SidePaneHasFocusQuery;
 
     /// <summary>An empty list has no place to keep, and the rows arriving in it have to replace it:
     /// the replacement is what moves focus into a folder that had nothing cached.</summary>
@@ -5320,9 +5460,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     // Copies server-fresh mutable state onto an existing message already in the list.
     // Observable properties fire PropertyChanged automatically so the UI updates in place
     // without removing and re-inserting the row (which would lose selection/focus).
-    private static void ReconcileMessageState(MailMessageSummary existing, MailMessageSummary fresh)
+    private void ReconcileMessageState(MailMessageSummary existing, MailMessageSummary fresh)
     {
-        existing.IsRead         = fresh.IsRead;
+        existing.IsRead         = ReadStateFor(existing, fresh);
         existing.IsReplied      = fresh.IsReplied;
         existing.IsForwarded    = fresh.IsForwarded;
         existing.HasAttachments = fresh.HasAttachments;
@@ -5350,6 +5490,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // returns its window plus whatever it just collected, whatever that message's Date header
         // says, so one resent or delayed message dated last year would otherwise widen the "fetched
         // range" back to then and drop every shown row in between that the window did not return.
+        //
+        // Nor can an IMAP fetch, except in online mode: with a cache it asks only for what is newer (#1385). The
+        // answer is new mail, whatever its date, or the folder's last message when there is none. Mail deleted
+        // elsewhere leaves when its folder is next checked against the server's full id list. Microsoft 365 has
+        // no "newer than": each fetch lists the newest messages again, so there it does count.
         var fetchedKeys = new HashSet<string>(StringComparer.Ordinal);
         var minDateByFolder = new Dictionary<(Guid, string), DateTimeOffset>();
         var authoritative = new Dictionary<Guid, bool>();
@@ -5357,7 +5502,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             fetchedKeys.Add(MessageDeduplicator.CollapseKeyFor(m));
             if (!authoritative.TryGetValue(m.AccountId, out var proves))
-                authoritative[m.AccountId] = proves = _imap.ListingIsAuthoritativeForDeletions(m.AccountId);
+                authoritative[m.AccountId] = proves = _imap.ListingIsAuthoritativeForDeletions(m.AccountId)
+                    && (OnlineMode || ResolveAccountById(m.AccountId)?.BackendKind == BackendKind.MicrosoftGraph);
             if (!proves) continue;
             var fk = (m.AccountId, m.FolderName);
             if (!minDateByFolder.TryGetValue(fk, out var min) || m.Date < min)
@@ -5381,6 +5527,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         LandBeforeBackgroundRemoval(vanished, closeOpenMessage: true);
         foreach (var m in vanished)
             Messages.Remove(m);
+        CloseTabsAfterBackgroundRemoval(vanished);
 
         UpdateAccountCountsAfterRemoval(vanished);
     }
@@ -6681,10 +6828,19 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>Opens a message, which marks it read.</summary>
     [RelayCommand(AllowConcurrentExecutions = true)]
-    private async Task SelectMessageAsync(MailMessageSummary? summary)
+    private Task SelectMessageAsync(MailMessageSummary? summary) =>
+        summary == null ? Task.CompletedTask : LoadMessageAsync(summary, tab: null);
+
+    /// <summary>
+    /// Shows a tab's message as the tab becomes active. That opens it only when it was asked for since it was
+    /// last on show (<see cref="MessageTabViewModel.IsOpening"/>); switching back to a tab does not (#1416).
+    /// </summary>
+    public Task ShowTabMessageAsync(MessageTabViewModel tab) => LoadMessageAsync(tab.Summary, tab);
+
+    private async Task LoadMessageAsync(MailMessageSummary summary, MessageTabViewModel? tab)
     {
-        if (summary == null) return;
         // An Outbox row has no server message behind it and no reading-pane form; Enter opens it in
         // the compose window (#637).
         if (IsOutboxRow(summary))
@@ -6698,6 +6854,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             SelectedAccount = Accounts.FirstOrDefault(a => a.Id == summary.AccountId) ?? SelectedAccount;
         if (SelectedAccount == null) return;
 
+        var opening = tab is null or { IsOpening: true };
+
         var loadVersion = Interlocked.Increment(ref _messageLoadVersion);
         SelectedMessage = summary;
         MessageDetail   = null;
@@ -6709,10 +6867,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
             ReplaceCts(ref _messageLoadCts, out var token);
 
             MailMessageDetail detail;
-            if (OnlineMode)
+            if (tab?.Detail is { } inTab && IsDetailOf(inTab, summary))
             {
-                detail = await _imap.GetMessageDetailAsync(
-                    summary.AccountId, summary.FolderName, summary.MessageId, token);
+                detail = inTab;
+            }
+            else if (OnlineMode)
+            {
+                detail = await FetchDetailAsync();
             }
             else
             {
@@ -6735,8 +6896,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 }
                 else
                 {
-                    detail = await _imap.GetMessageDetailAsync(
-                        summary.AccountId, summary.FolderName, summary.MessageId, token);
+                    detail = await FetchDetailAsync();
                     NoteFetchReachable(summary.AccountId, null, "message-loaded");
                 }
                 // A pre-from_addr cache row carries a bare display name where the sender's address
@@ -6751,38 +6911,28 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 catch (Exception ex) { LogService.Log("SelectMessage: cache write failed", ex); }
             }
 
+            // Fetching the body marks the message read on an IMAP server, so a tab being returned to uses
+            // the fetch that doesn't.
+            Task<MailMessageDetail> FetchDetailAsync() => opening
+                ? _imap.GetMessageDetailAsync(summary.AccountId, summary.FolderName, summary.MessageId, token)
+                : _imap.PrefetchMessageDetailAsync(summary.AccountId, summary.FolderName, summary.MessageId, token);
+
             if (loadVersion != _messageLoadVersion || SelectedMessage != summary)
                 return;
 
+            OpenMessage   = summary;
             MessageDetail = detail;
             // Window mode shows messages in standalone windows; never open the reading pane there.
             IsMessageOpen = MessageOpenMode != MessageOpenMode.Window;
-            var wasUnread = !summary.IsRead;
-            summary.IsRead = true;
-            summary.HasAttachments = detail.Attachments.Count > 0;
-            // Opening a message marks it read here (not via MarkMessagesReadAsync), so refresh the
-            // folder unread counts on this path too — otherwise they stay stale until the next
-            // manual refresh (issue #227 follow-up).
-            if (wasUnread)
+            if (tab != null)
             {
-                ScheduleFolderCountRefresh(summary.AccountId);
-
-                // Mark read on the server explicitly rather than relying on the body fetch's
-                // \Seen side effect. In cached mode the detail is usually served from the local
-                // store — prefetched messages are cached without \Seen (PrefetchMessageDetailAsync
-                // uses markRead: false) — so GetMessageDetailAsync, the only thing that flags the
-                // server, never runs and the message stays unread in other clients (issue #225).
-                // AddFlags(\Seen) is idempotent, so re-flagging on the cache-miss path is harmless.
-                // Online mode already flagged it during the GetMessageDetailAsync fetch above.
-                if (!OnlineMode)
-                    _imap.MarkReadAsync(summary.AccountId, summary.FolderName, summary.MessageId)
-                        .LogFaults("mark read on open");
+                tab.Detail = detail;   // which makes the tab loaded
+                tab.IsOpening = false;
             }
+            if (opening) MarkOpened(summary);
+            summary.HasAttachments = detail.Attachments.Count > 0;
             if (!OnlineMode)
             {
-                _localStore.UpdateIsReadAsync(summary.AccountId, summary.FolderName, summary.MessageId, true)
-                    .LogFaults("local store: update is-read");
-
                 // Extract preview and persist if not already set.
                 if (string.IsNullOrEmpty(summary.Preview))
                 {
@@ -7089,6 +7239,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Same reason, same rows: these bypass SetMessages, so the derived watch flag has to be
             // stamped here too or the newest rows speak no watch state while the cached ones do.
             StampWatchedFlags(newMessages);
+            _readStates.BringUpToDate(newMessages);
 
             if (needsRecipientRepair)
             {
@@ -7565,18 +7716,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>
-    /// Supplied by the View: resolves which conversation the watch toggle should act on.
-    /// <para>It cannot simply be <see cref="SelectedMessage"/>.<c>Subject</c>, because selecting a
-    /// group header in the Conversations / From / To trees does not update
-    /// <see cref="SelectedMessage"/> (see <c>GroupedMessageTreeController.OnSelectedItemChanged</c>);
-    /// reading the selected message while a header is selected would watch whatever thread happened
-    /// to be selected before — a silent wrong-target bug. Only the View knows which tree is showing
-    /// and what is selected in it. Null falls back to the selected message, which is correct for any
-    /// host without group trees.</para>
-    /// </summary>
-    public Func<string?>? WatchTargetResolver { get; set; }
-
     /// <summary>The subject whose conversation the watch toggle acts on.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsWatchTargetWatched))]
@@ -7585,40 +7724,41 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     // Pure read of the current target. Kept separate from RefreshWatchTarget so availability can be
     // polled without mutating state.
-    private string? ResolveWatchTarget() =>
-        WatchTargetResolver != null ? WatchTargetResolver() : SelectedMessage?.Subject;
+    private string? ResolveWatchTarget() => CurrentMessageTarget().WatchSubject;
 
     private static bool HasWatchableSubject(string? subject) =>
         ConversationBuilder.NormalizeSubject(subject ?? string.Empty).Length > 0;
 
-    /// <summary>Recomputes <see cref="WatchTargetSubject"/> from the View's resolver.</summary>
+    /// <summary>Recomputes <see cref="WatchTargetSubject"/>.</summary>
     public void RefreshWatchTarget() => WatchTargetSubject = ResolveWatchTarget();
 
     /// <summary>True when there is something for the watch toggle to act on.</summary>
     public bool HasWatchTarget => _watchService != null && HasWatchableSubject(WatchTargetSubject);
 
     /// <summary>
-    /// Supplied by the View: the messages of the group header selected in the active grouped view,
-    /// newest first, or null when the selection is a single message.
-    /// <para>Same shape and same reason as <see cref="WatchTargetResolver"/> — selecting a group
-    /// header does not update <see cref="SelectedMessage"/> (see
-    /// <c>GroupedMessageTreeController.OnSelectedItemChanged</c>), so only the View can tell that a
-    /// whole conversation, sender, or recipient is selected. Without it every action below reads
-    /// the message that was selected before the user arrowed onto the header, and acts on that —
-    /// silently the wrong one. That was issue #566.</para>
+    /// Supplied by the View: what a message command acts on now. Only the View knows whether the user is
+    /// reading or in the list, and what is selected there: selecting a group header does not update
+    /// <see cref="SelectedMessage"/> (see <c>GroupedMessageTreeController.OnSelectedItemChanged</c>), so a
+    /// command that read that acted on the wrong message (#566, #1469). Null, in any host without the
+    /// window, means the selected message.
     /// </summary>
-    public Func<IReadOnlyList<MailMessageSummary>?>? SelectedGroupResolver { get; set; }
-
-    /// <summary>The selected group's messages, or null when a group header is not the selection.</summary>
-    private IReadOnlyList<MailMessageSummary>? SelectedGroupMessages() =>
-        SelectedGroupResolver?.Invoke() is { Count: > 0 } messages ? messages : null;
+    internal Func<MessageTarget>? MessageTargetResolver { get; set; }
 
     /// <summary>
-    /// True when a message action has something to act on: a selected message, or a selected group
-    /// header. The availability gate for every command that acts on the mail selection, so the
-    /// hotkey, the menu bar and the Command Palette agree on what is possible (issue #566).
+    /// What a message command acts on. Every one asks here, once, as it starts: after a dialog or an await
+    /// the user may be somewhere else.
     /// </summary>
-    public bool CanActOnSelection() => HasSelectedMessage || SelectedGroupMessages() != null;
+    internal MessageTarget CurrentMessageTarget() =>
+        MessageTargetResolver?.Invoke()
+        ?? MessageTargetFor(reading: false, selectedGroup: null,
+                            () => SelectedMessage is { } selected ? [selected] : [], folderTreeFocused: false);
+
+    /// <summary>
+    /// True when a message command has something to act on: the message being read, a selected message or a
+    /// selected group header. The availability gate for all of them, so the hotkey, the menu bar and the
+    /// Command Palette agree on what is possible (issue #566).
+    /// </summary>
+    public bool CanActOnSelection() => CurrentMessageTarget().Messages.Count > 0;
 
     /// <summary>
     /// Backs the Message menu's dimming — a property, because the menu binds to it. Recomputed as
@@ -7628,10 +7768,30 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private bool _hasMessageTarget;
 
-    /// <summary>Recomputes <see cref="HasMessageTarget"/> from the View's resolver.</summary>
+    /// <summary>
+    /// Backs the dimming of the Message menu's Mark as Unread, which acts on the message being read even when
+    /// nothing is selected in the list (#1416). Recomputed as the menu opens.
+    /// </summary>
+    [ObservableProperty]
+    private bool _hasMarkUnreadTarget;
+
+    /// <summary>As <see cref="HasMarkUnreadTarget"/>, for Mark as Read, which from the folder tree can also mark
+    /// the whole folder.</summary>
+    [ObservableProperty]
+    private bool _hasMarkReadTarget;
+
+    private void RefreshReadStateTargets(MessageTarget target)
+    {
+        HasMarkUnreadTarget = target.Messages.Count > 0;
+        HasMarkReadTarget   = target.ForMarkAsRead(LoadedMessages).Count > 0;
+    }
+
+    /// <summary>Recomputes what the menus dim: <see cref="HasMessageTarget"/> and the two marks'.</summary>
     public void RefreshMessageTarget()
     {
-        HasMessageTarget = CanActOnSelection();
+        var target = CurrentMessageTarget();
+        HasMessageTarget = target.Messages.Count > 0;
+        RefreshReadStateTargets(target);
         // A header selection changes the target without changing SelectedMessage, and with it the
         // account a new rule would be for (#678).
         CreateRuleFromMessageCommand.NotifyCanExecuteChanged();
@@ -7640,12 +7800,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>
     /// Create Rule from Message is unavailable on a message in a shared mailbox (#678): QuickMail does not
     /// manage a shared mailbox's rules, which belong in Outlook. Judged on the message the command would
-    /// use: a group header's newest message, as <see cref="RetargetToGroupNewest"/> picks, else the
-    /// selected one.
+    /// use.
     /// </summary>
     public bool CanCreateRuleFromMessage()
     {
-        var target = SelectedGroupMessages() is { } group ? group[0] : SelectedMessage;
+        var target = CurrentMessageTarget().One;
         return target is not null && ResolveAccountById(target.AccountId) is not { IsShared: true };
     }
 
@@ -7665,7 +7824,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         // Declined for one of two reasons. With nothing selected only the palette gets here, as it runs a
         // command without consulting IsAvailable.
-        var target = SelectedGroupMessages() is { } group ? group[0] : SelectedMessage;
+        var target = CurrentMessageTarget().One;
         SetStatusEvenIfUnchanged(
             target is not null && ResolveAccountById(target.AccountId) is { IsShared: true } shared
                 ? StringsHelper.Format(Strings.MainVm_SharedMailboxRules, shared.AccountLabel)
@@ -7691,15 +7850,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Points Reply, Reply All and Forward at the newest message of a selected group: one reply to
-    /// the latest word in the thread, not one per message. The group context menus already work
-    /// this way — they set <see cref="SelectedMessage"/> to <c>Messages[0]</c> before composing —
-    /// and this is the same rule for the menu bar, the hotkeys and the Command Palette.
+    /// The message Reply, Reply All, Forward, Edit as New Message and Create Rule answer: the one being
+    /// read, the selected one, or the newest of a selected group: one reply to the latest word in the
+    /// thread, not one per message. The group's is selected too, as the group context menus do. The
+    /// message being read is not: the list's selection is the user's place there.
     /// </summary>
-    private void RetargetToGroupNewest()
+    private MailMessageSummary? MessageToAnswer()
     {
-        if (SelectedGroupMessages() is { } messages) SelectedMessage = messages[0];
+        var target = CurrentMessageTarget();
+        if (target.Group != null) SelectedMessage = target.One;
+        return target.One;
     }
+
+    private async Task<MailMessageDetail?> DetailToAnswerAsync() =>
+        MessageToAnswer() is { } message ? await EnsureDetailAsync(message) : null;
 
     /// <summary>
     /// Opens the Watched Conversations folder and selects the newest message of one conversation.
@@ -7842,7 +8006,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // them, exactly as delete, archive, RemoveVanishedMessages and OnMessagesRemoved all do —
         // otherwise the pane keeps rendering a message that is no longer in the list, and every
         // command gated on IsMessageOpen stays live against it.
-        if (leaving.Any(m => ReferenceEquals(m, SelectedMessage)) || SelectedMessage == null)
+        var keep = SelectionToKeep(leaving);
+        var leavingTheMessage = keep != null && IsReadingHere();
+        if (keep != null || leaving.Any(m => ReferenceEquals(m, SelectedMessage)) || SelectedMessage == null)
         {
             MessageDetail = null;
             IsMessageOpen = false;
@@ -7854,7 +8020,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // user is not on, and their place in the list should stay where it is. Unwatching from a message window
         // usually does count as leaving, since the list's selection stays on the message the window came from.
         var selectionLeaving = SelectedMessage == null || leaving.Contains(SelectedMessage);
-        var landed = selectionLeaving ? LandFocusBeforeRemoval(leaving, parkOnEmptyList: true) : null;
+        var landed = selectionLeaving || leavingTheMessage ? LandFocusBeforeRemoval(leaving, parkOnEmptyList: true, keep) : null;
 
         _rawMessages.RemoveAll(SameConversation);
         foreach (var m in leaving)
@@ -7886,6 +8052,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (selectionLeaving && (landed == null || !Messages.Contains(landed)))
             {
                 SelectedMessage = Messages[Math.Min(firstIndex, Messages.Count - 1)];
+                MessageListFocusRequested?.Invoke();
+            }
+            else if (leavingTheMessage && landed == null)
+            {
                 MessageListFocusRequested?.Invoke();
             }
         }
@@ -8107,6 +8277,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Same reason, same rows: these bypass SetMessages, so the derived watch flag has to be
             // stamped here too or the newest rows speak no watch state while the cached ones do.
             StampWatchedFlags(newMessages);
+            _readStates.BringUpToDate(newMessages);
 
             if (OnlineMode)
             {
@@ -8365,33 +8536,235 @@ public partial class MainViewModel : ObservableObject, IDisposable
     internal static string MarkedReadText(int count) =>
         StringsHelper.Count(count, Strings.MainVm_MarkedRead_One, Strings.MainVm_MarkedRead_Other);
 
-    public Task MarkMessagesReadAsync(IReadOnlyList<MailMessageSummary> messages)
+    /// <summary>The status line after <paramref name="count"/> messages are marked unread.</summary>
+    internal static string MarkedUnreadText(int count) =>
+        StringsHelper.Count(count, Strings.MainVm_MarkedUnread_One, Strings.MainVm_MarkedUnread_Other);
+
+    /// <param name="messages">What the command acts on.</param>
+    /// <param name="report">Speaks the outcome where focus is: in the message body, or from the window the
+    /// command was used in. Null uses the ordinary announcement.</param>
+    public Task MarkMessagesReadAsync(IReadOnlyList<MailMessageSummary> messages, Action<string>? report = null)
     {
-        var unread = messages.Where(m => !m.IsRead).ToList();
-        if (unread.Count == 0) return Task.CompletedTask;
+        SetReadState(messages, isRead: true, report);
+        return Task.CompletedTask;
+    }
 
-        foreach (var m in unread)
-            m.IsRead = true;
+    /// <summary>
+    /// Mark as Unread (#1416), the reverse of <see cref="MarkMessagesReadAsync"/>. A message that is open
+    /// stays open and unread: only opening it again marks it read.
+    /// </summary>
+    /// <inheritdoc cref="MarkMessagesReadAsync"/>
+    public Task MarkMessagesUnreadAsync(IReadOnlyList<MailMessageSummary> messages, Action<string>? report = null)
+    {
+        SetReadState(messages, isRead: false, report);
+        return Task.CompletedTask;
+    }
 
-        StatusText = MarkedReadText(unread.Count);
-
-        _localStore.UpdateIsReadBatchAsync(
-                unread.Select(m => (m.AccountId, m.FolderName, m.MessageId)), true)
-            .LogFaults("local store: update is-read batch");
-
-        foreach (var group in unread.GroupBy(m => (m.AccountId, m.FolderName)))
+    /// <summary>
+    /// Marks messages here, in the store and on the server, and says the outcome once, a refusal included.
+    /// The list's own row decides whether a message needs marking: a window or tab can hold an older copy,
+    /// from before the list was reloaded. Every copy is brought into line. Outbox rows and opened email
+    /// files are on no server, so they are left alone.
+    /// </summary>
+    private void SetReadState(IReadOnlyList<MailMessageSummary> messages, bool isRead, Action<string>? report)
+    {
+        var state = isRead ? "read" : "unread"; // for the log, which stays English
+        var targets = messages.Where(m => !IsOutboxRow(m) && !OpenedMessageService.IsOpenedMessage(m)).ToList();
+        if (targets.Count == 0)
         {
-            var uids = group.Select(m => m.MessageId).ToList();
-            _imap.MarkReadBatchAsync(group.Key.AccountId, group.Key.FolderName, uids)
-                .LogFaults($"mark read batch ({group.Key.FolderName}, {uids.Count} messages)");
+            Say(messages.Count == 0 ? Strings.MainVm_NoMessageSelected
+                : messages.Any(m => IsOutboxRow(m))
+                    ? (isRead ? Strings.MainVm_OutboxCannotBeMarkedRead : Strings.MainVm_OutboxCannotBeMarkedUnread)
+                : Strings.MainWindow_MessageNotInAnyAccount);
+            return;
         }
 
-        // Refresh folder unread counts once the server has the reads (issue #227). Debounced and
-        // server-authoritative so Gmail's cross-label \Seen propagation is reflected in every folder.
-        foreach (var accountId in unread.Select(m => m.AccountId).Distinct())
-            ScheduleFolderCountRefresh(accountId);
+        var (rows, changing) = ApplyReadState(targets, isRead);
+        if (changing.Count == 0)
+        {
+            Say(targets.Count == 1
+                ? (isRead ? Strings.MainVm_MessageAlreadyRead : Strings.MainVm_MessageAlreadyUnread)
+                : (isRead ? Strings.MainVm_MessagesAlreadyRead : Strings.MainVm_MessagesAlreadyUnread));
+            return;
+        }
 
-        return Task.CompletedTask;
+        // The server first: that records the mark, before anything else can apply an older state (#1416).
+        SendReadStateAsync(changing, isRead).LogFaults($"mark {state}");
+        _localStore.UpdateIsReadBatchAsync(
+                changing.Select(m => (m.AccountId, m.FolderName, m.MessageId)), isRead)
+            .LogFaults("local store: update is-read batch");
+        if (!isRead) ReturnUnreadRowsToTheList(rows);
+
+        Say(isRead ? MarkedReadText(changing.Count) : MarkedUnreadText(changing.Count));
+
+        void Say(string text)
+        {
+            if (report is null)
+            {
+                SetStatusAndAnnounce(text);
+                return;
+            }
+            SetStatusSilently(text);
+            report(text);
+        }
+    }
+
+    /// <summary>Sets the state on the messages and on every row in the list that is one of them.</summary>
+    /// <returns>Those rows, and the messages the server has to be told about: one for each whose row did not have
+    /// the state, or whose last mark of it never reached the server.</returns>
+    private (List<MailMessageSummary> Rows, List<MailMessageSummary> Changing) ApplyReadState(
+        IReadOnlyList<MailMessageSummary> targets, bool isRead)
+    {
+        var asked = targets.Select(MessageDeduplicator.PerFolderKeyFor).ToHashSet(StringComparer.Ordinal);
+        // Messages as well: a server pass of All Mail or a saved view adds its rows to that alone.
+        var rows = _rawMessages.Union(Messages, ReferenceEqualityComparer.Instance).Cast<MailMessageSummary>()
+            .Where(m => asked.Contains(MessageDeduplicator.PerFolderKeyFor(m))).ToList();
+
+        var changing = rows.Concat(targets)
+            .DistinctBy(MessageDeduplicator.PerFolderKeyFor)
+            .Where(m => m.IsRead != isRead
+                        || (_marksNotSent.TryGetValue(MessageDeduplicator.PerFolderKeyFor(m), out var failed) && failed == isRead))
+            .ToList();
+        foreach (var m in rows.Concat(targets))
+            m.IsRead = isRead;
+        return (rows, changing);
+    }
+
+    /// <summary>Marks a message read because it has just been opened, here or in its own window. Says nothing.</summary>
+    internal void MarkOpened(MailMessageSummary summary)
+    {
+        if (IsOutboxRow(summary) || OpenedMessageService.IsOpenedMessage(summary)) return;
+
+        // Mark read on the server explicitly rather than relying on the body fetch's \Seen side effect. In
+        // cached mode the detail is usually served from the local store — prefetched messages are cached
+        // without \Seen (PrefetchMessageDetailAsync uses markRead: false) — so GetMessageDetailAsync, the only
+        // thing that flags the server, never runs and the message stays unread in other clients (issue #225).
+        // AddFlags(\Seen) is idempotent, so re-flagging on the cache-miss path, and in online mode, is harmless.
+        // It also records the mark, so a list fetched before this message was opened doesn't show it unread
+        // again (#1416), and refreshes the folder unread counts (issue #227 follow-up).
+        var (_, changing) = ApplyReadState([summary], isRead: true);
+        if (changing.Count > 0) SendReadStateAsync(changing, isRead: true).LogFaults("mark read on open");
+        if (!OnlineMode)
+            _localStore.UpdateIsReadAsync(summary.AccountId, summary.FolderName, summary.MessageId, true)
+                .LogFaults("local store: update is-read");
+    }
+
+    /// <summary>Marks the server never got, by message, and the state each was for. The message shows that state
+    /// here until a sync brings back the server's, so without this, asking again would find nothing to do.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> _marksNotSent = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The one rule for what a message command acts on (#1416, #1469). While reading it is the open message
+    /// and only that, whatever is selected in the list behind it and wherever its row has gone; it never
+    /// falls back to the selection. Otherwise it is what is selected.
+    /// </summary>
+    /// <param name="reading">The user is in the reading pane, or was when they opened the menu, toolbar or
+    /// palette. A message tab covers the list, so there it is the open message without this.</param>
+    internal MessageTarget MessageTargetFor(
+        bool reading, (object Header, IReadOnlyList<MailMessageSummary> Messages)? selectedGroup,
+        Func<IReadOnlyList<MailMessageSummary>> selectedMessages, bool folderTreeFocused)
+    {
+        // The calendar hides the mail selection, and a command must not act on what can't be seen (#1014).
+        if (IsCalendarView && !IsMessageOpen)
+            return new MessageTarget([], FolderTreeFocused: false)
+                { HiddenByCalendar = selectedGroup != null || selectedMessages().Count > 0 };
+
+        if (IsMessageOpen && (reading || !IsMessageListAreaVisible))
+            // Its row now, if it has one: a background reload replaces rows, and a delete takes them out by reference.
+            return new MessageTarget(OpenMessage is { } open ? CurrentRowsFor([open]) : [], FolderTreeFocused: false, IsOpenMessage: true);
+        if (selectedGroup is { } group)
+            return new MessageTarget(group.Messages, folderTreeFocused) { Group = group.Header };
+        var selected = selectedMessages();
+        return new MessageTarget(selected, folderTreeFocused)
+            { One = SelectedMessage is { } current && selected.Contains(current) ? current : null };
+    }
+
+    /// <summary>True while the user is in the open message: focus is there, or it covers the list and focus is not
+    /// in a pane beside it.</summary>
+    private bool IsReadingHere() =>
+        IsMessageOpen && (ReadingPaneHasFocusQuery?.Invoke() == true
+                          || (!IsMessageListAreaVisible && SidePaneHasFocusQuery?.Invoke() != true));
+
+    /// <summary>
+    /// The list's selection, when the open message is among those leaving and the selection is another
+    /// message that isn't (#1469): it stays, rather than moving to a neighbor of a row the user was not on.
+    /// Null otherwise, and in the grouped views, whose trees keep their own place when they are rebuilt.
+    /// </summary>
+    private MailMessageSummary? SelectionToKeep(IReadOnlyList<MailMessageSummary> leaving)
+    {
+        if (ViewMode != ViewMode.Messages || !IsOpenMessageAmong(leaving)) return null;
+        return SelectedMessage is { } selected && !leaving.Any(m => IsSameMessage(m, selected)) && Messages.Contains(selected)
+            ? selected : null;
+    }
+
+    private bool IsOpenMessageAmong(IReadOnlyList<MailMessageSummary> messages) =>
+        IsMessageOpen && OpenMessage is { } open && messages.Any(m => IsSameMessage(m, open));
+
+    private static bool IsSameMessage(MailMessageSummary a, MailMessageSummary b) =>
+        MessageClipboard.KeyOf(a) == MessageClipboard.KeyOf(b);
+
+    /// <summary>
+    /// Sends the marks, one request for each folder, and then refreshes the folders' unread counts: asked for
+    /// sooner, the server would give the old ones. Debounced and server-authoritative, so Gmail's cross-label
+    /// \Seen propagation is reflected in every folder (issue #227).
+    /// </summary>
+    private Task SendReadStateAsync(List<MailMessageSummary> messages, bool isRead) =>
+        Task.WhenAll(messages.GroupBy(m => m.AccountId).Select(async account =>
+        {
+            await Task.WhenAll(account.GroupBy(m => m.FolderName).Select(async folder =>
+            {
+                var ids = folder.Select(m => m.MessageId).ToList();
+                IReadOnlyList<string> notSent = [];
+                try
+                {
+                    await (!isRead ? _imap.MarkUnreadBatchAsync(account.Key, folder.Key, ids)
+                        : ids.Count == 1 ? _imap.MarkReadAsync(account.Key, folder.Key, ids[0])
+                        : _imap.MarkReadBatchAsync(account.Key, folder.Key, ids));
+                }
+                catch (Exception ex)
+                {
+                    notSent = ex is MarksNotSentException some ? some.MessageIds : ids;
+                    LogService.Log($"mark {(isRead ? "read" : "unread")} ({folder.Key}, {notSent.Count} of {ids.Count} messages)", ex);
+                }
+                foreach (var m in folder)
+                {
+                    if (notSent.Contains(m.MessageId)) _marksNotSent[MessageDeduplicator.PerFolderKeyFor(m)] = isRead;
+                    else _marksNotSent.TryRemove(MessageDeduplicator.PerFolderKeyFor(m), out _);
+                }
+            }));
+            ScheduleFolderCountRefresh(account.Key);
+        }));
+
+    /// <summary>
+    /// The Unread filter drops a row once its message is read. Marked unread, it comes back if the view shows
+    /// it now. Nothing is taken out, as with Mark as Read.
+    /// </summary>
+    private void ReturnUnreadRowsToTheList(List<MailMessageSummary> rows)
+    {
+        var shown = new HashSet<MailMessageSummary>(Messages, ReferenceEqualityComparer.Instance);
+        var comingBack = rows.Where(m => !shown.Contains(m) && ShouldShowInList(m)).ToList();
+        if (comingBack.Count > 0 && ApplyArrivalsAndStateChanges([], comingBack))
+            RebuildActiveGroupView();
+    }
+
+    /// <summary>The row to land on when these leave: the first after them that stays, or else the last before them.</summary>
+    private MailMessageSummary? FindSurvivorOf(IReadOnlyList<MailMessageSummary> leaving)
+    {
+        var doomed = new HashSet<MailMessageSummary>(leaving);
+
+        var first = int.MaxValue;
+        foreach (var m in leaving)
+        {
+            var i = Messages.IndexOf(m);
+            if (i >= 0 && i < first) first = i;
+        }
+        if (first == int.MaxValue) return null;
+
+        for (var i = first + 1; i < Messages.Count; i++)
+            if (!doomed.Contains(Messages[i])) return Messages[i];
+        for (var i = first - 1; i >= 0; i--)
+            if (!doomed.Contains(Messages[i])) return Messages[i];
+        return null;
     }
 
     /// <summary>
@@ -8419,34 +8792,17 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     /// <param name="parkOnEmptyList">When every row is leaving, clear the selection and ask for focus on the list
     /// itself, before the rows go (#670, move and unwatch). Delete leaves it false.</param>
-    private MailMessageSummary? FindSurvivorOf(IReadOnlyList<MailMessageSummary> leaving)
-    {
-        var doomed = new HashSet<MailMessageSummary>(leaving);
-
-        var first = int.MaxValue;
-        foreach (var m in leaving)
-        {
-            var i = Messages.IndexOf(m);
-            if (i >= 0 && i < first) first = i;
-        }
-        if (first == int.MaxValue) return null;
-
-        for (var i = first + 1; i < Messages.Count; i++)
-            if (!doomed.Contains(Messages[i])) return Messages[i];
-        for (var i = first - 1; i >= 0; i--)
-            if (!doomed.Contains(Messages[i])) return Messages[i];
-        return null;
-    }
-
-    private MailMessageSummary? LandFocusBeforeRemoval(IReadOnlyList<MailMessageSummary> leaving, bool parkOnEmptyList = false)
+    /// <param name="keep">From <see cref="SelectionToKeep"/>: land here rather than on a neighbor.</param>
+    private MailMessageSummary? LandFocusBeforeRemoval(IReadOnlyList<MailMessageSummary> leaving, bool parkOnEmptyList = false,
+        MailMessageSummary? keep = null)
     {
         // The group trees own their own focus after RebuildActiveGroupView replaces their items;
         // this is the flat list's business only.
         if (ViewMode != ViewMode.Messages) return null;
 
-        if (!leaving.Any(Messages.Contains)) return null;   // none of them are in the flat list
+        if (keep == null && !leaving.Any(Messages.Contains)) return null;   // none of them are in the flat list
 
-        var landing = FindSurvivorOf(leaving);
+        var landing = keep ?? FindSurvivorOf(leaving);
         if (landing == null)
         {
             // The whole list is leaving, so there is no survivor to land on. Move and unwatch put focus on the list
@@ -8479,10 +8835,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// a message tab, or opening an invitation's source message and closing it. A message window
     /// deletes through <see cref="DeleteMessagesAsync"/> directly and is not affected.
     /// </summary>
-    private bool MailSelectionHiddenByCalendar()
+    private bool MailSelectionHiddenByCalendar(MessageTarget target)
     {
-        if (!IsCalendarView || IsMessageOpen || (SelectedMessage == null && SelectedGroupMessages() == null))
-            return false;
+        if (!target.HiddenByCalendar) return false;
         SelectedMessage = null;
         SetStatus(Strings.MainVm_NoMessageSelected, AnnouncementCategory.Result);
         return true;
@@ -8491,12 +8846,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task DeleteMessageAsync()
     {
-        if (MailSelectionHiddenByCalendar()) return;
+        var target = CurrentMessageTarget();
+        if (MailSelectionHiddenByCalendar(target)) return;
         // A selected group header deletes the whole group, as the group trees' own Delete key and
         // the group context menus already do (issue #566).
-        if (SelectedGroupMessages() is { } group) { await DeleteMessagesAsync(group); return; }
-        if (SelectedMessage == null) return;
-        await DeleteMessagesAsync([SelectedMessage]);
+        await DeleteMessagesAsync(target.Messages);
     }
 
     /// <summary>
@@ -8543,8 +8897,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         SetStatus(StringsHelper.Count(toDelete.Count, Strings.MainVm_Deleting_One, Strings.MainVm_Deleting_Other),
             toDelete.Count == 1 ? AnnouncementCategory.Silent : AnnouncementCategory.MessageAction);
         IsBusy        = true;
+        var keep = SelectionToKeep(toDelete);
+        var pageCloses = IsMessageOpen;
+        var focusList = pageCloses && IsReadingHere() && (LeavesTheListAsItIs(toDelete) || LeavesNoRow(toDelete));
         MessageDetail = null;
         IsMessageOpen = false;
+        CloseTabsOf(toDelete, pageCloses);
 
         // ── Step 1: Remove from UI immediately (before IMAP call) ─────────────
         // Matches the "mark as deleted" pattern used by clients like Outlook:
@@ -8554,7 +8912,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         //
         // Focus lands on the surviving row FIRST, so that none of the rows about to be removed is
         // the one holding keyboard focus — see LandFocusBeforeRemoval (issue #667).
-        var landed = LandFocusBeforeRemoval(toDelete);
+        var landed = LandFocusBeforeRemoval(toDelete, keep: keep);
 
         int removed = 0;
         foreach (var msg in toDelete)
@@ -8583,7 +8941,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (landed == null || !Messages.Contains(landed))
             {
                 var landIdx = Math.Max(0, Math.Min(minIdx, Messages.Count - 1));
-                SelectedMessage = Messages[landIdx];
+                SelectedMessage = keep ?? Messages[landIdx];
                 MessageListFocusRequested?.Invoke();
             }
         }
@@ -8598,7 +8956,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             SelectedMessage = null;
         }
 
+        if (focusList) MessagePanelFocusRequested?.Invoke(false);
+
         // ── Step 2: IMAP delete + local store cleanup ────────────────────────────
+        var batches = BatchesOf(toDelete);
         var affectedFolders = new List<(Guid AccountId, MailFolderModel Folder)>();
         // Messages left alone because their account has no Trash and the user chose not to delete
         // them permanently (#999). They are still on the server and in the cache, so they go back.
@@ -8614,37 +8975,34 @@ public partial class MainViewModel : ObservableObject, IDisposable
             using var actionCts = CancellationTokenSource.CreateLinkedTokenSource(_messageActionShutdownCts.Token);
             var ct = actionCts.Token;
 
-            var groups = toDelete.GroupBy(m => (m.AccountId, m.FolderName));
-            foreach (var group in groups)
+            foreach (var (key, group, uids) in batches)
             {
-                var uids = group.Select(m => m.MessageId).ToList();
-
                 // Messages already in Trash must be permanently deleted (expunge);
                 // moving them to trash again is a no-op on most servers. Exactly the folders the
                 // user agreed to above (inTrash), not a fresh lookup.
-                var sourceFolder = CachedFolder(group.Key.AccountId, group.Key.FolderName);
+                var sourceFolder = CachedFolder(key.AccountId, key.FolderName);
                 if (sourceFolder != null)
-                    affectedFolders.Add((group.Key.AccountId, sourceFolder));
+                    affectedFolders.Add((key.AccountId, sourceFolder));
 
-                if (inTrash.Contains(group.Key))
+                if (inTrash.Contains(key))
                     await _imap.PermanentlyDeleteBatchAsync(
-                        group.Key.AccountId, group.Key.FolderName, uids, ct);
+                        key.AccountId, key.FolderName, uids, ct);
                 else
                 {
                     try
                     {
                         await _imap.MoveToTrashBatchAsync(
-                            group.Key.AccountId, group.Key.FolderName, uids, ct);
+                            key.AccountId, key.FolderName, uids, ct);
                     }
                     catch (TrashFolderNotFoundException)
                     {
                         // Nothing has been done to them on the server. Deleting them anyway cannot be
                         // undone, so it is the user's call (#999).
-                        if (!permanentAnswers.TryGetValue(group.Key.AccountId, out var permanently))
+                        if (!permanentAnswers.TryGetValue(key.AccountId, out var permanently))
                         {
                             permanently = ConfirmPermanentDeleteWithoutTrash(
-                                group.Key.AccountId, toDelete.Count(m => m.AccountId == group.Key.AccountId));
-                            permanentAnswers[group.Key.AccountId] = permanently;
+                                key.AccountId, toDelete.Count(m => m.AccountId == key.AccountId));
+                            permanentAnswers[key.AccountId] = permanently;
                         }
                         if (!permanently)
                         {
@@ -8652,12 +9010,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
                             continue;
                         }
                         await _imap.PermanentlyDeleteBatchAsync(
-                            group.Key.AccountId, group.Key.FolderName, uids, ct);
+                            key.AccountId, key.FolderName, uids, ct);
                     }
                 }
 
                 if (!OnlineMode)
-                    await _localStore.DeleteSummariesAsync(group.Key.AccountId, group.Key.FolderName, uids);
+                    await _localStore.DeleteSummariesAsync(key.AccountId, key.FolderName, uids);
             }
 
             // Now the server deletes have landed, refresh folder unread counts — but only if an
@@ -8886,11 +9244,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task ArchiveMessageAsync()
     {
-        if (MailSelectionHiddenByCalendar()) return;
-        if (SelectedGroupMessages() is { } group) { await ArchiveMessagesAsync(group); return; }
-        if (SelectedMessage == null) return;
-        if (IsOutboxRow(SelectedMessage)) { SetStatus(OutboxRowHint, AnnouncementCategory.Result); return; }
-        await ArchiveMessagesAsync([SelectedMessage]);
+        var target = CurrentMessageTarget();
+        if (MailSelectionHiddenByCalendar(target) || target.One is not { } first) return;
+        // A list shows one folder, so it is all Outbox or none of it.
+        if (IsOutboxRow(first)) { SetStatus(OutboxRowHint, AnnouncementCategory.Result); return; }
+        await ArchiveMessagesAsync(target.Messages);
     }
 
     /// <summary>
@@ -8979,15 +9337,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (toArchive.Count == 0) return;
 
         // Build the per-group plan up front so we only touch messages we can actually archive.
-        var plan = new List<(IGrouping<(Guid AccountId, string FolderName), MailMessageSummary> Group, MailFolderModel Dest)>();
+        var plan = new List<((Guid AccountId, string FolderName) Key, List<MailMessageSummary> Group, List<string> Ids, MailFolderModel Dest)>();
         bool anyMissingArchive = false;
-        foreach (var group in toArchive.GroupBy(m => (m.AccountId, m.FolderName)))
+        foreach (var (key, group, ids) in BatchesOf(toArchive))
         {
-            var dest = ResolveArchiveFolder(group.Key.AccountId);
+            var dest = ResolveArchiveFolder(key.AccountId);
             if (dest == null) { anyMissingArchive = true; continue; }
             // Already in the archive folder → nothing to do.
-            if (dest.FullName.Equals(group.Key.FolderName, StringComparison.OrdinalIgnoreCase)) continue;
-            plan.Add((group, dest));
+            if (dest.FullName.Equals(key.FolderName, StringComparison.OrdinalIgnoreCase)) continue;
+            plan.Add((key, group, ids, dest));
         }
 
         if (plan.Count == 0)
@@ -9004,13 +9362,17 @@ public partial class MainViewModel : ObservableObject, IDisposable
         SetStatus(StringsHelper.Count(actionable.Count, Strings.MainVm_Archiving_One, Strings.MainVm_Archiving_Other),
             actionable.Count == 1 ? AnnouncementCategory.Silent : AnnouncementCategory.MessageAction);
         IsBusy        = true;
+        var keep = SelectionToKeep(actionable);
+        var pageCloses = IsMessageOpen;
+        var focusList = pageCloses && IsReadingHere() && (LeavesTheListAsItIs(actionable) || LeavesNoRow(actionable));
         MessageDetail = null;
         IsMessageOpen = false;
+        CloseTabsOf(actionable, pageCloses);
 
         // ── Step 1: Remove from UI immediately (same optimistic pattern as delete) ──
         // Focus lands on the surviving row before anything leaves the list, for the reason set out
         // in LandFocusBeforeRemoval (issue #667).
-        var landed = LandFocusBeforeRemoval(actionable);
+        var landed = LandFocusBeforeRemoval(actionable, keep: keep);
 
         foreach (var msg in actionable)
             Messages.Remove(msg);
@@ -9030,7 +9392,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (landed == null || !Messages.Contains(landed))
             {
                 var landIdx = Math.Max(0, Math.Min(minIdx, Messages.Count - 1));
-                SelectedMessage = Messages[landIdx];
+                SelectedMessage = keep ?? Messages[landIdx];
                 MessageListFocusRequested?.Invoke();
             }
         }
@@ -9042,6 +9404,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             SelectedMessage = null;
         }
 
+        if (focusList) MessagePanelFocusRequested?.Invoke(false);
+
         // ── Step 2: IMAP move + local store cleanup ──
         var affectedFolders = new List<(Guid AccountId, MailFolderModel Folder)>();
         try
@@ -9051,23 +9415,21 @@ public partial class MainViewModel : ObservableObject, IDisposable
             using var actionCts = CancellationTokenSource.CreateLinkedTokenSource(_messageActionShutdownCts.Token);
             var ct = actionCts.Token;
 
-            foreach (var (group, dest) in plan)
+            foreach (var (key, _, uids, dest) in plan)
             {
-                var uids = group.Select(m => m.MessageId).ToList();
-
-                if (_cachedFolders.TryGetValue(group.Key.AccountId, out var acctFolders))
+                if (_cachedFolders.TryGetValue(key.AccountId, out var acctFolders))
                 {
                     var sourceFolder = acctFolders.FirstOrDefault(f =>
-                        f.FullName.Equals(group.Key.FolderName, StringComparison.OrdinalIgnoreCase));
+                        f.FullName.Equals(key.FolderName, StringComparison.OrdinalIgnoreCase));
                     if (sourceFolder != null)
-                        affectedFolders.Add((group.Key.AccountId, sourceFolder));
+                        affectedFolders.Add((key.AccountId, sourceFolder));
                 }
 
                 await _imap.MoveMessagesAsync(
-                    group.Key.AccountId, group.Key.FolderName, uids, dest.FullName, ct);
+                    key.AccountId, key.FolderName, uids, dest.FullName, ct);
 
                 if (!OnlineMode)
-                    await _localStore.DeleteSummariesAsync(group.Key.AccountId, group.Key.FolderName, uids);
+                    await _localStore.DeleteSummariesAsync(key.AccountId, key.FolderName, uids);
             }
 
             // Archiving an unread message changes the source and destination folder counts; refresh
@@ -9293,24 +9655,23 @@ public partial class MainViewModel : ObservableObject, IDisposable
     // focusedFolder overrides SelectedFolder for pane 2: the folder tree's TreeView
     // updates its internal SelectedItem on arrow-key navigation but has no
     // SelectedItemChanged handler, so SelectedFolder lags until Enter commits it.
-    // focusedMessage overrides SelectedMessage for pane 3: grouped-tree OnSelectedItemChanged
-    // only fires for individual MailMessageSummary items, not group headers, so SelectedMessage
-    // is stale when a ConversationGroup or SenderGroup header is focused.
+    // focusedMessage overrides what a message command would act on, which is what panes 3 and 4 show.
     public async Task ShowPropertiesAsync(int paneIndex, MailFolderModel? focusedFolder = null, MailMessageSummary? focusedMessage = null)
     {
         // pane 0 means toolbar or unknown focus (e.g. command palette has focus, or WPF
         // moved focus to the menu bar when Alt was pressed). Fall back to whichever
         // context item is most specifically selected so the command still does something
         // useful from the command palette or via Alt+Enter with menu-bar focus.
+        focusedMessage ??= CurrentMessageTarget().One;
         if (paneIndex == 0)
         {
-            if (focusedMessage != null || SelectedMessage != null) paneIndex = 3;
-            else if (SelectedFolder != null)                       paneIndex = 2;
-            else if (SelectedAccount != null)                      paneIndex = 1;
+            if (focusedMessage != null)          paneIndex = 3;
+            else if (SelectedFolder != null)     paneIndex = 2;
+            else if (SelectedAccount != null)    paneIndex = 1;
             else return;
         }
 
-        if ((paneIndex == 3 || paneIndex == 4) && (focusedMessage ?? SelectedMessage) is { } msg)
+        if ((paneIndex == 3 || paneIndex == 4) && focusedMessage is { } msg)
         {
             // Load detail if not already open (detail may already be in MessageDetail
             // when the reading pane is open for this message).
@@ -9368,8 +9729,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task Reply()
     {
-        RetargetToGroupNewest();
-        var detail = await EnsureDetailAsync();
+        var detail = await DetailToAnswerAsync();
         if (detail == null) return;
         ReplyToMessage(detail, all: false);
     }
@@ -9422,7 +9782,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>True when <paramref name="detail"/> is <paramref name="summary"/>'s message: same account,
     /// folder and id.</summary>
-    private static bool IsDetailOf(MailMessageDetail detail, MailMessageSummary summary) =>
+    internal static bool IsDetailOf(MailMessageDetail detail, MailMessageSummary summary) =>
         detail.MessageId  == summary.MessageId
         && detail.AccountId  == summary.AccountId
         && detail.FolderName == summary.FolderName;
@@ -9441,8 +9801,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task ReplyAll()
     {
-        RetargetToGroupNewest();
-        var detail = await EnsureDetailAsync();
+        var detail = await DetailToAnswerAsync();
         if (detail == null) return;
         ReplyToMessage(detail, all: true);
     }
@@ -9450,9 +9809,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task Forward()
     {
-        // No-op when a group command already set the target to this same newest message.
-        RetargetToGroupNewest();
-        var detail = await EnsureDetailAsync();
+        var detail = await DetailToAnswerAsync();
         if (detail == null) return;
         await ForwardMessageAsync(detail);
     }
@@ -9625,14 +9982,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public MailMessageDetail? LoadedDetailFor(MailMessageSummary summary) =>
         MessageDetail is { } detail && IsDetailOf(detail, summary) ? detail : null;
 
-    // Returns MessageDetail if already loaded for the message (the selected one unless another is
-    // given), otherwise fetches it (cache then IMAP) so compose can always proceed.
+    // Returns MessageDetail if already loaded for the message, otherwise fetches it (cache then IMAP) so compose can always proceed.
     // Deliberately bypasses SelectMessageCommand to avoid concurrent-execution
     // guards on that command and to avoid opening the reading pane as a side-effect.
-    private async Task<MailMessageDetail?> EnsureDetailAsync(MailMessageSummary? message = null)
+    private async Task<MailMessageDetail?> EnsureDetailAsync(MailMessageSummary summary)
     {
-        var summary = message ?? SelectedMessage;
-        if (summary == null) return null;
         if (IsOutboxRow(summary))
         {
             SetStatus(OutboxRowHint, AnnouncementCategory.Result);
@@ -9754,9 +10108,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void CreateRuleFromMessage()
     {
         // On a group header the rule comes from its newest message, the same one Reply answers.
-        RetargetToGroupNewest();
-        var source = SelectedMessage;
-        if (source == null) return;
+        if (MessageToAnswer() is not { } source) return;
 
         CreateRuleFromMessageRequested?.Invoke(this, RuleTemplateFor(source));
     }
@@ -9908,11 +10260,39 @@ public partial class MainViewModel : ObservableObject, IDisposable
         return ids;
     }
 
+    /// <summary>
+    /// Whether opening <paramref name="target"/> in a window means compose, since it is a draft or in the Outbox.
+    /// It goes by the message's own folder: opened in compose, any other message would be taken for the server
+    /// copy of a draft, which saving or sending it removes (#1469). The folder that is open can't say, with a
+    /// message in a tab, or while its list still shows the last folder's rows. A draft listed anywhere but a
+    /// Drafts folder, All Mail say, opens to read.
+    /// </summary>
+    internal bool ReopensInCompose(MessageTarget target) =>
+        target.One is { } message
+        && (IsOutboxRow(message) || (IsDraft(message) && (target.IsOpenMessage || IsSelectedFolderDrafts)));
+
+    /// <summary>True when <paramref name="message"/> is in a Drafts folder. The open folder counts for its own rows
+    /// even if the folder list isn't known yet.</summary>
+    private bool IsDraft(MailMessageSummary message) =>
+        CachedFolder(message.AccountId, message.FolderName)?.Kind == SpecialFolderKind.Drafts
+        || (SelectedFolder is { Kind: SpecialFolderKind.Drafts } open && open.AccountId == message.AccountId
+            && string.Equals(open.FullName, message.FolderName, StringComparison.Ordinal));
+
+    /// <summary>Opens a draft, or an Outbox item, in compose.</summary>
+    internal Task ReopenInComposeAsync(MailMessageSummary message) =>
+        IsOutboxRow(message) ? OpenOutboxItemCommand.ExecuteAsync(message) : OpenDraftCommand.ExecuteAsync(message);
+
+    /// <summary>Opens <paramref name="summary"/>, a draft, in compose. Refuses any other message, since compose
+    /// deletes the message it was opened from.</summary>
     [RelayCommand]
-    private async Task OpenDraftAsync()
+    private async Task OpenDraftAsync(MailMessageSummary? summary)
     {
-        var summary = SelectedMessage;
         if (summary == null || SelectedAccount == null) return;
+        if (!IsDraft(summary))
+        {
+            SetStatus(Strings.MainVm_MessageNotADraft, AnnouncementCategory.Result);
+            return;
+        }
 
         IsBusy = true;
         StatusText = Strings.MainVm_OpeningDraft;
@@ -10043,14 +10423,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         AccountMatchingFrom(message.From, Accounts)?.Id ?? SendingAccountFor(message);
 
     /// <summary>
-    /// Edit as New Message (#1151), on the selection: the selected message, or a group header's newest,
-    /// as Forward acts on.
+    /// Edit as New Message (#1151), on the message Forward acts on.
     /// </summary>
     [RelayCommand]
     private async Task EditAsNewMessage()
     {
-        RetargetToGroupNewest();
-        if (SelectedMessage is not { } summary) return;
+        if (MessageToAnswer() is not { } summary) return;
         if (await DetailForEditAsNewAsync(summary, shown: null) is { } detail)
             await EditAsNewMessageAsync(detail);
     }
@@ -10270,6 +10648,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
             }));
     }
 
+    /// <summary>
+    /// Set by the View: whether the command now running was asked for from the folder tree, by a key
+    /// or by a menu, the toolbar or the command palette entered from it, and the tree's selection.
+    /// Empty Trash then acts on that selection rather than the open folder (#1278).
+    /// </summary>
+    public Func<(bool InTree, FolderTreeNode? Selected)>? FolderTreePlaceRequested { get; set; }
+
+    /// <summary>Set by the View: whether focus is in the folder tree now, and so must be left there.</summary>
+    public Func<bool>? FolderTreeHoldsFocusRequested { get; set; }
+
     [RelayCommand]
     private async Task EmptyTrashAsync()
     {
@@ -10342,12 +10730,62 @@ public partial class MainViewModel : ObservableObject, IDisposable
         return selectedAccountId is { } id ? [id] : own.Take(1).ToList();
     }
 
+    /// <summary>
+    /// Whose Trash Empty Trash empties from an item in the folder tree (#1278): a folder, a view or an
+    /// All folder as when it is open (<see cref="EmptyTrashScope"/>), an account that account, and a
+    /// path level that is not itself a folder the account it is in. Null for a section heading and
+    /// anything in the calendar: neither is an account's mail, and falling back to the open folder
+    /// would empty an account the user is not on.
+    /// </summary>
+    internal static IReadOnlyList<Guid>? EmptyTrashScopeForNode(
+        FolderTreeNode node, IEnumerable<SavedView> savedViews, IEnumerable<AccountModel> accounts)
+    {
+        if (node.SectionKey is not null || node.IsCalendarNode) return null;
+        if (node.Folder is { } folder) return EmptyTrashScope(folder, null, savedViews, accounts);
+        if (node.AccountId is { } account) return [account];
+
+        var inside = FlattenFolderNodes(node.Children)
+            .Select(n => n.Folder?.AccountId ?? Guid.Empty).Where(id => id != Guid.Empty).Distinct().ToList();
+        return inside.Count == 1 ? inside : null;
+    }
+
+    private static IEnumerable<FolderTreeNode> FlattenFolderNodes(IEnumerable<FolderTreeNode> nodes) =>
+        nodes.SelectMany(n => FlattenFolderNodes(n.Children).Prepend(n));
+
+    /// <summary>Ends the question with no folder open, in place of the sentence that says Settings turns it off.</summary>
+    internal static string EmptyTrashAsksWithNoFolder => Strings.MainVm_EmptyTrashAsksWithNoFolder;
+
+    /// <summary>The same, when the folder tree would empty other accounts than the open folder would.</summary>
+    internal static string EmptyTrashAsksForAnotherAccount => Strings.MainVm_EmptyTrashAsksForAnotherAccount;
+
+    /// <summary>
+    /// Why Empty Trash asks whatever Settings says, or null when Settings decides: with more than one
+    /// account, no folder is open to say which is meant, or the folder tree's selection would empty not
+    /// exactly the accounts the open folder would.
+    /// </summary>
+    private string? WhyEmptyTrashAlwaysAsks(bool inTree, IEnumerable<AccountModel> accountsToEmpty)
+    {
+        if (Accounts.Count < 2) return null;
+        if (SelectedFolder is null) return EmptyTrashAsksWithNoFolder;
+        if (!inTree) return null;
+        var open = EmptyTrashScope(SelectedFolder, null, SavedViews, Accounts);
+        return open is not null
+            && Accounts.Select(a => a.Id).Where(open.Contains).ToHashSet().SetEquals(accountsToEmpty.Select(a => a.Id))
+            ? null : EmptyTrashAsksForAnotherAccount;
+    }
+
     private async Task EmptyTrashOnceAsync()
     {
+        // Read once, before anything is waited for: this is where the user was when they asked.
+        var (inTree, treeNode) = FolderTreePlaceRequested?.Invoke() ?? default;
         // Search results never empty anything, whatever the search covered: a search within All Inboxes
         // shows a few messages, and emptying every account's Trash from them was a surprise (#1289).
         var searching = IsSearchFiltering;
-        var scope = searching ? null : EmptyTrashScope(SelectedFolder, SelectedAccount?.Id, SavedViews, Accounts);
+        var scope = searching ? null
+            // In the tree with nothing selected there is no account to act on. Never the open folder's:
+            // that is not where the user is.
+            : inTree ? (treeNode is null ? null : EmptyTrashScopeForNode(treeNode, SavedViews, Accounts))
+            : EmptyTrashScope(SelectedFolder, SelectedAccount?.Id, SavedViews, Accounts);
         var accountsToEmpty = scope is null ? [] : Accounts.Where(a => scope.Contains(a.Id)).ToList();
         // A scope whose accounts are all gone (a saved view of a removed account) is refused the same way.
         if (accountsToEmpty.Count == 0)
@@ -10370,16 +10808,38 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        bool viewingTrash = SelectedFolder?.Kind == SpecialFolderKind.Trash
-                         || SelectedFolder?.FullName == AllTrashFolder.FullName;
-        // The folder on show when the key was pressed: the server's answer can take a moment.
+        var alwaysAsks = WhyEmptyTrashAlwaysAsks(inTree, accountsToEmpty);
+
+        // The folder on show when the key was pressed: the server's answer, the question and the
+        // emptying can each take a moment, and another folder can be open after any of them.
         var questionAsked = SelectedFolder;
+        // Whether the list on show is this account's Trash. The folder tree can empty another account's
+        // Trash than the open one (#1278), and then the rows on show say nothing about it.
+        bool ShowsTrashOf(AccountModel a) =>
+            SelectedFolder?.FullName == questionAsked?.FullName && SelectedFolder?.AccountId == questionAsked?.AccountId
+            && (questionAsked?.FullName == AllTrashFolder.FullName
+                || (questionAsked?.Kind == SpecialFolderKind.Trash && questionAsked.AccountId == a.Id));
         // Accounts the question left out because their lookup found no Trash. They are never emptied
         // after it: the emptying looks again, and a Trash made meanwhile would go without being named.
         var leftOut = new HashSet<Guid>();
+        // The folder the question was about, for each account whose folder is known. Only that folder is
+        // emptied: a Trash known only by its name could be another folder by then.
+        var askedAbout = new Dictionary<Guid, string>();
+        var asked = false;
 
-        // Confirmation dialog (if enabled in settings).
-        if (_configService.Load().ConfirmEmptyTrash && DestructiveConfirmationRequested != null)
+        // Two accounts with one name are told apart by their address, even when only one is listed.
+        var labels = Accounts.GroupBy(a => a.AccountLabel, StringComparer.OrdinalIgnoreCase)
+            .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        string NameOf(AccountModel a) =>
+            labels.Contains(a.AccountLabel) && a.AccountLabel != a.Username
+                ? StringsHelper.Format(Strings.MainVm_AccountWithAddress, a.AccountLabel, a.Username) : a.AccountLabel;
+        // The result names whose Trash it was whenever there is another account it could have been.
+        Func<AccountModel, string>? nameInResult = Accounts.Count > 1 ? NameOf : null;
+
+        // Confirmation dialog (if enabled in settings). Always asked when no folder is open, or the folder
+        // tree is on another account than the open folder: nothing else says whose mail would go, and focus
+        // can end up in the tree without the user having gone there (#1473). With no one to ask, that is a No.
+        if (alwaysAsks is not null || (_configService.Load().ConfirmEmptyTrash && DestructiveConfirmationRequested != null))
         {
             // The server's count first (below). Failing that: when the user is already viewing a trash
             // folder, _rawMessages contains exactly what is displayed — use that count. Otherwise the
@@ -10397,14 +10857,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
             var serverCounts = surveys.Where(r => r.Count is not null).ToDictionary(r => r.Account.Id, r => r.Count!.Value);
             var listed = lookups.Where(r => r.Lookup?.AccountHasNoTrash != true).Select(r => r.Account).ToList();
             leftOut.UnionWith(lookups.Where(r => r.Lookup?.AccountHasNoTrash == true).Select(r => r.Account.Id));
-            // Two accounts with one name are told apart by their address, even when only one is listed.
-            var labels = Accounts.GroupBy(a => a.AccountLabel, StringComparer.OrdinalIgnoreCase)
-                .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var (account, lookup) in lookups)
+                if (lookup?.Folder is { } folder) askedAbout[account.Id] = folder.FullName;
             var perAccount = listed
-                .Select(a => (Account: labels.Contains(a.AccountLabel) && a.AccountLabel != a.Username ? StringsHelper.Format(Strings.MainVm_AccountWithAddress, a.AccountLabel, a.Username) : a.AccountLabel,
+                .Select(a => (Account: NameOf(a),
                     Count: serverCounts.TryGetValue(a.Id, out var onServer)
                     ? onServer
-                    : NonZeroOrUnknown(viewingTrash
+                    : NonZeroOrUnknown(ShowsTrashOf(a)
                     ? _rawMessages.Count(m => m.AccountId == a.Id)
                     : _cachedFolders.TryGetValue(a.Id, out var folders)
                         ? folders.Where(f => f.Kind == SpecialFolderKind.Trash).Sum(f => f.MessageCount)
@@ -10420,13 +10879,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 // for good elsewhere, or before a sync): take them out, as emptying would have. Only from
                 // that folder: an account can have other folders that look like Trash ("Deleted Items"
                 // beside a tagged "Trash"), which the count says nothing about.
-                if (viewingTrash && SelectedFolder?.FullName == questionAsked?.FullName
-                    && SelectedFolder?.AccountId == questionAsked?.AccountId)
+                var shown = listed.Where(ShowsTrashOf).ToList();
+                if (shown.Count > 0)
                 {
                     var countedFolder = surveys
                         .Where(r => r.Lookup?.Folder is not null)
                         .ToDictionary(r => r.Account.Id, r => r.Lookup!.Folder!.FullName);
-                    RemoveEmptiedTrashFromList(listed, countedFolder);
+                    RemoveEmptiedTrashFromList(shown, countedFolder);
                 }
                 // A result, said once: nothing was lost and there is nothing to decide.
                 SetStatusAndAnnounce(empty);
@@ -10438,7 +10897,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // only for work that was lost or blocked, or a decision; see CLAUDE.md).
             if (perAccount.Count == 0)
             {
-                var none = DescribeEmptyTrash(accountsToEmpty.Count, [], accountsToEmpty, [], 0, false);
+                var none = DescribeEmptyTrash(accountsToEmpty, [], accountsToEmpty, [], 0, false, nameInResult);
                 if (InformationRequested is { } tell)
                 {
                     SetStatusSilently(none);
@@ -10451,25 +10910,27 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 return;
             }
             var confirmed = DestructiveConfirmationRequested?.Invoke(
-                    EmptyTrashQuestion(perAccount) + NestedTrashNote(lookups) + "\n\n" + Strings.MainVm_EmptyTrashTurnOff,
+                    EmptyTrashQuestion(perAccount) + NestedTrashNote(lookups) + "\n\n"
+                        + (alwaysAsks ?? Strings.MainVm_EmptyTrashTurnOff),
                     Strings.MainVm_EmptyTrashTitle) == true;
             if (!confirmed) return;
+            asked = true;
         }
 
         // The guard covers the lookup and the question only, as Delete Folder's does. Only this
         // request can hold it at this point.
         _emptyTrashQuestion = null;
 
-        LogService.Log($"EmptyTrash: viewingTrash={viewingTrash} folder='{SelectedFolder?.FullName}' accounts={accountsToEmpty.Count}");
+        LogService.Log($"EmptyTrash: fromTree={inTree} folder='{SelectedFolder?.FullName}' accounts={accountsToEmpty.Count}");
 
         StatusText = Strings.MainVm_EmptyingTrash;
         IsBusy = true;
-        var startedIn = SelectedFolder;
         var failures = new List<(AccountModel Account, string Reason)>();
         var noTrashFolder = new List<AccountModel>();
         var removedMail = new List<AccountModel>();
         var totalDeleted = 0;
         var confirmedByCheck = false;
+        var refused = false;
         try
         {
             // Every account gets its turn, with its own time limit, and is judged on its own: one that
@@ -10484,13 +10945,34 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
                 try
                 {
-                    var deleted = await _imap.EmptyTrashAsync(account.Id, cts.Token);
+                    if (asked && !askedAbout.ContainsKey(account.Id))
+                    {
+                        // The lookup for the question had no answer, so the question named no folder.
+                        // One inside another folder, "Clients/Trash", would have been named.
+                        var lookup = await _imap.FindTrashFolderAsync(account.Id, cts.Token);
+                        if (lookup.AccountHasNoTrash) throw new TrashFolderNotFoundException();
+                        if (lookup.Folder is { IsNested: true }) throw new TrashFolderChangedException();
+                        // Still no answer: emptying would look a third time and tell nobody what it found.
+                        if (lookup.Folder is null && !lookup.IsFixed)
+                            throw new TrashFolderChangedException(Strings.MainVm_EmptyTrashReasonTrashUnknown);
+                        if (lookup.Folder is { } found) askedAbout[account.Id] = found.FullName;
+                    }
+                    var deleted = askedAbout.TryGetValue(account.Id, out var folder)
+                        ? await _imap.EmptyTrashFolderAsync(account.Id, folder, cts.Token)
+                        : await _imap.EmptyTrashAsync(account.Id, cts.Token);
                     totalDeleted += deleted;
                     if (deleted > 0) removedMail.Add(account);
                 }
                 catch (TrashFolderNotFoundException)
                 {
                     noTrashFolder.Add(account);
+                }
+                catch (TrashFolderChangedException ex)
+                {
+                    // Nothing was tried, so an empty Trash now would not mean this worked.
+                    refused = true;
+                    LogService.Log($"EmptyTrash refused for {account.Id}: {ex.Message}");
+                    failures.Add((account, EmptyTrashFailureReason(ex)));
                 }
                 catch (Exception ex)
                 {
@@ -10533,18 +11015,27 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         // Only update the message list if the user is still looking at the trash they started from.
         // If they're in their inbox, All Mail, etc., those messages are completely unaffected, and
-        // that includes having moved there while this ran: leave the view and focus exactly as they are.
-        if (viewingTrash && emptied.Count > 0
-            && SelectedFolder?.FullName == startedIn?.FullName && SelectedFolder?.AccountId == startedIn?.AccountId)
-        {
-            RemoveEmptiedTrashFromList(emptied);
-        }
+        // that includes having moved there while it asked or ran: leave the view and focus exactly as they are.
+        var emptiedOnShow = emptied.Where(ShowsTrashOf).ToList();
+        if (emptiedOnShow.Count > 0) RemoveEmptiedTrashFromList(emptiedOnShow);
+        // An account can have several folders that look like Trash, and only one was emptied. Where it isn't known
+        // which, only an account with just the one is certain.
+        CloseTabsAfterBackgroundRemoval(OpenTabs.OfType<MessageTabViewModel>().Select(t => t.Summary)
+            .Where(m => emptied.Any(a => a.Id == m.AccountId)
+                        && (askedAbout.TryGetValue(m.AccountId, out var folder) ? folder == m.FolderName
+                            : IsTrashFolder(m.AccountId, m.FolderName)
+                              && _cachedFolders[m.AccountId].Count(f => f.Kind == SpecialFolderKind.Trash) == 1)).ToList());
 
-        SetStatusAndAnnounce(DescribeEmptyTrash(accountsToEmpty.Count, failures, noTrashFolder, removedMail, totalDeleted, confirmedByCheck));
+        var result = DescribeEmptyTrash(accountsToEmpty, failures, noTrashFolder, removedMail, totalDeleted, confirmedByCheck, nameInResult);
+        // A refusal after the user said Yes is said in a box, as the refusals before the question are.
+        var box = refused ? InformationRequested : null;
+        if (box is null) SetStatusAndAnnounce(result);
+        else SetStatusSilently(result);
         if (failures.Count > 0)
             _sounds?.Play(SoundEvent.ActionFailed);
         else if (removedMail.Count > 0)
             _sounds?.Play(SoundEvent.TrashEmptied);   // A trash with nothing in it wasn't emptied by this.
+        box?.Invoke(result, Strings.MainVm_EmptyTrashTitle);
     }
 
     /// <summary>Takes the emptied accounts' messages out of the list on show, which is a trash view.</summary>
@@ -10569,7 +11060,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // selection is among the rows leaving, or there is none: otherwise the user's place stays where it is.
         var leaving = Messages.Where(IsGone).ToList();
         var selectionLeaving = leaving.Count > 0 && (SelectedMessage is null || IsGone(SelectedMessage));
-        var landed = selectionLeaving ? LandFocusBeforeRemoval(leaving, parkOnEmptyList: true) : null;
+        // In the folder tree, the selection moves on but focus stays where the user is (#1278).
+        var inTree = FolderTreeHoldsFocusRequested?.Invoke() == true;
+        if (selectionLeaving && inTree && ViewMode == ViewMode.Messages) SelectedMessage = FindSurvivorOf(leaving);
+        var landed = selectionLeaving && !inTree ? LandFocusBeforeRemoval(leaving, parkOnEmptyList: true) : null;
 
         if (leaving.Count == Messages.Count)
         {
@@ -10597,7 +11091,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         RebuildActiveGroupView();
 
-        if (ViewMode == ViewMode.Messages && selectionLeaving && landed == null && Messages.Count > 0)
+        if (ViewMode == ViewMode.Messages && selectionLeaving && !inTree && landed == null && Messages.Count > 0)
             MessageListFocusRequested?.Invoke();
     }
 
@@ -10629,37 +11123,52 @@ public partial class MainViewModel : ObservableObject, IDisposable
         return ConnectionFailure.IsConnectionFailure(ex) ? Strings.MainVm_EmptyTrashReasonUnreachable : ex.Message.TrimEnd('.');
     }
 
+    /// <param name="name">How the result names an account; null with only one, which needs no name.</param>
     private static string DescribeEmptyTrash(
-        int accounts, List<(AccountModel Account, string Reason)> failures, List<AccountModel> noTrashFolder,
-        List<AccountModel> removedMail, int totalDeleted, bool confirmedByCheck)
+        List<AccountModel> accounts, List<(AccountModel Account, string Reason)> failures, List<AccountModel> noTrashFolder,
+        List<AccountModel> removedMail, int totalDeleted, bool confirmedByCheck, Func<AccountModel, string>? name)
     {
-        if (noTrashFolder.Count == accounts) return Strings.MainVm_NoTrashFolderFound;
+        // The accounts, named for the result, or null when it names none.
+        string? Names(IEnumerable<AccountModel> these) => name is null ? null : string.Join(", ", these.Select(name));
+        // Without names, the sentence that names none; with them, the one that does ({0} is the names).
+        string Say(string plain, string named, IEnumerable<AccountModel> these) =>
+            Names(these) is { } names ? StringsHelper.Format(named, names) : plain;
+
+        if (noTrashFolder.Count == accounts.Count)
+            return Say(Strings.MainVm_NoTrashFolderFound, Strings.MainVm_NoTrashFolderFoundFor, noTrashFolder);
 
         // Its messages stay listed, so it needs saying whatever happened to the other accounts.
         var noFolder = noTrashFolder.Count > 0
-            ? " " + StringsHelper.Format(Strings.MainVm_NoTrashFolderFoundFor, string.Join(", ", noTrashFolder.Select(a => a.AccountLabel)))
+            ? " " + Say(Strings.MainVm_NoTrashFolderFound, Strings.MainVm_NoTrashFolderFoundFor, noTrashFolder)
             : string.Empty;
 
         if (failures.Count > 0)
         {
-            if (accounts == 1)
+            if (accounts.Count == 1)
             {
                 return failures[0].Reason == EmptyTrashTimedOut
-                    ? Strings.MainVm_EmptyTrashTimedOut
-                    : StringsHelper.Format(Strings.MainVm_EmptyTrashFailed, failures[0].Reason);
+                    ? Say(Strings.MainVm_EmptyTrashTimedOut, Strings.MainVm_EmptyTrashTimedOutFor, accounts)
+                    : Names(accounts) is { } names
+                        ? StringsHelper.Format(Strings.MainVm_EmptyTrashFailedFor, names, failures[0].Reason)
+                        : StringsHelper.Format(Strings.MainVm_EmptyTrashFailed, failures[0].Reason);
             }
 
             // Saying what did work matters: it can't be undone, and its messages have left the list.
             var worked = removedMail.Count > 0
-                ? StringsHelper.Format(Strings.MainVm_EmptiedTrashFor, string.Join(", ", removedMail.Select(a => a.AccountLabel))) + " "
+                ? Say(Strings.MainVm_EmptiedTrash, Strings.MainVm_EmptiedTrashFor, removedMail) + " "
                 : string.Empty;
-            return worked + string.Join(" ", failures.Select(f => StringsHelper.Format(Strings.MainVm_CouldNotEmpty, f.Account.AccountLabel, f.Reason))) + noFolder;
+            return worked + string.Join(" ", failures.Select(f => StringsHelper.Format(Strings.MainVm_CouldNotEmpty,
+                name?.Invoke(f.Account) ?? f.Account.AccountLabel, f.Reason))) + noFolder;
         }
 
         // A dropped reply leaves the count unknown, so that case can't say how many.
-        if (confirmedByCheck) return Strings.MainVm_TrashEmptied + noFolder;
-        if (totalDeleted > 0) return StringsHelper.Count(totalDeleted, Strings.MainVm_DeletedFromTrash_One, Strings.MainVm_DeletedFromTrash_Other) + noFolder;
-        return Strings.MainVm_TrashAlreadyEmpty + noFolder;
+        if (confirmedByCheck)
+            return Say(Strings.MainVm_TrashEmptied, Strings.MainVm_TrashEmptiedFor, accounts.Except(noTrashFolder)) + noFolder;
+        if (totalDeleted > 0)
+            return (Names(removedMail) is { } deletedFor
+                ? StringsHelper.Count(totalDeleted, Strings.MainVm_DeletedFromTrashFor_One, Strings.MainVm_DeletedFromTrashFor_Other, deletedFor)
+                : StringsHelper.Count(totalDeleted, Strings.MainVm_DeletedFromTrash_One, Strings.MainVm_DeletedFromTrash_Other)) + noFolder;
+        return Say(Strings.MainVm_TrashAlreadyEmpty, Strings.MainVm_TrashAlreadyEmptyFor, accounts.Except(noTrashFolder)) + noFolder;
     }
 
     [RelayCommand]
@@ -11779,6 +12288,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
+    /// The messages by account and folder, with their ids as they are now. Called before the first wait of a
+    /// delete, archive or move: a reload meanwhile can turn a row into another folder's copy of its message
+    /// (<see cref="MailMessageSummary.CopyLoadedStateFrom"/>), and that copy's id in this folder is some other message.
+    /// </summary>
+    private static List<((Guid AccountId, string FolderName) Key, List<MailMessageSummary> Messages, List<string> Ids)> BatchesOf(
+        IEnumerable<MailMessageSummary> messages) =>
+        messages.GroupBy(m => (m.AccountId, m.FolderName))
+            .Select(g => (g.Key, g.ToList(), g.Select(m => m.MessageId).ToList())).ToList();
+
+    /// <summary>
     /// Moves or copies the messages into <paramref name="destination"/>, adding each one to
     /// <paramref name="done"/> as it lands, so a caller that catches a failure knows exactly which went.
     /// Messages already in the destination's account use the server's own MOVE or COPY, one request per
@@ -11794,20 +12313,19 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var progress = move ? Strings.MainVm_MovingProgress : Strings.MainVm_CopyingProgress;
         var position = 0;
 
-        foreach (var group in messages.GroupBy(m => (m.AccountId, m.FolderName)))
+        foreach (var (key, group, ids) in BatchesOf(messages))
         {
-            var ids = group.Select(m => m.MessageId).ToList();
-            if (group.Key.AccountId == destination.AccountId)
+            if (key.AccountId == destination.AccountId)
             {
                 if (move)
                 {
-                    await _imap.MoveMessagesAsync(group.Key.AccountId, group.Key.FolderName, ids, destination.FullName, ct);
+                    await _imap.MoveMessagesAsync(key.AccountId, key.FolderName, ids, destination.FullName, ct);
                     if (!OnlineMode)
-                        await _localStore.DeleteSummariesAsync(group.Key.AccountId, group.Key.FolderName, ids);
+                        await _localStore.DeleteSummariesAsync(key.AccountId, key.FolderName, ids);
                 }
                 else
                 {
-                    await _imap.CopyMessagesAsync(group.Key.AccountId, group.Key.FolderName, ids, destination.FullName, ct);
+                    await _imap.CopyMessagesAsync(key.AccountId, key.FolderName, ids, destination.FullName, ct);
                 }
                 done.AddRange(group);
                 position += ids.Count;
@@ -11817,10 +12335,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Copied across one at a time; for a move, the originals of those that landed are then removed
             // together, in one request for the folder, even when a later copy failed.
             var landed = new List<MailMessageSummary>();
+            var landedIds = new List<string>();
             Exception? failure = null;
             try
             {
-                foreach (var message in group)
+                foreach (var (message, id) in group.Zip(ids))
                 {
                     ct.ThrowIfCancellationRequested();
                     position++;
@@ -11829,14 +12348,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
                     using (var original = new MemoryStream())
                     {
-                        await _imap.CopyOriginalMessageToAsync(message.AccountId, message.FolderName, message.MessageId, original, ct);
+                        await _imap.CopyOriginalMessageToAsync(key.AccountId, key.FolderName, id, original, ct);
                         if (original.Length == 0)
                             throw new MessageOriginalUnavailableException(Strings.MainVm_ServerReturnedEmpty);
                         original.Position = 0;
                         await _imap.AppendMessageAsync(destination.AccountId, destination.FullName, original,
                                                        message.IsRead, message.IsFlagged, message.Date, ct);
                     }
-                    if (move) landed.Add(message);
+                    if (move) { landed.Add(message); landedIds.Add(id); }
                     else done.Add(message);
                 }
             }
@@ -11844,17 +12363,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
             if (move && landed.Count > 0)
             {
-                var landedIds = landed.Select(m => m.MessageId).ToList();
                 try
                 {
                     // Already in Trash: it cannot go to Trash again (an IMAP MOVE onto itself), and the copy
                     // that has just landed is what the user meant to keep, so the original is deleted.
-                    if (IsTrashFolder(group.Key.AccountId, group.Key.FolderName))
-                        await _imap.PermanentlyDeleteBatchAsync(group.Key.AccountId, group.Key.FolderName, landedIds, ct);
+                    if (IsTrashFolder(key.AccountId, key.FolderName))
+                        await _imap.PermanentlyDeleteBatchAsync(key.AccountId, key.FolderName, landedIds, ct);
                     else
-                        await _imap.MoveToTrashBatchAsync(group.Key.AccountId, group.Key.FolderName, landedIds, ct);
+                        await _imap.MoveToTrashBatchAsync(key.AccountId, key.FolderName, landedIds, ct);
                     if (!OnlineMode)
-                        await _localStore.DeleteSummariesAsync(group.Key.AccountId, group.Key.FolderName, landedIds);
+                        await _localStore.DeleteSummariesAsync(key.AccountId, key.FolderName, landedIds);
                     done.AddRange(landed);
                 }
                 catch (Exception ex)
@@ -11894,19 +12412,31 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // The open message may be one of those leaving: clear the reading pane first, as delete, archive
         // and unwatch do, or it keeps showing a message that is no longer in the list.
         var selectionLeaving = SelectedMessage != null && leaving.Contains(SelectedMessage);
-        if (selectionLeaving)
+        // It can go without the selection, which then stays, or with nothing selected. Focus follows only if
+        // the user is still in it.
+        var openLeaving = IsOpenMessageAmong(leaving);
+        var keep = SelectionToKeep(leaving);
+        var leavingTheMessage = openLeaving && !selectionLeaving && IsReadingHere();
+        // In a tab the user was in the message, not on its row, so they have moved on once they are in another pane.
+        var besideTheMessage = openLeaving && !IsMessageListAreaVisible && SidePaneHasFocusQuery?.Invoke() == true;
+        var pageCloses = IsMessageOpen && (selectionLeaving || openLeaving);
+        // An empty list has no row to land on. One this empties is given focus below, before its rows go.
+        var focusList = pageCloses && moveFocus && IsReadingHere() && (LeavesTheListAsItIs(leaving) || Messages.Count == 0);
+        if (selectionLeaving || openLeaving)
         {
             MessageDetail = null;
             IsMessageOpen = false;
         }
+        CloseTabsOf(leaving, pageCloses);
+        var landFocus = (selectionLeaving || leavingTheMessage) && moveFocus && !besideTheMessage;
 
         // Land focus on the surviving row before the moved rows leave, as delete does (#670): removing the
         // row that holds keyboard focus is what a screen reader describes as "unavailable". Only when the
         // selection is among them: this runs after the server move, and the user may have moved on.
-        // With moveFocus false (a paste from the folder tree, #929) focus stays where the user is, and only the
-        // selection moves off the rows that are leaving.
-        var landed = selectionLeaving && moveFocus ? LandFocusBeforeRemoval(leaving, parkOnEmptyList: true) : null;
-        if (selectionLeaving && !moveFocus && ViewMode == ViewMode.Messages)
+        // With moveFocus false (a paste from the folder tree, #929), or the user in another pane, focus stays
+        // where they are, and only the selection moves off the rows that are leaving.
+        var landed = landFocus ? LandFocusBeforeRemoval(leaving, parkOnEmptyList: true, keep) : null;
+        if (selectionLeaving && !landFocus && ViewMode == ViewMode.Messages)
             SelectedMessage = FindSurvivorOf(leaving);
         foreach (var msg in leaving)
             Messages.Remove(msg);
@@ -11918,10 +12448,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         if (ViewMode == ViewMode.Messages)
         {
-            // Only when the selection was among the moved rows and LandFocusBeforeRemoval could not land
-            // (a second focus move reads the row out twice). With the selection elsewhere the user has
-            // moved on while the server move ran, and focus stays where they put it.
-            if (selectionLeaving && moveFocus && Messages.Count > 0 && (landed == null || !Messages.Contains(landed)))
+            // Only when the user was on a moved row or in a moved message, and LandFocusBeforeRemoval could
+            // not land (a second focus move reads the row out twice). Otherwise the user has moved on while
+            // the server move ran, and focus stays where they put it.
+            if (landFocus && Messages.Count > 0 && (landed == null || !Messages.Contains(landed)))
                 MessageListFocusRequested?.Invoke();
         }
         else if (selectionLeaving)
@@ -11931,6 +12461,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // message that has gone.
             SelectedMessage = null;
         }
+        if (focusList && !besideTheMessage) MessagePanelFocusRequested?.Invoke(true);
     }
     // ── Copy, cut and paste messages (#929) ──────────────────────────────────
 
@@ -12414,7 +12945,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (group == null || group.Messages.Count == 0) return;
         SelectedMessage = group.Messages[0]; // newest first
-        var detail = await EnsureDetailAsync();
+        var detail = await EnsureDetailAsync(group.Messages[0]);
         if (detail == null) return;
         ComposeRequested?.Invoke(ComposeViewModel.CreateReply(detail, detail.AccountId));
     }
@@ -12424,7 +12955,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (group == null || group.Messages.Count == 0) return;
         SelectedMessage = group.Messages[0];
-        var detail = await EnsureDetailAsync();
+        var detail = await EnsureDetailAsync(group.Messages[0]);
         if (detail == null) return;
         var ownAddress = Accounts.FirstOrDefault(a => a.Id == detail.AccountId)?.Username ?? string.Empty;
         ComposeRequested?.Invoke(ComposeViewModel.CreateReplyAll(detail, detail.AccountId, ownAddress));
@@ -12435,7 +12966,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (group == null || group.Messages.Count == 0) return;
         SelectedMessage = group.Messages[0];
-        await Forward();
+        if (await EnsureDetailAsync(group.Messages[0]) is { } detail) await ForwardMessageAsync(detail);
     }
 
     [RelayCommand]
@@ -12499,7 +13030,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (group == null || group.Messages.Count == 0) return;
         SelectedMessage = group.Messages[0];
-        var detail = await EnsureDetailAsync();
+        var detail = await EnsureDetailAsync(group.Messages[0]);
         if (detail == null) return;
         ComposeRequested?.Invoke(ComposeViewModel.CreateReply(detail, detail.AccountId));
     }
@@ -12509,7 +13040,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (group == null || group.Messages.Count == 0) return;
         SelectedMessage = group.Messages[0];
-        var detail = await EnsureDetailAsync();
+        var detail = await EnsureDetailAsync(group.Messages[0]);
         if (detail == null) return;
         var ownAddress = Accounts.FirstOrDefault(a => a.Id == detail.AccountId)?.Username ?? string.Empty;
         ComposeRequested?.Invoke(ComposeViewModel.CreateReplyAll(detail, detail.AccountId, ownAddress));
@@ -12520,7 +13051,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (group == null || group.Messages.Count == 0) return;
         SelectedMessage = group.Messages[0];
-        await Forward();
+        if (await EnsureDetailAsync(group.Messages[0]) is { } detail) await ForwardMessageAsync(detail);
     }
 
     // ── SenderGroup context menu commands ─────────────────────────────────────
@@ -12556,7 +13087,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (group == null || group.Messages.Count == 0) return;
         SelectedMessage = group.Messages[0];
-        var detail = await EnsureDetailAsync();
+        var detail = await EnsureDetailAsync(group.Messages[0]);
         if (detail == null) return;
         ComposeRequested?.Invoke(ComposeViewModel.CreateReply(detail, detail.AccountId));
     }
@@ -12566,7 +13097,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (group == null || group.Messages.Count == 0) return;
         SelectedMessage = group.Messages[0];
-        var detail = await EnsureDetailAsync();
+        var detail = await EnsureDetailAsync(group.Messages[0]);
         if (detail == null) return;
         var ownAddress = Accounts.FirstOrDefault(a => a.Id == detail.AccountId)?.Username ?? string.Empty;
         ComposeRequested?.Invoke(ComposeViewModel.CreateReplyAll(detail, detail.AccountId, ownAddress));
@@ -12577,7 +13108,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (group == null || group.Messages.Count == 0) return;
         SelectedMessage = group.Messages[0];
-        await Forward();
+        if (await EnsureDetailAsync(group.Messages[0]) is { } detail) await ForwardMessageAsync(detail);
     }
 
     [RelayCommand]
@@ -13215,24 +13746,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         return preview.Length <= limit ? preview : preview[..limit].TrimEnd();
     }
 
-    private static string ExtractPreview(string plainText, string htmlText, int maxLines)
+    internal static string ExtractPreview(string plainText, string htmlText, int maxLines)
     {
         if (maxLines <= 0) return string.Empty;
-        var source = !string.IsNullOrWhiteSpace(plainText) ? plainText : StripHtml(htmlText);
-        var lines  = source
-            .Split('\n')
-            .Select(l => l.Trim())
-            .Where(l => l.Length > 0)
-            .Take(maxLines);
-        return string.Join(" ", lines);
-    }
-
-    private static string StripHtml(string html)
-    {
-        if (string.IsNullOrEmpty(html)) return string.Empty;
-        return System.Text.RegularExpressions.Regex.Replace(html, "<[^>]+>", " ")
-            .Replace("&nbsp;", " ").Replace("&amp;", "&").Replace("&lt;", "<").Replace("&gt;", ">")
-            .Trim();
+        // As the backends build it, so a preview filled in by opening the message reads the same (#1430).
+        var source = !string.IsNullOrWhiteSpace(plainText) ? plainText : Helpers.HtmlPreview.ToText(htmlText);
+        return Helpers.HtmlPreview.FirstLines(source, maxLines);
     }
 
     // ── Calendar invite commands ─────────────────────────────────────────────────

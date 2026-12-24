@@ -54,12 +54,14 @@
                          LostFocus="UsernameBox_LostFocus"
                          TabIndex="1"/>
 
-                <!-- Password (hidden for OAuth2) -->
-                <StackPanel Visibility="{Binding IsPasswordAuth, Converter={StaticResource BoolToVisibility}}">
+                <!-- Password. Hidden for a provider that signs in on its own page, but never while focus is
+                     in the box, so the code-behind shows and hides it (ShowOrHidePassword). -->
+                <StackPanel x:Name="PasswordPanel">
                     <Label x:Name="LblPassword" Content="{x:Static res:Strings.AddAccount_PasswordLabel}" Target="{Binding ElementName=PasswordBox}" Padding="0" Margin="0,10,0,2"/>
                     <PasswordBox x:Name="PasswordBox"
                                  AutomationProperties.LabeledBy="{Binding ElementName=LblPassword}"
                                  TabIndex="2"
+                                 LostFocus="PasswordBox_LostFocus"
                                  PasswordChanged="PasswordBox_PasswordChanged"/>
 
                     <!-- App-specific password warning, driven by the selected provider (Gmail, Yahoo,
@@ -121,8 +123,10 @@
                           Margin="0,6,0,0" TabIndex="7"/>
 
                 <!-- Everything a recognized provider already answers for the user. Collapsed unless
-                     the provider is "Other" or discovery came back empty (VM.IsAdvancedExpanded). -->
-                <Expander x:Name="AdvancedExpander"
+                     the provider is "Other" or discovery came back empty (VM.IsAdvancedExpanded).
+                     An AccessKeyExpander, so Alt+V from any field opens it and goes to it (#1454). -->
+                <controls:AccessKeyExpander x:Name="AdvancedExpander"
+                          Style="{DynamicResource {x:Type Expander}}"
                           Header="{x:Static res:Strings.AddAccount_Advanced}"
                           IsExpanded="{Binding IsAdvancedExpanded, Mode=TwoWay}"
                           AutomationProperties.Name="{x:Static res:Strings.AddAccount_AdvancedName}"
@@ -290,7 +294,7 @@
                                  VerticalScrollBarVisibility="Auto"
                                 />
                     </StackPanel>
-                </Expander>
+                </controls:AccessKeyExpander>
 
                 <!-- OAuth sign-in is the LAST tab stop in the form, after Advanced settings and
                      everything it reveals (#584). Signing in is the final action, so tabbing top to

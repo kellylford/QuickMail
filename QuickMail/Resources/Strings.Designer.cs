@@ -1390,6 +1390,24 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {0} delivers its mail to {1}, according to its DNS records. This address signs in with Google, so no password is needed. Open Advanced settings if you would rather enter your own servers..
+        /// </summary>
+        public static string AddAccount_DnsProviderSignsInWithGoogle {
+            get {
+                return ResourceManager.GetString("AddAccount_DnsProviderSignsInWithGoogle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} delivers its mail to {1}, according to its DNS records. This address signs in with Microsoft, so no password is needed. Open Advanced settings if you would rather enter your own servers..
+        /// </summary>
+        public static string AddAccount_DnsProviderSignsInWithMicrosoft {
+            get {
+                return ResourceManager.GetString("AddAccount_DnsProviderSignsInWithMicrosoft", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to _Done.
         /// </summary>
         public static string AddAccount_Done {
@@ -1674,6 +1692,24 @@ namespace QuickMail.Resources {
         public static string AddAccount_SettingsFoundKept {
             get {
                 return ResourceManager.GetString("AddAccount_SettingsFoundKept", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Settings found for {0}: {1} and {2}. This address signs in with Google, so no password is needed..
+        /// </summary>
+        public static string AddAccount_SettingsFoundSignsInWithGoogle {
+            get {
+                return ResourceManager.GetString("AddAccount_SettingsFoundSignsInWithGoogle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Settings found for {0}: {1} and {2}. This address signs in with Microsoft, so no password is needed..
+        /// </summary>
+        public static string AddAccount_SettingsFoundSignsInWithMicrosoft {
+            get {
+                return ResourceManager.GetString("AddAccount_SettingsFoundSignsInWithMicrosoft", resourceCulture);
             }
         }
         
@@ -14224,6 +14260,24 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {0} message deleted from trash for {1}..
+        /// </summary>
+        public static string MainVm_DeletedFromTrashFor_One {
+            get {
+                return ResourceManager.GetString("MainVm_DeletedFromTrashFor_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages deleted from trash for {1}..
+        /// </summary>
+        public static string MainVm_DeletedFromTrashFor_Other {
+            get {
+                return ResourceManager.GetString("MainVm_DeletedFromTrashFor_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Delete the folder &apos;{0}&apos;? This account has no Trash folder, so any messages in it will be deleted permanently and can&apos;t be recovered..
         /// </summary>
         public static string MainVm_DeleteFolderNoTrashQuestion {
@@ -14395,6 +14449,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Emptied trash..
+        /// </summary>
+        public static string MainVm_EmptiedTrash {
+            get {
+                return ResourceManager.GetString("MainVm_EmptiedTrash", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Emptied trash for {0}..
         /// </summary>
         public static string MainVm_EmptiedTrashFor {
@@ -14422,6 +14485,24 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to QuickMail always asks when the folder tree and the folder you have open are for different accounts..
+        /// </summary>
+        public static string MainVm_EmptyTrashAsksForAnotherAccount {
+            get {
+                return ResourceManager.GetString("MainVm_EmptyTrashAsksForAnotherAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail always asks when no folder is open..
+        /// </summary>
+        public static string MainVm_EmptyTrashAsksWithNoFolder {
+            get {
+                return ResourceManager.GetString("MainVm_EmptyTrashAsksWithNoFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This will permanently delete the messages in the Trash of both accounts. This cannot be undone..
         /// </summary>
         public static string MainVm_EmptyTrashBoth {
@@ -14436,6 +14517,15 @@ namespace QuickMail.Resources {
         public static string MainVm_EmptyTrashFailed {
             get {
                 return ResourceManager.GetString("MainVm_EmptyTrashFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Empty trash failed for {0}: {1}..
+        /// </summary>
+        public static string MainVm_EmptyTrashFailedFor {
+            get {
+                return ResourceManager.GetString("MainVm_EmptyTrashFailedFor", resourceCulture);
             }
         }
         
@@ -14521,6 +14611,24 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to its Trash folder is not the one you were asked about.
+        /// </summary>
+        public static string MainVm_EmptyTrashReasonTrashChanged {
+            get {
+                return ResourceManager.GetString("MainVm_EmptyTrashReasonTrashChanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the server did not say which folder is its Trash.
+        /// </summary>
+        public static string MainVm_EmptyTrashReasonTrashUnknown {
+            get {
+                return ResourceManager.GetString("MainVm_EmptyTrashReasonTrashUnknown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to could not reach the server.
         /// </summary>
         public static string MainVm_EmptyTrashReasonUnreachable {
@@ -14535,6 +14643,15 @@ namespace QuickMail.Resources {
         public static string MainVm_EmptyTrashTimedOut {
             get {
                 return ResourceManager.GetString("MainVm_EmptyTrashTimedOut", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Empty trash timed out for {0}..
+        /// </summary>
+        public static string MainVm_EmptyTrashTimedOutFor {
+            get {
+                return ResourceManager.GetString("MainVm_EmptyTrashTimedOutFor", resourceCulture);
             }
         }
         
@@ -15187,6 +15304,42 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Marked message as unread..
+        /// </summary>
+        public static string MainVm_MarkedUnread_One {
+            get {
+                return ResourceManager.GetString("MainVm_MarkedUnread_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Marked {0} messages as unread..
+        /// </summary>
+        public static string MainVm_MarkedUnread_Other {
+            get {
+                return ResourceManager.GetString("MainVm_MarkedUnread_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The message is already read..
+        /// </summary>
+        public static string MainVm_MessageAlreadyRead {
+            get {
+                return ResourceManager.GetString("MainVm_MessageAlreadyRead", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The message is already unread..
+        /// </summary>
+        public static string MainVm_MessageAlreadyUnread {
+            get {
+                return ResourceManager.GetString("MainVm_MessageAlreadyUnread", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to {0} message.
         /// </summary>
         public static string MainVm_MessageCount_One {
@@ -15232,11 +15385,29 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to That message is not a draft..
+        /// </summary>
+        public static string MainVm_MessageNotADraft {
+            get {
+                return ResourceManager.GetString("MainVm_MessageNotADraft", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The message was not deleted..
         /// </summary>
         public static string MainVm_MessageNotDeleted {
             get {
                 return ResourceManager.GetString("MainVm_MessageNotDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That message is not in the Outbox..
+        /// </summary>
+        public static string MainVm_MessageNotInOutbox {
+            get {
+                return ResourceManager.GetString("MainVm_MessageNotInOutbox", resourceCulture);
             }
         }
         
@@ -15255,6 +15426,24 @@ namespace QuickMail.Resources {
         public static string MainVm_MessagesAcrossAccounts {
             get {
                 return ResourceManager.GetString("MainVm_MessagesAcrossAccounts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The messages are already read..
+        /// </summary>
+        public static string MainVm_MessagesAlreadyRead {
+            get {
+                return ResourceManager.GetString("MainVm_MessagesAlreadyRead", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The messages are already unread..
+        /// </summary>
+        public static string MainVm_MessagesAlreadyUnread {
+            get {
+                return ResourceManager.GetString("MainVm_MessagesAlreadyUnread", resourceCulture);
             }
         }
         
@@ -16051,6 +16240,24 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Messages in the Outbox cannot be marked as read..
+        /// </summary>
+        public static string MainVm_OutboxCannotBeMarkedRead {
+            get {
+                return ResourceManager.GetString("MainVm_OutboxCannotBeMarkedRead", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Messages in the Outbox cannot be marked as unread..
+        /// </summary>
+        public static string MainVm_OutboxCannotBeMarkedUnread {
+            get {
+                return ResourceManager.GetString("MainVm_OutboxCannotBeMarkedUnread", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Messages waiting in the Outbox have no attachments to save until they are sent..
         /// </summary>
         public static string MainVm_OutboxNoAttachments {
@@ -16816,6 +17023,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Trash was already empty for {0}..
+        /// </summary>
+        public static string MainVm_TrashAlreadyEmptyFor {
+            get {
+                return ResourceManager.GetString("MainVm_TrashAlreadyEmptyFor", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The Trash of {0} is already empty..
         /// </summary>
         public static string MainVm_TrashAlreadyEmptyOne {
@@ -16902,6 +17118,15 @@ namespace QuickMail.Resources {
         public static string MainVm_TrashEmptied {
             get {
                 return ResourceManager.GetString("MainVm_TrashEmptied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Trash emptied for {0}..
+        /// </summary>
+        public static string MainVm_TrashEmptiedFor {
+            get {
+                return ResourceManager.GetString("MainVm_TrashEmptiedFor", resourceCulture);
             }
         }
         
@@ -19822,6 +20047,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Mark as Unread.
+        /// </summary>
+        public static string MainWindow_CmdMailMarkUnread {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailMarkUnread", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Move to Folder….
         /// </summary>
         public static string MainWindow_CmdMailMoveToFolder {
@@ -20659,11 +20893,20 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Create R_ule from Message….
+        ///   Looks up a localized string similar to Create Ru_le from Message….
         /// </summary>
         public static string MainWindow_CreateRuleFromMessage2 {
             get {
                 return ResourceManager.GetString("MainWindow_CreateRuleFromMessage2", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create Rule from Message.
+        /// </summary>
+        public static string MainWindow_CreateRuleFromMessage2Name {
+            get {
+                return ResourceManager.GetString("MainWindow_CreateRuleFromMessage2Name", resourceCulture);
             }
         }
         
@@ -20767,7 +21010,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to _Day.
+        ///   Looks up a localized string similar to Da_y.
         /// </summary>
         public static string MainWindow_Day {
             get {
@@ -21982,6 +22225,51 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Mar_k as Read.
+        /// </summary>
+        public static string MainWindow_MarkAsRead {
+            get {
+                return ResourceManager.GetString("MainWindow_MarkAsRead", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mark as Read.
+        /// </summary>
+        public static string MainWindow_MarkAsReadName {
+            get {
+                return ResourceManager.GetString("MainWindow_MarkAsReadName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mark as _Unread.
+        /// </summary>
+        public static string MainWindow_MarkAsUnread {
+            get {
+                return ResourceManager.GetString("MainWindow_MarkAsUnread", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mark as Unr_ead.
+        /// </summary>
+        public static string MainWindow_MarkAsUnreadContext {
+            get {
+                return ResourceManager.GetString("MainWindow_MarkAsUnreadContext", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mark as Unread.
+        /// </summary>
+        public static string MainWindow_MarkAsUnreadName {
+            get {
+                return ResourceManager.GetString("MainWindow_MarkAsUnreadName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to _Message.
         /// </summary>
         public static string MainWindow_Message {
@@ -22108,7 +22396,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to _Month.
+        ///   Looks up a localized string similar to M_onth.
         /// </summary>
         public static string MainWindow_Month {
             get {
@@ -25038,6 +25326,24 @@ namespace QuickMail.Resources {
         public static string MessageWindow_MarkAsReadName {
             get {
                 return ResourceManager.GetString("MessageWindow_MarkAsReadName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mark as _Unread.
+        /// </summary>
+        public static string MessageWindow_MarkAsUnread {
+            get {
+                return ResourceManager.GetString("MessageWindow_MarkAsUnread", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mark as Unread.
+        /// </summary>
+        public static string MessageWindow_MarkAsUnreadName {
+            get {
+                return ResourceManager.GetString("MessageWindow_MarkAsUnreadName", resourceCulture);
             }
         }
         
@@ -32782,6 +33088,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to With more than one account, QuickMail still asks if no folder is open, or if the folder tree and the folder you have open are for different accounts..
+        /// </summary>
+        public static string Settings_ConfirmBeforeEmptyingTrashHelp {
+            get {
+                return ResourceManager.GetString("Settings_ConfirmBeforeEmptyingTrashHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Confirm before emptying trash.
         /// </summary>
         public static string Settings_ConfirmBeforeEmptyingTrashName {
@@ -33997,7 +34312,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Recommended: emptying trash cannot be undone..
+        ///   Looks up a localized string similar to Recommended: emptying trash cannot be undone. With more than one account, QuickMail still asks if no folder is open, or if the folder tree and the folder you have open are for different accounts..
         /// </summary>
         public static string Settings_RecommendedEmptyingTrashCannotBeUndone {
             get {

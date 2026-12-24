@@ -21,6 +21,10 @@ public partial class MailMessageSummary : ObservableObject
         return text.Length > 0 ? text : Strings.MailMessage_Fallback;
     }
 
+    /// <summary>When the server was asked for this row's read state, on <c>ReadStateLedger</c>'s clock, so a
+    /// mark made since is not undone by it (#1416). 0 when it did not come straight from a server.</summary>
+    internal long ReadStateAskedAt { get; set; }
+
     public string MessageId { get; set; } = string.Empty;
     public Guid AccountId { get; set; }
     public string FolderName { get; set; } = string.Empty;
