@@ -1306,6 +1306,7 @@ public class MouseClickInputTests
     {
         Run(app =>
         {
+            app.GiveTheMenusABackground();
             app.ListInbox();
             app.SelectNoMessage();
             app.Settle();
@@ -2898,13 +2899,20 @@ public class MouseClickInputTests
         public bool IsMessageMenuItemEnabled(string commandId) => On(() =>
             System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(MessageMenuItem(commandId)).IsEnabled());
 
+        /// <summary>The menus' background, which the theme sets in the app and nothing sets here. Without one
+        /// their window is see-through, and Windows gives a click on it to the window behind.</summary>
+        public void GiveTheMenusABackground() => On(() => { _window.Resources["Theme.SurfaceBackground"] = Brushes.White; });
+
         /// <summary>A real click on an item of the open Message menu, once WPF says the pointer is over it. The
         /// menu is a window of its own, so <see cref="Click"/>'s check of this one can't be used.</summary>
         public void ClickMessageMenuItem(string commandId)
         {
-            RealMouse.MoveTo(On(() => CentreOf(MessageMenuItem(commandId))));
-            Delivered();
-            Assert.True(On(() => MessageMenuItem(commandId).IsMouseOver), "the pointer is not over " + commandId + ". No click was sent.");
+            var aim = On(() => CentreOf(MessageMenuItem(commandId)));
+            RealMouse.MoveTo(aim);
+            WaitUntil(() => On(() => MessageMenuItem(commandId).IsMouseOver),
+                      () => $"the pointer is not over {commandId}, so no click was sent. It was aimed at {aim} and is at {RealMouse.CursorPosition}; " +
+                            $"the item is now at {On(() => CentreOf(MessageMenuItem(commandId)))}, and WPF has the pointer over " +
+                            On(() => DescribeChain(System.Windows.Input.Mouse.DirectlyOver as DependencyObject)));
             RealMouse.PressLeft();
             try { Delivered(); }
             finally { RealMouse.ReleaseLeft(); }

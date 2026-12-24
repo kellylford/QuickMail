@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
+using System.Windows.Interop;
 using QuickMail.Services;
 using Xunit;
 
@@ -38,10 +39,12 @@ public class ClipboardMarkerTests
         using var held = new ManualResetEventSlim();
         using var done = new ManualResetEventSlim();
         var opened = false;
-        // Opened with no window, it belongs to the thread, and this one can't open it meanwhile.
+        // Opened for a window, as another program does: with none, a second opening in this process succeeds.
+        using var window = new HwndSource(new HwndSourceParameters("clipboard holder") { ParentWindow = new IntPtr(-3) });
+        var owner = window.Handle;
         var holder = new Thread(() =>
         {
-            for (var i = 0; i < 50 && !(opened = OpenClipboard(IntPtr.Zero)); i++) Thread.Sleep(20);
+            for (var i = 0; i < 50 && !(opened = OpenClipboard(owner)); i++) Thread.Sleep(20);
             held.Set();
             done.Wait();
             if (opened) CloseClipboard();
