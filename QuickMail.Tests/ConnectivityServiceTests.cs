@@ -246,4 +246,76 @@ public class ConnectivityServiceTests
         h.Service.Forget(id);
         Assert.False(h.Service.IsRevocationNotChecked(id));
     }
+
+    // ── The new-mail watcher's reports (#1503) ──────────────────────────────────
+
+    private static RevocationNotCheckedException NotChecked() => new(new MailKit.Security.SslHandshakeException());
+
+    /// <summary>One watcher failure, reported to the real service as the main window reports it.</summary>
+    private static void WatcherFails(WatcherFailures watcher, ConnectivityService service, Guid id, int attempt, Exception ex)
+    {
+        if (watcher.ShouldReport(attempt, ex, out var cause)) service.NoteAccountUnreachable(id, "reachability-event", cause);
+    }
+
+    [Fact]
+    public void AWatchersDroppedSocketKeepsTheUncheckedCertificate()
+    {
+        using var h = new Harness();
+        var id = Guid.NewGuid();
+        h.Service.NoteAccountUnreachable(id, "connect", NotChecked());
+
+        WatcherFails(new WatcherFailures(), h.Service, id, 1, new System.IO.IOException("dropped"));
+
+        Assert.True(h.Service.IsRevocationNotChecked(id));
+    }
+
+    [Fact]
+    public async Task AWatchersRetryThatFindsTheCertificateUncheckedRecordsItWithoutASecondOffline()
+    {
+        using var h = new Harness();
+        var id = Guid.NewGuid();
+        var watcher = new WatcherFailures();
+
+        WatcherFails(watcher, h.Service, id, 1, new System.IO.IOException("dropped"));
+        Assert.False(h.Service.IsRevocationNotChecked(id));
+        await h.SettleAsync();
+        WatcherFails(watcher, h.Service, id, 2, NotChecked());
+        await h.SettleAsync();
+
+        Assert.True(h.Service.IsRevocationNotChecked(id));
+        Assert.Equal([false], h.Online);
+        Assert.Equal([(id, false)], h.Accounts);
+    }
+
+    [Fact]
+    public async Task RepeatingAnUnreachableReportDoesNotRestartTheOfflineDebounce()
+    {
+        using var h = new Harness();
+        var id = Guid.NewGuid();
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (h.Service.IsOnline && DateTime.UtcNow < deadline)
+        {
+            h.Service.NoteAccountUnreachable(id, "reachability-event", NotChecked());
+            await Task.Delay(Debounce / 5, TestContext.Current.CancellationToken);
+        }
+        Assert.False(h.Service.IsOnline);
+    }
+
+    [Fact]
+    public void AWatcherReportsTheUncheckedCertificateOncePerOutage()
+    {
+        var watcher = new WatcherFailures();
+        var refused = NotChecked();
+        Assert.True(watcher.ShouldReport(1, new System.IO.IOException(), out var cause));
+        Assert.Null(cause);
+        Assert.False(watcher.ShouldReport(2, new System.IO.IOException(), out _));
+        Assert.True(watcher.ShouldReport(3, refused, out cause));
+        Assert.Same(refused, cause);
+        Assert.False(watcher.ShouldReport(4, refused, out _));
+
+        watcher.Connected();
+        Assert.True(watcher.ShouldReport(1, refused, out cause));
+        Assert.Same(refused, cause);
+        Assert.False(watcher.ShouldReport(2, refused, out _));   // the first attempt said it
+    }
 }

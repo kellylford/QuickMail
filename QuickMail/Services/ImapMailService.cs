@@ -1580,6 +1580,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
 
     private async Task RunIdleWatcherAsync(Guid accountId, CancellationToken ct)
     {
+        var failures = new WatcherFailures();
         // Retry loop — reconnect on transient failures with exponential backoff.
         while (!ct.IsCancellationRequested)
         {
@@ -1620,6 +1621,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
                     () => $"inboxCount={inbox.Count} {HostConnectionCensus.Describe(account.ImapHost)}");
 
                 // Successfully connected — reset retry count and fire reachability event.
+                failures.Connected();
                 if (_idleRetryCount.TryGetValue(accountId, out var retryCount) && retryCount > 0)
                 {
                     _idleRetryCount[accountId] = 0;
@@ -1684,16 +1686,19 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
                         $"attempt={retryCount} retryIn={delaySeconds:F0}s {HostConnectionCensus.Describe(host)}");
                 }
 
-                // Mark account as unreachable on first retry failure.
+                // Mark account as unreachable on first retry failure, and again on the first retry that
+                // finds the certificate could not be checked, which gives the reason (#1503).
                 //
                 // NOTE for the analysis: this is the ONLY place an IMAP account is ever marked
                 // unreachable. It fires on a single IDLE failure, before any retry has been tried,
                 // and nothing else in the app — fetch, counts, sync, delete — ever contradicts it.
                 // If the journal shows this firing while probes come back REACHABLE, the label is
                 // wrong and the bug is here, not in the network.
-                if (retryCount == 1)
+                if (failures.ShouldReport(retryCount, ex, out var cause))
                     RaiseReachability(accountId, false,
-                        $"IDLE watcher failed once ({ex.GetType().Name}); not yet retried", ex);
+                        retryCount == 1
+                            ? $"IDLE watcher failed once ({ex.GetType().Name}); not yet retried"
+                            : $"IDLE watcher could not check the certificate on attempt {retryCount}", cause);
 
                 if (client != null) DisposeClient(client);
                 client = null;

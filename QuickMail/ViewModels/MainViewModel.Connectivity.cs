@@ -304,10 +304,21 @@ public partial class MainViewModel
     /// Chooses the status-bar wording for a failed server call: offline wording for a transport failure, with
     /// the reason when that is a certificate that could not be checked (#1503), the raw error otherwise.
     /// </summary>
-    private string OfflineOrErrorStatus(Guid accountId, Exception ex, Func<string> offline, Func<string> error, CancellationToken ct = default)
-        => ConnectionFailure.IsConnectionFailure(ex, ct)
-            ? CertificateRevocation.AddReason(offline(), RevocationNotChecked(accountId, ex))
-            : error();
+    /// <param name="asked">The user asked for this folder or message, so the reason is given in full the
+    /// first time in an outage.</param>
+    private string OfflineOrErrorStatus(Guid accountId, Exception ex, Func<string> offline, Func<string> error,
+        bool asked = false, CancellationToken ct = default)
+        => !ConnectionFailure.IsConnectionFailure(ex, ct) ? error()
+            : asked && ExplainCertificateNow(accountId, ex) ? CertificateRevocation.Explain(offline(), isCause: true)
+            : CertificateRevocation.AddReason(offline(), RevocationNotChecked(accountId, ex));
+
+    /// <summary>
+    /// True, once per account and outage, when its certificate could not be checked and the user has not had
+    /// the full explanation. The "Offline" announcement never gives it while another account is connected, or
+    /// when the reason became known only afterward (#1503).
+    /// </summary>
+    private bool ExplainCertificateNow(Guid accountId, Exception? ex = null)
+        => RevocationNotChecked(accountId, ex) && _certificateExplained.Add(accountId);
 
     /// <summary>
     /// Whether <paramref name="ex"/>, or the failed connect that left the account disconnected, is a
@@ -440,7 +451,7 @@ public partial class MainViewModel
                 {
                     // Something answered: the reconnect already rewired watchers; refresh what the
                     // user is looking at so the "Offline — cached" status gives way to server truth.
-                    _ui.Post(() => RefreshCommand.Execute(null));
+                    _ui.Post(() => ReloadAsync(asked: false).LogFaults("reload after reconnect"));
                     break;
                 }
             }

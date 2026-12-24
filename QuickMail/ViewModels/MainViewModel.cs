@@ -2822,7 +2822,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         await ApplyViewAsync(view, allFolders);
     }
 
-    private async Task ApplyViewAsync(SavedView view, bool allFolders = false)
+    private async Task ApplyViewAsync(SavedView view, bool allFolders = false, bool asked = true)
     {
         await ApplyViewStateAsync(view);
 
@@ -2848,7 +2848,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        await ApplyViewFoldersAsync(view, allFolders);
+        await ApplyViewFoldersAsync(view, allFolders, asked);
     }
 
     /// <summary>
@@ -2890,7 +2890,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// Selects and fetches the folder(s) a saved view covers. Assumes the view's presentation state
     /// has already been applied by <see cref="ApplyViewStateAsync"/>.
     /// </summary>
-    private async Task ApplyViewFoldersAsync(SavedView view, bool allFolders)
+    private async Task ApplyViewFoldersAsync(SavedView view, bool allFolders, bool asked)
     {
         bool multiFolder = view.Folders.Count > 1 || allFolders;
 
@@ -2907,7 +2907,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             {
                 SelectedFolder  = realFolder;
                 SelectedAccount = Accounts.FirstOrDefault(a => a.Id == vf.AccountId) ?? SelectedAccount;
-                await FetchFolderAsync();
+                await FetchFolderAsync(asked);
                 return;
             }
         }
@@ -3784,11 +3784,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        if (view != null) await ApplyViewAsync(view);
+        if (view != null) await ApplyViewAsync(view, asked: false);
         else
         {
             SelectStartupFolder(resolved!);
-            await RefreshAsync();
+            await ReloadAsync(asked: false);
         }
     }
 
@@ -3884,9 +3884,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (OnlineMode)
         {
             // In online mode there is no background sync — just load the current folder live.
-            // RefreshAsync rather than a hardcoded All Mail fetch: InitialLoadAsync has already
+            // ReloadAsync rather than a hardcoded All Mail fetch: InitialLoadAsync has already
             // selected the startup folder, and it handles every sentinel and view shape (#516).
-            await RefreshAsync();
+            await ReloadAsync(asked: false);
             return;
         }
 
@@ -3926,8 +3926,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
             // Sync done — refresh the current view/folder once so the UI reflects every
             // folder that was synced without N intermediate screen-reader announcements.
-            // RefreshAsync handles all virtual-folder and saved-view types correctly.
-            await RefreshAsync();
+            // ReloadAsync handles all virtual-folder and saved-view types correctly.
+            await ReloadAsync(asked: false);
 
             // Refresh every account's folder unread counts to reflect reads/arrivals picked up
             // during the sync (issue #227). Debounced, so this coalesces with any per-event refreshes.
@@ -6527,7 +6527,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             await FetchFolderAsync();
     }
 
-    private async Task FetchFolderAsync()
+    /// <param name="asked">Whether the user asked for the folder; see <see cref="ReloadAsync"/>.</param>
+    private async Task FetchFolderAsync(bool asked = true)
     {
         if (SelectedFolder == null) return;
         var accountId = SelectedFolder.AccountId;
@@ -6556,10 +6557,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 // refreshes the folder when something answers again.
                 if (IsKnownOffline)
                 {
-                    StatusText = cached.Count > 0
-                        ? CachedCountText(cached.Count)
-                        : CertificateRevocation.AddReason($"Offline — no cached messages in {folder.DisplayName}.",
-                                                          RevocationNotChecked(accountId));
+                    var text = cached.Count > 0 ? CachedCountText(cached.Count)
+                                                : $"Offline — no cached messages in {folder.DisplayName}.";
+                    StatusText = asked && ExplainCertificateNow(accountId)
+                        ? CertificateRevocation.Explain(text, isCause: true)
+                        : CertificateRevocation.AddReason(text, cached.Count == 0 && RevocationNotChecked(accountId));
                     if (cached.Count > 0 && IsConversationsView)
                         ScheduleConversationRebuild();
                     IsBusy = false;
@@ -6577,7 +6579,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 }
             }
 
-            _ = RefreshFolderFromServerAsync(accountId, folder, loadVersion, ct);
+            _ = RefreshFolderFromServerAsync(accountId, folder, loadVersion, asked, ct);
 
             // Reconcile-on-open (#366): RefreshFolderFromServerAsync replaces the *displayed* list with
             // server truth, but only upserts the store — it never deletes rows for messages removed
@@ -6711,7 +6713,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     };
 
     private async Task RefreshFolderFromServerAsync(
-        Guid accountId, MailFolderModel folder, int version, CancellationToken ct)
+        Guid accountId, MailFolderModel folder, int version, bool asked, CancellationToken ct)
     {
         // Bounded: a black-holed network otherwise leaves "Loading {folder}…" on screen until
         // MailKit's own two-minute timeout, or forever when the account never connected (#637).
@@ -6758,7 +6760,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     () => OnlineMode ? $"Offline — could not load {folder.DisplayName}."
                         : Messages.Count > 0 ? CachedCountText(Messages.Count)
                         : $"Offline — no cached messages in {folder.DisplayName}.",
-                    () => $"Failed to load messages: {ex.Message}", ct);
+                    () => $"Failed to load messages: {ex.Message}", asked, ct);
             LogService.Log("RefreshFolderFromServer", ex);
         }
         finally
@@ -6903,7 +6905,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (loadVersion == _messageLoadVersion)
                 StatusText = OfflineOrErrorStatus(summary.AccountId, ex,
                     () => "This message is not available offline.",
-                    () => $"Failed to load message: {ex.Message}", CancellationToken.None);
+                    () => $"Failed to load message: {ex.Message}", asked: true, CancellationToken.None);
             LogService.Log("SelectMessage", ex);
         }
         finally
@@ -6993,7 +6995,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private async Task RefreshAsync()
+    private Task RefreshAsync() => ReloadAsync(asked: true);
+
+    /// <param name="asked">False when a sync, a reconnect or startup reloads the list. What the status says
+    /// about a failure is then kept short; see <see cref="ExplainCertificateNow"/>.</param>
+    internal async Task ReloadAsync(bool asked)
     {
         // Delegate to the calendar's own refresh while it's the active view, so every entry
         // point (View menu, toolbar button, Command Palette, F5) agrees — none of those bind
@@ -7017,9 +7023,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (IsVirtualFolder(SelectedFolder))
             await FetchVirtualAsync(SelectedFolder!);
         else if (SelectedFolder != null && SelectedFolder.AccountId != Guid.Empty)
-            await FetchFolderAsync();
+            await FetchFolderAsync(asked);
         else if (ActiveView != null)
-            await ApplyViewAsync(ActiveView);
+            await ApplyViewAsync(ActiveView, asked: asked);
     }
 
     /// <summary>
@@ -9966,7 +9972,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     // Callers (Reply, Forward…) do nothing on null, so the user has to hear why here.
                     StatusText = OfflineOrErrorStatus(summary.AccountId, ex,
                         () => "This message is not available offline.",
-                        () => $"Failed to load message: {ex.Message}", CancellationToken.None);
+                        () => $"Failed to load message: {ex.Message}", asked: true, CancellationToken.None);
                     LogService.Log("EnsureDetail", ex);
                     return null;
                 }
@@ -12699,7 +12705,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             LogService.Log("CopyAttachments", ex);
             Say(OfflineOrErrorStatus(detail.AccountId, ex,
                 () => "Attachments are not available offline.",
-                () => $"Could not copy {label}: {ex.Message}", CancellationToken.None));
+                () => $"Could not copy {label}: {ex.Message}", ct: CancellationToken.None));
         }
     }
 
@@ -13284,7 +13290,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 NoteFetchOutcome(detail.AccountId, null, ex, "attachment-download-failed");
                 StatusText = OfflineOrErrorStatus(detail.AccountId, ex,
                     () => "Attachments are not available offline.",
-                    () => $"Download failed: {ex.Message}", CancellationToken.None);
+                    () => $"Download failed: {ex.Message}", ct: CancellationToken.None);
                 IsBusy = false;
                 return;
             }
@@ -13375,7 +13381,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     () => "Attachments are not available offline.",
                     () => targets.Count == 1 ? "Could not read the message from the server."
                                              : "Could not read the messages from the server.",
-                    CancellationToken.None);
+                    ct: CancellationToken.None);
             else
                 text = $"None of the messages that could be read have attachments. {Unreadable(unreadable)}";
             SetStatusEvenIfUnchanged(text, AnnouncementCategory.Result);
@@ -13529,7 +13535,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 NoteFetchOutcome(detail.AccountId, null, ex, "attachment-download-failed");
                 StatusText = OfflineOrErrorStatus(detail.AccountId, ex,
                     () => "Attachments are not available offline.",
-                    () => $"Download failed: {ex.Message}", CancellationToken.None);
+                    () => $"Download failed: {ex.Message}", ct: CancellationToken.None);
                 IsBusy = false;
                 return;
             }

@@ -29,7 +29,22 @@ public class MainViewModelConnectivityTests
             if (FailFirstWith != null && n <= FailCount) throw FailFirstWith;
             return Task.CompletedTask;
         }
+
+        /// <summary>Thrown by loading a folder or a message while set.</summary>
+        public Exception? LoadFailure { get; set; }
+        public override Task<System.Collections.Generic.List<MailFolderModel>> GetFoldersAsync(Guid accountId, CancellationToken ct = default) =>
+            LoadFailure is { } ex ? Task.FromException<System.Collections.Generic.List<MailFolderModel>>(ex)
+                : Task.FromResult<System.Collections.Generic.List<MailFolderModel>>([Inbox(accountId)]);
+        public override Task<System.Collections.Generic.List<MailMessageSummary>> GetMessagesSinceDateAsync(Guid accountId, string folderName, DateTime since, CancellationToken ct = default) =>
+            LoadFailure is { } ex ? Task.FromException<System.Collections.Generic.List<MailMessageSummary>>(ex) : base.GetMessagesSinceDateAsync(accountId, folderName, since, ct);
+        public override Task<System.Collections.Generic.List<MailMessageSummary>> GetMessageSummariesAsync(Guid accountId, string folderName, int maxMessages, CancellationToken ct = default) =>
+            LoadFailure is { } ex ? Task.FromException<System.Collections.Generic.List<MailMessageSummary>>(ex) : base.GetMessageSummariesAsync(accountId, folderName, maxMessages, ct);
+        public override Task<MailMessageDetail> GetMessageDetailAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default) =>
+            LoadFailure is { } ex ? Task.FromException<MailMessageDetail>(ex) : base.GetMessageDetailAsync(accountId, folderName, messageId, ct);
     }
+
+    private static MailFolderModel Inbox(Guid accountId) =>
+        new() { AccountId = accountId, FullName = "INBOX", DisplayName = "Inbox", Kind = SpecialFolderKind.Inbox };
 
     private sealed class Fixture
     {
@@ -311,5 +326,96 @@ public class MainViewModelConnectivityTests
         mail.FailFirstWith = new OperationCanceledException();
         await vm.ReconnectAccountCommand.ExecuteAsync(account);
         Assert.Equal("Could not reconnect Work. The server could not be reached.", vm.StatusText);
+    }
+
+    private const string NoCachedInbox = "Offline — no cached messages in Inbox.";
+    private const string NoMessage = "This message is not available offline.";
+
+    private static async Task LoadedAsync(MainViewModel vm)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (vm.IsBusy && DateTime.UtcNow < deadline) await Task.Delay(20, TestContext.Current.CancellationToken);
+        Assert.False(vm.IsBusy, "the load did not finish");
+    }
+
+    [Fact]
+    public async Task OpeningAFolderOrMessageExplainsTheCertificateOncePerAccountAndAgainAfterAReconnect()
+    {
+        // The real connectivity service, with a third account that stays connected: the app is never
+        // offline, so the "Offline" announcement never gives the explanation.
+        using var connectivity = new ConnectivityService(new QuietNetwork(), TimeSpan.FromMilliseconds(20));
+        var mail = new CountingMailService();
+        using var vm = new MainViewModel(
+            mail, new StubAccountService(), new StubCredentialService(),
+            new StubLocalStoreService(), new StubOAuthService(), new StubSyncService(),
+            new StubConfigService(), new StubCommandRegistry(), new StubViewService(),
+            new StubRuleService(), new StubSmtpService(),
+            connectivity: connectivity);
+        AccountModel Add(string name)
+        {
+            var a = new AccountModel { AccountName = name, Username = $"{name}@example.com", AuthType = AuthType.OAuth2Microsoft };
+            vm.Accounts.Add(a);
+            return a;
+        }
+        var work = Add("Work");
+        var home = Add("Home");
+        Add("Club");
+        await vm.ConnectAllAccountsAsync();
+        var said = new System.Collections.Generic.List<string>();
+        vm.AnnouncementRequested += (_, a) => said.Add(a.Text);
+        async Task<string> OpenInboxAsync(AccountModel account)
+        {
+            await vm.SelectFolderCommand.ExecuteAsync(Inbox(account.Id));
+            await LoadedAsync(vm);
+            return vm.StatusText;
+        }
+        async Task<string> OpenMessageAsync(AccountModel account)
+        {
+            await vm.SelectMessageCommand.ExecuteAsync(new MailMessageSummary { AccountId = account.Id, FolderName = "INBOX", MessageId = "1" });
+            await LoadedAsync(vm);
+            return vm.StatusText;
+        }
+
+        mail.LoadFailure = new RevocationNotCheckedException(new MailKit.Security.SslHandshakeException());
+        Assert.Equal($"{NoCachedInbox} {CertificateRevocation.Explanation}", await OpenInboxAsync(work));
+        Assert.Equal($"{NoCachedInbox} {CertificateRevocation.ShortSentence}", await OpenInboxAsync(work));
+        Assert.Equal($"{NoMessage} {CertificateRevocation.ShortSentence}", await OpenMessageAsync(work));
+        Assert.Equal($"{NoMessage} {CertificateRevocation.Explanation}", await OpenMessageAsync(home));
+        Assert.Equal($"{NoMessage} {CertificateRevocation.ShortSentence}", await OpenMessageAsync(home));
+        Assert.True(connectivity.IsOnline);
+
+        mail.LoadFailure = null;
+        await vm.ReconnectAccountCommand.ExecuteAsync(work);
+        mail.LoadFailure = new RevocationNotCheckedException(new MailKit.Security.SslHandshakeException());
+        Assert.Equal($"{NoCachedInbox} {CertificateRevocation.Explanation}", await OpenInboxAsync(work));
+
+        Assert.DoesNotContain(said, s => s.Contains(CertificateRevocation.Explanation, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task AReasonKnownOnlyAfterOfflineIsGivenByTheNextFolderOpenedAndNotByAReload()
+    {
+        var f = new Fixture();
+        await f.Vm.ConnectAllAccountsAsync();
+        await f.Vm.SelectFolderCommand.ExecuteAsync(Inbox(f.Account.Id));
+        await LoadedAsync(f.Vm);
+        var said = new System.Collections.Generic.List<string>();
+        f.Vm.AnnouncementRequested += (_, a) => said.Add(a.Text);
+        f.Mail.LoadFailure = new RevocationNotCheckedException(new MailKit.Security.SslHandshakeException());
+        f.Connectivity.IsOnline = false;
+        f.Connectivity.RaiseOnlineChanged(false);
+        f.Connectivity.RevocationNotChecked.Add(f.Account.Id);
+
+        // Nobody asked for this one, so it neither gives the explanation nor uses it up.
+        await f.Vm.ReloadAsync(asked: false);
+        await LoadedAsync(f.Vm);
+        Assert.Equal($"{NoCachedInbox} {CertificateRevocation.ShortSentence}", f.Vm.StatusText);
+
+        await f.Vm.SelectFolderCommand.ExecuteAsync(Inbox(f.Account.Id));
+        Assert.Equal($"{NoCachedInbox} {CertificateRevocation.Explanation}", f.Vm.StatusText);
+        await f.Vm.SelectFolderCommand.ExecuteAsync(Inbox(f.Account.Id));
+        Assert.Equal($"{NoCachedInbox} {CertificateRevocation.ShortSentence}", f.Vm.StatusText);
+        Assert.Equal("Offline. Showing cached messages.", Assert.Single(said, s => s.StartsWith("Offline", StringComparison.Ordinal)));
+        f.Vm.Dispose();
     }
 }

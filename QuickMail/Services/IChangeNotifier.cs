@@ -30,8 +30,9 @@ public interface IChangeNotifier
     event Action<Guid, IReadOnlyList<string>>? InboxMessagesRemoved;
 
     /// <summary>
-    /// Raised when an account's watcher loses (false) or regains (true) connectivity, with the
-    /// failure that lost it. Fired on the ThreadPool; handlers should marshal to the UI thread if needed.
+    /// Raised when an account's watcher loses (false) or regains (true) connectivity, with
+    /// the failure when it says why (a certificate that could not be checked). Can be raised as unreachable
+    /// again once that is known. Fired on the ThreadPool; handlers should marshal to the UI thread if needed.
     /// </summary>
     event Action<Guid, bool, Exception?>? AccountReachabilityChanged;
 
