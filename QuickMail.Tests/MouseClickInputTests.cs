@@ -51,6 +51,10 @@ public class MouseClickInputTests
 {
     private static readonly Guid AccountId = Guid.Parse("33333333-3333-3333-3333-333333333333");
 
+    /// <summary>Message menu items that do nothing with no message selected.</summary>
+    private static readonly string[] NeedAMessage =
+        ["mail.reply", "mail.forward", "mail.delete", "mail.archive", "mail.toggleWatch", "mail.moveToFolder", "mail.createRuleFromMessage"];
+
     // -- The folder tree ------------------------------------------------------
 
     [StaFact(Skip = InputTests.MouseSkipReason,
@@ -1067,6 +1071,89 @@ public class MouseClickInputTests
             app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "nothing was deleted; focus is on " + app.FocusedDescription);
             app.Settle();
             Assert.Equal([app.Messages[2].MessageId, app.Messages[3].MessageId], app.Mail.Trashed.Order());
+        });
+    }
+
+    /// <summary>
+    /// The Message menu with nothing to act on (#1478), by real keys: Down stops on every item, those that can't
+    /// act are reported as not enabled, and Enter or the access key on one does nothing and leaves the menu open.
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void TheArrowKeysReachUnavailableMessageMenuItemsAndEnterDoesNothing()
+    {
+        Run(app =>
+        {
+            app.ClickFolderLabel(app.Inbox);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "setup: the click did not open Inbox");
+            app.Settle();
+            app.SelectNoMessage();
+            app.Settle();
+
+            OsInput.PressAltKey(OsInput.VK_M);
+            app.WaitUntil(() => app.IsAMenuOpen, () => "Alt+M opened no menu; focus is on " + app.FocusedDescription);
+            app.Settle();
+            var reached = new List<(string Id, bool Enabled)>();
+            for (var i = 0; i < 21; i++)
+            {
+                if (i > 0) { OsInput.PressKey(OsInput.VK_DOWN); app.Settle(); }
+                reached.Add(app.FocusedMenuItem ?? throw new InvalidOperationException("focus left the menu for " + app.FocusedDescription));
+            }
+
+            Assert.Equal(21, reached.Select(r => r.Id).Distinct().Count());
+            foreach (var id in NeedAMessage)
+                Assert.False(reached.Single(r => r.Id == id).Enabled, id + " is reported as available with no message selected");
+            Assert.True(reached.Single(r => r.Id == "mail.sendReceive").Enabled);
+
+            // Create Rule, the last item, says why from its key. Here it does nothing at all.
+            var status = app.StatusText;
+            OsInput.PressKey(OsInput.VK_RETURN);
+            app.Settle();
+            Assert.True(app.IsAMenuOpen, "Enter on an unavailable item closed the menu");
+            Assert.Equal("mail.createRuleFromMessage", app.FocusedMenuItem?.Id);
+            OsInput.PressKey(OsInput.VK_D);
+            app.Settle();
+            Assert.True(app.IsAMenuOpen, "Delete's access key closed the menu");
+            Assert.Equal(status, app.StatusText);
+            Assert.True(app.Mail.Trashed.IsEmpty);
+
+            OsInput.PressKey(OsInput.VK_ESCAPE);
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_ESCAPE);
+            app.WaitUntil(() => !app.IsAMenuOpen, "Escape did not close the menu");
+        });
+    }
+
+    /// <summary>The state is worked out again each time the menu opens, and goes by the message being read.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void WhileReadingTheMessageMenuIsAvailableForTheOpenMessage()
+    {
+        Run(app =>
+        {
+            app.ReadOneMessageWithAnotherSelected();
+            app.SelectNoMessage();
+            app.Settle();
+            Assert.True(app.BodyHasFocus, "setup: focus left the message body");
+
+            OsInput.PressAltKey(OsInput.VK_M);
+            app.WaitUntil(() => app.IsAMenuOpen, () => "Alt+M opened no menu; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal(("mail.reply", true), app.FocusedMenuItem);
+            app.ChooseOpenMenuItem("mail.delete");
+
+            app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "nothing was deleted; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal([app.Messages[0].MessageId], app.Mail.Trashed);
+
+            // Nothing is open or selected now, so the same item is unavailable.
+            app.SelectNoMessage();
+            app.Settle();
+            if (app.IsMessageOpen) return;   // nothing more to show: the next message opened
+            OsInput.PressAltKey(OsInput.VK_M);
+            app.WaitUntil(() => app.IsAMenuOpen, () => "Alt+M opened no menu; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal(("mail.reply", false), app.FocusedMenuItem);
         });
     }
 
@@ -2553,6 +2640,16 @@ public class MouseClickInputTests
             }
             Assert.Fail("the open menu has no item for " + commandId + "; focus is on " + FocusedDescription);
         }
+
+        public void SelectNoMessage() => On(() => { MessageList.SelectedItem = null; _vm.SelectedMessage = null; });
+
+        public string StatusText => On(() => _vm.StatusText);
+
+        /// <summary>The menu item with focus, by its command, and whether UI Automation reports it as enabled.</summary>
+        public (string Id, bool Enabled)? FocusedMenuItem => On<(string, bool)?>(() =>
+            System.Windows.Input.Keyboard.FocusedElement is MenuItem item
+                ? (QuickMail.Helpers.CommandShortcut.GetId(item) ?? "", System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(item).IsEnabled())
+                : null);
 
         public string TitleOf(string commandId) => On(() => _registry.FindById(commandId)!.Title);
 
