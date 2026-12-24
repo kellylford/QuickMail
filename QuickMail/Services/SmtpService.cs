@@ -34,19 +34,12 @@ public class SmtpService : ISendMailService
 
         using var client = new SmtpClient();
 
-        if (account.SmtpAcceptInvalidCert)
-        {
-#pragma warning disable CA5359 // callback intentionally accepts any cert when the user enables SmtpAcceptInvalidCert
-            client.ServerCertificateValidationCallback = (_, _, _, _) => true;
-#pragma warning restore CA5359
-        }
-
         var ssl = MailSecurity.ForSmtp(account);
 
         try
         {
             LogService.Log($"SmtpService: connecting to {account.SmtpHost}:{account.SmtpPort} ssl={ssl}");
-            await client.ConnectAsync(account.SmtpHost, account.SmtpPort, ssl, ct);
+            await CertificateRevocation.ConnectAsync(client, account.SmtpHost, account.SmtpPort, ssl, account.SmtpAcceptInvalidCert, ct);
             LogService.Log($"SmtpService: connected to {account.SmtpHost}:{account.SmtpPort}");
 
             if (account.AuthType is AuthType.OAuth2Microsoft or AuthType.OAuth2Google)
@@ -108,19 +101,12 @@ public class SmtpService : ISendMailService
 
         using var client = new SmtpClient();
 
-        if (account.SmtpAcceptInvalidCert)
-        {
-#pragma warning disable CA5359 // callback intentionally accepts any cert when the user enables SmtpAcceptInvalidCert
-            client.ServerCertificateValidationCallback = (_, _, _, _) => true;
-#pragma warning restore CA5359
-        }
-
         // Same SSL and SASL selection as SendAsync — a verification that connected differently from
         // the real send would prove nothing.
         var ssl = MailSecurity.ForSmtp(account);
 
         LogService.Log($"SmtpService: verifying {account.SmtpHost}:{account.SmtpPort} ssl={ssl}");
-        await client.ConnectAsync(account.SmtpHost, account.SmtpPort, ssl, ct);
+        await CertificateRevocation.ConnectAsync(client, account.SmtpHost, account.SmtpPort, ssl, account.SmtpAcceptInvalidCert, ct);
 
         if (account.AuthType is AuthType.OAuth2Microsoft or AuthType.OAuth2Google)
         {
@@ -171,19 +157,12 @@ public class SmtpService : ISendMailService
     {
         using var client = new SmtpClient();
 
-        if (account.SmtpAcceptInvalidCert)
-        {
-#pragma warning disable CA5359 // callback intentionally accepts any cert when the user enables SmtpAcceptInvalidCert
-            client.ServerCertificateValidationCallback = (_, _, _, _) => true;
-#pragma warning restore CA5359
-        }
-
         var ssl = MailSecurity.ForSmtp(account);
 
         try
         {
             LogService.Log($"SmtpService: sending {what} to {account.SmtpHost}:{account.SmtpPort}");
-            await client.ConnectAsync(account.SmtpHost, account.SmtpPort, ssl, ct);
+            await CertificateRevocation.ConnectAsync(client, account.SmtpHost, account.SmtpPort, ssl, account.SmtpAcceptInvalidCert, ct);
 
             if (account.AuthType is AuthType.OAuth2Microsoft or AuthType.OAuth2Google)
             {

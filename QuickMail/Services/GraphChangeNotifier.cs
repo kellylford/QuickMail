@@ -27,7 +27,7 @@ public sealed class GraphChangeNotifier : IChangeNotifier, IDisposable
     public event Action<Guid>? InboxNewMailDetected;
     public event Action<Guid, IReadOnlyList<string>>? InboxMessagesRemoved;
 #pragma warning disable CS0067 // Graph polling has no reachability signal; declared to satisfy IChangeNotifier.
-    public event Action<Guid, bool>? AccountReachabilityChanged;
+    public event Action<Guid, bool, Exception?>? AccountReachabilityChanged;
 #pragma warning restore CS0067
 
     public GraphChangeNotifier(GraphClient client, ILocalStoreService store, IConfigService? config = null)

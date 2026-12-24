@@ -650,7 +650,9 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             if (ShouldKeepLocally(ex) && await TryKeepDraftLocallyAsync(account, auto: false))
             {
                 LastSaveOutcome = DraftSaveOutcome.SavedLocally;
-                SetStatusOutcome("Draft saved on this computer. It will upload when you're online.");
+                SetStatusOutcome(CertificateRevocation.IsCause(ex) || _connectivity?.IsRevocationNotChecked(account.Id) == true
+                    ? CertificateRevocation.AddReason("Draft saved on this computer. It will upload when QuickMail can connect.", isCause: true)
+                    : "Draft saved on this computer. It will upload when you're online.");
             }
             else
             {
@@ -786,6 +788,14 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     /// <summary>What the user is told when a message from a disconnected shared mailbox is queued (#614).</summary>
     internal static string SharedMailboxQueuedMessage(AccountModel account)
         => $"Message queued. It will be sent when {account.AccountLabel} is connected again.";
+
+    /// <summary>
+    /// What the user is told when a message is queued because the server's certificate could not be
+    /// checked (#1503), or null for the usual words: "when you're online" would be no help to someone
+    /// who is online.
+    /// </summary>
+    private static string? RevocationQueuedMessage(bool isCause) =>
+        isCause ? CertificateRevocation.Explain("Message queued. It will be sent when QuickMail can connect.", isCause: true) : null;
 
     /// <summary>How long a draft save's cancellation token runs before it fires. Settable for tests.</summary>
     internal TimeSpan DraftSaveTimeout { get; set; } = TimeSpan.FromSeconds(30);
@@ -1374,7 +1384,8 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
 
             // Known offline: no point holding the window for a 30-second timeout (#637).
             if (_connectivity?.IsAccountOnline(account.Id) == false && _outbox?.IsAvailable == true
-                && await QueueSendAsync(compose, account))
+                && await QueueSendAsync(compose, account, RevocationQueuedMessage(
+                    _connectivity.IsRevocationNotChecked(account.Id))))
                 return;
 
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
@@ -1395,7 +1406,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             {
                 // The server never answered. A rejection (bad address, refused login) is not
                 // caught here and still fails in the window, where the user can fix it.
-                if (await QueueSendAsync(compose, account))
+                if (await QueueSendAsync(compose, account, RevocationQueuedMessage(CertificateRevocation.IsCause(ex))))
                     return;
                 throw;
             }
@@ -1438,7 +1449,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
-            SetStatusOutcome($"Send failed: {ex.Message}");
+            SetStatusOutcome($"Send failed: {CertificateRevocation.Message(ex)}");
             _sounds?.Play(SoundEvent.SendFailed);
         }
         finally

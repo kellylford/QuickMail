@@ -294,7 +294,14 @@ public partial class MainViewModel
     }
 
     /// <summary>The sentence that follows "Could not reconnect X." — what the connect ran into.</summary>
-    internal string ReconnectFailureReason(AccountModel account, ConnectFailureKind? failure) => failure switch
+    internal string ReconnectFailureReason(AccountModel account, ConnectFailureKind? failure)
+    {
+        var reason = ReasonFor(account, failure);
+        if (reason == CertificateRevocation.Explanation) _certificateExplained.Add(account.Id);
+        return reason;
+    }
+
+    private string ReasonFor(AccountModel account, ConnectFailureKind? failure) => failure switch
     {
         ConnectFailureKind.NotAttempted when account.AuthType == AuthType.Password
             => "It has no saved password. Enter it in Manage Accounts.",
@@ -302,6 +309,8 @@ public partial class MainViewModel
             => "It needs you to sign in again.",
         ConnectFailureKind.Transport when _connectivity is { IsNetworkAvailable: false }
             => "There is no network connection.",
+        ConnectFailureKind.Transport when RevocationNotChecked(account.Id)
+            => CertificateRevocation.Explanation,
         ConnectFailureKind.Transport
             => "The server could not be reached.",
         ConnectFailureKind.ServerRefused

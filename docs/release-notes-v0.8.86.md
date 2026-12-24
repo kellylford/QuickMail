@@ -1,5 +1,8 @@
 # QuickMail v0.8.86 Release Notes
 
+## Fixed
+
+- When QuickMail can't check whether a mail server's certificate has been revoked, it now says so in plain words. Antivirus mail scanning, or a network that blocks the check, may be the cause, and the message says what to try. It used to show a technical error, or say only that you were offline. QuickMail still does not connect in this case. With more than one account, Send and Receive names the accounts that have this problem. The user guide has a new entry about it. (#1503)
 
 ## Reporting Issues
 

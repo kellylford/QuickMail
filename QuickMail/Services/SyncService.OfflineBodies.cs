@@ -170,7 +170,7 @@ public partial class SyncService
             catch (OperationCanceledException) { throw; }
             catch (Exception ex) when (ConnectionFailure.IsConnectionFailure(ex, ct))
             {
-                _connectivity?.NoteAccountUnreachable(account.Id, "offline-bodies");
+                _connectivity?.NoteAccountUnreachable(account.Id, "offline-bodies", ex);
                 connectionLost?.Invoke();
                 LogService.Log($"Offline bodies {account.AccountLabel}: server unreachable, stopping this pass", ex);
                 break;
