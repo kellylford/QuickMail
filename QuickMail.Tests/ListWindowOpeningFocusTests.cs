@@ -542,6 +542,27 @@ public class ListWindowOpeningFocusTests
     }
 
     [StaFact]
+    public void TheButtonsActOnTheFocusedGroup()
+    {
+        using var g = new Groups("One", "Two", "Three");
+        var renamed = g.Vm.Groups[1];
+        ListRowFocus.FocusRow(g.List, 1);   // focus without selection, as Ctrl+Down leaves it
+        Assert.NotSame(renamed, g.Vm.SelectedGroup);
+        ClickWithoutFocus(Named<Button>(g.Window, "RenameButton"));
+        Drain();
+        Assert.Equal(renamed.Name, g.NameBox.Text);
+        Press(g.NameBox, Key.Escape);
+        Drain();
+
+        var deleted = g.Vm.Groups[2];
+        ListRowFocus.FocusRow(g.List, 2);
+        Assert.NotSame(deleted, g.Vm.SelectedGroup);
+        ClickWithoutFocus(Named<Button>(g.Window, "DeleteButton"));
+        Assert.True(PumpUntil(() => g.Vm.Groups.Count == 2), "nothing was deleted.");
+        Assert.DoesNotContain(deleted.Name, g.Names);
+    }
+
+    [StaFact]
     public void TheLastGroupIsNotSelectedAgainAsItGoes()
     {
         using var g = new Groups("Only");
@@ -695,6 +716,58 @@ public class ListWindowOpeningFocusTests
             Assert.Same(Named<TextBox>(window, "NewGroupNameBox"), Keyboard.FocusedElement);
         });
 
+    // Rename Group is in the command palette on every tab, and had the same fault as New Group.
+    [StaFact]
+    public void RenameGroupFromTheContactsTabGoesToTheNameBox() =>
+        WithAddressBook(["One"], (window, vm) =>
+        {
+            var tabs = Named<TabControl>(window, "MainTabs");
+            tabs.SelectedIndex = 0;
+            Drain();
+            Assert.True(((TabItem)tabs.Items[0]!).Focus(), "setup: the tab header would not take focus.");
+
+            Command(window, "contacts.renameGroup").Execute();
+            Drain();
+            var box = Named<TextBox>(window, "NewGroupNameBox");
+            Assert.Same(box, Keyboard.FocusedElement);
+            Assert.Equal("One", box.Text);
+            Assert.Equal(vm.Groups[0].Id, vm.RenamingGroupId);
+        });
+
+    [StaFact]
+    public void RenameGroupWithNoGroupsDoesNothing() =>
+        WithAddressBook([], (window, _) =>
+        {
+            var tabs = Named<TabControl>(window, "MainTabs");
+            tabs.SelectedIndex = 0;
+            Drain();
+            Command(window, "contacts.renameGroup").Execute();
+            Drain();
+            Assert.Equal(0, tabs.SelectedIndex);
+            Assert.NotEqual(Visibility.Visible, Named<FrameworkElement>(window, "GroupNameEntryPanel").Visibility);
+        });
+
+    [StaFact]
+    public void TheDeleteAndRenameButtonsActOnTheFocusedGroup() =>
+        WithAddressBook(["One", "Two"], (window, vm) =>
+        {
+            var target = vm.Groups[1];
+            var list = Named<ListView>(window, "GroupsList");
+            ListRowFocus.FocusRow(list, 1);   // focus without selection, as Ctrl+Down leaves it
+            Assert.NotSame(target, vm.SelectedGroup);
+            string? asked = null;
+            window.ConfirmForTests = body => { asked = body; return false; };
+            ClickWithoutFocus(Named<Button>(window, "DeleteGroupButton"));
+            Assert.True(PumpUntil(() => asked is not null), "nothing was asked.");
+            Assert.Contains($"'{target.Name}'", asked);
+
+            var other = vm.Groups[0];
+            ListRowFocus.FocusRow(list, 0);
+            Assert.NotSame(other, vm.SelectedGroup);
+            ClickWithoutFocus(Named<Button>(window, "RenameGroupButton"));
+            Assert.Equal(other.Id, vm.RenamingGroupId);
+        });
+
     [StaFact]
     public void F2RenamesTheFocusedGroupWhateverIsSelectedLater() =>
         WithAddressBook(["One", "Two", "Three"], (window, vm) =>
@@ -762,12 +835,33 @@ public class ListWindowOpeningFocusTests
         pane.Invoke(window, null);
     }
 
+    /// <summary>
+    /// Clicks a button the way its access key does: Click, then its command, with focus left where it is.
+    /// </summary>
+    private static void ClickWithoutFocus(Button button)
+    {
+        var click = typeof(Button).GetMethod("OnClick",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        Assert.NotNull(click);
+        click.Invoke(button, null);
+    }
+
+    /// <summary>A command as the window's palette runs it, whether or not it is available.</summary>
+    private static CommandDefinition Command(AddressBookWindow window, string id)
+    {
+        var command = Registry(window).FindById(id);
+        Assert.NotNull(command);
+        return command;
+    }
+
+    private static CommandRegistry Registry(AddressBookWindow window) =>
+        Assert.IsType<CommandRegistry>(typeof(AddressBookWindow).GetField("_registry",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(window));
+
     /// <summary>Runs the window's command for a key with modifiers, which raised events cannot hold down.</summary>
     private static void RunGesture(AddressBookWindow window, Key key, ModifierKeys modifiers)
     {
-        var field = typeof(AddressBookWindow).GetField("_registry",
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        var command = Assert.IsType<CommandRegistry>(field?.GetValue(window)).FindByGesture(key, modifiers);
+        var command = Registry(window).FindByGesture(key, modifiers);
         Assert.NotNull(command);
         command.Execute();
     }
