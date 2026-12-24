@@ -1,5 +1,18 @@
 # QuickMail v0.8.86 Release Notes
 
+## Changed
+
+- Manage Views, Group Manager, Manage Flags, Pick Flag, Connection Diagnostics, the tab list and the sound gallery open with an item in their list already selected, usually the first. So does the Groups tab of the Address Book.
+- In Group Manager, Enter in the New group name box creates a group. It renames the selected group only after you press F2 or choose Rename. Rename with nothing typed puts the group's name in the box for you to edit, and Escape cancels the edit.
+
+## Fixed
+
+- In the Address Book, Ctrl+Shift+N on the Contacts tab always goes to the box for the new group's name. If you had already been to the Groups tab, it could leave you outside the box. The letters you typed then acted as commands, and one of them asked to delete a group.
+- In the Address Book and Group Manager, F2 and Delete act on the group you are on. After Ctrl+Up or Ctrl+Down, they acted on the selected group, which could be a different one.
+- In Group Manager, you are on the next group after you delete one, and back on the group after you rename it.
+- If you type a group name that is already in use in the Address Book, the box stays open so you can change it.
+- In the tab list, each row is read as the title of its tab.
+
 
 ## Reporting Issues
 
