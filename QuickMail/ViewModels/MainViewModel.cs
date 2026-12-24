@@ -247,7 +247,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private EventHandler? _onFlagDefinitionsChanged;
     private bool _flagRefreshDeferred;
     private bool _flagRefreshPending;
-    private Action<Guid, bool>? _onReachabilityChanged;
+    private Action<Guid, bool, Exception?>? _onReachabilityChanged;
 
     // Folder lists per account. Since #516 this is ALSO seeded from the local store at startup, so
     // presence here no longer implies the account connected — see _connectedAccountIds below.
@@ -2822,7 +2822,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         await ApplyViewAsync(view, allFolders);
     }
 
-    private async Task ApplyViewAsync(SavedView view, bool allFolders = false)
+    private async Task ApplyViewAsync(SavedView view, bool allFolders = false, bool asked = true)
     {
         await ApplyViewStateAsync(view);
 
@@ -2848,7 +2848,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        await ApplyViewFoldersAsync(view, allFolders);
+        await ApplyViewFoldersAsync(view, allFolders, asked);
     }
 
     /// <summary>
@@ -2890,7 +2890,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// Selects and fetches the folder(s) a saved view covers. Assumes the view's presentation state
     /// has already been applied by <see cref="ApplyViewStateAsync"/>.
     /// </summary>
-    private async Task ApplyViewFoldersAsync(SavedView view, bool allFolders)
+    private async Task ApplyViewFoldersAsync(SavedView view, bool allFolders, bool asked)
     {
         bool multiFolder = view.Folders.Count > 1 || allFolders;
 
@@ -2907,7 +2907,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             {
                 SelectedFolder  = realFolder;
                 SelectedAccount = Accounts.FirstOrDefault(a => a.Id == vf.AccountId) ?? SelectedAccount;
-                await FetchFolderAsync();
+                await FetchFolderAsync(asked);
                 return;
             }
         }
@@ -3784,11 +3784,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        if (view != null) await ApplyViewAsync(view);
+        if (view != null) await ApplyViewAsync(view, asked: false);
         else
         {
             SelectStartupFolder(resolved!);
-            await RefreshAsync();
+            await ReloadAsync(asked: false);
         }
     }
 
@@ -3884,9 +3884,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (OnlineMode)
         {
             // In online mode there is no background sync — just load the current folder live.
-            // RefreshAsync rather than a hardcoded All Mail fetch: InitialLoadAsync has already
+            // ReloadAsync rather than a hardcoded All Mail fetch: InitialLoadAsync has already
             // selected the startup folder, and it handles every sentinel and view shape (#516).
-            await RefreshAsync();
+            await ReloadAsync(asked: false);
             return;
         }
 
@@ -3926,8 +3926,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
             // Sync done — refresh the current view/folder once so the UI reflects every
             // folder that was synced without N intermediate screen-reader announcements.
-            // RefreshAsync handles all virtual-folder and saved-view types correctly.
-            await RefreshAsync();
+            // ReloadAsync handles all virtual-folder and saved-view types correctly.
+            await ReloadAsync(asked: false);
 
             // Refresh every account's folder unread counts to reflect reads/arrivals picked up
             // during the sync (issue #227). Debounced, so this coalesces with any per-event refreshes.
@@ -4029,14 +4029,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 // The watcher talks to the server (IMAP IDLE; Graph's delta poll raises no reachability
                 // events; POP3 has no watcher), so its word is real evidence either way. The owner
                 // resolves the account by id and ignores a removed one.
-                _onReachabilityChanged = (accountId, isReachable) => _ui.Post(() =>
+                _onReachabilityChanged = (accountId, isReachable, cause) => _ui.Post(() =>
                 {
                     if (isReachable)
                         MarkAccountConnected(accountId,
                             _cachedFolders.TryGetValue(accountId, out var f) ? f : null,
                             ServerEvidence.Reachable, "reachability-event");
                     else
-                        MarkAccountDisconnected(accountId, EvidenceFromConnectFailure(accountId), "reachability-event");
+                        MarkAccountDisconnected(accountId, EvidenceFromConnectFailure(accountId), "reachability-event", cause);
                 });
                 _changeNotifier.AccountReachabilityChanged += _onReachabilityChanged;
             }
@@ -5669,11 +5669,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 catch { /* best effort */ }
                 continue;
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException ex)
             {
                 // Outer CTS cancelled — exit immediately
                 LogService.Log($"ConnectAll/{account.AccountLabel}: cancelled by user");
                 _lastConnectFailure[account.Id] = ConnectFailureKind.Transport;
+                // So a timeout replaces an earlier reason, such as a certificate that could not be checked (#1503).
+                _lastConnectError[account.Id] = ex;
                 return (account.Id, null);
             }
             catch (Exception ex)
@@ -6381,7 +6383,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
-            SetStatusAndAnnounce($"Connection failed: {ex.Message}", AnnouncementCategory.Status);
+            if (CertificateRevocation.IsCause(ex)) _certificateExplained.Add(account.Id);
+            SetStatusAndAnnounce($"Connection failed: {CertificateRevocation.Message(ex)}", AnnouncementCategory.Status);
             LogService.Log("SelectAccount", ex);
         }
         finally
@@ -6524,7 +6527,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             await FetchFolderAsync();
     }
 
-    private async Task FetchFolderAsync()
+    /// <param name="asked">Whether the user asked for the folder; see <see cref="ReloadAsync"/>.</param>
+    private async Task FetchFolderAsync(bool asked = true)
     {
         if (SelectedFolder == null) return;
         var accountId = SelectedFolder.AccountId;
@@ -6553,9 +6557,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 // refreshes the folder when something answers again.
                 if (IsKnownOffline)
                 {
-                    StatusText = cached.Count > 0
-                        ? CachedCountText(cached.Count)
-                        : $"Offline — no cached messages in {folder.DisplayName}.";
+                    var text = cached.Count > 0 ? CachedCountText(cached.Count)
+                                                : $"Offline — no cached messages in {folder.DisplayName}.";
+                    StatusText = asked && ExplainCertificateNow(accountId)
+                        ? CertificateRevocation.Explain(text, isCause: true)
+                        : CertificateRevocation.AddReason(text, cached.Count == 0 && RevocationNotChecked(accountId));
                     if (cached.Count > 0 && IsConversationsView)
                         ScheduleConversationRebuild();
                     IsBusy = false;
@@ -6573,7 +6579,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 }
             }
 
-            _ = RefreshFolderFromServerAsync(accountId, folder, loadVersion, ct);
+            _ = RefreshFolderFromServerAsync(accountId, folder, loadVersion, asked, ct);
 
             // Reconcile-on-open (#366): RefreshFolderFromServerAsync replaces the *displayed* list with
             // server truth, but only upserts the store — it never deletes rows for messages removed
@@ -6707,7 +6713,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     };
 
     private async Task RefreshFolderFromServerAsync(
-        Guid accountId, MailFolderModel folder, int version, CancellationToken ct)
+        Guid accountId, MailFolderModel folder, int version, bool asked, CancellationToken ct)
     {
         // Bounded: a black-holed network otherwise leaves "Loading {folder}…" on screen until
         // MailKit's own two-minute timeout, or forever when the account never connected (#637).
@@ -6750,11 +6756,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             NoteFetchOutcome(accountId, folder.FullName, ex, "folder-load-failed", ct);
             if (version == _folderLoadVersion)
-                StatusText = OfflineOrErrorStatus(ex,
+                StatusText = OfflineOrErrorStatus(accountId, ex,
                     () => OnlineMode ? $"Offline — could not load {folder.DisplayName}."
                         : Messages.Count > 0 ? CachedCountText(Messages.Count)
                         : $"Offline — no cached messages in {folder.DisplayName}.",
-                    () => $"Failed to load messages: {ex.Message}", ct);
+                    () => $"Failed to load messages: {ex.Message}", asked, ct);
             LogService.Log("RefreshFolderFromServer", ex);
         }
         finally
@@ -6897,9 +6903,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             NoteFetchOutcome(summary.AccountId, null, ex, "message-load-failed");
             if (loadVersion == _messageLoadVersion)
-                StatusText = OfflineOrErrorStatus(ex,
+                StatusText = OfflineOrErrorStatus(summary.AccountId, ex,
                     () => "This message is not available offline.",
-                    () => $"Failed to load message: {ex.Message}", CancellationToken.None);
+                    () => $"Failed to load message: {ex.Message}", asked: true, CancellationToken.None);
             LogService.Log("SelectMessage", ex);
         }
         finally
@@ -6989,7 +6995,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private async Task RefreshAsync()
+    private Task RefreshAsync() => ReloadAsync(asked: true);
+
+    /// <param name="asked">False when a sync, a reconnect or startup reloads the list. What the status says
+    /// about a failure is then kept short; see <see cref="ExplainCertificateNow"/>.</param>
+    internal async Task ReloadAsync(bool asked)
     {
         // Delegate to the calendar's own refresh while it's the active view, so every entry
         // point (View menu, toolbar button, Command Palette, F5) agrees — none of those bind
@@ -7013,9 +7023,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (IsVirtualFolder(SelectedFolder))
             await FetchVirtualAsync(SelectedFolder!);
         else if (SelectedFolder != null && SelectedFolder.AccountId != Guid.Empty)
-            await FetchFolderAsync();
+            await FetchFolderAsync(asked);
         else if (ActiveView != null)
-            await ApplyViewAsync(ActiveView);
+            await ApplyViewAsync(ActiveView, asked: asked);
     }
 
     /// <summary>
@@ -8981,7 +8991,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             // Honest uncertainty message — the delete may have partially or fully succeeded. Kept as a
             // Result (not MessageAction) so the failure is still heard even if delete/archive chatter is off.
-            SetStatus("Delete may not have completed — refreshing.", AnnouncementCategory.Result);
+            SetStatus(CertificateRevocation.AddReason("Delete may not have completed — refreshing.", ex), AnnouncementCategory.Result);
             _sounds?.Play(SoundEvent.ActionFailed);
             LogService.Log("DeleteMessages", ex);
 
@@ -9374,7 +9384,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             // Kept as a Result (not MessageAction) so the failure is heard even if archive chatter is off.
-            SetStatus("Archive may not have completed — refreshing.", AnnouncementCategory.Result);
+            SetStatus(CertificateRevocation.AddReason("Archive may not have completed — refreshing.", ex), AnnouncementCategory.Result);
             _sounds?.Play(SoundEvent.ActionFailed);
             LogService.Log("ArchiveMessages", ex);
 
@@ -9768,6 +9778,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     int downloaded = 0;
                     int failed = 0;
                     int offlineFailures = 0;
+                    Exception? offlineFailure = null;
                     using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
                     for (int i = 0; i < selected.Count; i++)
                     {
@@ -9793,7 +9804,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
                                 LogService.Log($"Forward: failed to download '{att.FileName}'", ex);
                                 failed++;
                                 if (ConnectionFailure.IsConnectionFailure(ex, CancellationToken.None))
+                                {
                                     offlineFailures++;
+                                    offlineFailure ??= ex;
+                                }
                                 else
                                     NoteFetchReachable(detail.AccountId, null, "attachment-download-refused");
                             }
@@ -9812,10 +9826,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     if (failed > 0)
                     {
                         if (offlineFailures > 0)
-                            NoteFetchUnreachable(detail.AccountId, null, "attachment-download-failed");
+                            NoteFetchUnreachable(detail.AccountId, null, "attachment-download-failed", offlineFailure);
                         // Result, not Status: the outcome of the user's Forward, as Edit as New reports it (#1151).
                         SetStatusAndAnnounce(offlineFailures == failed
-                            ? $"{downloaded} of {total} attachment{(total == 1 ? "" : "s")} included — attachments are not available offline."
+                            ? CertificateRevocation.AddReason(
+                                $"{downloaded} of {total} attachment{(total == 1 ? "" : "s")} included — attachments are not available offline.",
+                                RevocationNotChecked(detail.AccountId, offlineFailure))
                             : AttachmentsIncludedText(downloaded, total, failed));
                     }
                     else
@@ -9954,9 +9970,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 {
                     NoteFetchOutcome(summary.AccountId, null, ex, "message-load-failed");
                     // Callers (Reply, Forward…) do nothing on null, so the user has to hear why here.
-                    StatusText = OfflineOrErrorStatus(ex,
+                    StatusText = OfflineOrErrorStatus(summary.AccountId, ex,
                         () => "This message is not available offline.",
-                        () => $"Failed to load message: {ex.Message}", CancellationToken.None);
+                        () => $"Failed to load message: {ex.Message}", asked: true, CancellationToken.None);
                     LogService.Log("EnsureDetail", ex);
                     return null;
                 }
@@ -10888,7 +10904,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     // Nothing was tried, so an empty Trash now would not mean this worked.
                     refused = true;
                     LogService.Log($"EmptyTrash refused for {account.Id}: {ex.Message}");
-                    failures.Add((account, EmptyTrashFailureReason(ex)));
+                    failures.Add((account, EmptyTrashFailureReason(account.Id, ex)));
                 }
                 catch (Exception ex)
                 {
@@ -10900,7 +10916,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     }
                     else
                     {
-                        failures.Add((account, EmptyTrashFailureReason(ex)));
+                        failures.Add((account, EmptyTrashFailureReason(account.Id, ex)));
                     }
                 }
             }
@@ -11033,9 +11049,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private const string EmptyTrashTimedOut = "it timed out";
 
     /// <summary>Why an account's trash wasn't emptied, in words fit to read out. The log has the detail.</summary>
-    private static string EmptyTrashFailureReason(Exception ex)
+    private string EmptyTrashFailureReason(Guid accountId, Exception ex)
     {
         if (ex is OperationCanceledException) return EmptyTrashTimedOut;
+        if (ConnectionFailure.IsConnectionFailure(ex) && RevocationNotChecked(accountId, ex))
+            return CertificateRevocation.ShortReason;
         return ConnectionFailure.IsConnectionFailure(ex) ? "could not reach the server" : ex.Message.TrimEnd('.');
     }
 
@@ -12685,9 +12703,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             NoteFetchOutcome(detail.AccountId, null, ex, "attachment-download-failed");
             LogService.Log("CopyAttachments", ex);
-            Say(OfflineOrErrorStatus(ex,
+            Say(OfflineOrErrorStatus(detail.AccountId, ex,
                 () => "Attachments are not available offline.",
-                () => $"Could not copy {label}: {ex.Message}", CancellationToken.None));
+                () => $"Could not copy {label}: {ex.Message}", ct: CancellationToken.None));
         }
     }
 
@@ -13270,9 +13288,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             catch (Exception ex)
             {
                 NoteFetchOutcome(detail.AccountId, null, ex, "attachment-download-failed");
-                StatusText = OfflineOrErrorStatus(ex,
+                StatusText = OfflineOrErrorStatus(detail.AccountId, ex,
                     () => "Attachments are not available offline.",
-                    () => $"Download failed: {ex.Message}", CancellationToken.None);
+                    () => $"Download failed: {ex.Message}", ct: CancellationToken.None);
                 IsBusy = false;
                 return;
             }
@@ -13327,6 +13345,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var withAttachments = new List<MailMessageDetail>();
         var unreadable = 0;
         Exception? firstFailure = null;
+        var firstFailedAccount = Guid.Empty;
         IsBusy = true;
         if (targets.Count > 1)
             SetStatus($"Checking {targets.Count} messages for attachments…", AnnouncementCategory.Status);
@@ -13343,7 +13362,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 catch (Exception ex)
                 {
                     unreadable++;
-                    firstFailure ??= ex;
+                    if (firstFailure is null) (firstFailure, firstFailedAccount) = (ex, message.AccountId);
                     NoteFetchOutcome(message.AccountId, null, ex, "attachment-download-failed");
                     LogService.Log($"SaveAttachmentsOfMessages: could not read a message ({ex.GetType().Name})", ex);
                 }
@@ -13358,11 +13377,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 text = targets.Count == 1 ? "This message has no attachments."
                                           : "None of the selected messages have attachments.";
             else if (unreadable == targets.Count)
-                text = OfflineOrErrorStatus(firstFailure!,
+                text = OfflineOrErrorStatus(firstFailedAccount, firstFailure!,
                     () => "Attachments are not available offline.",
                     () => targets.Count == 1 ? "Could not read the message from the server."
                                              : "Could not read the messages from the server.",
-                    CancellationToken.None);
+                    ct: CancellationToken.None);
             else
                 text = $"None of the messages that could be read have attachments. {Unreadable(unreadable)}";
             SetStatusEvenIfUnchanged(text, AnnouncementCategory.Result);
@@ -13420,6 +13439,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var notDownloaded = 0;
         var notWritten = 0;
         Exception? downloadFailure = null;
+        var failedAccount = Guid.Empty;
         string? writeFailure = null;
         var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         try
@@ -13445,7 +13465,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                         catch (Exception ex)
                         {
                             notDownloaded++;
-                            downloadFailure ??= ex;
+                            if (downloadFailure is null) (downloadFailure, failedAccount) = (ex, detail.AccountId);
                             NoteFetchOutcome(detail.AccountId, null, ex, "attachment-download-failed");
                             LogService.Log("SaveAllAttachments: download", ex);
                             continue;
@@ -13475,7 +13495,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (saved == 0 && notWritten == 0 && notDownloaded > 0 && downloadFailure is not null
             && ConnectionFailure.IsConnectionFailure(downloadFailure, CancellationToken.None))
         {
-            SetStatusEvenIfUnchanged("Attachments are not available offline.", AnnouncementCategory.Result);
+            SetStatusEvenIfUnchanged(CertificateRevocation.AddReason("Attachments are not available offline.",
+                RevocationNotChecked(failedAccount, downloadFailure)), AnnouncementCategory.Result);
             return;
         }
 
@@ -13512,9 +13533,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             catch (Exception ex)
             {
                 NoteFetchOutcome(detail.AccountId, null, ex, "attachment-download-failed");
-                StatusText = OfflineOrErrorStatus(ex,
+                StatusText = OfflineOrErrorStatus(detail.AccountId, ex,
                     () => "Attachments are not available offline.",
-                    () => $"Download failed: {ex.Message}", CancellationToken.None);
+                    () => $"Download failed: {ex.Message}", ct: CancellationToken.None);
                 IsBusy = false;
                 return;
             }
@@ -13914,7 +13935,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             LogService.Log($"SendIcsReply ({partStat})", ex);
-            HostAnnounce($"Failed to send calendar response: {ex.Message}");
+            HostAnnounce($"Failed to send calendar response: {CertificateRevocation.Message(ex)}");
             // A failed send would otherwise be silent in the reading pane too (host announce dropped),
             // and the buttons remain so the user can retry.
             CardStatus("Couldn't send your reply. You can try again.");

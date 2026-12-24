@@ -337,6 +337,25 @@ public class MessageBeingReadTests
         Assert.IsType<MessageListTabViewModel>(f.Vm.ActiveTab);
     }
 
+    [Theory]
+    [InlineData("delete", true, "Delete may not have completed — refreshing. QuickMail could not check the server's certificate.")]
+    [InlineData("archive", true, "Archive may not have completed — refreshing. QuickMail could not check the server's certificate.")]
+    [InlineData("delete", false, "Delete may not have completed — refreshing.")]
+    [InlineData("archive", false, "Archive may not have completed — refreshing.")]
+    public async Task AFailedDeleteOrArchiveGivesTheCertificateAsTheReasonOnlyWhenItIs(string command, bool certificate, string expected)   // #1503
+    {
+        var f = await Fixture.ReadingAsync(inATab: false);
+        f.Server.Failure = certificate
+            ? new RevocationNotCheckedException(new MailKit.Security.SslHandshakeException())
+            : new System.IO.IOException("dropped");
+        var said = new List<string>();
+        f.Vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.StatusText)) said.Add(f.Vm.StatusText); };
+
+        await f.RunAsync(command);
+
+        Assert.Contains(expected, said);
+    }
+
     [Fact]
     public async Task AFailedDeleteLeavesNoTabBehind()
     {
@@ -693,6 +712,7 @@ public class MessageBeingReadTests
         public List<string> Actions { get; } = [];
         public TaskCompletionSource? Hold { get; set; }
         public bool FailDeletes { get; set; }
+        public Exception? Failure { get; set; }
         /// <summary>Set, listing the Drafts folder waits for it, and then finds one draft.</summary>
         public TaskCompletionSource? HoldDrafts { get; set; }
 
@@ -702,12 +722,14 @@ public class MessageBeingReadTests
         public override Task MoveToTrashBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
         {
             Actions.Add("delete " + string.Join(',', messageIds));
+            if (Failure is not null) return Task.FromException(Failure);
             return FailDeletes ? Task.FromException(new InvalidOperationException("no")) : Task.CompletedTask;
         }
 
         public override Task MoveMessagesAsync(Guid accountId, string folderName, IList<string> messageIds, string destinationFolder, CancellationToken ct = default)
         {
             Actions.Add((destinationFolder == "Archive" ? "archive " : "move ") + string.Join(',', messageIds));
+            if (Failure is not null) return Task.FromException(Failure);
             return Hold?.Task ?? Task.CompletedTask;
         }
 

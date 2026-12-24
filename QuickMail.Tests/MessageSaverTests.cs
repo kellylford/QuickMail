@@ -389,6 +389,18 @@ public sealed class MessageSaverTests : IDisposable
     }
 
     [Fact]
+    public async Task TheOriginalBehindAnUncheckedCertificateSaysWhy()   // #1503
+    {
+        var (saver, mail, _) = NewSaver();
+        mail.OriginalFailure = new RevocationNotCheckedException(new MailKit.Security.SslHandshakeException());
+        var ui = new FakeUi { ConfirmAnswer = false };
+
+        await saver.SaveAsync([Summary()], false, ui, ct: TestContext.Current.CancellationToken);
+
+        Assert.Contains($"only on the server. {CertificateRevocation.ShortSentence}", Assert.Single(ui.Explanations), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Offline_ChoosingAnotherFormat_ReopensSaveAs_OnText()
     {
         var store = new StubLocalStoreService { SeededDetail = new MailMessageDetail { PlainTextBody = "Cached body" } };
