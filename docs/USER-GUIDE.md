@@ -278,6 +278,17 @@ Microsoft 365 accounts are tested too, by asking Microsoft for the signed-in mai
 
 The result is announced and stays on screen as status text near the buttons. In the Add Account dialog the button disables itself while the test runs, and focus returns to it when the result arrives.
 
+### If the server's certificate could not be checked
+
+"QuickMail did not connect because it could not check whether the server's certificate has been revoked" means that the certificate had no other problem, but QuickMail could not find out whether it had been withdrawn. QuickMail does not connect without that check.
+
+The cause may be on your computer or network rather than at your mail provider:
+
+- **Antivirus mail scanning.** Some antivirus programs read encrypted mail by putting their own certificate in place of the server's, and that certificate may give no way to check it. Look in the antivirus program's settings for mail scanning or a mail shield, turn off scanning of encrypted (SSL or TLS) connections, and use **Test Connection** again. If it makes no difference, turn it back on.
+- **A network that blocks the check.** A firewall, or a work, school or hotel network, can stop it. Try another network, such as your phone's hotspot.
+
+Mail you send in the meantime waits in the Outbox, and goes out once QuickMail can connect.
+
 ### Microsoft 365 / Outlook.com
 
 QuickMail signs in to Microsoft mailboxes rather than asking for a password — work or school **Microsoft 365 / Exchange Online** accounts and personal **Outlook.com / Hotmail / Live.com** accounts alike.
