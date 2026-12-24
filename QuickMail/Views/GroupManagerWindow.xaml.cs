@@ -141,13 +141,23 @@ public partial class GroupManagerWindow : Window
         await _vm.SubmitNameCommand.ExecuteAsync(null);
     }
 
+    // Rename and Delete. A button's Click comes before its command, and Alt+R and Alt+D leave focus on
+    // the group's row.
+    private void GroupButton_Click(object sender, RoutedEventArgs e) => SelectFocusedGroup();
+
+    // The group with focus, which Ctrl+Up and Ctrl+Down can leave different from the selected one, is
+    // the one F2, Delete and the buttons act on.
+    private void SelectFocusedGroup()
+    {
+        if (GroupsList.IsKeyboardFocusWithin && Keyboard.FocusedElement is ListBoxItem { DataContext: GroupModel focused })
+            _vm.SelectedGroup = focused;
+    }
+
     private void GroupsList_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key is not (Key.F2 or Key.Delete)) return;
 
-        // The group with focus, which Ctrl+Up and Ctrl+Down can leave different from the selected one.
-        if (e.OriginalSource is ListBoxItem { DataContext: GroupModel focused })
-            _vm.SelectedGroup = focused;
+        SelectFocusedGroup();
         if (_vm.SelectedGroup is null) return;
 
         if (e.Key == Key.F2) _vm.BeginRename();

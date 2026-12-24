@@ -454,7 +454,9 @@
                                 MinWidth="60" Margin="0,0,4,0" TabIndex="24"
                                 Click="RenameGroupButton_Click"/>
                         <Button Grid.Row="1" Grid.Column="2"
+                                x:Name="DeleteGroupButton"
                                 Content="_Delete"
+                                Click="DeleteGroupButton_Click"
                                 Command="{Binding DeleteGroupCommand}"
                                 IsEnabled="{Binding HasSelectedGroup}"
                                 AutomationProperties.Name="Delete selected group"

@@ -179,11 +179,7 @@ public partial class AddressBookWindow : Window
         _registry.Register(new CommandDefinition(
             id: "contacts.createGroup", category: "Contacts", title: "New Group",
             defaultKey: Key.N, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
-            execute: () =>
-            {
-                ShowGroupsTab();
-                ShowGroupNameEntry(null);
-            }));
+            execute: () => ShowGroupNameEntry(null)));
 
         // Delete deletes a group only when the Groups list itself has focus.
         // When focus is in the group-members list, Delete there removes a member
@@ -713,7 +709,7 @@ public partial class AddressBookWindow : Window
 
     /// <summary>
     /// Selects the group whose row has focus, which Ctrl+Up and Ctrl+Down can leave different from the
-    /// selected one, so F2 and Delete act on the group the user is on.
+    /// selected one, so F2, Delete and the buttons act on the group the user is on.
     /// </summary>
     private void SelectFocusedGroup()
     {
@@ -727,6 +723,9 @@ public partial class AddressBookWindow : Window
         if (_vm.SelectedGroup is { } g) ShowGroupNameEntry(g);
     }
 
+    // The button's Click comes before its command, and Alt+D leaves focus on the group's row.
+    private void DeleteGroupButton_Click(object sender, RoutedEventArgs e) => SelectFocusedGroup();
+
     private void DeleteGroupFromList()
     {
         SelectFocusedGroup();
@@ -738,10 +737,12 @@ public partial class AddressBookWindow : Window
     /// <summary>
     /// Shows the name entry panel and focuses the text box. With a group to
     /// <paramref name="rename"/>, its name is filled in and selected; otherwise the box is
-    /// cleared (create mode).
+    /// cleared (create mode). Goes to the Groups tab itself: the command palette offers both commands
+    /// on every tab, and the box takes no focus while its tab is hidden.
     /// </summary>
     private void ShowGroupNameEntry(GroupModel? rename)
     {
+        ShowGroupsTab();
         GroupNameEntryPanel.Visibility = Visibility.Visible;
         // Which of the two Enter does is not worked out from the selection: a group stays selected while
         // a new one is named, so Escape goes back to it (#1470).
