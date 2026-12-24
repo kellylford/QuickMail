@@ -668,11 +668,14 @@ public class ListWindowOpeningFocusTests
             list.SelectedIndex = 1;
             ListRowFocus.FocusSelectedRow(list);
             var before = vm.Groups[1];
+            var refilled = false;
+            vm.Groups.CollectionChanged += (_, e) =>
+                refilled |= e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset;
 
             var load = vm.LoadAsync();
             Assert.True(PumpUntil(() => load.IsCompleted));
             Drain();
-            Assert.NotSame(before, vm.Groups[1]);
+            Assert.True(refilled, "setup: the rows were not replaced.");
             AssertOnRow(list, vm.Groups.Single(g => g.Id == before.Id));
         });
 
