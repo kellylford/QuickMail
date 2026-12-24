@@ -653,6 +653,13 @@ public partial class AddressBookViewModel : ObservableObject
     /// </summary>
     public event Action? GroupNameFinished;
 
+    /// <summary>
+    /// The group whose name is being edited in the name box, or null. An edit belongs to the group it
+    /// was started on, whatever is selected by the time Enter is pressed. With none set, Rename acts on
+    /// the selected group.
+    /// </summary>
+    public int? RenamingGroupId { get; set; }
+
     [RelayCommand]
     private async Task CreateGroupAsync()
     {
@@ -740,7 +747,13 @@ public partial class AddressBookViewModel : ObservableObject
     [RelayCommand]
     private async Task RenameGroupAsync()
     {
-        if (SelectedGroup is not { } g) return;
+        var g = RenamingGroupId is int id ? Groups.FirstOrDefault(x => x.Id == id) : SelectedGroup;
+        if (g is null)
+        {
+            // Gone since the edit started: nothing left to rename.
+            if (RenamingGroupId is not null) GroupNameFinished?.Invoke();
+            return;
+        }
         var newName = NewGroupName?.Trim();
         if (string.IsNullOrEmpty(newName) || newName == g.Name) { GroupNameFinished?.Invoke(); return; }
         try

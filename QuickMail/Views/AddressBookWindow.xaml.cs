@@ -181,7 +181,7 @@ public partial class AddressBookWindow : Window
             defaultKey: Key.N, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             execute: () =>
             {
-                MainTabs.SelectedIndex = 1;
+                ShowGroupsTab();
                 ShowGroupNameEntry(null);
             }));
 
@@ -191,18 +191,14 @@ public partial class AddressBookWindow : Window
         _registry.Register(new CommandDefinition(
             id: "contacts.deleteGroup", category: "Contacts", title: "Delete Group",
             defaultKey: Key.Delete, defaultModifiers: ModifierKeys.None,
-            execute: () => _vm.DeleteGroupCommand.Execute(null),
+            execute: DeleteGroupFromList,
             isAvailable: () => _vm.HasSelectedGroup && GroupsList.IsKeyboardFocusWithin));
 
         // F2 / Rename: show the name entry area pre-filled with the current name.
         _registry.Register(new CommandDefinition(
             id: "contacts.renameGroup", category: "Contacts", title: "Rename Group",
             defaultKey: Key.F2, defaultModifiers: ModifierKeys.None,
-            execute: () =>
-            {
-                if (_vm.SelectedGroup is { } g)
-                    ShowGroupNameEntry(g.Name);
-            },
+            execute: BeginGroupRename,
             isAvailable: () => _vm.HasSelectedGroup && MainTabs.SelectedIndex == 1));
 
         _registry.Register(new CommandDefinition(
@@ -575,7 +571,7 @@ public partial class AddressBookWindow : Window
         {
             // Handled before the await: once this handler yields, routing has moved on.
             e.Handled = true;
-            var command = _nameEntryRenames ? _vm.RenameGroupCommand : _vm.CreateGroupCommand;
+            var command = _vm.RenamingGroupId is not null ? _vm.RenameGroupCommand : _vm.CreateGroupCommand;
             if (command.IsRunning) return;
             // NewGroupName is kept in sync by the TwoWay binding, so the VM already has the current
             // text. OnGroupNameFinished closes the box; a name already in use leaves it open.
@@ -600,14 +596,14 @@ public partial class AddressBookWindow : Window
             return;
         }
 
-        if (e.Key == Key.F2 && _vm.SelectedGroup is { } g)
+        if (e.Key == Key.F2 && _vm.HasSelectedGroup)
         {
-            ShowGroupNameEntry(g.Name);
+            BeginGroupRename();
             e.Handled = true;
         }
-        else if (e.Key == Key.Delete && _vm.SelectedGroup is not null)
+        else if (e.Key == Key.Delete && _vm.HasSelectedGroup)
         {
-            _vm.DeleteGroupCommand.Execute(null);
+            DeleteGroupFromList();
             e.Handled = true;
         }
     }
@@ -696,13 +692,9 @@ public partial class AddressBookWindow : Window
         // If the name entry panel was open, dismiss it before switching.
         if (GroupNameEntryPanel.Visibility == Visibility.Visible)
         {
-            GroupNameEntryPanel.Visibility = Visibility.Collapsed;
-            _vm.NewGroupName = string.Empty;
+            CloseGroupNameEntry();
         }
-        MainTabs.SelectedIndex = 1;
-        // The tab's content is shown by the next layout pass, and nothing in it takes focus before then.
-        // After an earlier visit its rows exist, hidden, so finding a row is not enough.
-        MainTabs.UpdateLayout();
+        ShowGroupsTab();
         if (_vm.Groups.Count == 0)
             NewGroupButton.Focus();
         else
@@ -710,20 +702,53 @@ public partial class AddressBookWindow : Window
         OnAnnouncement("Groups tab", AnnouncementCategory.Status);
     }
 
+    /// <summary>Switches to the Groups tab, ready for something on it to take focus.</summary>
+    private void ShowGroupsTab()
+    {
+        MainTabs.SelectedIndex = 1;
+        // The tab's content is shown by the next layout pass, and nothing in it takes focus before then.
+        // After an earlier visit its rows exist, hidden, so finding a row is not enough.
+        MainTabs.UpdateLayout();
+    }
+
+    /// <summary>
+    /// Selects the group whose row has focus, which Ctrl+Up and Ctrl+Down can leave different from the
+    /// selected one, so F2 and Delete act on the group the user is on.
+    /// </summary>
+    private void SelectFocusedGroup()
+    {
+        if (GroupsList.IsKeyboardFocusWithin && Keyboard.FocusedElement is ListViewItem { DataContext: GroupModel focused })
+            _vm.SelectedGroup = focused;
+    }
+
+    private void BeginGroupRename()
+    {
+        SelectFocusedGroup();
+        if (_vm.SelectedGroup is { } g) ShowGroupNameEntry(g);
+    }
+
+    private void DeleteGroupFromList()
+    {
+        SelectFocusedGroup();
+        _vm.DeleteGroupCommand.Execute(null);
+    }
+
     // ── Group name entry helpers ─────────────────────────────────────────────
 
     /// <summary>
-    /// Shows the name entry panel and focuses the text box. If <paramref name="prefill"/>
-    /// is supplied the text is pre-filled and fully selected (rename mode); otherwise
-    /// the box is cleared (create mode).
+    /// Shows the name entry panel and focuses the text box. With a group to
+    /// <paramref name="rename"/>, its name is filled in and selected; otherwise the box is
+    /// cleared (create mode).
     /// </summary>
-    private void ShowGroupNameEntry(string? prefill)
+    private void ShowGroupNameEntry(GroupModel? rename)
     {
         GroupNameEntryPanel.Visibility = Visibility.Visible;
-        _nameEntryRenames = prefill is not null;
-        if (prefill is not null)
+        // Which of the two Enter does is not worked out from the selection: a group stays selected while
+        // a new one is named, so Escape goes back to it (#1470).
+        _vm.RenamingGroupId = rename?.Id;
+        if (rename is not null)
         {
-            _vm.NewGroupName = prefill;
+            _vm.NewGroupName = rename.Name;
             NewGroupNameBox.SelectAll();
         }
         else
@@ -732,20 +757,22 @@ public partial class AddressBookWindow : Window
         }
         NewGroupNameBox.Focus();
         OnAnnouncement(
-            prefill is null
+            rename is null
                 ? "Type a new group name and press Enter. Press Escape to cancel."
-                : $"Rename \"{prefill}\". Type a new name and press Enter. Press Escape to cancel.",
+                : $"Rename \"{rename.Name}\". Type a new name and press Enter. Press Escape to cancel.",
             AnnouncementCategory.Hint);
     }
 
-    // Whether the name box was opened to rename the selected group. Not worked out from whether a
-    // group is selected: one stays selected while a new group is named, so Escape goes back to it (#1470).
-    private bool _nameEntryRenames;
-
-    private void HideGroupNameEntry()
+    private void CloseGroupNameEntry()
     {
         GroupNameEntryPanel.Visibility = Visibility.Collapsed;
         _vm.NewGroupName = string.Empty;
+        _vm.RenamingGroupId = null;
+    }
+
+    private void HideGroupNameEntry()
+    {
+        CloseGroupNameEntry();
         Helpers.ListRowFocus.FocusSelectedRow(GroupsList);
     }
 
@@ -759,11 +786,7 @@ public partial class AddressBookWindow : Window
         ShowGroupNameEntry(null);
     }
 
-    private void RenameGroupButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (_vm.SelectedGroup is { } g)
-            ShowGroupNameEntry(g.Name);
-    }
+    private void RenameGroupButton_Click(object sender, RoutedEventArgs e) => BeginGroupRename();
 
     private async void DeleteButton_Click(object sender, RoutedEventArgs e) =>
         await _vm.DeleteSelectedContactsAsync();

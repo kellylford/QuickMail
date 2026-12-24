@@ -90,10 +90,11 @@ public partial class GroupManagerWindow : Window
     }
 
     // Before the deleted row goes: focus in the list moves to the group taking its place, so it never
-    // falls to the list itself on the way. Focus anywhere else, such as the Delete button, stays.
+    // falls to the list itself on the way. Focus anywhere else, such as the Delete button, stays. With
+    // no group left to go to, the row still there is the one being deleted, not to be selected again.
     private void OnGroupRemoving()
     {
-        if (GroupsList.IsKeyboardFocusWithin) ListRowFocus.FocusSelectedRow(GroupsList);
+        if (_vm.HasSelectedGroup && GroupsList.IsKeyboardFocusWithin) ListRowFocus.FocusSelectedRow(GroupsList);
     }
 
     // After the last group goes, its row and the Delete button, now disabled, cannot keep focus.
