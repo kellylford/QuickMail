@@ -7,8 +7,8 @@
 
 ## Fixed
 
-- In the Address Book, New Group (Ctrl+Shift+N) always goes to the box for the group's name when you use it on another tab. So does Rename Group in the command palette. If you had already been to the Groups tab, it could leave you outside the box. The letters you typed then acted as commands, and one of them asked to delete a group. (#1470)
-- In the Address Book and Group Manager, F2, Delete and the Rename and Delete buttons act on the group you are on. After Ctrl+Up or Ctrl+Down, they acted on the selected group, which could be a different one. (#1470)
+- In the Address Book, New Group (Ctrl+Shift+N) always goes to the box for the group's name when you use it on another tab. So does Rename Group in the command palette. If you had already been to the Groups tab, it could leave you outside the box. The letters you typed then acted as commands, and one of them asked to delete a group. (#1508)
+- In the lists of groups in the Address Book and Group Manager, F2, Delete, Alt+R and Alt+D act on the group you are on. After Ctrl+Up or Ctrl+Down, they could act on the selected group, which could be a different one. (#1470)
 - In Group Manager, you are on the next group after you delete one, and back on the group after you rename it. (#1470)
 - If the groups in the Address Book reload while you are in another window, you are still on your group when you come back. The arrow keys could stop working. (#1470)
 - If you type a group name that is already in use in the Address Book, the box stays open so you can change it. (#1470)
