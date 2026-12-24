@@ -40,7 +40,6 @@
 - In the calendar, Shift+Tab no longer gets stuck going back and forth between the account list and the event list. Tab also reaches the event list when it is empty.
 - The calendar's Agenda, Day, Week and Month views are now radio buttons, so screen readers report which view is chosen. They are one Tab stop, and the arrow keys choose a view.
 - An empty calendar view shows "No appointments" instead of "No messages". Screen readers no longer say "No messages" when the calendar opens.
-- Typing quickly in the Command Palette's filter box no longer loses letters when a screen reader is running. The list of commands now updates once you pause typing. Enter, the arrow keys and Escape still act on everything you have typed.
 - Tab now reaches a list when it is empty. Before, it skipped most empty lists. The arrow keys stay in an empty list instead of moving to another control.
 - Right after you add your first account, Tab reaches the message list. Before, it did not until QuickMail was restarted.
 - With a mail search open, Tab from the search box goes on to the account list and the folder tree. Before, it went round only the results, Clear search and the search box. Press Down Arrow to go from the search box straight to the results.
