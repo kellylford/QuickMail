@@ -99,6 +99,24 @@ public partial class GroupManagerViewModel : ObservableObject
     /// </summary>
     public event Action? GroupRemoving;
 
+    /// <summary>
+    /// Raised when a rename is over, with the group selected. Comes before the result is announced, so
+    /// the group's row being read does not cut it off.
+    /// </summary>
+    public event Action? RenameFinished;
+
+    // Create, Rename and Delete each have a button. An async command that refuses a second run disables
+    // its button while it works, and a disabled button loses focus, so they allow it and this refuses.
+    private bool _changingGroups;
+
+    private async Task ChangeGroupsAsync(Func<Task> change)
+    {
+        if (_changingGroups) return;
+        _changingGroups = true;
+        try { await change(); }
+        finally { _changingGroups = false; }
+    }
+
     /// <summary>Raised once a deleted group has left <see cref="Groups"/>.</summary>
     public event Action? GroupDeleted;
 
@@ -120,14 +138,14 @@ public partial class GroupManagerViewModel : ObservableObject
     }
 
     /// <summary>Enter in the name box.</summary>
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private Task SubmitNameAsync() => IsRenaming ? RenameSelectedAsync() : CreateGroupAsync();
 
     /// <summary>
     /// The Rename button: renames to the name typed in the box, or with nothing typed starts an edit,
     /// as F2 does.
     /// </summary>
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task RenameAsync()
     {
         if (!IsRenaming && string.IsNullOrWhiteSpace(NewName)) BeginRename();
@@ -145,8 +163,10 @@ public partial class GroupManagerViewModel : ObservableObject
             ContactCandidates.Add(c);
     }
 
-    [RelayCommand]
-    private async Task RenameSelectedAsync()
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private Task RenameSelectedAsync() => ChangeGroupsAsync(RenameSelectedCoreAsync);
+
+    private async Task RenameSelectedCoreAsync()
     {
         if (SelectedGroup is not { } g) return;
         var newName = NewName?.Trim();
@@ -154,6 +174,7 @@ public partial class GroupManagerViewModel : ObservableObject
         if (newName == g.Name)
         {
             CancelRename();   // nothing to change, so the edit is over
+            RenameFinished?.Invoke();
             return;
         }
         try
@@ -170,12 +191,15 @@ public partial class GroupManagerViewModel : ObservableObject
         NewName = string.Empty;
         await ReloadGroupsAsync();
         SelectedGroup = Groups.FirstOrDefault(x => x.Id == g.Id);
+        RenameFinished?.Invoke();
         Announce($"Renamed group to '{newName}'", AnnouncementCategory.Result);
         GroupsChanged?.Invoke();
     }
 
-    [RelayCommand]
-    private async Task DeleteSelectedAsync()
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private Task DeleteSelectedAsync() => ChangeGroupsAsync(DeleteSelectedCoreAsync);
+
+    private async Task DeleteSelectedCoreAsync()
     {
         if (SelectedGroup is not { } g) return;
         var memberCount = g.ResolvedMemberCount;
@@ -253,8 +277,10 @@ public partial class GroupManagerViewModel : ObservableObject
         GroupsChanged?.Invoke();
     }
 
-    [RelayCommand]
-    private async Task CreateGroupAsync()
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private Task CreateGroupAsync() => ChangeGroupsAsync(CreateGroupCoreAsync);
+
+    private async Task CreateGroupCoreAsync()
     {
         var name = NewName?.Trim();
         if (string.IsNullOrEmpty(name)) return;

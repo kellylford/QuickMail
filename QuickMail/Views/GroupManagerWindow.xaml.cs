@@ -29,6 +29,7 @@ public partial class GroupManagerWindow : Window
             vm.AnnouncementRequested += OnAnnouncement;
             vm.ConfirmRequested     += OnConfirm;
             vm.RenameStarted        += OnRenameStarted;
+            vm.RenameFinished       += OnRenameFinished;
             vm.GroupRemoving        += OnGroupRemoving;
             vm.GroupDeleted         += OnGroupDeleted;
             await vm.LoadAsync();
@@ -42,6 +43,7 @@ public partial class GroupManagerWindow : Window
             vm.AnnouncementRequested -= OnAnnouncement;
             vm.ConfirmRequested     -= OnConfirm;
             vm.RenameStarted        -= OnRenameStarted;
+            vm.RenameFinished       -= OnRenameFinished;
             vm.GroupRemoving        -= OnGroupRemoving;
             vm.GroupDeleted         -= OnGroupDeleted;
         };
@@ -69,6 +71,22 @@ public partial class GroupManagerWindow : Window
         // The same words as the address book's Groups tab.
         OnAnnouncement($"Rename \"{name}\". Type a new name and press Enter. Press Escape to cancel.",
             AnnouncementCategory.Hint);
+    }
+
+    // Enter in the name box goes back to the group. From the Rename button, focus stays on the button.
+    private void OnRenameFinished()
+    {
+        if (NewGroupNameBox.IsKeyboardFocusWithin) ListRowFocus.FocusSelectedRow(GroupsList);
+    }
+
+    // Leaving the name box for anything but the buttons that use its text drops an unfinished rename.
+    // Left on, a name typed there much later would rename that group and not make a new one.
+    private void Window_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (!_vm.IsRenaming || ReferenceEquals(e.NewFocus, this)) return;
+        if (ReferenceEquals(e.NewFocus, NewGroupNameBox) || ReferenceEquals(e.NewFocus, NewGroupButton)
+            || ReferenceEquals(e.NewFocus, RenameButton)) return;
+        _vm.CancelRename();
     }
 
     // Before the deleted row goes: focus in the list moves to the group taking its place, so it never
@@ -118,14 +136,8 @@ public partial class GroupManagerWindow : Window
         if (e.Key != Key.Return) return;
         // Handled before the await: once this handler yields, routing has moved on.
         e.Handled = true;
-        if (_vm.SubmitNameCommand.IsRunning) return;
-
         // Creates a group, unless F2 or Rename started an edit of the selected one.
-        var renaming = _vm.IsRenaming;
         await _vm.SubmitNameCommand.ExecuteAsync(null);
-        // A finished rename goes back to the group. A name already in use leaves the edit open.
-        if (renaming && !_vm.IsRenaming && NewGroupNameBox.IsKeyboardFocusWithin)
-            ListRowFocus.FocusSelectedRow(GroupsList);
     }
 
     private void GroupsList_PreviewKeyDown(object sender, KeyEventArgs e)

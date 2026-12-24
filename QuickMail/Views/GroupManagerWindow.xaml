@@ -11,6 +11,7 @@
         ShowInTaskbar="False"
         AutomationProperties.Name="Group Manager"
         PreviewKeyDown="Window_PreviewKeyDown"
+        GotKeyboardFocus="Window_GotKeyboardFocus"
         Background="{DynamicResource Theme.WindowBackground}"
         Foreground="{DynamicResource Theme.TextPrimary}"
         FontFamily="{DynamicResource Theme.FontFamily}"
@@ -40,6 +41,7 @@
             <DockPanel Grid.Column="0">
                 <TextBlock DockPanel.Dock="Top" Style="{StaticResource SectionLabel}" Text="Groups"/>
                 <Button DockPanel.Dock="Bottom"
+                        x:Name="NewGroupButton"
                         Content="_New group"
                         Command="{Binding CreateGroupCommand}"
                         AutomationProperties.Name="New group"

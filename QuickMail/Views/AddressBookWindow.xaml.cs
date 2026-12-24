@@ -50,6 +50,7 @@ public partial class AddressBookWindow : Window
             vm.ContactListFocusRequested    += QueueFocusContactList;
             vm.GroupsListFocusNowRequested  += FocusSelectedGroupRowNow;
             vm.GroupsListFocusRequested     += QueueFocusGroupsList;
+            vm.GroupNameFinished            += OnGroupNameFinished;
             vm.GroupMemberFocusNowRequested   += FocusGroupMemberNow;
             vm.GroupMembersListFocusRequested += QueueFocusGroupMembersList;
             if (vm.SentTo is { } sentTo)
@@ -74,6 +75,7 @@ public partial class AddressBookWindow : Window
             vm.ContactListFocusRequested    -= QueueFocusContactList;
             vm.GroupsListFocusNowRequested  -= FocusSelectedGroupRowNow;
             vm.GroupsListFocusRequested     -= QueueFocusGroupsList;
+            vm.GroupNameFinished            -= OnGroupNameFinished;
             vm.GroupMemberFocusNowRequested   -= FocusGroupMemberNow;
             vm.GroupMembersListFocusRequested -= QueueFocusGroupMembersList;
             if (vm.SentTo is { } sentTo)
@@ -576,11 +578,8 @@ public partial class AddressBookWindow : Window
             var command = _nameEntryRenames ? _vm.RenameGroupCommand : _vm.CreateGroupCommand;
             if (command.IsRunning) return;
             // NewGroupName is kept in sync by the TwoWay binding, so the VM already has the current
-            // text. Hidden once it is done, so focus goes once, to the new or renamed group's row,
-            // not first to a row that the refilled list replaces.
+            // text. OnGroupNameFinished closes the box; a name already in use leaves it open.
             await command.ExecuteAsync(null);
-            if (IsLoaded && GroupNameEntryPanel.Visibility == Visibility.Visible)
-                HideGroupNameEntry();
         }
         else if (e.Key == Key.Escape)
         {
@@ -701,6 +700,9 @@ public partial class AddressBookWindow : Window
             _vm.NewGroupName = string.Empty;
         }
         MainTabs.SelectedIndex = 1;
+        // The tab's content is shown by the next layout pass, and nothing in it takes focus before then.
+        // After an earlier visit its rows exist, hidden, so finding a row is not enough.
+        MainTabs.UpdateLayout();
         if (_vm.Groups.Count == 0)
             NewGroupButton.Focus();
         else
@@ -745,6 +747,11 @@ public partial class AddressBookWindow : Window
         GroupNameEntryPanel.Visibility = Visibility.Collapsed;
         _vm.NewGroupName = string.Empty;
         Helpers.ListRowFocus.FocusSelectedRow(GroupsList);
+    }
+
+    private void OnGroupNameFinished()
+    {
+        if (GroupNameEntryPanel.Visibility == Visibility.Visible) HideGroupNameEntry();
     }
 
     private void NewGroupButton_Click(object sender, RoutedEventArgs e)

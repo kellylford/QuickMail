@@ -58,12 +58,12 @@ public class ListWindowOpeningFocusTests
     public void OpensOnTheSelectedRowWhenThereIsOneEvenOutOfSight()
     {
         var (window, list, _) = ListWindow(true, [.. Enumerable.Range(0, 200).Select(i => "row " + i)]);
-        list.SelectedItem = "row 150";
+        list.SelectedIndex = 150;
         window.Loaded += (_, _) => ListRowFocus.OpenOnRow(list);
         try
         {
             Show(window);
-            AssertOnRow(list, "row 150");
+            AssertOnRow(list, list.Items[150]);
         }
         finally { window.Close(); }
     }
@@ -210,6 +210,7 @@ public class ListWindowOpeningFocusTests
 
     private sealed class Groups : IDisposable
     {
+        private readonly SynchronizationContext? _previousContext = ResumeOnDispatcher();
         private readonly string _dir = Path.Combine(Path.GetTempPath(), $"QM-GroupWindow-{Guid.NewGuid():N}");
 
         public GroupManagerViewModel Vm { get; }
@@ -236,6 +237,7 @@ public class ListWindowOpeningFocusTests
         public void Dispose()
         {
             Window.Close();
+            SynchronizationContext.SetSynchronizationContext(_previousContext);
             try { Directory.Delete(_dir, recursive: true); } catch (IOException) { }
         }
     }
@@ -335,8 +337,23 @@ public class ListWindowOpeningFocusTests
         g.Vm.CancelRename();
 
         g.NameBox.Text = "Pals";
+        Assert.True(rename.Focus());
         rename.Command.Execute(null);
         Assert.True(PumpUntil(() => g.Names is ["Pals"]), "the typed name was not used.");
+        Drain();
+        Assert.Same(rename, Keyboard.FocusedElement);
+    }
+
+    [StaFact]
+    public void LeavingTheNameBoxDropsAnUnfinishedRename()
+    {
+        using var g = new Groups("Friends");
+        Press(Keyboard.FocusedElement, Key.F2);
+        Assert.True(Named<Button>(g.Window, "RenameButton").Focus());
+        Assert.True(g.Vm.IsRenaming);   // it uses the text
+        Assert.True(Named<TextBox>(g.Window, "CandidateSearchBox").Focus());
+        Assert.False(g.Vm.IsRenaming);
+        Assert.Equal("", g.NameBox.Text);
     }
 
     [StaFact]
@@ -397,6 +414,7 @@ public class ListWindowOpeningFocusTests
     private static void WithAddressBook(string[] names, Action<AddressBookWindow, AddressBookViewModel> body)
     {
         WpfTestHost.EnsureStyles("AccessibleStyles", "ThemedControls");
+        var previousContext = ResumeOnDispatcher();
         var dir = Path.Combine(Path.GetTempPath(), $"QM-GroupsTab-{Guid.NewGuid():N}");
         var service = new ContactService(new ProfileContext(dir));
         foreach (var name in names) service.CreateGroupAsync(name).GetAwaiter().GetResult();
@@ -406,17 +424,14 @@ public class ListWindowOpeningFocusTests
         {
             Show(window);
             Assert.True(PumpUntil(() => Named<TextBox>(window, "SearchBox").IsKeyboardFocused), "setup: not loaded.");
-            // What Ctrl+G runs: raised events cannot hold Ctrl down.
-            var pane = typeof(AddressBookWindow).GetMethod("FocusGroupsPane",
-                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            Assert.NotNull(pane);
-            pane.Invoke(window, null);
+            GoToGroups(window);
             Drain();
             body(window, vm);
         }
         finally
         {
             window.Close();
+            SynchronizationContext.SetSynchronizationContext(previousContext);
             try { Directory.Delete(dir, recursive: true); } catch (IOException) { }
         }
     }
@@ -460,7 +475,58 @@ public class ListWindowOpeningFocusTests
             AssertOnRow(list, vm.Groups.Single(g => g.Name == "Four"));
         });
 
+    [StaFact]
+    public void ANameInUseKeepsTheGroupNameBoxAndItsText() =>
+        WithAddressBook(["One"], (window, vm) =>
+        {
+            var box = Named<TextBox>(window, "NewGroupNameBox");
+            Named<Button>(window, "NewGroupButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Drain();
+            box.Text = "one";
+            Press(box, Key.Enter);
+            PumpFor(TimeSpan.FromMilliseconds(300));
+            Assert.Single(vm.Groups);
+            Assert.True(box.IsKeyboardFocused, "focus left the name box; it is on " + Keyboard.FocusedElement);
+            Assert.Equal("one", box.Text);
+        });
+
+    [StaFact]
+    public void ASecondVisitToTheGroupsTabLandsOnTheRowToo() =>
+        WithAddressBook(["One", "Two"], (window, vm) =>
+        {
+            var tabs = Named<TabControl>(window, "MainTabs");
+            var list = Named<ListView>(window, "GroupsList");
+            for (var visit = 2; visit <= 3; visit++)
+            {
+                tabs.SelectedIndex = 0;
+                Drain();
+                Assert.True(((TabItem)tabs.Items[0]!).Focus(), "setup: the tab header would not take focus.");
+                GoToGroups(window);
+                Drain();
+                AssertOnRow(list, vm.Groups[0]);
+            }
+        });
+
     // ── Helpers ─────────────────────────────────────────────────────────────────
+
+    /// <summary>What Ctrl+G runs: raised events cannot hold Ctrl down.</summary>
+    private static void GoToGroups(AddressBookWindow window)
+    {
+        var pane = typeof(AddressBookWindow).GetMethod("FocusGroupsPane",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        Assert.NotNull(pane);
+        pane.Invoke(window, null);
+    }
+
+    /// <summary>Has awaits resume on the dispatcher, as in the app; returns the context to put back.</summary>
+    private static SynchronizationContext? ResumeOnDispatcher()
+    {
+        var previous = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(
+            new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
+        return previous;
+    }
+
 
     private static T Named<T>(FrameworkElement window, string name) where T : class
     {
