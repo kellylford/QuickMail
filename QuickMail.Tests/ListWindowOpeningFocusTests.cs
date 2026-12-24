@@ -3,6 +3,7 @@
 // with one row in it, no key selected anything for the window's commands to act on.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -206,11 +207,62 @@ public class ListWindowOpeningFocusTests
         finally { window.Close(); }
     }
 
+    [StaFact]
+    public void TheFolderListOpensOnTheFolderInUse()
+    {
+        WpfTestHost.EnsureStyles("AccessibleStyles", "ThemedControls");
+        var account = new AccountModel { Id = Guid.NewGuid(), AccountName = "Work" };
+        List<MailFolderModel> folders =
+        [
+            new() { AccountId = account.Id, FullName = "INBOX", DisplayName = "Inbox" },
+            new() { AccountId = account.Id, FullName = "Lists", DisplayName = "Lists" },
+        ];
+        var window = new FolderPickerWindow(
+            [account], new Dictionary<Guid, List<MailFolderModel>> { [account.Id] = folders }, initialFolder: folders[1]);
+        try
+        {
+            Show(window);
+            var list = Named<ListBox>(window, "FolderListBox");
+            AssertOnRow(list, list.Items.Cast<FolderPickerWindow.FolderPickerItem>().Single(i => ReferenceEquals(i.Folder, folders[1])));
+        }
+        finally { window.Close(); }
+    }
+
+    // While its rows were not Tab stops, Down from a row went to a close button, and with no name of
+    // its own a row was read as the name of its class.
+    [StaFact]
+    public void TheTabListOpensOnTheActiveTabAndArrowsMoveBetweenRows()
+    {
+        WpfTestHost.EnsureStyles("AccessibleStyles", "ThemedControls");
+        var config = new StubConfigService();
+        var vm = new MainViewModel(
+            new StubImapMailService(), new StubAccountService(), new StubCredentialService(),
+            new StubLocalStoreService(), new StubOAuthService(), new StubSyncService(), config,
+            new StubCommandRegistry(), new StubViewService(), new StubRuleService(), new StubSmtpService());
+        foreach (var subject in new[] { "First", "Second", "Third" })
+            vm.OpenMessageTab(new MailMessageSummary { MessageId = subject, FolderName = "INBOX", Subject = subject });
+        vm.ActiveTab = vm.OpenTabs[1];
+
+        var window = new TabListWindow(vm);
+        try
+        {
+            Show(window);
+            var list = Named<ListBox>(window, "TabList");
+            AssertOnRow(list, vm.OpenTabs[1]);
+
+            var row = (ListBoxItem)Keyboard.FocusedElement;
+            Assert.Equal(vm.OpenTabs[1].Title, System.Windows.Automation.AutomationProperties.GetName(row));
+            Assert.Same(list.ItemContainerGenerator.ContainerFromIndex(2), row.PredictFocus(FocusNavigationDirection.Down));
+            Assert.Same(list.ItemContainerGenerator.ContainerFromIndex(0), row.PredictFocus(FocusNavigationDirection.Up));
+        }
+        finally { window.Close(); }
+    }
+
     // ── Group Manager ───────────────────────────────────────────────────────────
 
     private sealed class Groups : IDisposable
     {
-        private readonly SynchronizationContext? _previousContext = ResumeOnDispatcher();
+        private readonly SynchronizationContext? _previousContext;
         private readonly string _dir = Path.Combine(Path.GetTempPath(), $"QM-GroupWindow-{Guid.NewGuid():N}");
 
         public GroupManagerViewModel Vm { get; }
@@ -223,6 +275,7 @@ public class ListWindowOpeningFocusTests
             WpfTestHost.EnsureStyles("AccessibleStyles", "ThemedControls");
             var service = new ContactService(new ProfileContext(_dir));
             foreach (var name in names) service.CreateGroupAsync(name).GetAwaiter().GetResult();
+            _previousContext = ResumeOnDispatcher();   // after the blocking calls, which it would deadlock
             Vm = new GroupManagerViewModel(service);
             Window = new GroupManagerWindow(Vm) { AskYesNo = (_, _) => true };
             Show(Window);
@@ -414,10 +467,10 @@ public class ListWindowOpeningFocusTests
     private static void WithAddressBook(string[] names, Action<AddressBookWindow, AddressBookViewModel> body)
     {
         WpfTestHost.EnsureStyles("AccessibleStyles", "ThemedControls");
-        var previousContext = ResumeOnDispatcher();
         var dir = Path.Combine(Path.GetTempPath(), $"QM-GroupsTab-{Guid.NewGuid():N}");
         var service = new ContactService(new ProfileContext(dir));
         foreach (var name in names) service.CreateGroupAsync(name).GetAwaiter().GetResult();
+        var previousContext = ResumeOnDispatcher();   // after the blocking calls, which it would deadlock
         var vm = new AddressBookViewModel(service);
         var window = new AddressBookWindow(vm);
         try
