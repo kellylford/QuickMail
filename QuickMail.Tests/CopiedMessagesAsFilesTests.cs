@@ -363,8 +363,31 @@ public sealed class CopiedMessagesAsFilesTests : IDisposable
 
         f.Clipboard.Busy = true;
         await f.Vm.PasteMessagesAsync(f.Archive);
+        await f.Vm.PasteMessagesAsync(f.Archive);
         Assert.Empty(f.Mail.Transfers);
-        Assert.Equal("Another program is using the clipboard. Try pasting again.", f.Announced.Last.Text);
+        // Said both times: the second try is what it asked for.
+        Assert.Equal(2, f.Announced.Announced.Count(a =>
+            a == ("Another program is using the clipboard. Try pasting again.", AnnouncementCategory.Result)));
+
+        f.Clipboard.Busy = false;
+        await f.Vm.PasteMessagesAsync(f.Archive);
+        Assert.Single(f.Mail.Transfers);
+    }
+
+    [Fact]
+    public async Task ACopyWhoseFilesMeetABusyClipboardSaysSoAndStillPastesIntoFolders()
+    {
+        // It used to end without a word, leaving "Copying 2 messages…" (#1511).
+        var f = await CreateAsync();
+        var gate = new TaskCompletionSource();
+        f.Mail.OriginalGates["a0"] = gate;
+        var copy = f.Vm.CopyMessagesToClipboardAsync([f.Row("a0"), f.Row("b0")]);
+
+        f.Clipboard.Busy = true;
+        gate.SetResult();
+        await copy;
+        Assert.Empty(f.Clipboard.Files);
+        Assert.StartsWith("2 messages copied. They can be pasted into a folder, but not as files", f.Announced.Last.Text);
 
         f.Clipboard.Busy = false;
         await f.Vm.PasteMessagesAsync(f.Archive);

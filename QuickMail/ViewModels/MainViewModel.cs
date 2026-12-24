@@ -12602,9 +12602,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
             var paths = await _clipboardStaging.StageMessagesAsync(_imap, messages.ToList(), cts.Token);
             // Left alone if the user has copied something else while the originals downloaded:
             // writing the files now would throw away what they copied since.
-            if (cts.IsCancellationRequested || generation != _clipboardGeneration || _clipboard.GetMarker() != token) return;
-            _clipboard.SetFiles(paths, token);
-            SetStatus(done, AnnouncementCategory.Result);
+            if (cts.IsCancellationRequested || generation != _clipboardGeneration) return;
+            var read = _clipboard.TryGetMarker(out var marker);
+            if (read && marker != token) return;
+            SetStatus(read && _clipboard.SetFiles(paths, token)
+                ? done
+                : $"{done} They can be pasted into a folder, but not as files: the clipboard is in use by another program.",
+                AnnouncementCategory.Result);
         }
         catch (OperationCanceledException) { /* replaced by a newer copy, or shutting down */ }
         catch (Exception) when (generation != _clipboardGeneration)
@@ -12749,7 +12753,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (!ForgetCopyIfReplaced())
         {
-            SetStatus("Another program is using the clipboard. Try pasting again.", AnnouncementCategory.Result);
+            // It asks for a second try, which may meet the same thing.
+            SetStatusEvenIfUnchanged("Another program is using the clipboard. Try pasting again.", AnnouncementCategory.Result);
             return;
         }
         var clip = MessageClipboard;
