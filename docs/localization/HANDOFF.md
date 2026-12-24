@@ -469,6 +469,9 @@ first.
    - Dutch for the 14 strings listed under "State": 10 from main's 0.8.84 fixes, "No
      appointments", and Gmail's All Mail, Important and Starred. Gmail's All Mail is not
      QuickMail's own All Mail view ("Alle e-mail").
+   - A follow-up on 2026-12-24 (comment 8040040922, copy in
+     `replies/2026-12-24-1288-sync-note.md`) pointed to the 43 strings from the 2026-12-24 sync
+     in `missing/05-sync-1224.md`, 57 in all, and to the earlier Dutch shown for 8 of them.
    - Folders that keep their server names when two would read the same.
    - Longer Settings tab names that still contain the visible word ("Algemeen",
      "Geavanceerd" for now).
