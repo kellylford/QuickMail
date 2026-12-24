@@ -84,7 +84,7 @@ public sealed class CalendarInvitationService : ICalendarInvitationService
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             LogService.Log($"CalendarInvitations: could not send for {account.AccountLabel}", ex);
-            return outcome with { Error = ex.Message };
+            return outcome with { Error = CertificateRevocation.Message(ex) };
         }
     }
 

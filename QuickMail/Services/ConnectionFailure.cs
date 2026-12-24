@@ -106,7 +106,7 @@ public static class ConnectionFailure
     private static bool IsGatewayFailure(HttpStatusCode status) =>
         status is HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout;
 
-    private static IEnumerable<Exception> Flatten(Exception root)
+    internal static IEnumerable<Exception> Flatten(Exception root)
     {
         var stack = new Stack<Exception>();
         stack.Push(root);

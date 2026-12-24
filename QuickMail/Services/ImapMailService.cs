@@ -37,7 +37,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
     private readonly ConcurrentDictionary<Guid, int> _idleRetryCount = new();
     private bool _disposed;
 
-    public event Action<Guid, bool>? AccountReachabilityChanged;
+    public event Action<Guid, bool, Exception?>? AccountReachabilityChanged;
     public event Action<Guid>? InboxNewMailDetected;
 #pragma warning disable CS0067 // IMAP IDLE reports new mail but gives no removal signal; declared to satisfy IChangeNotifier. IMAP removals are caught by reconcile-on-open / periodic reconcile (#366).
     public event Action<Guid, IReadOnlyList<string>>? InboxMessagesRemoved;
@@ -109,7 +109,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
     /// with no way to tell what decided that. Bare <c>Invoke</c> calls defeat the whole exercise —
     /// raise reachability through here.
     /// </summary>
-    private void RaiseReachability(Guid accountId, bool reachable, string reason)
+    private void RaiseReachability(Guid accountId, bool reachable, string reason, Exception? cause = null)
     {
         var label = _accounts.TryGetValue(accountId, out var a) ? a.AccountLabel : accountId.ToString();
         var host  = a?.ImapHost ?? "-";
@@ -118,7 +118,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
             ConnectionEventKind.Status, label, host,
             reachable ? "reachable" : "unreachable", reason);
 
-        AccountReachabilityChanged?.Invoke(accountId, reachable);
+        AccountReachabilityChanged?.Invoke(accountId, reachable, cause);
     }
 
     public async Task DisconnectAsync(Guid accountId, CancellationToken ct = default)
@@ -1580,6 +1580,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
 
     private async Task RunIdleWatcherAsync(Guid accountId, CancellationToken ct)
     {
+        var failures = new WatcherFailures();
         // Retry loop — reconnect on transient failures with exponential backoff.
         while (!ct.IsCancellationRequested)
         {
@@ -1620,6 +1621,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
                     () => $"inboxCount={inbox.Count} {HostConnectionCensus.Describe(account.ImapHost)}");
 
                 // Successfully connected — reset retry count and fire reachability event.
+                failures.Connected();
                 if (_idleRetryCount.TryGetValue(accountId, out var retryCount) && retryCount > 0)
                 {
                     _idleRetryCount[accountId] = 0;
@@ -1684,16 +1686,19 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
                         $"attempt={retryCount} retryIn={delaySeconds:F0}s {HostConnectionCensus.Describe(host)}");
                 }
 
-                // Mark account as unreachable on first retry failure.
+                // Mark account as unreachable on first retry failure, and again on the first retry that
+                // finds the certificate could not be checked, which gives the reason (#1503).
                 //
                 // NOTE for the analysis: this is the ONLY place an IMAP account is ever marked
                 // unreachable. It fires on a single IDLE failure, before any retry has been tried,
                 // and nothing else in the app — fetch, counts, sync, delete — ever contradicts it.
                 // If the journal shows this firing while probes come back REACHABLE, the label is
                 // wrong and the bug is here, not in the network.
-                if (retryCount == 1)
+                if (failures.ShouldReport(retryCount, ex, out var cause))
                     RaiseReachability(accountId, false,
-                        $"IDLE watcher failed once ({ex.GetType().Name}); not yet retried");
+                        retryCount == 1
+                            ? $"IDLE watcher failed once ({ex.GetType().Name}); not yet retried"
+                            : $"IDLE watcher could not check the certificate on attempt {retryCount}", cause);
 
                 if (client != null) DisposeClient(client);
                 client = null;
@@ -1915,13 +1920,6 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         var connected = false;
         try
         {
-            if (account.ImapAcceptInvalidCert)
-            {
-#pragma warning disable CA5359 // callback intentionally accepts any cert when the user enables ImapAcceptInvalidCert
-                client.ServerCertificateValidationCallback = (_, _, _, _) => true;
-#pragma warning restore CA5359
-            }
-
             var ssl = MailSecurity.ForImap(account);
 
             LogService.Log($"Connecting to {account.ImapHost}:{account.ImapPort} ssl={ssl} auth={account.AuthType}");
@@ -1934,7 +1932,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
                 () => $"port={account.ImapPort} ssl={ssl} auth={account.AuthType} " +
                       HostConnectionCensus.Describe(account.ImapHost));
 
-            await client.ConnectAsync(account.ImapHost, account.ImapPort, ssl, ct);
+            await CertificateRevocation.ConnectAsync(client, account.ImapHost, account.ImapPort, ssl, account.ImapAcceptInvalidCert, ct);
             connected = true;
             HostConnectionCensus.Opened(account.ImapHost, account.Id, client);
 
@@ -2013,7 +2011,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         }
         catch (Exception ex)
         {
-            return new ProbeResult(ProbeOutcome.Unreachable, sw.ElapsedMilliseconds, LogService.FormatException(ex));
+            return new ProbeResult(ProbeOutcome.Unreachable, sw.ElapsedMilliseconds, ProbeFailureDetail(ex));
         }
         finally
         {
@@ -2023,6 +2021,14 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
                 await DisconnectAndDisposeAsync(client, CancellationToken.None);
         }
     }
+
+    /// <summary>
+    /// The detail Connection Diagnostics shows and speaks. The whole chain, except for a certificate that
+    /// could not be checked (#1503), where the explanation says it all; the failed connect that
+    /// <see cref="CreateAuthenticatedClientAsync"/> journals keeps the chain either way.
+    /// </summary>
+    internal static string ProbeFailureDetail(Exception ex) =>
+        CertificateRevocation.IsCause(ex) ? CertificateRevocation.Explanation : LogService.FormatException(ex);
 
     private int GetMaxConnectionsPerAccount()
     {

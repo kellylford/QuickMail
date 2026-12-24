@@ -183,6 +183,7 @@ public sealed class OutboxService : IOutboxService, IDisposable
         var token = linked.Token;
         int sent = 0, drafts = 0, failed = 0, failedSends = 0, skipped = 0, deferred = 0, awaitingSignIn = 0;
         var touched = false;
+        var revocationNotChecked = false;
         try
         {
             var items = await _store.LoadOutboxItemsAsync();
@@ -218,7 +219,10 @@ public sealed class OutboxService : IOutboxService, IDisposable
                         failed++;
                         if (item.Kind == OutboxKind.Send) failedSends++;
                         break;
-                    case Outcome.Deferred:      deferred++; break;
+                    case Outcome.Deferred:
+                        deferred++;
+                        revocationNotChecked |= item.LastError == CertificateRevocation.ShortSentence;
+                        break;
                     case Outcome.AwaitingSignIn: awaitingSignIn++; break;
                     default:                    skipped++;  break;
                 }
@@ -229,7 +233,7 @@ public sealed class OutboxService : IOutboxService, IDisposable
             _drain.Release();
         }
 
-        var result = new OutboxFlushResult(sent, drafts, failed, skipped, deferred, awaitingSignIn, failedSends);
+        var result = new OutboxFlushResult(sent, drafts, failed, skipped, deferred, awaitingSignIn, failedSends, revocationNotChecked);
         if (touched) RaiseChanged();
         if (result.Any)
         {
@@ -300,17 +304,18 @@ public sealed class OutboxService : IOutboxService, IDisposable
         {
             if (ConnectionFailure.IsConnectionFailure(ex, token))
             {
+                item.LastError = CertificateRevocation.IsCause(ex) ? CertificateRevocation.ShortSentence : ex.Message;
                 if (force)
                 {
                     // The user asked and the network was not there. That is not a strike against the
                     // row: leave the automatic schedule exactly as it was.
-                    await _store.UpdateOutboxStateAsync(item.Id, OutboxState.Pending, item.Attempts, ex.Message, item.NextAttemptUtc);
+                    await _store.UpdateOutboxStateAsync(item.Id, OutboxState.Pending, item.Attempts, item.LastError, item.NextAttemptUtc);
                     LogService.Log($"Outbox: {item.Kind} {item.Id} still unreachable on a manual drain", ex);
                     return Outcome.Deferred;
                 }
                 var attempts = item.Attempts + 1;
                 var next = DateTimeOffset.UtcNow + Backoff(attempts);
-                await _store.UpdateOutboxStateAsync(item.Id, OutboxState.Pending, attempts, ex.Message, next);
+                await _store.UpdateOutboxStateAsync(item.Id, OutboxState.Pending, attempts, item.LastError, next);
                 LogService.Log($"Outbox: {item.Kind} {item.Id} deferred (attempt {attempts}, next {next:u})", ex);
                 return Outcome.Deferred;
             }

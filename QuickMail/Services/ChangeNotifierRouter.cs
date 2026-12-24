@@ -37,11 +37,11 @@ public sealed class ChangeNotifierRouter : IChangeNotifier, IDisposable
 
     public event Action<Guid>? InboxNewMailDetected;
     public event Action<Guid, IReadOnlyList<string>>? InboxMessagesRemoved;
-    public event Action<Guid, bool>? AccountReachabilityChanged;
+    public event Action<Guid, bool, Exception?>? AccountReachabilityChanged;
 
     private void OnInboxNewMail(Guid accountId) => InboxNewMailDetected?.Invoke(accountId);
     private void OnInboxMessagesRemoved(Guid accountId, IReadOnlyList<string> ids) => InboxMessagesRemoved?.Invoke(accountId, ids);
-    private void OnReachabilityChanged(Guid accountId, bool isReachable) => AccountReachabilityChanged?.Invoke(accountId, isReachable);
+    private void OnReachabilityChanged(Guid accountId, bool isReachable, Exception? cause) => AccountReachabilityChanged?.Invoke(accountId, isReachable, cause);
 
     public void StartWatchers(IReadOnlyList<AccountModel> accounts, CancellationToken ct = default)
     {

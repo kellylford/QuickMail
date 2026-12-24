@@ -140,7 +140,12 @@ public partial class MainViewModel
             _connectionLostSounded = true;
             _sounds?.Play(SoundEvent.ConnectionLost);
         }
-        Announce(OnlineMode ? "Offline." : "Offline. Showing cached messages.", AnnouncementCategory.Status);
+        var notChecked = Accounts.Where(a => RevocationNotChecked(a.Id)).Select(a => a.Id).ToList();
+        // Not when a failed reconnect, say, has just explained it for this outage (#1503).
+        var explain = notChecked.Any(id => !_certificateExplained.Contains(id));
+        _certificateExplained.UnionWith(notChecked);
+        Announce(CertificateRevocation.Explain(OnlineMode ? "Offline." : "Offline. Showing cached messages.", explain),
+                 AnnouncementCategory.Status);
     }
 
     // ── Offline bodies (#637) ───────────────────────────────────────────────────
@@ -295,9 +300,52 @@ public partial class MainViewModel
         catch (Exception ex) { LogService.Log("Offline bodies pass", ex); }
     }
 
-    /// <summary>Chooses the status-bar wording for a failed server call: offline wording for a transport failure, the raw error otherwise.</summary>
-    private static string OfflineOrErrorStatus(Exception ex, Func<string> offline, Func<string> error, CancellationToken ct = default)
-        => ConnectionFailure.IsConnectionFailure(ex, ct) ? offline() : error();
+    /// <summary>
+    /// Chooses the status-bar wording for a failed server call: offline wording for a transport failure, with
+    /// the reason when that is a certificate that could not be checked (#1503), the raw error otherwise.
+    /// </summary>
+    /// <param name="asked">The user asked for this folder or message, so the reason is given in full the
+    /// first time in an outage.</param>
+    private string OfflineOrErrorStatus(Guid accountId, Exception ex, Func<string> offline, Func<string> error,
+        bool asked = false, CancellationToken ct = default)
+        => !ConnectionFailure.IsConnectionFailure(ex, ct) ? error()
+            : asked && ExplainCertificateNow(accountId, ex) ? CertificateRevocation.Explain(offline(), isCause: true)
+            : CertificateRevocation.AddReason(offline(), RevocationNotChecked(accountId, ex));
+
+    /// <summary>
+    /// True, once per account and outage, when its certificate could not be checked and the user has not had
+    /// the full explanation. The "Offline" announcement never gives it while another account is connected, or
+    /// when the reason became known only afterward (#1503).
+    /// </summary>
+    private bool ExplainCertificateNow(Guid accountId, Exception? ex = null)
+        => RevocationNotChecked(accountId, ex) && _certificateExplained.Add(accountId);
+
+    /// <summary>
+    /// Whether <paramref name="ex"/>, or the failed connect that left the account disconnected, is a
+    /// certificate whose revocation could not be checked.
+    /// </summary>
+    private bool RevocationNotChecked(Guid accountId, Exception? ex = null)
+        => CertificateRevocation.IsCause(ex) || _connectivity?.IsRevocationNotChecked(accountId) == true;
+
+    /// <summary>
+    /// The accounts whose uncheckable certificate has been explained in full since they, or the app, were
+    /// last online, so the "Offline" announcement does not explain it again. UI-thread-owned.
+    /// </summary>
+    private readonly HashSet<Guid> _certificateExplained = [];
+
+    /// <summary>
+    /// <paramref name="text"/> and the full explanation when any of <paramref name="failed"/> failed on its
+    /// certificate, naming the accounts it is about when others failed for some other reason.
+    /// </summary>
+    private string ExplainFor(string text, IReadOnlyCollection<AccountModel> failed, List<AccountModel> notChecked)
+    {
+        if (notChecked.Count == 0) return text;
+        _certificateExplained.UnionWith(notChecked.Select(a => a.Id));
+        if (notChecked.Count == failed.Count) return CertificateRevocation.Explain(text, isCause: true);
+        var names = notChecked.Select(a => a.AccountLabel).ToList();
+        var list = names.Count == 1 ? names[0] : $"{string.Join(", ", names.SkipLast(1))} and {names[^1]}";
+        return $"{text} For {list}, {CertificateRevocation.Explanation}";
+    }
 
     private static string CachedCountText(int count)
         => $"Offline — showing {count} cached {(count == 1 ? "message" : "messages")}.";
@@ -318,6 +366,7 @@ public partial class MainViewModel
         if (online)
         {
             StopOfflineRetryLoop();
+            _certificateExplained.Clear();
             if (_announcedOffline)
             {
                 _announcedOffline = false;
@@ -402,7 +451,7 @@ public partial class MainViewModel
                 {
                     // Something answered: the reconnect already rewired watchers; refresh what the
                     // user is looking at so the "Offline — cached" status gives way to server truth.
-                    _ui.Post(() => RefreshCommand.Execute(null));
+                    _ui.Post(() => ReloadAsync(asked: false).LogFaults("reload after reconnect"));
                     break;
                 }
             }

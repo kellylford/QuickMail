@@ -1447,14 +1447,8 @@ public class Pop3MailService : IMailService
         var client = new Pop3Client(lastReply);
         try
         {
-            if (account.Pop3AcceptInvalidCert)
-            {
-#pragma warning disable CA5359 // Accepting an invalid certificate is this account's explicit setting.
-                client.ServerCertificateValidationCallback = (_, _, _, _) => true;
-#pragma warning restore CA5359
-            }
-
-            await client.ConnectAsync(account.Pop3Host, account.Pop3Port, MailSecurity.ForPop3(account), ct);
+            await CertificateRevocation.ConnectAsync(client, account.Pop3Host, account.Pop3Port, MailSecurity.ForPop3(account),
+                                                     account.Pop3AcceptInvalidCert, ct);
             try
             {
                 await client.AuthenticateAsync(account.AuthUsername, password, ct);

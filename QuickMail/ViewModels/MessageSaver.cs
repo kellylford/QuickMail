@@ -204,7 +204,7 @@ public sealed class MessageSaver
                 // path is built from the subject and sender, which the log must not record.
                 LogService.Log($"MessageSaver: could not save a message as {format}: {ex.GetType().Name} (0x{ex.HResult:X8})");
                 otherFailed.Add(ConnectionFailure.IsConnectionFailure(ex, ct)
-                    ? "the message is not available offline"
+                    ? CertificateRevocation.AddReason("the message is not available offline", ex)
                     : ex.Message);
             }
         }
@@ -236,7 +236,7 @@ public sealed class MessageSaver
         {
             LogService.Log($"MessageSaver: could not load a message to print: {ex.GetType().Name} (0x{ex.HResult:X8})");
             return new MessageSaveOutcome(ConnectionFailure.IsConnectionFailure(ex, ct)
-                ? "This message is not available offline, so it cannot be printed."
+                ? CertificateRevocation.AddReason("This message is not available offline, so it cannot be printed.", ex)
                 : $"Could not print: {ex.Message}");
         }
 
@@ -443,7 +443,8 @@ public sealed class MessageSaver
     {
         MessageOriginalUnavailableException gone => gone.Message,
         _ when ConnectionFailure.IsConnectionFailure(ex, ct) || ex is AccountNotConnectedException
-            => "QuickMail cannot reach the server right now, and the original message is only on the server.",
+            => CertificateRevocation.AddReason(
+                "QuickMail cannot reach the server right now, and the original message is only on the server.", ex),
         _ => null,
     };
 

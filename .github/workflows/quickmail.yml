@@ -243,6 +243,9 @@ jobs:
           # Child-process tests (ProcessTests: the uninstall data prompt's script, run through
           # powershell.exe) are opt-in for the same reason, and guarded below the same way.
           QUICKMAIL_RUN_PROCESS_TESTS: "1"
+          # Adds a root certificate to the runner's trust store while it runs (#1503), so it is opt-in
+          # and never for a computer someone uses. Guarded below the same way.
+          QUICKMAIL_RUN_TRUST_STORE_TESTS: "1"
           # If the test process outlives the run, xunit force-exits and fails it although every test
           # passed. The thread watch (#1138, scripts/run-unit-tests.ps1) then writes every managed
           # thread's stack here, and a minidump beside it; the script prints the report and both
@@ -335,6 +338,19 @@ jobs:
             exit 1
           }
           Write-Host "Child-process tests executed: $($processResults.Count) passed, 0 skipped."
+
+          # And the #1503 test, the only one of the app's own mail services against a certificate that
+          # Windows trusts but can't check for revocation.
+          $trustResults = @($doc.TestRun.Results.UnitTestResult |
+            Where-Object { $_.testName -like '*CertificateRevocationTrustStoreTests*' })
+          $trustNotPassed = @($trustResults | Where-Object { $_.outcome -ne 'Passed' })
+          if ($trustResults.Count -eq 0 -or $trustNotPassed.Count -gt 0) {
+            Write-Error ("The certificate revocation tests did not all run and pass here " +
+                         "($($trustResults.Count) recorded, $($trustNotPassed.Count) not passed). " +
+                         "They rely on QUICKMAIL_RUN_TRUST_STORE_TESTS=1 being set for this step.")
+            exit 1
+          }
+          Write-Host "Certificate revocation tests executed: $($trustResults.Count) passed, 0 skipped."
 
           # And the #782 crash test: it runs QuickMail's compose editor in a child process because the
           # crash it guards against is a FailFast that would take the test host with it. If it is

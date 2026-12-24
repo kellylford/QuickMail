@@ -493,4 +493,16 @@ public class MainViewModelOutboxTests
 
         Assert.Equal(before, f.Vm.StatusText);
     }
+
+    [Fact]
+    public async Task SendOutboxNowExplainsACertificateThatCouldNotBeChecked()
+    {
+        var f = new Fixture();
+        await f.ConnectAsync();
+        f.Outbox.NextFlushResult = new OutboxFlushResult(0, 0, 0, 0, Deferred: 1, RevocationNotChecked: true);
+
+        await f.Vm.SendOutboxNowCommand.ExecuteAsync(null);
+
+        Assert.Equal($"The Outbox could not connect. It will try again later. {CertificateRevocation.Explanation}", f.Vm.StatusText);
+    }
 }
