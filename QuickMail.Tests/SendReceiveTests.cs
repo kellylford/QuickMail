@@ -279,4 +279,20 @@ public class SendReceiveTests
     [Fact]
     public void SummaryWording_OnlineMode() =>
         Assert.Equal("Checked for new mail.", MainViewModel.SendReceiveSummary(2, null, []));
+
+    [Fact]
+    public async Task AnUncheckedCertificateIsExplainedOnceForSendingAndReceiving()
+    {
+        var f = new Fixture();
+        await f.ReadyAsync();
+        f.Connectivity.IsOnline = false;
+        f.Connectivity.RevocationNotChecked.Add(Work);
+        f.Outbox.Items.Add(new OutboxItem { Id = OutboxItem.NewId(), AccountId = Work, Kind = OutboxKind.Send });
+        f.Outbox.NextFlushResult = new OutboxFlushResult(0, 0, 0, 0, Deferred: 1, RevocationNotChecked: true);
+
+        await f.PressF9Async();
+
+        Assert.Equal("The Outbox could not connect. It will try again later. You're offline, so QuickMail could not check for new mail. "
+            + CertificateRevocation.Explanation, f.Vm.StatusText);
+    }
 }

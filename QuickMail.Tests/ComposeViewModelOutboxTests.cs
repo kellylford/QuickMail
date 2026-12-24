@@ -428,4 +428,49 @@ public class ComposeViewModelOutboxTests
         Assert.Empty(h.Outbox.Enqueued);
         Assert.Equal(0, h.CloseRequests);
     }
+
+    // ── A certificate whose revocation can't be checked (#1503) ─────────────────
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SendQueuesAndExplainsAnUncheckedCertificate(bool alreadyKnown)
+    {
+        var h = new Harness();
+        if (alreadyKnown)
+        {
+            h.Connectivity.SetAccount(h.Account.Id, online: false);
+            h.Connectivity.RevocationNotChecked.Add(h.Account.Id);
+        }
+        else h.Smtp.SendFailure = new RevocationNotCheckedException(new MailKit.Security.SslHandshakeException());
+
+        await h.Vm.SendCommand.ExecuteAsync(null);
+
+        Assert.Single(h.Outbox.Enqueued);
+        Assert.Equal(1, h.CloseRequests);
+        Assert.Equal($"Message queued. It will be sent when QuickMail can connect. {CertificateRevocation.Explanation}", h.Status.Last.Text);
+    }
+
+    [Fact]
+    public async Task SaveDraftExplainsAnUncheckedCertificate()
+    {
+        var h = new Harness();
+        h.Mail.AppendDraftFailure = new RevocationNotCheckedException(new MailKit.Security.SslHandshakeException());
+
+        await h.Vm.SaveDraftCommand.ExecuteAsync(null);
+
+        Assert.Equal(DraftSaveOutcome.SavedLocally, h.Vm.LastSaveOutcome);
+        Assert.Equal($"Draft saved on this computer. It will upload when QuickMail can connect. {CertificateRevocation.Explanation}", h.Status.Last.Text);
+    }
+
+    [Fact]
+    public async Task SendWithoutAnOutboxExplainsAnUncheckedCertificate()
+    {
+        var h = new Harness(withOutbox: false);
+        h.Smtp.SendFailure = new RevocationNotCheckedException(new MailKit.Security.SslHandshakeException());
+
+        await h.Vm.SendCommand.ExecuteAsync(null);
+
+        Assert.Equal($"Send failed: {CertificateRevocation.Explanation}", h.Status.Last.Text);
+    }
 }

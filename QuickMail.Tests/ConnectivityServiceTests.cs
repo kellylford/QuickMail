@@ -205,4 +205,45 @@ public class ConnectivityServiceTests
         Assert.Empty(h.Online);
         Assert.Empty(h.NetworkEvents);
     }
+
+    [Fact]
+    public void TheUncheckedCertificateIsRememberedUntilSomethingElseIsKnown()
+    {
+        using var h = new Harness();
+        var id = Guid.NewGuid();
+        var atTheEvent = false;
+        h.Service.AccountOnlineChanged += (_, _) => atTheEvent = h.Service.IsRevocationNotChecked(id);
+
+        h.Service.NoteOperationOutcome(id, new RevocationNotCheckedException(new MailKit.Security.SslHandshakeException()), "connect", TestContext.Current.CancellationToken);
+        Assert.True(atTheEvent);
+
+        // What follows from the failed connect is not a new reason.
+        h.Service.NoteAccountUnreachable(id, "watcher");
+        h.Service.NoteAccountUnreachable(id, "folder-load", new AccountNotConnectedException(id));
+        Assert.True(h.Service.IsRevocationNotChecked(id));
+
+        h.Network.Set(false);
+        Assert.False(h.Service.IsRevocationNotChecked(id));   // no network is the reason now
+        h.Network.Set(true);
+        Assert.True(h.Service.IsRevocationNotChecked(id));
+
+        h.Service.NoteAccountUnreachable(id, "connect", new SocketException((int)SocketError.HostUnreachable));
+        Assert.False(h.Service.IsRevocationNotChecked(id));
+    }
+
+    [Fact]
+    public void ReachingTheServerOrForgettingTheAccountClearsTheUncheckedCertificate()
+    {
+        using var h = new Harness();
+        var id = Guid.NewGuid();
+        var failure = new RevocationNotCheckedException(new MailKit.Security.SslHandshakeException());
+
+        h.Service.NoteAccountUnreachable(id, "connect", failure);
+        h.Service.NoteAccountReachable(id, "connect");
+        Assert.False(h.Service.IsRevocationNotChecked(id));
+
+        h.Service.NoteAccountUnreachable(id, "connect", failure);
+        h.Service.Forget(id);
+        Assert.False(h.Service.IsRevocationNotChecked(id));
+    }
 }

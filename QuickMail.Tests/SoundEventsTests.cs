@@ -811,6 +811,18 @@ public class SoundEventsTests
     }
 
     [Fact]
+    public async Task AnUncheckedCertificateIsWhyTheTrashWasNotEmptied()   // #1503
+    {
+        var mail = new TrashMail();
+        mail.Failures[Work] = new RevocationNotCheckedException(new MailKit.Security.SslHandshakeException());
+        var (vm, _, _) = await MakeWithFoldersAsync(mail);
+
+        await vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        Assert.EndsWith($"Could not empty Work: {CertificateRevocation.Explanation}", vm.StatusText, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task AFailureIsReadOutInPlainWords()
     {
         var mail = new TrashMail();

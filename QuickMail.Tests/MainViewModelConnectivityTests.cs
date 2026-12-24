@@ -218,4 +218,44 @@ public class MainViewModelConnectivityTests
 
         Assert.Equal(0, f.Connectivity.OnlineChangedSubscribers);
     }
+
+    [Fact]
+    public async Task ReconnectExplainsACertificateThatCouldNotBeChecked()
+    {
+        var f = new Fixture();
+        f.Mail.FailFirstWith = new RevocationNotCheckedException(new MailKit.Security.SslHandshakeException());
+
+        await f.Vm.ReconnectAccountCommand.ExecuteAsync(f.Account);
+
+        Assert.Equal($"Could not reconnect Work. {CertificateRevocation.Explanation}", f.Vm.StatusText);
+        Assert.Contains((f.Account.Id, "reconnect-command", false), f.Connectivity.Notes);   // still counts as unreachable
+    }
+
+    [Fact]
+    public async Task ActivatingAnAccountExplainsACertificateThatCouldNotBeChecked()
+    {
+        var f = new Fixture();
+        f.Mail.FailFirstWith = new RevocationNotCheckedException(new MailKit.Security.SslHandshakeException());
+
+        await f.Vm.SelectAccountCommand.ExecuteAsync(f.Account);
+
+        Assert.Equal($"Connection failed: {CertificateRevocation.Explanation}", f.Vm.StatusText);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void GoingOfflineSaysWhyWhenItIsTheCertificate(bool notChecked)
+    {
+        var f = new Fixture();
+        var said = new System.Collections.Generic.List<string>();
+        f.Vm.AnnouncementRequested += (_, a) => said.Add(a.Text);
+        if (notChecked) f.Connectivity.RevocationNotChecked.Add(f.Account.Id);
+
+        f.Connectivity.RaiseOnlineChanged(false);
+
+        Assert.Contains(notChecked ? $"Offline. Showing cached messages. {CertificateRevocation.Explanation}"
+                                   : "Offline. Showing cached messages.", said);
+        f.Vm.Dispose();
+    }
 }

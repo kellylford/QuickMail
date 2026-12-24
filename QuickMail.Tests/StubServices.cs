@@ -880,8 +880,11 @@ sealed class StubConnectivityService : IConnectivityService
         Notes.Add((accountId, source, true));
         if (RaiseOnNote && was == AccountConnectivity.Offline) AccountOnlineChanged?.Invoke(accountId, true);
     }
-    public void NoteAccountUnreachable(Guid accountId, string source)
+    public HashSet<Guid> RevocationNotChecked { get; } = [];
+    public bool IsRevocationNotChecked(Guid accountId) => RevocationNotChecked.Contains(accountId);
+    public void NoteAccountUnreachable(Guid accountId, string source, Exception? cause = null)
     {
+        if (CertificateRevocation.IsCause(cause)) RevocationNotChecked.Add(accountId);
         var was = AccountState(accountId);
         _accounts[accountId] = AccountConnectivity.Offline;
         Notes.Add((accountId, source, false));
@@ -889,7 +892,7 @@ sealed class StubConnectivityService : IConnectivityService
     }
     public void NoteOperationOutcome(Guid accountId, Exception? ex, string source, CancellationToken callerToken = default)
     {
-        if (ex != null && ConnectionFailure.IsConnectionFailure(ex, callerToken)) NoteAccountUnreachable(accountId, source);
+        if (ex != null && ConnectionFailure.IsConnectionFailure(ex, callerToken)) NoteAccountUnreachable(accountId, source, ex);
         else NoteAccountReachable(accountId, source);
     }
     public void Forget(Guid accountId) => _accounts.Remove(accountId);
