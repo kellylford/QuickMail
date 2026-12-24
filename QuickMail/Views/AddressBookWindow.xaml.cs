@@ -180,7 +180,6 @@ public partial class AddressBookWindow : Window
             execute: () =>
             {
                 MainTabs.SelectedIndex = 1;
-                _vm.SelectedGroup = null;  // ensure create-new mode
                 ShowGroupNameEntry(null);
             }));
 
@@ -568,18 +567,20 @@ public partial class AddressBookWindow : Window
         }
     }
 
-    private void NewGroupNameBox_PreviewKeyDown(object sender, KeyEventArgs e)
+    private async void NewGroupNameBox_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Return)
         {
-            // NewGroupName is kept in sync by the TwoWay binding, so the VM
-            // already has the current text. Run the command, then hide the entry.
-            if (_vm.SelectedGroup is not null)
-                _vm.RenameGroupCommand.Execute(null);
-            else
-                _vm.CreateGroupCommand.Execute(null);
-            HideGroupNameEntry();
+            // Handled before the await: once this handler yields, routing has moved on.
             e.Handled = true;
+            var command = _nameEntryRenames ? _vm.RenameGroupCommand : _vm.CreateGroupCommand;
+            if (command.IsRunning) return;
+            // NewGroupName is kept in sync by the TwoWay binding, so the VM already has the current
+            // text. Hidden once it is done, so focus goes once, to the new or renamed group's row,
+            // not first to a row that the refilled list replaces.
+            await command.ExecuteAsync(null);
+            if (IsLoaded && GroupNameEntryPanel.Visibility == Visibility.Visible)
+                HideGroupNameEntry();
         }
         else if (e.Key == Key.Escape)
         {
@@ -703,7 +704,7 @@ public partial class AddressBookWindow : Window
         if (_vm.Groups.Count == 0)
             NewGroupButton.Focus();
         else
-            GroupsList.Focus();
+            Helpers.ListRowFocus.FocusSelectedRow(GroupsList);
         OnAnnouncement("Groups tab", AnnouncementCategory.Status);
     }
 
@@ -717,6 +718,7 @@ public partial class AddressBookWindow : Window
     private void ShowGroupNameEntry(string? prefill)
     {
         GroupNameEntryPanel.Visibility = Visibility.Visible;
+        _nameEntryRenames = prefill is not null;
         if (prefill is not null)
         {
             _vm.NewGroupName = prefill;
@@ -734,16 +736,19 @@ public partial class AddressBookWindow : Window
             AnnouncementCategory.Hint);
     }
 
+    // Whether the name box was opened to rename the selected group. Not worked out from whether a
+    // group is selected: one stays selected while a new group is named, so Escape goes back to it (#1470).
+    private bool _nameEntryRenames;
+
     private void HideGroupNameEntry()
     {
         GroupNameEntryPanel.Visibility = Visibility.Collapsed;
         _vm.NewGroupName = string.Empty;
-        GroupsList.Focus();
+        Helpers.ListRowFocus.FocusSelectedRow(GroupsList);
     }
 
     private void NewGroupButton_Click(object sender, RoutedEventArgs e)
     {
-        _vm.SelectedGroup = null;  // ensure create-new mode
         ShowGroupNameEntry(null);
     }
 
