@@ -100,7 +100,7 @@ public partial class MainViewModel
     /// stop being aimed at it, and the reconnect passes pick it up), its row says so, and the truth
     /// probe verifies it.
     /// </summary>
-    internal void MarkAccountDisconnected(Guid accountId, ServerEvidence evidence, string source)
+    internal void MarkAccountDisconnected(Guid accountId, ServerEvidence evidence, string source, Exception? cause = null)
     {
         Debug.Assert(_ui.CheckAccess(), "Connection state is UI-thread-owned.");
         var account = Accounts.FirstOrDefault(a => a.Id == accountId);
@@ -126,7 +126,7 @@ public partial class MainViewModel
 
         switch (evidence)
         {
-            case ServerEvidence.Unreachable: _connectivity?.NoteAccountUnreachable(accountId, source); break;
+            case ServerEvidence.Unreachable: _connectivity?.NoteAccountUnreachable(accountId, source, cause); break;
             case ServerEvidence.Reachable:   _connectivity?.NoteAccountReachable(accountId, source);   break;
             default: break;
         }
@@ -221,7 +221,7 @@ public partial class MainViewModel
         // (IsRefusedSignIn): a mailbox in use, or a server temporarily unable, is retried as usual.
         if (error != null && IsRefusedSignIn(error) && _imap.FoldersLiveInLocalStore(accountId))
             _storeConnectRefused.Add(accountId);
-        MarkAccountDisconnected(accountId, EvidenceFromConnectFailure(accountId), source);
+        MarkAccountDisconnected(accountId, EvidenceFromConnectFailure(accountId), source, error);
     }
 
     /// <summary>
@@ -280,7 +280,7 @@ public partial class MainViewModel
             MarkAccountConnected(accountId, null, ServerEvidence.Reachable, source);
         else if (error is not null and not OperationCanceledException
                  && ConnectionFailure.IsConnectionFailure(error, CancellationToken.None))
-            MarkAccountDisconnected(accountId, ServerEvidence.Unreachable, source);
+            MarkAccountDisconnected(accountId, ServerEvidence.Unreachable, source, error);
         else if (error != null && IsRefusedSignIn(error))
         {
             // The password stopped working mid-session (changed elsewhere): as for a refused connect,
@@ -322,10 +322,10 @@ public partial class MainViewModel
     }
 
     /// <summary>Reports a fetch that could not reach the server, when it really involved the server.</summary>
-    private void NoteFetchUnreachable(Guid accountId, string? folderFullName, string source)
+    private void NoteFetchUnreachable(Guid accountId, string? folderFullName, string source, Exception? cause)
     {
         if (_imap.CallReachesServer(accountId, folderFullName))
-            _connectivity?.NoteAccountUnreachable(accountId, source);
+            _connectivity?.NoteAccountUnreachable(accountId, source, cause);
     }
 
     /// <summary>

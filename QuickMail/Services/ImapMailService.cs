@@ -1915,13 +1915,6 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         var connected = false;
         try
         {
-            if (account.ImapAcceptInvalidCert)
-            {
-#pragma warning disable CA5359 // callback intentionally accepts any cert when the user enables ImapAcceptInvalidCert
-                client.ServerCertificateValidationCallback = (_, _, _, _) => true;
-#pragma warning restore CA5359
-            }
-
             var ssl = MailSecurity.ForImap(account);
 
             LogService.Log($"Connecting to {account.ImapHost}:{account.ImapPort} ssl={ssl} auth={account.AuthType}");
@@ -1934,7 +1927,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
                 () => $"port={account.ImapPort} ssl={ssl} auth={account.AuthType} " +
                       HostConnectionCensus.Describe(account.ImapHost));
 
-            await client.ConnectAsync(account.ImapHost, account.ImapPort, ssl, ct);
+            await CertificateRevocation.ConnectAsync(client, account.ImapHost, account.ImapPort, ssl, account.ImapAcceptInvalidCert, ct);
             connected = true;
             HostConnectionCensus.Opened(account.ImapHost, account.Id, client);
 

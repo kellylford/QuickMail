@@ -46,11 +46,14 @@ public partial class MainViewModel
 
             // Receive. Known offline, the server would only time out; say so instead, as F5 does.
             var received = IsKnownOffline
-                ? "You're offline, so QuickMail could not check for new mail."
+                ? CertificateRevocation.Explain("You're offline, so QuickMail could not check for new mail.", AnyRevocationNotChecked())
                 : await CheckInboxesForNewMailAsync();
 
             // One closing sentence with both halves: said separately, the send outcome was replaced by the
             // next status line before it could be spoken.
+            // The explanation once, when both halves carry it (#1503).
+            if (received.EndsWith(CertificateRevocation.Explanation, StringComparison.Ordinal))
+                sent = sent?.Replace(CertificateRevocation.Explanation, "").TrimEnd();
             SetStatusEvenIfUnchanged(sent is null ? received : $"{sent} {received}", AnnouncementCategory.Result);
         }
         finally
@@ -100,13 +103,18 @@ public partial class MainViewModel
         // Accounts and the folder cache are UI-thread-owned; read them before leaving it.
         var jobs = new List<(AccountModel Account, MailFolderModel Inbox)>();
         var unreachable = new List<string>();
+        var revocationNotChecked = false;
         foreach (var account in Accounts)
         {
             var inbox = _connectedAccountIds.Contains(account.Id) && _cachedFolders.TryGetValue(account.Id, out var folders)
                 ? folders.FirstOrDefault(IsInboxFolder)
                 : null;
             if (inbox != null) jobs.Add((account, inbox));
-            else unreachable.Add(account.AccountLabel);
+            else
+            {
+                unreachable.Add(account.AccountLabel);
+                revocationNotChecked |= RevocationNotChecked(account.Id);
+            }
         }
 
         var results = await Task.WhenAll(jobs.Select(async job =>
@@ -139,7 +147,12 @@ public partial class MainViewModel
         {
             // A POP3 account's collection is its server's word; for every other account this does nothing.
             ApplyCollectOutcome(account.Id, inboxName, reached, error, "send-receive-collect");
-            if (!reached) { unreachable.Add(account.AccountLabel); continue; }
+            if (!reached)
+            {
+                unreachable.Add(account.AccountLabel);
+                revocationNotChecked |= RevocationNotChecked(account.Id, error);
+                continue;
+            }
             newCount += arrived.Count;
             if (incoming.Count == 0) continue;
             // As the sweep does, and in its order: watched first, since the two share a dedup set.
@@ -149,10 +162,10 @@ public partial class MainViewModel
             ScheduleFolderCountRefresh(account.Id);
         }
 
-        return SendReceiveSummary(
+        return CertificateRevocation.Explain(SendReceiveSummary(
             checkedCount: results.Count(r => r.Reached),
             newCount: OnlineMode ? null : newCount,
-            unreachable: unreachable);
+            unreachable: unreachable), revocationNotChecked);
     }
 
     /// <summary>

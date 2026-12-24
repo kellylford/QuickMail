@@ -73,7 +73,7 @@ public partial class SyncService
                     catch (OperationCanceledException) { throw; }
                     catch (Exception ex) when (ConnectionFailure.IsConnectionFailure(ex, ct))
                     {
-                        _connectivity?.NoteAccountUnreachable(account.Id, "attachment-flag pass");
+                        _connectivity?.NoteAccountUnreachable(account.Id, "attachment-flag pass", ex);
                         LogService.Log($"Attachment-flag pass {account.AccountLabel}: server unreachable, stopping", ex);
                         stopAccount = true;
                         break;

@@ -284,7 +284,9 @@ public partial class MainViewModel
 
         if (result.Any) return null;
         return result.AwaitingSignIn > 0 ? "A message in the Outbox is waiting for its account to be signed in. Reconnect the account from the Accounts list."
-            : result.Deferred > 0 ? "Could not reach the server. The Outbox will try again when you're online."
+            : result.Deferred > 0 ? (result.RevocationNotChecked
+                ? CertificateRevocation.Explain("The Outbox could not connect. It will try again later.", isCause: true)
+                : "Could not reach the server. The Outbox will try again when you're online.")
             : result.Skipped > 0 ? "Outbox is busy: a drain is already running, or every item is open in a compose window."
             : sayWhenEmpty ? "Outbox is empty."
             : null;

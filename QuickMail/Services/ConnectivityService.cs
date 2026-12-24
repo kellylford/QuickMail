@@ -18,6 +18,7 @@ public sealed class ConnectivityService : IConnectivityService, IDisposable
     private readonly TimeSpan _offlineDebounce;
     private readonly object _gate = new();
     private readonly Dictionary<Guid, AccountConnectivity> _accounts = [];
+    private readonly HashSet<Guid> _revocationNotChecked = [];
     private bool _networkAvailable;
     private bool _publishedOnline;
     private Timer? _offlineTimer;
@@ -59,15 +60,35 @@ public sealed class ConnectivityService : IConnectivityService, IDisposable
     // ── Feeders ─────────────────────────────────────────────────────────────────
 
     public void NoteAccountReachable(Guid accountId, string source)
-        => NoteAccount(accountId, AccountConnectivity.Online, source);
+    {
+        lock (_gate) _revocationNotChecked.Remove(accountId);
+        NoteAccount(accountId, AccountConnectivity.Online, source);
+    }
 
-    public void NoteAccountUnreachable(Guid accountId, string source)
-        => NoteAccount(accountId, AccountConnectivity.Offline, source);
+    public void NoteAccountUnreachable(Guid accountId, string source, Exception? cause = null)
+    {
+        // Before the state changes: the events that raises are what read this.
+        lock (_gate)
+        {
+            if (_disposed) return;
+            if (CertificateRevocation.IsCause(cause))
+                _revocationNotChecked.Add(accountId);
+            // "Not connected" is what follows from the failed connect, not a new reason.
+            else if (cause is not null and not AccountNotConnectedException)
+                _revocationNotChecked.Remove(accountId);
+        }
+        NoteAccount(accountId, AccountConnectivity.Offline, source);
+    }
+
+    public bool IsRevocationNotChecked(Guid accountId)
+    {
+        lock (_gate) return _networkAvailable && _revocationNotChecked.Contains(accountId);
+    }
 
     public void NoteOperationOutcome(Guid accountId, Exception? ex, string source, CancellationToken callerToken = default)
     {
         if (ex != null && ConnectionFailure.IsConnectionFailure(ex, callerToken))
-            NoteAccountUnreachable(accountId, source);
+            NoteAccountUnreachable(accountId, source, ex);
         else
             NoteAccountReachable(accountId, source);
     }
@@ -76,6 +97,7 @@ public sealed class ConnectivityService : IConnectivityService, IDisposable
     {
         lock (_gate)
         {
+            _revocationNotChecked.Remove(accountId);
             if (!_accounts.Remove(accountId)) return;
         }
         Recompute($"forget:{accountId}");

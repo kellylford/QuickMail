@@ -302,6 +302,8 @@ public partial class MainViewModel
             => "It needs you to sign in again.",
         ConnectFailureKind.Transport when _connectivity is { IsNetworkAvailable: false }
             => "There is no network connection.",
+        ConnectFailureKind.Transport when RevocationNotChecked(account.Id)
+            => CertificateRevocation.Explanation,
         ConnectFailureKind.Transport
             => "The server could not be reached.",
         ConnectFailureKind.ServerRefused

@@ -6555,7 +6555,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 {
                     StatusText = cached.Count > 0
                         ? CachedCountText(cached.Count)
-                        : $"Offline — no cached messages in {folder.DisplayName}.";
+                        : CertificateRevocation.Explain($"Offline — no cached messages in {folder.DisplayName}.",
+                                                        RevocationNotChecked(accountId));
                     if (cached.Count > 0 && IsConversationsView)
                         ScheduleConversationRebuild();
                     IsBusy = false;
@@ -6750,7 +6751,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             NoteFetchOutcome(accountId, folder.FullName, ex, "folder-load-failed", ct);
             if (version == _folderLoadVersion)
-                StatusText = OfflineOrErrorStatus(ex,
+                StatusText = OfflineOrErrorStatus(accountId, ex,
                     () => OnlineMode ? $"Offline — could not load {folder.DisplayName}."
                         : Messages.Count > 0 ? CachedCountText(Messages.Count)
                         : $"Offline — no cached messages in {folder.DisplayName}.",
@@ -6897,7 +6898,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             NoteFetchOutcome(summary.AccountId, null, ex, "message-load-failed");
             if (loadVersion == _messageLoadVersion)
-                StatusText = OfflineOrErrorStatus(ex,
+                StatusText = OfflineOrErrorStatus(summary.AccountId, ex,
                     () => "This message is not available offline.",
                     () => $"Failed to load message: {ex.Message}", CancellationToken.None);
             LogService.Log("SelectMessage", ex);
@@ -9768,6 +9769,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     int downloaded = 0;
                     int failed = 0;
                     int offlineFailures = 0;
+                    Exception? offlineFailure = null;
                     using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
                     for (int i = 0; i < selected.Count; i++)
                     {
@@ -9793,7 +9795,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
                                 LogService.Log($"Forward: failed to download '{att.FileName}'", ex);
                                 failed++;
                                 if (ConnectionFailure.IsConnectionFailure(ex, CancellationToken.None))
+                                {
                                     offlineFailures++;
+                                    offlineFailure ??= ex;
+                                }
                                 else
                                     NoteFetchReachable(detail.AccountId, null, "attachment-download-refused");
                             }
@@ -9812,10 +9817,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     if (failed > 0)
                     {
                         if (offlineFailures > 0)
-                            NoteFetchUnreachable(detail.AccountId, null, "attachment-download-failed");
+                            NoteFetchUnreachable(detail.AccountId, null, "attachment-download-failed", offlineFailure);
                         // Result, not Status: the outcome of the user's Forward, as Edit as New reports it (#1151).
                         SetStatusAndAnnounce(offlineFailures == failed
-                            ? $"{downloaded} of {total} attachment{(total == 1 ? "" : "s")} included — attachments are not available offline."
+                            ? CertificateRevocation.Explain(
+                                $"{downloaded} of {total} attachment{(total == 1 ? "" : "s")} included — attachments are not available offline.",
+                                RevocationNotChecked(detail.AccountId, offlineFailure))
                             : AttachmentsIncludedText(downloaded, total, failed));
                     }
                     else
@@ -9954,7 +9961,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 {
                     NoteFetchOutcome(summary.AccountId, null, ex, "message-load-failed");
                     // Callers (Reply, Forward…) do nothing on null, so the user has to hear why here.
-                    StatusText = OfflineOrErrorStatus(ex,
+                    StatusText = OfflineOrErrorStatus(summary.AccountId, ex,
                         () => "This message is not available offline.",
                         () => $"Failed to load message: {ex.Message}", CancellationToken.None);
                     LogService.Log("EnsureDetail", ex);
@@ -10888,7 +10895,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     // Nothing was tried, so an empty Trash now would not mean this worked.
                     refused = true;
                     LogService.Log($"EmptyTrash refused for {account.Id}: {ex.Message}");
-                    failures.Add((account, EmptyTrashFailureReason(ex)));
+                    failures.Add((account, EmptyTrashFailureReason(account.Id, ex)));
                 }
                 catch (Exception ex)
                 {
@@ -10900,7 +10907,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     }
                     else
                     {
-                        failures.Add((account, EmptyTrashFailureReason(ex)));
+                        failures.Add((account, EmptyTrashFailureReason(account.Id, ex)));
                     }
                 }
             }
@@ -11033,9 +11040,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private const string EmptyTrashTimedOut = "it timed out";
 
     /// <summary>Why an account's trash wasn't emptied, in words fit to read out. The log has the detail.</summary>
-    private static string EmptyTrashFailureReason(Exception ex)
+    private string EmptyTrashFailureReason(Guid accountId, Exception ex)
     {
         if (ex is OperationCanceledException) return EmptyTrashTimedOut;
+        if (ConnectionFailure.IsConnectionFailure(ex) && RevocationNotChecked(accountId, ex))
+            return CertificateRevocation.Explanation.TrimEnd('.');   // the sentence it goes in ends with one
         return ConnectionFailure.IsConnectionFailure(ex) ? "could not reach the server" : ex.Message.TrimEnd('.');
     }
 
@@ -12685,7 +12694,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             NoteFetchOutcome(detail.AccountId, null, ex, "attachment-download-failed");
             LogService.Log("CopyAttachments", ex);
-            Say(OfflineOrErrorStatus(ex,
+            Say(OfflineOrErrorStatus(detail.AccountId, ex,
                 () => "Attachments are not available offline.",
                 () => $"Could not copy {label}: {ex.Message}", CancellationToken.None));
         }
@@ -13270,7 +13279,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             catch (Exception ex)
             {
                 NoteFetchOutcome(detail.AccountId, null, ex, "attachment-download-failed");
-                StatusText = OfflineOrErrorStatus(ex,
+                StatusText = OfflineOrErrorStatus(detail.AccountId, ex,
                     () => "Attachments are not available offline.",
                     () => $"Download failed: {ex.Message}", CancellationToken.None);
                 IsBusy = false;
@@ -13327,6 +13336,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var withAttachments = new List<MailMessageDetail>();
         var unreadable = 0;
         Exception? firstFailure = null;
+        var firstFailedAccount = Guid.Empty;
         IsBusy = true;
         if (targets.Count > 1)
             SetStatus($"Checking {targets.Count} messages for attachments…", AnnouncementCategory.Status);
@@ -13343,7 +13353,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 catch (Exception ex)
                 {
                     unreadable++;
-                    firstFailure ??= ex;
+                    if (firstFailure is null) (firstFailure, firstFailedAccount) = (ex, message.AccountId);
                     NoteFetchOutcome(message.AccountId, null, ex, "attachment-download-failed");
                     LogService.Log($"SaveAttachmentsOfMessages: could not read a message ({ex.GetType().Name})", ex);
                 }
@@ -13358,7 +13368,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 text = targets.Count == 1 ? "This message has no attachments."
                                           : "None of the selected messages have attachments.";
             else if (unreadable == targets.Count)
-                text = OfflineOrErrorStatus(firstFailure!,
+                text = OfflineOrErrorStatus(firstFailedAccount, firstFailure!,
                     () => "Attachments are not available offline.",
                     () => targets.Count == 1 ? "Could not read the message from the server."
                                              : "Could not read the messages from the server.",
@@ -13420,6 +13430,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var notDownloaded = 0;
         var notWritten = 0;
         Exception? downloadFailure = null;
+        var failedAccount = Guid.Empty;
         string? writeFailure = null;
         var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         try
@@ -13445,7 +13456,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                         catch (Exception ex)
                         {
                             notDownloaded++;
-                            downloadFailure ??= ex;
+                            if (downloadFailure is null) (downloadFailure, failedAccount) = (ex, detail.AccountId);
                             NoteFetchOutcome(detail.AccountId, null, ex, "attachment-download-failed");
                             LogService.Log("SaveAllAttachments: download", ex);
                             continue;
@@ -13475,7 +13486,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (saved == 0 && notWritten == 0 && notDownloaded > 0 && downloadFailure is not null
             && ConnectionFailure.IsConnectionFailure(downloadFailure, CancellationToken.None))
         {
-            SetStatusEvenIfUnchanged("Attachments are not available offline.", AnnouncementCategory.Result);
+            SetStatusEvenIfUnchanged(CertificateRevocation.Explain("Attachments are not available offline.",
+                RevocationNotChecked(failedAccount, downloadFailure)), AnnouncementCategory.Result);
             return;
         }
 
@@ -13512,7 +13524,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             catch (Exception ex)
             {
                 NoteFetchOutcome(detail.AccountId, null, ex, "attachment-download-failed");
-                StatusText = OfflineOrErrorStatus(ex,
+                StatusText = OfflineOrErrorStatus(detail.AccountId, ex,
                     () => "Attachments are not available offline.",
                     () => $"Download failed: {ex.Message}", CancellationToken.None);
                 IsBusy = false;

@@ -1017,7 +1017,10 @@ public abstract partial class AccountEditorViewModel : ObservableObject
                     ? "SMTP not checked."
                     : await ProbeAsync(ct => SendMailService.VerifyAsync(account, pwd, ct));
 
-            StatusText = $"{IncomingHostLabel}: {incomingResult} SMTP: {smtpResult}";
+            // Mail scanning usually stops both; the explanation is long to hear twice (#1503).
+            StatusText = incomingResult == smtpResult && smtpResult.EndsWith(CertificateRevocation.Explanation, StringComparison.Ordinal)
+                ? $"{IncomingHostLabel} and SMTP: {smtpResult}"
+                : $"{IncomingHostLabel}: {incomingResult} SMTP: {smtpResult}";
         }
         finally
         {

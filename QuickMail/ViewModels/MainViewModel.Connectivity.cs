@@ -140,7 +140,8 @@ public partial class MainViewModel
             _connectionLostSounded = true;
             _sounds?.Play(SoundEvent.ConnectionLost);
         }
-        Announce(OnlineMode ? "Offline." : "Offline. Showing cached messages.", AnnouncementCategory.Status);
+        Announce(CertificateRevocation.Explain(OnlineMode ? "Offline." : "Offline. Showing cached messages.",
+                                               AnyRevocationNotChecked()), AnnouncementCategory.Status);
     }
 
     // ── Offline bodies (#637) ───────────────────────────────────────────────────
@@ -295,9 +296,23 @@ public partial class MainViewModel
         catch (Exception ex) { LogService.Log("Offline bodies pass", ex); }
     }
 
-    /// <summary>Chooses the status-bar wording for a failed server call: offline wording for a transport failure, the raw error otherwise.</summary>
-    private static string OfflineOrErrorStatus(Exception ex, Func<string> offline, Func<string> error, CancellationToken ct = default)
-        => ConnectionFailure.IsConnectionFailure(ex, ct) ? offline() : error();
+    /// <summary>
+    /// Chooses the status-bar wording for a failed server call: offline wording for a transport failure, with
+    /// the reason when that is a certificate that could not be checked (#1503), the raw error otherwise.
+    /// </summary>
+    private string OfflineOrErrorStatus(Guid accountId, Exception ex, Func<string> offline, Func<string> error, CancellationToken ct = default)
+        => ConnectionFailure.IsConnectionFailure(ex, ct)
+            ? CertificateRevocation.Explain(offline(), RevocationNotChecked(accountId, ex))
+            : error();
+
+    /// <summary>
+    /// Whether <paramref name="ex"/>, or the failed connect that left the account disconnected, is a
+    /// certificate whose revocation could not be checked.
+    /// </summary>
+    private bool RevocationNotChecked(Guid accountId, Exception? ex = null)
+        => CertificateRevocation.IsCause(ex) || _connectivity?.IsRevocationNotChecked(accountId) == true;
+
+    private bool AnyRevocationNotChecked() => Accounts.Any(a => RevocationNotChecked(a.Id));
 
     private static string CachedCountText(int count)
         => $"Offline — showing {count} cached {(count == 1 ? "message" : "messages")}.";
