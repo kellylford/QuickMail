@@ -17,6 +17,9 @@ namespace QuickMail.Controls;
 /// <para>A bound <see cref="MenuItem.Command"/> that can't run no longer disables the item, for the same
 /// reason. Whoever sets <see cref="IsUnavailable"/> has to count that in, as
 /// <see cref="ViewModels.MessageMenuState"/> does.</para>
+///
+/// <para>Only an item that is chosen is covered. One with a submenu opens it without coming through
+/// <see cref="OnClick"/>, so an unavailable one would still open.</para>
 /// </summary>
 public class AvailabilityMenuItem : MenuItem
 {

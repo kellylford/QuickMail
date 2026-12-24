@@ -422,7 +422,7 @@ public class MarkUnreadTests
         foreach (var (click, flag) in new[] { ("MenuMarkRead_Click", "MessageMenu.MarkRead"), ("MenuMarkUnread_Click", "MessageMenu.MarkUnread") })
             Assert.Matches($@"Click=""{click}""\s+sc:CommandShortcut\.Id=""[\w.]+""\s+IsUnavailable=""\{{Binding {Regex.Escape(flag)}\}}""", xaml);
         var source = File.ReadAllText(Path.Combine(views, "MainWindow.xaml.cs"));
-        Assert.Matches(@"void MessageMenu_SubmenuOpened\([^}]*_vm\.RefreshMessageMenu\(", source);
+        Assert.Matches(@"void MessageMenu_SubmenuOpened\([^}]*RefreshMessageMenu\(\);\s+_vm\.WatchMessageMenu\(", source);
     }
 
     [Fact]

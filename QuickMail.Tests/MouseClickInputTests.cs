@@ -55,6 +55,8 @@ public class MouseClickInputTests
     private static readonly string[] NeedAMessage =
         ["mail.reply", "mail.forward", "mail.delete", "mail.archive", "mail.toggleWatch", "mail.moveToFolder", "mail.createRuleFromMessage"];
 
+    private static readonly string[] ActOnAConversation = ["mail.reply", "mail.delete", "mail.copyMessages"];
+
     // -- The folder tree ------------------------------------------------------
 
     [StaFact(Skip = InputTests.MouseSkipReason,
@@ -1147,13 +1149,224 @@ public class MouseClickInputTests
             Assert.Equal([app.Messages[0].MessageId], app.Mail.Trashed);
 
             // Nothing is open or selected now, so the same item is unavailable.
+            if (app.IsMessageOpen)
+            {
+                OsInput.PressKey(OsInput.VK_ESCAPE);
+                app.WaitUntil(() => !app.IsMessageOpen, () => "Escape did not close the message; focus is on " + app.FocusedDescription);
+            }
             app.SelectNoMessage();
             app.Settle();
-            if (app.IsMessageOpen) return;   // nothing more to show: the next message opened
             OsInput.PressAltKey(OsInput.VK_M);
             app.WaitUntil(() => app.IsAMenuOpen, () => "Alt+M opened no menu; focus is on " + app.FocusedDescription);
             app.Settle();
             Assert.Equal(("mail.reply", false), app.FocusedMenuItem);
+        });
+    }
+
+    /// <summary>
+    /// Paste from the Message menu goes where the user was when they opened it (#1478). A click in the message
+    /// leaves WPF's record of focus on the tree item left before it, and the closing menu gives focus back there.
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(true, "INBOX/Projects")]
+    [InlineData(false, "Archive")]
+    public void PasteFromTheMenuGoesToTheFolderTreesSelectionOnlyWhenTheUserIsThere(bool backInTheMessage, string expected)
+    {
+        Run(app =>
+        {
+            var archive = app.AddFolder("Archive");
+            app.ClickFolderLabel(app.Inbox);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "setup: the click did not open Inbox");
+            app.Settle();
+            app.ListTheMessages();
+            app.Settle();
+            app.FocusMessageRow(app.Messages[2]);
+            OsInput.PressKey(OsInput.VK_HOME);
+            app.WaitUntil(() => app.SelectedMessages.Count == 1, () => "setup: no message is selected. " + app.MessageListState);
+            var cut = app.SelectedMessages[0].MessageId;
+            OsInput.PressCtrlKey(OsInput.VK_X);
+            app.WaitUntil(() => app.MessagesOnTheClipboard.Count == 1, () => "Ctrl+X cut nothing; focus is on " + app.FocusedDescription);
+
+            app.ClickFolderLabel(app.Subfolder);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Subfolder), "setup: the click did not open Projects");
+            app.Settle();
+            app.ListTheMessages();
+            app.Settle();
+            app.OpenMessageWithItsBody(app.Messages[3]);
+            app.FocusFolder(app.Subfolder);
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_DOWN);
+            app.WaitUntil(() => app.TreeSelection == archive.Label, () => "setup: Down did not reach Archive but " + app.TreeSelection);
+            app.Settle();
+            if (backInTheMessage) app.ClickInTheMessageBody();
+            Assert.True(app.SelectedFolderIs(app.Subfolder), "setup: moving in the tree opened " + app.OpenFolder);
+
+            OsInput.PressAltKey(OsInput.VK_M);
+            app.WaitUntil(() => app.IsAMenuOpen, () => "Alt+M opened no menu; focus is on " + app.FocusedDescription);
+            app.Settle();
+            app.ChooseOpenMenuItem("mail.pasteMessages");
+
+            app.WaitUntil(() => !app.Mail.MovedTo.IsEmpty, () => "nothing was pasted: " + app.OpenFolder + "; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal([expected], app.Mail.MovedTo);
+            Assert.Equal([cut], app.Mail.Moved);
+        });
+    }
+
+    /// <summary>
+    /// The menu opened again before the server has answered (#1478): Delete is unavailable while the first one
+    /// runs, and available as soon as it is over, with the menu still open.
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void AnOpenMessageMenuKeepsUpWithADeleteThatFinishes()
+    {
+        Run(app =>
+        {
+            app.ListInbox();
+            app.FocusMessageRow(app.Messages[2]);
+            OsInput.PressKey(OsInput.VK_HOME);
+            app.WaitUntil(() => app.SelectedMessages.Count == 1, () => "setup: no message is selected. " + app.MessageListState);
+            app.Mail.HoldTrash = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            app.OpenTheMessageMenu();
+            app.ChooseOpenMenuItem("mail.delete");
+            app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "nothing was deleted; focus is on " + app.FocusedDescription);
+            app.Settle();
+            app.OpenTheMessageMenu();
+            Assert.True(app.SelectedMessages.Count == 1, "setup: nothing is selected to delete next. " + app.MessageListState);
+            Assert.False(app.IsMessageMenuItemEnabled("mail.delete"), "Delete is available while one is running");
+            Assert.True(app.IsMessageMenuItemEnabled("mail.reply"));
+
+            app.Mail.HoldTrash.SetResult();
+            app.WaitUntil(() => app.IsMessageMenuItemEnabled("mail.delete"), "Delete stayed unavailable after the delete finished");
+            Assert.True(app.IsAMenuOpen, "the menu closed");
+            app.CloseTheMenus();
+            Assert.False(app.IsMessageMenuWatched, "the closed menu is still being kept up to date");
+        });
+    }
+
+    /// <summary>However the menu is reached, its state is the one for now (#1478).</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("Right from File")]
+    [InlineData("Left from Folder")]
+    [InlineData("F10")]
+    public void TheMessageMenuIsRightHoweverItIsReached(string way)
+    {
+        Run(app =>
+        {
+            app.ListInbox();
+            app.FocusMessageRow(app.Messages[2]);
+            OsInput.PressKey(OsInput.VK_HOME);
+            app.WaitUntil(() => app.SelectedMessages.Count == 1, () => "setup: no message is selected. " + app.MessageListState);
+            // Opened once with a message selected, so what it shows next can't be what it showed first.
+            app.OpenTheMessageMenu();
+            Assert.True(app.IsMessageMenuItemEnabled("mail.reply"));
+            app.CloseTheMenus();
+            app.SelectNoMessage();
+            app.Settle();
+
+            switch (way)
+            {
+                case "Right from File":
+                    OsInput.PressAltKey(OsInput.VK_F);
+                    app.WaitUntil(() => app.IsAMenuOpen, () => "Alt+F opened no menu; focus is on " + app.FocusedDescription);
+                    app.Settle();
+                    OsInput.PressKey(OsInput.VK_RIGHT);
+                    break;
+                case "Left from Folder":
+                    OsInput.PressAltKey(OsInput.VK_D);
+                    app.WaitUntil(() => app.IsAMenuOpen, () => "Alt+D opened no menu; focus is on " + app.FocusedDescription);
+                    app.Settle();
+                    OsInput.PressKey(OsInput.VK_LEFT);
+                    break;
+                default:
+                    OsInput.PressKey(OsInput.VK_F10);
+                    app.Settle();
+                    OsInput.PressKey(OsInput.VK_RIGHT);
+                    app.Settle();
+                    OsInput.PressKey(OsInput.VK_DOWN);
+                    break;
+            }
+
+            app.WaitUntil(() => app.IsMessageMenuOpen, () => way + " did not open the Message menu; focus is on " + app.FocusedDescription);
+            app.Settle();
+            foreach (var id in NeedAMessage)
+                Assert.False(app.IsMessageMenuItemEnabled(id), id + " is reported as available with no message selected");
+            Assert.True(app.IsMessageMenuItemEnabled("mail.sendReceive"));
+            app.CloseTheMenus();
+        });
+    }
+
+    [StaFact(Skip = InputTests.MouseSkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void ClickingAnUnavailableMessageMenuItemDoesNothing()
+    {
+        Run(app =>
+        {
+            app.ListInbox();
+            app.SelectNoMessage();
+            app.Settle();
+            app.OpenTheMessageMenu();
+            var status = app.StatusText;
+
+            app.ClickMessageMenuItem("mail.delete");
+            app.Settle();
+
+            Assert.True(app.IsMessageMenuOpen, "the click closed the menu");
+            Assert.Equal(status, app.StatusText);
+            Assert.True(app.Mail.Trashed.IsEmpty);
+            app.CloseTheMenus();
+
+            // The same click on the same item when it is available, so the one above is known to have landed.
+            app.FocusMessageRow(app.Messages[2]);
+            OsInput.PressKey(OsInput.VK_HOME);
+            app.WaitUntil(() => app.SelectedMessages.Count == 1, () => "setup: no message is selected. " + app.MessageListState);
+            app.OpenTheMessageMenu();
+            app.ClickMessageMenuItem("mail.delete");
+            app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, "the click on an available Delete deleted nothing");
+        });
+    }
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void OnAConversationTheMessageMenuIsAvailableForIt()
+    {
+        Run(app =>
+        {
+            app.ListInbox();
+            app.SelectNoMessage();
+            app.ShowConversations();
+            app.FocusConversation(1);
+            app.Settle();
+            app.OpenTheMessageMenu();
+
+            foreach (var id in ActOnAConversation)
+                Assert.True(app.IsMessageMenuItemEnabled(id), id + " is reported as unavailable on a conversation");
+            app.CloseTheMenus();
+        });
+    }
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void FromTheFolderTreeMarkAsReadIsAvailableForTheWholeFolder()
+    {
+        Run(app =>
+        {
+            app.Mail.Listed = app.Messages;
+            app.ListInbox();
+            app.SelectNoMessage();
+            app.FocusFolder(app.Inbox);
+            app.Settle();
+            app.OpenTheMessageMenu();
+
+            foreach (var id in NeedAMessage)
+                Assert.False(app.IsMessageMenuItemEnabled(id), id + " is reported as available with no message selected");
+            Assert.True(app.IsMessageMenuItemEnabled("mail.markRead"), "Mark as Read is unavailable on a folder with unread messages");
+            Assert.False(app.IsMessageMenuItemEnabled("mail.markUnread"));
+            app.CloseTheMenus();
         });
     }
 
@@ -2644,6 +2857,59 @@ public class MouseClickInputTests
         public void SelectNoMessage() => On(() => { MessageList.SelectedItem = null; _vm.SelectedMessage = null; });
 
         public string StatusText => On(() => _vm.StatusText);
+
+        /// <summary>Opens Inbox with the seeded messages in the list.</summary>
+        public void ListInbox()
+        {
+            ClickFolderLabel(Inbox);
+            WaitUntil(() => SelectedFolderIs(Inbox), "setup: the click did not open Inbox");
+            Settle();
+            ListTheMessages();
+            Settle();
+        }
+
+        private MenuItem MessageMenu => Find<Menu>("MainMenuBar").Items.OfType<MenuItem>().Single(m => m.Header as string == "_Message");
+
+        private MenuItem MessageMenuItem(string commandId) =>
+            MessageMenu.Items.OfType<MenuItem>().Single(m => QuickMail.Helpers.CommandShortcut.GetId(m) == commandId);
+
+        public bool IsMessageMenuOpen => On(() => MessageMenu.IsSubmenuOpen);
+
+        public bool IsMessageMenuWatched => On(() => _vm.IsMessageMenuWatched);
+
+        public void OpenTheMessageMenu()
+        {
+            OsInput.PressAltKey(OsInput.VK_M);
+            WaitUntil(() => IsMessageMenuOpen, () => "Alt+M did not open the Message menu; focus is on " + FocusedDescription);
+            Settle();
+        }
+
+        public void CloseTheMenus()
+        {
+            for (var i = 0; i < 3 && On(() => System.Windows.Input.Keyboard.FocusedElement is MenuItem); i++)
+            {
+                OsInput.PressKey(OsInput.VK_ESCAPE);
+                Settle();
+            }
+            Assert.False(IsAMenuOpen, "Escape did not close the menu");
+        }
+
+        /// <summary>What UI Automation reports for an item of the open Message menu.</summary>
+        public bool IsMessageMenuItemEnabled(string commandId) => On(() =>
+            System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(MessageMenuItem(commandId)).IsEnabled());
+
+        /// <summary>A real click on an item of the open Message menu, once WPF says the pointer is over it. The
+        /// menu is a window of its own, so <see cref="Click"/>'s check of this one can't be used.</summary>
+        public void ClickMessageMenuItem(string commandId)
+        {
+            RealMouse.MoveTo(On(() => CentreOf(MessageMenuItem(commandId))));
+            Delivered();
+            Assert.True(On(() => MessageMenuItem(commandId).IsMouseOver), "the pointer is not over " + commandId + ". No click was sent.");
+            RealMouse.PressLeft();
+            try { Delivered(); }
+            finally { RealMouse.ReleaseLeft(); }
+            Delivered();
+        }
 
         /// <summary>The menu item with focus, by its command, and whether UI Automation reports it as enabled.</summary>
         public (string Id, bool Enabled)? FocusedMenuItem => On<(string, bool)?>(() =>

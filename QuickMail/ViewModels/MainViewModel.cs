@@ -8528,7 +8528,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private (List<MailMessageSummary> Rows, List<MailMessageSummary> Changing) ApplyReadState(
         IReadOnlyList<MailMessageSummary> targets, bool isRead)
     {
-        var (rows, changing) = FindReadStateChanges(targets, isRead);
+        var rows = ReadStateRows(targets).ToList();
+        var changing = ReadStateChanges(rows, targets, isRead).ToList();
         foreach (var m in rows.Concat(targets))
             m.IsRead = isRead;
         return (rows, changing);
@@ -8537,27 +8538,29 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Whether marking these would change anything: a message that has the state already, one in the
     /// Outbox and an opened email file are left alone (see <see cref="SetReadState"/>).</summary>
     private bool WouldChangeReadState(IReadOnlyList<MailMessageSummary> messages, bool isRead) =>
-        ReadStateTargets(messages) is { Count: > 0 } targets && FindReadStateChanges(targets, isRead).Changing.Count > 0;
+        ReadStateTargets(messages) is { Count: > 0 } targets
+        && ReadStateChanges(ReadStateRows(targets), targets, isRead).Any();
 
     private static List<MailMessageSummary> ReadStateTargets(IReadOnlyList<MailMessageSummary> messages) =>
         messages.Where(m => !IsOutboxRow(m) && !OpenedMessageService.IsOpenedMessage(m)).ToList();
 
-    // What ApplyReadState returns, before anything is set.
-    private (List<MailMessageSummary> Rows, List<MailMessageSummary> Changing) FindReadStateChanges(
-        IReadOnlyList<MailMessageSummary> targets, bool isRead)
+    // The rows ApplyReadState returns. Worked out as they are asked for, as the changes below are: the Message
+    // menu only wants to know whether there is one, and a list can be long.
+    private IEnumerable<MailMessageSummary> ReadStateRows(IReadOnlyList<MailMessageSummary> targets)
     {
         var asked = targets.Select(MessageDeduplicator.PerFolderKeyFor).ToHashSet(StringComparer.Ordinal);
         // Messages as well: a server pass of All Mail or a saved view adds its rows to that alone.
-        var rows = _rawMessages.Union(Messages, ReferenceEqualityComparer.Instance).Cast<MailMessageSummary>()
-            .Where(m => asked.Contains(MessageDeduplicator.PerFolderKeyFor(m))).ToList();
+        return _rawMessages.Union(Messages, ReferenceEqualityComparer.Instance).Cast<MailMessageSummary>()
+            .Where(m => asked.Contains(MessageDeduplicator.PerFolderKeyFor(m)));
+    }
 
-        var changing = rows.Concat(targets)
+    // The messages ApplyReadState returns, before anything is set.
+    private IEnumerable<MailMessageSummary> ReadStateChanges(
+        IEnumerable<MailMessageSummary> rows, IReadOnlyList<MailMessageSummary> targets, bool isRead) =>
+        rows.Concat(targets)
             .DistinctBy(MessageDeduplicator.PerFolderKeyFor)
             .Where(m => m.IsRead != isRead
-                        || (_marksNotSent.TryGetValue(MessageDeduplicator.PerFolderKeyFor(m), out var failed) && failed == isRead))
-            .ToList();
-        return (rows, changing);
-    }
+                        || (_marksNotSent.TryGetValue(MessageDeduplicator.PerFolderKeyFor(m), out var failed) && failed == isRead));
 
     /// <summary>Marks a message read because it has just been opened, here or in its own window. Says nothing.</summary>
     internal void MarkOpened(MailMessageSummary summary)
@@ -12521,7 +12524,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private int _clipboardGeneration;
 
     /// <summary>True while a paste runs, so a held or repeated Ctrl+V cannot start a second one.</summary>
-    private bool _pasteInProgress;
+    [ObservableProperty]
+    private bool _isPasteInProgress;
 
     /// <summary>Cancels a copy's download of originals when a newer copy replaces it.</summary>
     private CancellationTokenSource? _messageStagingCts;
@@ -12552,7 +12556,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (messages.Count == 0)
         {
-            // Reached from the Message menu with nothing selected; the keys are not available then.
+            // Reached from a list's context menu with nothing selected. The keys are not available then, nor is
+            // the Message menu's item.
             SetStatus(cut ? "Select messages to cut first." : "Select messages to copy first.", AnnouncementCategory.Result);
             return;
         }
@@ -12724,11 +12729,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     private void ForgetCopyIfReplaced()
     {
-        if (IsCopyReplaced()) MessageClipboard.Clear();
+        if (_clipboard != null && !MessageClipboard.IsEmpty && _clipboard.GetMarker() != _messageClipboardToken)
+            MessageClipboard.Clear();
     }
-
-    private bool IsCopyReplaced() =>
-        _clipboard != null && !MessageClipboard.IsEmpty && _clipboard.GetMarker() != _messageClipboardToken;
 
     /// <summary>
     /// Pastes the copied or cut messages into <paramref name="destination"/>: a copy runs Copy to
@@ -12741,10 +12744,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         // A held or doubled Ctrl+V: the first paste is still downloading and adding messages one at a
         // time, and the cut is cleared only when it finishes, so a second would copy them all again.
-        if (_pasteInProgress) return;
-        _pasteInProgress = true;
+        if (IsPasteInProgress) return;
+        IsPasteInProgress = true;
         try { await PasteMessagesCoreAsync(destination, moveFocus); }
-        finally { _pasteInProgress = false; }
+        finally { IsPasteInProgress = false; }
     }
 
     private async Task PasteMessagesCoreAsync(MailFolderModel? destination, bool moveFocus)

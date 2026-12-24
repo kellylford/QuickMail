@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -19,7 +20,8 @@ public partial class MainViewModel
     private MessageMenuState _messageMenu = new();
 
     /// <summary>
-    /// Works out <see cref="MessageMenu"/> as the menu opens. An item is unavailable only when it is known
+    /// Works out <see cref="MessageMenu"/> as the menu opens, and again if
+    /// <see cref="WatchMessageMenu"/> says it may have changed. An item is unavailable only when it is known
     /// here that choosing it would do nothing. When only the server or the store can say, such as whether the
     /// Trash or the Outbox is empty, it stays available, and the command says what it found.
     /// </summary>
@@ -46,7 +48,7 @@ public partial class MainViewModel
             MarkUnread    = !WouldChangeReadState(target.Messages, isRead: false),
             EmptyTrash    = _emptyTrashQuestion != null || IsSearchFiltering || AccountsToEmpty().Accounts.Count == 0
                             || IsRunning(EmptyTrashCommand),
-            SendReceive   = _sendReceiveRunning || Accounts.Count == 0,
+            SendReceive   = IsSendReceiveRunning || Accounts.Count == 0,
             SendOutbox    = !ShowOutboxFolder || IsRunning(SendOutboxNowCommand),
             Watch         = !HasWatchTarget,
             FileInFolder  = none || CachedFolders.Count == 0,
@@ -55,6 +57,46 @@ public partial class MainViewModel
             GrabAddresses = !IsMessageOpen || MessageDetail is not { } open || GrabbableAddresses(open).Count == 0,
             CreateRule    = !CreateRuleFromMessageCommand.CanExecute(null),
         };
+    }
+
+    private Action? _messageMenuChanged;
+
+    /// <summary>Whether <see cref="WatchMessageMenu"/> is in effect: the Message menu is open.</summary>
+    internal bool IsMessageMenuWatched => _messageMenuChanged != null;
+
+    /// <summary>
+    /// While the Message menu is open, calls <paramref name="changed"/> when something the user is not doing
+    /// there may have changed what <see cref="RefreshMessageMenu"/> finds: a command finishing, or the message
+    /// arriving or closing. Until <see cref="StopWatchingMessageMenu"/>.
+    /// </summary>
+    internal void WatchMessageMenu(Action changed)
+    {
+        StopWatchingMessageMenu();
+        _messageMenuChanged = changed;
+        PropertyChanged += OnMessageMenuPropertyChanged;
+        foreach (var command in MessageMenuCommands()) command.CanExecuteChanged += OnMessageMenuCommandChanged;
+    }
+
+    internal void StopWatchingMessageMenu()
+    {
+        if (_messageMenuChanged == null) return;
+        _messageMenuChanged = null;
+        PropertyChanged -= OnMessageMenuPropertyChanged;
+        foreach (var command in MessageMenuCommands()) command.CanExecuteChanged -= OnMessageMenuCommandChanged;
+    }
+
+    // Those RefreshMessageMenu asks.
+    private ICommand[] MessageMenuCommands() =>
+        [ReplyCommand, ReplyAllCommand, ForwardCommand, EditAsNewMessageCommand, DeleteMessageCommand,
+         ArchiveMessageCommand, EmptyTrashCommand, SendOutboxNowCommand, CreateRuleFromMessageCommand];
+
+    private void OnMessageMenuCommandChanged(object? sender, EventArgs e) => _messageMenuChanged?.Invoke();
+
+    private void OnMessageMenuPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(IsMessageOpen) or nameof(MessageDetail) or nameof(SelectedMessage)
+            or nameof(IsSendReceiveRunning) or nameof(IsPasteInProgress))
+            _messageMenuChanged?.Invoke();
     }
 
     // For the commands that don't start a second time while they are running.
@@ -72,11 +114,13 @@ public partial class MainViewModel
         ResolveArchiveFolder(message.AccountId) is { } archive
         && !archive.FullName.Equals(message.FolderName, StringComparison.OrdinalIgnoreCase);
 
-    // As PasteMessagesAsync decides, without forgetting the copy.
+    // As PasteMessagesAsync decides, without forgetting the copy. It only asks whether the clipboard holds
+    // messages QuickMail copied, which never waits: reading them needs the clipboard opened, and another program
+    // can be holding it.
     private bool CanPasteInto(MailFolderModel? folder) =>
-        !_pasteInProgress
+        !IsPasteInProgress
         && MessageClipboard.Plan(folder, IsVirtualFolder) is MessagePasteKind.Copy or MessagePasteKind.Move
-        && !IsCopyReplaced();
+        && _clipboard?.HasMarker() != false;
 
     /// <summary>The addresses Grab Addresses from Message offers.</summary>
     internal static List<(string Name, string Address)> GrabbableAddresses(MailMessageDetail detail)

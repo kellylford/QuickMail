@@ -4387,14 +4387,43 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // refilling that submenu as it opens would replace the items being shown.
         if (!ReferenceEquals(e.OriginalSource, sender)) return;
         FillMessageRecentFolderMenus((ItemsControl)sender);
-        // The menu can open before it has taken focus and recorded where the user came from.
-        _origin.Run(_origin.Current ?? PlaceNow(), () => _vm.RefreshMessageMenu(MenuPasteDestination()));
+        // The menu can open before it has taken focus and recorded where the user came from: see RefreshMessageMenu.
+        RefreshMessageMenu();
+        _vm.WatchMessageMenu(QueueMessageMenuRefresh);
     }
 
-    // Where PasteMessagesAsync will paste once the menu has closed and focus is back where the window's logical
-    // focus is, which is what it goes by.
-    private MailFolderModel? MenuPasteDestination() =>
-        IsFolderTreeLogicallyFocused() ? (FolderList.SelectedItem as FolderTreeNode)?.Folder : _vm.SelectedFolder;
+    private void MessageMenu_SubmenuClosed(object sender, RoutedEventArgs e)
+    {
+        if (ReferenceEquals(e.OriginalSource, sender)) _vm.StopWatchingMessageMenu();
+    }
+
+    private void RefreshMessageMenu() =>
+        _origin.Run(_origin.Current ?? PlaceNow(), () => _vm.RefreshMessageMenu(PasteDestination().Folder));
+
+    private bool _messageMenuRefreshQueued;
+
+    // Something finished or arrived while the menu is open, such as a delete or the message being loaded.
+    // Queued: several of these change together, and in between they don't agree with each other.
+    private void QueueMessageMenuRefresh()
+    {
+        if (_messageMenuRefreshQueued) return;
+        _messageMenuRefreshQueued = true;
+        Dispatcher.InvokeAsync(() =>
+        {
+            _messageMenuRefreshQueued = false;
+            if (_vm.IsMessageMenuWatched) RefreshMessageMenu();
+        });
+    }
+
+    /// <summary>
+    /// Where Paste Messages pastes, for the command and for the menu item's state alike: the folder selected in
+    /// the folder tree if the user is there, or was when they opened the menu or palette, or else the folder the
+    /// message list is showing. Not live focus: a closing menu can give that to a tree item left long ago (#1278).
+    /// </summary>
+    private (MailFolderModel? Folder, bool InTree) PasteDestination() =>
+        IsFolderTreeLogicallyFocused()
+            ? ((FolderList.SelectedItem as FolderTreeNode)?.Folder, true)
+            : (_vm.SelectedFolder, false);
 
     /// <summary>
     /// Open in New Window (#1010). An Outbox or Drafts row is not a message to read: it reopens in
@@ -9381,8 +9410,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         // The reading pane's (or tab's) message only. A message window has its own Grab Addresses, and
         // MessageDetail with nothing open is no message the user is looking at (#1016). Checked here, not
-        // only in the command's availability: the Message menu item runs this on Enter however it is styled,
-        // and says why it did nothing, as Load Pictures does.
+        // only where it is asked for: the message can close in between. The Message menu's item is unavailable
+        // without one, and doesn't get here (#1478).
         if (!_vm.IsMessageOpen || _vm.MessageDetail is not { } detail)
         {
             AccessibilityHelper.Announce(this, "No message is open.", interrupt: true, category: AnnouncementCategory.Result);
@@ -9527,18 +9556,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// </summary>
     private static bool IsTextEntryFocused() => Keyboard.FocusedElement is TextBoxBase;
 
-    /// <summary>
-    /// Pastes into the folder selected in the folder tree when it has focus, or else into the folder
-    /// the message list is showing. From the tree focus stays put; the paste is about that folder.
-    /// </summary>
-    private async Task PasteMessagesAsync()
+    /// <summary>Pastes into <see cref="PasteDestination"/>. From the tree focus stays put; the paste is about
+    /// that folder.</summary>
+    private Task PasteMessagesAsync()
     {
-        if (FolderList.IsKeyboardFocusWithin)
-        {
-            await _vm.PasteMessagesAsync((FolderList.SelectedItem as FolderTreeNode)?.Folder, moveFocus: false);
-            return;
-        }
-        await _vm.PasteMessagesAsync(_vm.SelectedFolder);
+        var (folder, inTree) = PasteDestination();
+        return _vm.PasteMessagesAsync(folder, moveFocus: !inTree);
     }
 
     // ── Save / Save As / Print (#728) ────────────────────────────────────────

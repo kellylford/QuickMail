@@ -124,6 +124,109 @@ public class MessageMenuStateTests
         Assert.False(f.Vm.MessageClipboard.IsEmpty);   // opening the menu only looks
     }
 
+    /// <summary>Reading the clipboard waits for a program that is using it, on the thread the menu opens on.</summary>
+    [Fact]
+    public async Task WorkingOutPasteNeverReadsTheClipboard()
+    {
+        var f = await Fixture.CreateAsync();
+        await f.Vm.CopyMessagesToClipboardAsync([f.Row("read")]);
+        f.Clipboard.Reads = 0;
+        f.Clipboard.InUse = true;
+
+        Assert.DoesNotContain("Paste", f.Unavailable(f.Archive));
+        Assert.Equal(0, f.Clipboard.Reads);
+    }
+
+    [Fact]
+    public async Task WhileTheMenuIsOpenItIsToldWhenACommandFinishes()
+    {
+        var f = await Fixture.CreateAsync();
+        f.Vm.SelectedMessage = f.Row("read");
+        f.Server.HoldBody = new TaskCompletionSource();
+        var replying = f.Vm.ReplyCommand.ExecuteAsync(null);
+        Assert.Contains("Reply", f.Unavailable());
+        var changes = 0;
+        f.Vm.WatchMessageMenu(() => changes++);
+
+        f.Server.HoldBody.SetResult();
+        await replying;
+        Assert.True(changes > 0, "the menu was not told that the reply opened");
+        Assert.DoesNotContain("Reply", f.Unavailable());
+
+        f.Vm.StopWatchingMessageMenu();
+        changes = 0;
+        f.Vm.SelectedMessage = f.Row("unread");
+        await f.Vm.ReplyCommand.ExecuteAsync(null);
+        Assert.Equal(0, changes);
+    }
+
+    [Fact]
+    public async Task WhileTheMenuIsOpenItIsToldWhenTheMessageArrivesAndWhenItCloses()
+    {
+        var f = await Fixture.CreateAsync();
+        f.Server.HoldBody = new TaskCompletionSource();
+        var opening = f.Vm.SelectMessageCommand.ExecuteAsync(f.Row("read"));
+        f.Reading = true;
+        Assert.Contains("GrabAddresses", f.Unavailable());
+        var changes = 0;
+        f.Vm.WatchMessageMenu(() => changes++);
+
+        f.Server.HoldBody.SetResult();
+        await opening;
+        Assert.True(changes > 0, "the menu was not told that the message arrived");
+        Assert.DoesNotContain("GrabAddresses", f.Unavailable());
+
+        changes = 0;
+        f.Vm.IsMessageOpen = false;
+        Assert.True(changes > 0, "the menu was not told that the message closed");
+        Assert.Contains("GrabAddresses", f.Unavailable());
+        f.Vm.StopWatchingMessageMenu();
+    }
+
+    [Fact]
+    public async Task WhileTheMenuIsOpenItIsToldWhenSendAndReceiveFinishes()
+    {
+        var f = await Fixture.CreateAsync();
+        f.Server.HoldFolders = new TaskCompletionSource();
+        var running = f.Vm.SendAndReceiveCommand.ExecuteAsync(null);
+        Assert.Contains("SendReceive", f.Unavailable());
+        var changes = 0;
+        f.Vm.WatchMessageMenu(() => changes++);
+
+        f.Server.HoldFolders.SetResult();
+        await running;
+        Assert.True(changes > 0, "the menu was not told that Send and Receive finished");
+        Assert.DoesNotContain("SendReceive", f.Unavailable());
+        f.Vm.StopWatchingMessageMenu();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AGroupHeaderStandsForItsMessagesButOnlyAConversationCanBeWatched(bool conversation)
+    {
+        var f = await Fixture.CreateAsync();
+        IReadOnlyList<MailMessageSummary> messages = [f.Row("unread"), f.Row("read")];
+        f.Group = conversation
+            ? (new ConversationGroup { NormalizedSubject = "subject", Messages = messages }, messages)
+            : (new SenderGroup { SenderKey = "jane", Messages = messages }, messages);
+
+        string[] expected = conversation ? ["GrabAddresses", "Paste"] : ["GrabAddresses", "Paste", "Watch"];
+        Assert.Equal(expected, f.Unavailable());
+    }
+
+    [Fact]
+    public async Task FromTheFolderTreeMarkAsReadGoesByTheWholeFolder()
+    {
+        var f = await Fixture.CreateAsync();
+        f.InTree = true;
+        Assert.DoesNotContain("MarkRead", f.Unavailable());
+        Assert.Contains("MarkUnread", f.Unavailable());
+
+        f.Row("unread").IsRead = true;
+        Assert.Contains("MarkRead", f.Unavailable());
+    }
+
     [Fact]
     public async Task EmptyTrashIsUnavailableWhereItWouldRefuse()
     {
@@ -210,6 +313,8 @@ public class MessageMenuStateTests
         public required MailFolderModel Archive { get; init; }
         public bool Reading { get; set; }
         public bool Hidden { get; set; }
+        public bool InTree { get; set; }
+        public (object Header, IReadOnlyList<MailMessageSummary> Messages)? Group { get; set; }
         private IReadOnlyList<MailMessageSummary>? _selected;
 
         public MailMessageSummary Row(string id) => Vm.Messages.Single(m => m.MessageId == id);
@@ -244,7 +349,7 @@ public class MessageMenuStateTests
             var f = new Fixture { Vm = vm, Server = server, Clipboard = clipboard, Archive = filed };
             vm.MessageTargetResolver = () => f.Hidden
                 ? new MessageTarget([], FolderTreeFocused: false) { HiddenByCalendar = true }
-                : vm.MessageTargetFor(f.Reading, null, () => f._selected ?? (vm.SelectedMessage is { } m ? [m] : []), folderTreeFocused: false);
+                : vm.MessageTargetFor(f.Reading, f.Group, () => f._selected ?? (vm.SelectedMessage is { } m ? [m] : []), f.InTree);
             return f;
         }
     }
@@ -256,7 +361,11 @@ public class MessageMenuStateTests
         public string GetText() => string.Empty;
         public bool SetFiles(IReadOnlyList<string> paths, string marker) { Marker = marker; return true; }
         public bool SetMarker(string marker) { Marker = marker; return true; }
-        public string? GetMarker() => Marker;
+        public int Reads { get; set; }
+        /// <summary>Another program has it open: it can't be read, but Windows still says what is on it.</summary>
+        public bool InUse { get; set; }
+        public string? GetMarker() { Reads++; return InUse ? null : Marker; }
+        public bool HasMarker() => Marker != null;
     }
 
     private sealed class Server : StubImapMailServiceBase
@@ -264,6 +373,7 @@ public class MessageMenuStateTests
         public required List<MailMessageSummary> Mail { get; init; }
         public required List<MailFolderModel> Folders { get; init; }
         public TaskCompletionSource? HoldBody { get; set; }
+        public TaskCompletionSource? HoldFolders { get; set; }
 
         public override async Task<MailMessageDetail> GetMessageDetailAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
         {
@@ -271,8 +381,11 @@ public class MessageMenuStateTests
             return new MailMessageDetail { AccountId = accountId, FolderName = folderName, MessageId = messageId, From = "Jane Smith <jane@example.com>" };
         }
 
-        public override Task<List<MailFolderModel>> GetFoldersAsync(Guid accountId, CancellationToken ct = default) =>
-            Task.FromResult(Folders.ToList());
+        public override async Task<List<MailFolderModel>> GetFoldersAsync(Guid accountId, CancellationToken ct = default)
+        {
+            if (HoldFolders is { } hold) await hold.Task;
+            return Folders.ToList();
+        }
 
         public override Task<List<MailMessageSummary>> GetMessageSummariesAsync(Guid accountId, string folderName, int maxMessages, CancellationToken ct = default) =>
             Task.FromResult(Mail.ToList());

@@ -42,11 +42,15 @@ sealed class StubImapMailService : IMailService
     public System.Collections.Concurrent.ConcurrentQueue<string> Trashed { get; } = new();
     public System.Collections.Concurrent.ConcurrentQueue<string> Moved { get; } = new();
     /// <summary>When set, a move waits for it, as a slow server would.</summary>
+    /// <summary>The folder each move went to.</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<string> MovedTo { get; } = new();
     public TaskCompletionSource? HoldMoves { get; set; }
+    /// <summary>When set, a move to the Trash finishes only when this does.</summary>
+    public TaskCompletionSource? HoldTrash { get; set; }
     public Task MoveToTrashBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
     {
         foreach (var id in messageIds) Trashed.Enqueue(id);
-        return Task.CompletedTask;
+        return HoldTrash?.Task ?? Task.CompletedTask;
     }
     public Task PermanentlyDeleteBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default) => Task.CompletedTask;
     public Task NoOpAsync(Guid accountId, CancellationToken ct = default) => Task.CompletedTask;
@@ -73,6 +77,7 @@ sealed class StubImapMailService : IMailService
     public Task MoveMessagesAsync(Guid accountId, string folderName, IList<string> messageIds, string destinationFolder, CancellationToken ct = default)
     {
         foreach (var id in messageIds) Moved.Enqueue(id);
+        MovedTo.Enqueue(destinationFolder);
         return HoldMoves?.Task ?? Task.CompletedTask;
     }
     public Task CreateFolderAsync(Guid accountId, string? parentFolderName, string name, CancellationToken ct = default) => Task.CompletedTask;

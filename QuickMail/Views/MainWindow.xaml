@@ -573,8 +573,8 @@
 
             <!-- Message. An item that would do nothing now is unavailable (#1478): dimmed, reported as
                  unavailable, and still reached by the arrow keys. MessageMenu is worked out as the menu
-                 opens (MessageMenu_SubmenuOpened). A new item here needs its own condition in it. -->
-            <MenuItem Header="_Message" SubmenuOpened="MessageMenu_SubmenuOpened">
+                 opens (MessageMenu_SubmenuOpened), and again if that changes while it is open. A new item here needs its own condition in it. -->
+            <MenuItem Header="_Message" SubmenuOpened="MessageMenu_SubmenuOpened" SubmenuClosed="MessageMenu_SubmenuClosed">
                 <ctl:AvailabilityMenuItem Header="_Reply"
                           Command="{Binding ReplyCommand}"
                           sc:CommandShortcut.Id="mail.reply"

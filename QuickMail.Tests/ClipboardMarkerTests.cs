@@ -1,0 +1,76 @@
+using System;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Windows;
+using QuickMail.Services;
+using Xunit;
+
+namespace QuickMail.Tests;
+
+/// <summary>
+/// The real clipboard, asked whether it still holds copied messages (#1478). With the input tests, so that it
+/// never replaces what a person has copied on the machine they work on.
+/// </summary>
+[Collection("WpfTests")]
+public class ClipboardMarkerTests
+{
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void ItSaysWhetherCopiedMessagesAreStillThere()
+    {
+        var clipboard = new ClipboardService();
+        Assert.True(clipboard.SetMarker("one"), "setup: the clipboard could not be set");
+        Assert.True(clipboard.HasMarker());
+
+        Assert.True(clipboard.SetText("something else"), "setup: the clipboard could not be set");
+        Assert.False(clipboard.HasMarker());
+        Clipboard.Clear();
+        Assert.False(clipboard.HasMarker());
+    }
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void ItAnswersAtOnceWhileAnotherProgramHasTheClipboardOpen()
+    {
+        var clipboard = new ClipboardService();
+        Assert.True(clipboard.SetMarker("one"), "setup: the clipboard could not be set");
+        using var held = new ManualResetEventSlim();
+        using var done = new ManualResetEventSlim();
+        var opened = false;
+        // Opened with no window, it belongs to the thread, and this one can't open it meanwhile.
+        var holder = new Thread(() =>
+        {
+            for (var i = 0; i < 50 && !(opened = OpenClipboard(IntPtr.Zero)); i++) Thread.Sleep(20);
+            held.Set();
+            done.Wait();
+            if (opened) CloseClipboard();
+        });
+        holder.Start();
+        try
+        {
+            held.Wait(TestContext.Current.CancellationToken);
+            Assert.True(opened, "setup: the clipboard could not be opened");
+            Assert.False(OpenClipboard(IntPtr.Zero), "setup: the clipboard is not held");
+
+            var asked = Stopwatch.StartNew();
+            Assert.True(clipboard.HasMarker());
+            Assert.True(asked.ElapsedMilliseconds < 50, $"it took {asked.ElapsedMilliseconds} ms");
+        }
+        finally
+        {
+            done.Set();
+            holder.Join();
+        }
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool OpenClipboard(IntPtr owner);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CloseClipboard();
+}

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
 
@@ -76,6 +77,17 @@ public sealed class ClipboardService : IClipboardService
         Retry("read", () => Clipboard.GetDataObject() is { } data && data.GetDataPresent(MarkerFormat)
             ? data.GetData(MarkerFormat) as string
             : null, fallback: null);
+
+    public bool HasMarker()
+    {
+        var format = (uint)DataFormats.GetDataFormat(MarkerFormat).Id;
+        return IsClipboardFormatAvailable(format) || Marshal.GetLastPInvokeError() != 0;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsClipboardFormatAvailable(uint format);
 
     private static T Retry<T>(string what, Func<T> action, T fallback)
     {
