@@ -700,6 +700,46 @@ public class ListWindowOpeningFocusTests
             AssertOnRow(list, vm.Groups.Single(g => g.Id == before.Id));
         });
 
+    // A refill that finishes while another window is in front (a contact sync, or the reload after the
+    // Group Manager closes). Coming back, WPF finds the row gone and puts focus on the window itself.
+    [StaFact]
+    public void GroupsReloadedBehindAnotherWindowGiveFocusBackToTheRow() =>
+        WithAddressBook(["One", "Two", "Three"], (window, vm) =>
+        {
+            var list = Named<ListView>(window, "GroupsList");
+            list.SelectedIndex = 1;
+            ListRowFocus.FocusSelectedRow(list);
+            ReloadBehindAnotherWindow(window, vm);
+            AssertOnRow(list, vm.Groups[1]);
+        });
+
+    [StaFact]
+    public void GroupsReloadedBehindAnotherWindowLeaveFocusOutsideTheListAlone() =>
+        WithAddressBook(["One", "Two", "Three"], (window, vm) =>
+        {
+            var button = Named<Button>(window, "NewGroupButton");
+            Assert.True(button.Focus());
+            ReloadBehindAnotherWindow(window, vm);
+            Assert.Same(button, Keyboard.FocusedElement);
+        });
+
+    private static void ReloadBehindAnotherWindow(Window window, AddressBookViewModel vm)
+    {
+        var other = new Window { Width = 200, Height = 100, Content = new TextBox() };
+        try
+        {
+            Show(other);
+            Assert.False(window.IsActive);
+            var load = vm.LoadAsync();
+            Assert.True(PumpUntil(() => load.IsCompleted));
+            Drain();
+            window.Activate();
+            Assert.True(PumpUntil(() => window.IsActive), "the window did not come back.");
+            Drain();
+        }
+        finally { other.Close(); }
+    }
+
     // On a second visit the tab's box exists but is hidden until the next layout pass. Focus stayed on
     // the tab's header, and the letters typed were taken as access keys: a D pressed Delete group.
     [StaFact]

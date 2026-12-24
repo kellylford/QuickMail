@@ -327,6 +327,7 @@
                                   TextSearch.TextPath="Name"
                                   TabIndex="20"
                                   helpers:ListRowFocus.FocusSelectedRowOnEntry="True"
+                                  helpers:ListRowFocus.ReturnFocusFromWindow="True"
                                   KeyboardNavigation.TabNavigation="Once"
                                   PreviewKeyDown="GroupsList_PreviewKeyDown">
                             <ListView.ItemContainerStyle>
