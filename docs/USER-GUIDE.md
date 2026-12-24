@@ -209,7 +209,7 @@ Either way you are not taken back through the settings you just typed. To change
 
 Whether that permission really is part of the same sign-in depends on the account. Google sign-in folds it in, and so does a personal Outlook.com account set to connect over **Microsoft 365 (Graph)** — one screen lists mail, contacts, and calendar together. A work or school Microsoft account asks separately once the account is added, on purpose: organizations that restrict what their users may approve would turn one over-asking screen into a failed sign-in, and no account at all.
 
-Server names, ports, and SSL settings are behind **Advanced settings**, an expander that stays closed unless you need it. Tab reaches its header before its contents, so one keystroke moves past the whole thing. **Sign in with Microsoft** and **Sign in with Google** come last in the form, after Advanced settings and everything inside it — signing in is the last thing you do, so it is the last field you tab to. The same is true in Manage Accounts.
+Server names, ports, and SSL settings are behind **Advanced settings**, an expander that stays closed unless you need it. Tab reaches its header before its contents, so one keystroke moves past the whole thing. **Alt+V** goes to the header from any field and opens the section if it is closed. Press **Alt+V** or **Space** on the header to open or close it. Once you open the section, it stays open when QuickMail finds the settings for your address. **Sign in with Microsoft** and **Sign in with Google** come last in the form, after Advanced settings and everything inside it — signing in is the last thing you do, so it is the last field you tab to. The same is true in Manage Accounts.
 
 The buttons at the bottom follow the form in the order you see them: **Add Account**, **Test Connection**, then **Cancel** as the last stop in the dialog. **Enter** in a text field adds the account, and **Escape** cancels.
 
@@ -227,6 +227,8 @@ QuickMail tries, in order:
 4. Your domain's public DNS records — its MX record and its autodiscover entry — which say where its mail is actually delivered. Only the **domain** is sent.
 
 Step 4 matters for business mail. Most Microsoft 365 and Google Workspace customers use their own domain — `you@yourcompany.com` — and publish nothing that steps 2 and 3 can read. Without it, a perfectly ordinary work account ends at "enter your IMAP host", for an account that has no IMAP host to enter: the way in is a sign-in. When your domain's mail is delivered to Microsoft, QuickMail selects **Outlook.com / Microsoft 365** and offers **Sign in with Microsoft**; when it is delivered to Google, it selects **Gmail**.
+
+When the address signs in with Microsoft, QuickMail also says that no password is needed. If you are in **Password** by then, the box stays until you leave it, and nothing you typed in it is kept.
 
 This step reads where your mail *goes*, rather than who your organisation is with. That distinction matters: a domain keeps its Microsoft account long after its mail has moved elsewhere, and plenty of companies run their own mail while using Microsoft 365 for everything else. Asking the first question would put Microsoft's servers on an account that is not on Microsoft's mail, and your password would be rejected. If QuickMail still gets it wrong, change the **Provider**, or open **Advanced settings** and enter your own servers.
 
@@ -659,11 +661,11 @@ If you would like each row to say whether its conversation is watched, turn on t
 
 ### Jumping to an Item by Typing
 
-In the folder tree, the message list, and the Conversations, From, and To trees, type the first letter of what you want to reach and the selection jumps to the next item starting with that letter. Keep typing to narrow it — letters typed within about a second of each other build up a longer prefix, so "arc" reaches Archive rather than stopping at Address book. Pause, and the next letter starts a fresh prefix. Pressing the same letter repeatedly steps through every item beginning with it, and the search wraps around to the top when it runs off the end.
+In the folder tree, the message list, and the Conversations, From, and To trees, type the first letter of what you want to reach and the selection jumps to the next item starting with that letter. Keep typing to narrow it — letters typed within about a second of each other build up a longer prefix, so "arc" reaches Archive rather than stopping at Address book. Pause, and the next letter starts a fresh prefix. In the folder tree and the folder pickers you can type a folder's whole name, spaces included, and land on that folder. There, **Backspace** takes back the last letter you typed. Pressing the same letter repeatedly steps through every item beginning with it, and the search wraps around to the top when it runs off the end.
 
 What each list matches is the text you would expect to hear first: the folder name in the folder tree (only folders currently expanded into view), the sender in the message list — or the subject when a message has no sender — the conversation subject in Conversations, and the person's name in the From and To trees.
 
-The same typing works in the **Go to Folder** picker, in the address book's contact, group, and member lists, and in the [Message List Fields](#message-list-fields) window.
+The same typing works in the **Go to Folder** picker. There you can type a folder's own name, such as "Receipts", or its name with the account, as the list reads it, such as "Work - Receipts". For a folder inside another one, its last name is enough: "Old Mail" finds "Clients/Old Mail". It also works in the address book's contact, group, and member lists, and in the [Message List Fields](#message-list-fields) window.
 
 ### Expanding and Collapsing Folders
 
@@ -1029,7 +1031,7 @@ Density changes spacing only. What a row says, and what a screen reader reports 
 
 ### Searching
 
-Press `Ctrl+Shift+S`, or `/` in the message list, to open the search box. The list narrows as you type to the matching messages in the folder you are in — an ordinary folder, or a combined one such as **All Inboxes** or **All Mail** — and the number found is announced when you pause. Press **Down** or **Tab** to move into the results, and **Escape** to clear the search and return to the whole folder; the number of messages in it is announced.
+Press `Ctrl+Shift+S`, or `/` in the message list, to open the search box. The list narrows as you type to the matching messages in the folder you are in — an ordinary folder, or a combined one such as **All Inboxes** or **All Mail** — and the number found is announced when you pause. Press **Down** to move into the results. To clear the search and return to the whole folder, press **Escape** in the search box; the number of messages in the folder is announced. From the results, press `Ctrl+Shift+S` to go back to the search box first, or choose **Clear search**. **Tab** goes on to the account list, then the folder tree, the results and **Clear search**, and back to the search box. **Shift+Tab** goes the same way in reverse.
 
 Search reads the whole message, not only what the list shows: the sender, the recipients and Cc, the subject, the text of the message, and the names of its attachments. It searches the copy QuickMail keeps on this computer, so the text of a message is searchable once it has been downloaded — because you opened it, because QuickMail fetched it ahead of time, or because it is inside **Download messages for offline reading** (see [Reading messages without a connection](#reading-messages-without-a-connection)). The sender, recipients, subject and preview are always searchable, and there a match can be part of a word.
 
@@ -1133,7 +1135,7 @@ Press **Ctrl+9** (unless **Message Open Mode** is **Tab** or a message tab is op
 
 Press **Ctrl+Shift+P** to open the command palette. It opens with focus in a filter box, and below it every command, sorted by category and then by name, with each command's shortcut key where it has one. This is the fastest way to discover and run any action in the app, including the many that have no shortcut key.
 
-**Start typing and the list narrows to what matches** once you pause. You do not have to type the start of a command's name, or even whole words:
+**Start typing and the list narrows to what matches.** You do not have to type the start of a command's name, or even whole words:
 
 - **Any part of the name.** Typing `arch` finds **Move to Archive**.
 - **The initials.** Typing `gtf` finds **Go to Folder**.
@@ -1142,7 +1144,7 @@ Press **Ctrl+Shift+P** to open the command palette. It opens with focus in a fil
 
 The best match is always at the top of the list and is the one **Enter** runs. The command at the top is reported as it changes, and so is each command you reach by arrowing **Up** and **Down** — reported by Windows from the list itself, not announced by QuickMail over the top of it, so no announcement setting can switch it off. When a keystroke narrows the list without changing the command at the top, you hear the new count on its own — "3 commands" — because nothing else would tell you the list had moved.
 
-Focus stays in the filter box the whole time, so you can keep typing to narrow further without moving anywhere first. Enter and the arrow keys always act on everything you have typed, even if you press them before the list has caught up.
+Focus stays in the filter box the whole time, so you can keep typing to narrow further without moving anywhere first.
 
 **Escape** clears the filter if you have typed anything, and closes the palette if the box is already empty. **Page Up** and **Page Down** move through the list ten at a time. If nothing matches what you have typed, you hear "No matching commands", and Enter says so too rather than doing nothing silently.
 
@@ -1232,6 +1234,7 @@ When **Message Open Mode** is set to **Window**, messages open in a separate win
 | `Delete` | Delete |
 | `Ctrl+Shift+M` | Move to Archive |
 | `Ctrl+Q` | Mark as Read |
+| `Ctrl+U` | Mark as Unread |
 | `Ctrl+Shift+G` | Grab Addresses |
 | `Ctrl+Shift+W` | Watch or unwatch this message's conversation |
 | `Alt+A` | Focus the attachment list |
@@ -1242,6 +1245,18 @@ When **Message Open Mode** is set to **Window**, messages open in a separate win
 Deleting a message from its window, or moving it to the Archive folder, closes the window and returns focus to the originating position in the message list. If the account has no Archive folder, or the message is already in it, the window stays open and says so.
 
 A message window's status bar says where the message sits in its folder, for example "Message 3 of 47". **Alt+Left** and **Alt+Right** go to the previous and next message, and **F6** cycles the toolbar, the header fields, and the message. **Ctrl+W**, **Ctrl+F4** or **Escape** closes the window, and focus goes back to that message in the list. **Navigate → Move to Main Window** (also a toolbar button and a palette command) moves the message into a tab in the main window and closes its own window.
+
+### Which Message a Command Acts On
+
+This is for commands such as Delete, Move to Archive, Move to Folder, Copy to Folder, Cut and Copy Messages, Pick Flag, Save, Print, Reply, Reply All, Forward, Edit as New Message, Create Rule from Message, Watch Conversation, Properties, and marking as read or unread.
+
+- While you are reading a message, in the reading pane or a tab, the command acts on that message only, whatever is selected in the message list. That includes its header fields and its attachment list.
+- When you are in the message list, it acts on what is selected there. Delete, archive, move, copy, save and mark act on all of it: several messages, or a whole conversation or group.
+- In the folder tree, the account list or the search box, it acts on what is selected in the message list, even with a message open in the reading pane. Some keys do something else there. Delete in the folder tree is for the folder. In the search box, the keys that type, edit or move in text, such as Delete and Backspace, work on what you typed, even if you have given one of them to a command. If a message in a tab covers the message list, the command acts on that message.
+- In the status bar, it goes by whether you were last in the message or somewhere else in the window. If you press F6 to go from the message you are reading to the status bar, the command acts on that message.
+- From the menu bar, the toolbar or the command palette, it goes by where you were before you opened it. If you press F6 twice to go from the message you are reading to the toolbar, its buttons act on that message.
+- After you delete, archive or move the message you are reading, it closes and you are back in the message list. In the reading pane, another message you had selected in the list is still selected. In a tab, the next message is selected, or the one before if you were reading the last. Going to a message's tab selects that message in the list.
+- In a message window, commands act on that window's message.
 
 ### Attachments on a Received Message
 
@@ -1272,7 +1287,7 @@ If none of the selected messages have attachments, QuickMail says so and does no
 
 ### Saving and Printing Messages
 
-You can save a message to a file, or print it. **Save** and **Save As…** act on everything selected: one message, several selected messages, or a whole conversation or sender group when its heading is selected. **Print** acts on one message.
+You can save a message to a file, or print it. **Save** and **Save As…** act on everything selected: one message, several selected messages, or a whole conversation or sender group when its heading is selected. **Print** acts on one message. While you are reading a message, all three act on that message.
 
 | Shortcut | Command | What it does |
 |----------|---------|--------------|
@@ -1331,13 +1346,25 @@ QuickMail only fetches the headers when you ask for them, so opening Properties 
 
 A message with an unusually large set of headers is listed only in part: at most 1,000 headers, and at most about 2,000 characters of any one header. A row at the end says what was left out, and **Copy raw headers** copies all of it. Headers longer than 1 MB in all are cut off there, and a **Truncated** row says so.
 
-### Marking as Read
+### Marking as Read or Unread
 
 Press `Ctrl+Q` to mark the selected message or messages as read. Messages are also marked read when you open them.
 
+Press `Ctrl+U` to mark the selected message or messages as unread again.
+
+- With a conversation, or a sender or recipient group, selected, both commands mark all of its messages.
+- While you are reading a message, both commands act on that message, whatever is selected in the message list. `Ctrl+U` leaves the message open, and it stays unread until you open it again. Opening it from the message list marks it read, also when it already has a tab. Switching to another tab and back, or moving the message between the reading pane, a tab, and a window, leaves it unread.
+- On the tab strip, both commands act on the message on show, not on the tab you have arrowed to.
+- QuickMail says what was marked. If there is nothing to mark, it says why, such as "The message is already unread."
+- **Mark as Read** and **Mark as Unread** are also on the **Message** menu, in a message's context menu (**Shift+F10**), and in the command palette. From the **Message** menu and the command palette, they act on whatever the key would have acted on before you opened it.
+- For IMAP and Microsoft 365 accounts, the change is made on the server too, so your other mail programs show it. For POP3 accounts it is kept on this computer.
+- The server can only be told while QuickMail is connected to it. A change made offline is not sent later, and the message goes back to the server's state the next time QuickMail checks for mail. Mark it again once you are connected.
+
+When you are writing a message, `Ctrl+U` is Underline.
+
 ### Deleting Messages
 
-Press **Delete**. Deleted messages go to Trash. Press `Ctrl+Shift+E` to empty the Trash of the account whose folder you have open, including that account's own All Mail. A saved view empties the Trash of the accounts its folders are in, leaving out shared mailboxes unless the view holds only that mailbox's folders. All Inboxes, All Trash and the other All folders empty the Trash of every account they show, which doesn't include shared mailboxes. From search results, a contact's mail, the Outbox or the Calendar, Empty Trash says to open a folder of the account first. With a search typed in the folder you have open, it says to clear the search first. The question before it names each account whose Trash it empties, with the number of messages in each as the server counts them, or as last counted when the server can't be reached. When every Trash it would empty is already empty, it says so and asks nothing, and any messages still showing in a Trash you have open are taken off the list. This check comes only when the Empty Trash confirmation is on in Settings. An account with no Trash folder isn't listed.
+Press **Delete**. Deleted messages go to Trash. Press `Ctrl+Shift+E` to empty the Trash of the account whose folder you have open, including that account's own All Mail. When you are in the folder tree, it acts on the folder you are on instead, even if you haven't opened it. It empties the Trash of that folder's account, or of the account itself when you are on an account's name. On a heading, such as Favorites, it asks you to open a folder first. **Empty Trash** on the menu, the toolbar and the command palette works the same way: it goes by the folder you are on if you came from the folder tree, and by the folder you have open if you didn't. A saved view empties the Trash of the accounts its folders are in, leaving out shared mailboxes unless the view holds only that mailbox's folders. All Inboxes, All Trash and the other All folders empty the Trash of every account they show, which doesn't include shared mailboxes. From search results, a contact's mail, the Outbox or the Calendar, Empty Trash says to open a folder of the account first. With a search typed in the folder you have open, it says to clear the search first. The question before it names each account whose Trash it empties, with the number of messages in each as the server counts them, or as last counted when the server can't be reached. When every Trash it would empty is already empty, it says so and asks nothing, and any messages still showing in a Trash you have open are taken off the list. This check comes only when Empty Trash is going to ask first. An account with no Trash folder isn't listed. If an account's Trash is no longer the folder you were asked about when you answer, or its server can't say which folder is its Trash, nothing in it is deleted, and a message box says so. With more than one account, the result names the account too.
 
 Deleting a message that is already in Trash, or in All Trash, deletes it permanently. QuickMail asks first: "Permanently delete this message? It can't be recovered." For several messages, it says how many. **No** is the default answer, so pressing Enter keeps the messages, and focus stays where it was. Press **Y** to delete them. If you select messages from several folders, such as in search results, and only some are in Trash, the question says so, for example: "1 of these 6 messages is in Trash and will be deleted permanently. It can't be recovered. The other 5 will be moved to Trash." **Y** deletes the Trash messages permanently and moves the others to Trash. **No** keeps all of them.
 
@@ -1347,7 +1374,7 @@ Deleting a folder works the same way. Its messages normally go to Trash. In an a
 
 These are the same folders **Rename** won't rename. A folder that only has a standard folder's name is yours, and can be deleted and renamed like any other. Examples are a folder called Archive inside another folder, a Gmail label called Spam, or a second Deleted Messages folder the account doesn't use.
 
-Before emptying, QuickMail tells you how many messages will be permanently deleted and asks you to confirm, since this cannot be undone. When the account's Trash folder is inside another folder, such as "Clients/Trash", the question names it. **No** is the default answer, so pressing Enter keeps your messages; press **Y** to empty the Trash. To skip the question, clear **Confirm before emptying trash** under **Mail Actions** in **Settings → General**.
+Before emptying, QuickMail tells you how many messages will be permanently deleted and asks you to confirm, since this cannot be undone. When the account's Trash folder is inside another folder, such as "Clients/Trash", the question names it. **No** is the default answer, so pressing Enter keeps your messages; press **Y** to empty the Trash. To skip the question, clear **Confirm before emptying trash** under **Mail Actions** in **Settings → General**. With it off and more than one account, QuickMail still asks if no folder is open, or if you use Empty Trash from the folder tree and the tree and the folder you have open are for different accounts. All Inboxes, a contact's mail and the Outbox count as different. The question names the account.
 
 ### Archiving Messages
 
@@ -1367,7 +1394,7 @@ If an account has no Archive folder and you have not set one, QuickMail tells yo
 
 ### Tabs
 
-Set **Settings → Windowing → Message Open Mode** to **Tab** and each message you open gets its own tab, in a strip above the message list. The first tab is always the message list itself. **Escape** in a message tab goes back to the list and leaves the tab open; **Ctrl+W** closes it.
+Set **Settings → Windowing → Message Open Mode** to **Tab** and each message you open gets its own tab, in a strip above the message list. The first tab is always the message list itself. **Escape** in a message tab goes back to the list and leaves the tab open; **Ctrl+W** closes it. A message's tab also closes when you delete, archive or move the message. If you do that from the tab strip in a grouped view, such as Conversations, focus stays in the strip, on the list's tab. If the message is removed some other way while you are reading its tab, such as by another program, the tab can stay until you go to another one.
 
 | Shortcut | Action |
 |----------|--------|
@@ -2034,7 +2061,7 @@ Press the assigned hotkey from anywhere in the main window to switch to that vie
 
 ### Creating a View
 
-Go to the folder you want (any folder, or a merged one such as All Inboxes), and set the view mode, filter, and sort. Then choose **View → Views → Save View…**. The dialog opens in the **Name** box, filled in from the account, folder, and day limit, for example "Work Inbox, last 7 days"; change it if you like. The other settings are before it, so press Shift+Tab to reach them. Optionally press **Set…** and the keys you want for the view. Under **Day Limit**, leave **Show all messages** checked, or clear it and type a number of days, such as 7. Then choose **Save View**.
+Go to the folder you want (any folder, or a merged one such as All Inboxes), and set the view mode, filter, and sort. Then choose **View → Views → Save View…**. The dialog opens in the **Name** box, filled in from the account, folder, and day limit, for example "Work Inbox, last 7 days"; change it if you like. Press Tab to reach the other settings, and then the buttons. Optionally press **Set…** and the keys you want for the view. Under **Day Limit**, leave **Show all messages** checked, or clear it and type a number of days, such as 7. Then choose **Save View**.
 
 ### Going to a View
 
@@ -2150,7 +2177,7 @@ There are two ways in:
 
 Either way, the message list is replaced by your list of events, and a small toolbar appears above it with the views, date navigation, and buttons for creating or editing appointments. Everything on that toolbar has a keyboard shortcut too, listed at the end of this page.
 
-From the event list, **Tab** goes to the details box, the views, **Previous period**, **Go to today**, **Next period**, **Go To Date…**, the search box while you are searching, **New**, **Edit** and **Delete**, then the account list and the folder tree, and back to the event list. **Shift+Tab** goes the same way in reverse. When the view you are in has no appointments, the list shows "No appointments".
+From the event list, **Tab** goes to the details box, the views, **Previous period**, **Go to today**, **Next period**, **Go To Date…**, the search box while you are searching, **New**, **Edit** and **Delete**, then the account list and the folder tree, and back to the event list. **Shift+Tab** goes the same way in reverse. **Alt+Y** chooses the Day view and **Alt+O** chooses the Month view. When the view you are in has no appointments, the list shows "No appointments".
 
 > The calendar needs QuickMail's local cache, so it is **not available when you run QuickMail in online mode** (`--online`). In that mode the calendar announces that it is unavailable.
 
@@ -2498,7 +2525,7 @@ When you open a folder offline the status bar reads "Offline — showing 12 cach
 
 - A message that was never downloaded: "This message is not available offline." Reply and Forward on it say the same and open nothing.
 - Attachments: "Attachments are not available offline."
-- New mail, folder changes, and everything else a server has to do. Marking read, flagging, moving and deleting are not queued: offline they fail with a message, and the next sync after the connection returns puts the message back the way the server has it. Only composing waits for you.
+- New mail, folder changes, and everything else a server has to do. Marking as read or unread, flagging, moving and deleting are not queued, and the next sync after the connection returns puts the message back the way the server has it. Marking as read or unread offline still changes the message list and says it was marked, so mark the message again once you are connected. Only composing waits for you.
 
 ### Reading messages without a connection
 
@@ -2909,7 +2936,7 @@ Press **Ctrl+,** to open Settings. Move between its tabs with **Ctrl+Tab** and *
 - **Sync range** — how far back mail is kept on this computer; see [Sync Range](#sync-range).
 - **Initial fetch count** — how many messages QuickMail fetches from a folder the first time it checks it.
 - **Check for new mail every** — the regular check behind the server's own notice of new mail; **Off (server push only)** relies on the server alone.
-- **Confirm before emptying trash** (**Mail Actions**) — on by default.
+- **Confirm before emptying trash** (**Mail Actions**) — on by default. When it is off and you have more than one account, QuickMail still asks if no folder is open, or if the folder tree and the folder you have open are for different accounts.
 - **Recent folders on Move and Copy menus** (**Mail Actions**) — how many recently used folders the Move to Folder and Copy to Folder submenus list: Off, 5, 10, 15 or 20. Default 10. **Clear Recent Folders…** below it empties the list for every account. See [Recent folders](#recent-folders).
 - **Default compose mode** — Plain Text, Markdown, or HTML
 - **Reply in the original message's format** — on by default. A reply to a message that has formatting opens in HTML mode, with the original quoted as a quote block instead of every quoted line beginning with `>`. A reply to a plain-text message opens in Plain Text, or in Markdown if that is your default. Off, replies use the default compose mode. See [Editing Modes](#editing-modes).
@@ -3217,6 +3244,7 @@ Every announcement is optional and controlled by the settings above. No custom s
 | `Delete` | Delete |
 | `Ctrl+Shift+M` | Move to Archive (the account's Archive folder) |
 | `Ctrl+Q` | Mark as Read |
+| `Ctrl+U` | Mark as Unread |
 | `Ctrl+S` | Save the selected messages (default format and folder) |
 | `F12` | Save As |
 | `Ctrl+P` | Print |

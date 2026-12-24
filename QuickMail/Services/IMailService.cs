@@ -53,6 +53,8 @@ public interface IMailService : IDisposable
         Guid accountId, string folderName, string messageId, CancellationToken ct = default);
     Task MarkReadAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default);
     Task MarkReadBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default);
+    /// <summary>Marks messages unread again: the reverse of <see cref="MarkReadBatchAsync"/> (#1416).</summary>
+    Task MarkUnreadBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default);
 
     /// <summary>Sets or clears the server \Flagged flag on a single message.</summary>
     Task SetMessageFlaggedAsync(Guid accountId, string folderName, string messageId, bool flagged, CancellationToken ct = default);
@@ -74,6 +76,15 @@ public interface IMailService : IDisposable
     /// Throws <see cref="TrashFolderNotFoundException"/> if the account has no such folder.
     /// </summary>
     Task<int> EmptyTrashAsync(Guid accountId, CancellationToken ct = default);
+
+    /// <summary>
+    /// <see cref="EmptyTrashAsync"/> for the Trash folder the user was asked about, as
+    /// <see cref="FindTrashFolderAsync"/> named it. Throws <see cref="TrashFolderChangedException"/>,
+    /// and deletes nothing, when that folder is no longer the account's Trash. The default is for
+    /// backends whose Trash is fixed, which name no folder.
+    /// </summary>
+    Task<int> EmptyTrashFolderAsync(Guid accountId, string folderName, CancellationToken ct = default) =>
+        EmptyTrashAsync(accountId, ct);
 
     /// <summary>
     /// Whether a cached id absent from this backend's listings means the message was deleted
@@ -203,12 +214,12 @@ public interface IMailService : IDisposable
     /// so a question can name it or a refusal can be given before the user is asked (#1211).
     /// <see cref="TrashLookup.None"/> only when the folders were listed and none is Trash, the one case
     /// where Delete Folder deletes a folder's mail for good (#1263); <see cref="TrashLookup.Unknown"/>
-    /// when the folders could not be listed, or when the backend has no folder to name (Graph's
-    /// Deleted Items is fixed, and the server itself refuses deleting it; POP3's Trash is built in).
+    /// when the folders could not be listed. The default, <see cref="TrashLookup.Fixed"/>, is for a
+    /// backend with no folder to name (Graph's Deleted Items is fixed, and the server itself refuses deleting it; POP3's Trash is built in).
     /// Throws when the connection drops or the lookup is cancelled.
     /// </summary>
     Task<TrashLookup> FindTrashFolderAsync(Guid accountId, CancellationToken ct = default) =>
-        Task.FromResult(TrashLookup.Unknown);
+        Task.FromResult(TrashLookup.Fixed);
 
     /// <summary>
     /// <see cref="FindTrashFolderAsync"/> and the number of messages in that Trash now, for the Empty

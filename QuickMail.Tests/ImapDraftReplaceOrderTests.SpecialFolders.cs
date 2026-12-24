@@ -282,6 +282,50 @@ public partial class ImapDraftReplaceOrderTests
         Assert.Contains(server.Commands, c => c.StartsWith("SELECT Deleted", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("Deleted", true)]
+    [InlineData("Clients/Trash", false)]   // what the question named; the account's Trash is now Deleted
+    public async Task EmptyTrashEmptiesOnlyTheFolderAskedAbout(string askedAbout, bool emptied)
+    {
+        var (server, service, account) = await ConnectedAsync(specialUse: false,
+            ["(\\HasNoChildren \\Trash) Deleted", "(\\HasNoChildren) Clients/Trash"]);
+        using var _s = server; using var _v = service;
+        server.SearchUids = "7 8";
+        var ct = TestContext.Current.CancellationToken;
+
+        if (emptied)
+            Assert.Equal(2, await service.EmptyTrashFolderAsync(account.Id, askedAbout, ct));
+        else
+            await Assert.ThrowsAsync<TrashFolderChangedException>(() => service.EmptyTrashFolderAsync(account.Id, askedAbout, ct));
+
+        Assert.Equal(emptied, server.Commands.Any(c => c.Contains("EXPUNGE", StringComparison.Ordinal)));
+        Assert.Equal(emptied, server.Commands.Any(c => c.StartsWith("SELECT ", StringComparison.Ordinal)));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]   // allowed by the protocol, and some servers do it
+    public async Task APreviewKeepsCellsApartWhereverTheServerPutsTheUid(bool uidFirst)
+    {
+        // #1430. MailKit makes the preview from this reply; QuickMail makes it again from the same bytes.
+        const string html = "<html><body><table><tr><td>Total</td><td>$88.10</td></tr></table></body></html>";
+        var (server, service, account) = await ConnectedAsync(specialUse: false, ["(\\HasNoChildren \\Trash) Deleted"]);
+        using var _s = server; using var _v = service;
+        server.FetchReply = command =>
+        {
+            if (!command.Contains("BODY.PEEK[TEXT]", StringComparison.Ordinal) && !command.Contains("BODY.PEEK[1]", StringComparison.Ordinal))
+                return "* 2 FETCH (UID 10 FLAGS () ENVELOPE (\"Fri, 1 Aug 2025 10:00:00 +0000\" \"Receipt\" NIL NIL NIL NIL NIL NIL NIL \"<a@b>\") "
+                    + $"BODYSTRUCTURE (\"TEXT\" \"HTML\" (\"CHARSET\" \"utf-8\") NIL NIL \"7BIT\" {html.Length} 1 NIL NIL NIL NIL))";
+            var section = command.Contains("[TEXT]", StringComparison.Ordinal) ? "TEXT" : "1";
+            var body = $"BODY[{section}]<0> {{{html.Length}}}\r\n{html}";
+            return uidFirst ? $"* 2 FETCH (UID 10 {body})" : $"* 2 FETCH ({body} UID 10)";
+        };
+
+        var rows = await service.GetMessageSummariesAsync(account.Id, "INBOX", 10, TestContext.Current.CancellationToken);
+
+        Assert.Equal("Total $88.10", Assert.Single(rows).Preview);
+    }
+
     [Fact]
     public async Task DottedNameOnASlashServerIsNotTrash()
     {

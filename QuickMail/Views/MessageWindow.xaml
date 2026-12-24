@@ -87,6 +87,11 @@
                           Visibility="{Binding IsInMailbox, Converter={StaticResource BoolToVisibilityConverter}}"
                           Command="{Binding MarkReadCommand}"
                           sc:CommandShortcut.Id="message.markRead"/>
+                <MenuItem Header="{x:Static res:Strings.MessageWindow_MarkAsUnread}"
+                          AutomationProperties.Name="{x:Static res:Strings.MessageWindow_MarkAsUnreadName}"
+                          Visibility="{Binding IsInMailbox, Converter={StaticResource BoolToVisibilityConverter}}"
+                          Command="{Binding MarkUnreadCommand}"
+                          sc:CommandShortcut.Id="message.markUnread"/>
                 <Separator/>
                 <MenuItem Header="{x:Static res:Strings.MessageWindow_GrabAddresses}"
                           AutomationProperties.Name="{x:Static res:Strings.MessageWindow_GrabAddressesName}"

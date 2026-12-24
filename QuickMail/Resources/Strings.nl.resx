@@ -554,10 +554,6 @@
     <value>Adre_ssen uit bericht overnemen</value>
     <comment>Translates: _Grab Addresses from Message</comment>
   </data>
-  <data name="MainWindow_CreateRuleFromMessage2" xml:space="preserve">
-    <value>Re_gel maken op basis van bericht…</value>
-    <comment>Translates: Create R_ule from Message…</comment>
-  </data>
   <data name="MainWindow_Folder" xml:space="preserve">
     <value>_Map</value>
     <comment>Translates: Fol_der</comment>
@@ -926,14 +922,6 @@
     <value>Planning</value>
     <comment>Translates: Agenda</comment>
   </data>
-  <data name="MainWindow_Day" xml:space="preserve">
-    <value>_Dag</value>
-    <comment>Translates: _Day</comment>
-  </data>
-  <data name="MainWindow_DayViewName" xml:space="preserve">
-    <value>Dag</value>
-    <comment>Translates: Day</comment>
-  </data>
   <data name="MainWindow_Week" xml:space="preserve">
     <value>_Week</value>
     <comment>Translates: _Week</comment>
@@ -941,14 +929,6 @@
   <data name="MainWindow_WeekViewName" xml:space="preserve">
     <value>Week</value>
     <comment>Translates: Week</comment>
-  </data>
-  <data name="MainWindow_Month" xml:space="preserve">
-    <value>_Maand</value>
-    <comment>Translates: _Month</comment>
-  </data>
-  <data name="MainWindow_MonthViewName" xml:space="preserve">
-    <value>Maand</value>
-    <comment>Translates: Month</comment>
   </data>
   <data name="MainWindow_SearchAppointmentsName" xml:space="preserve">
     <value>Afspraken zoeken</value>
@@ -3537,10 +3517,6 @@
   <data name="Settings_AlsoKeepsTheTextOfMessages" xml:space="preserve">
     <value>Bewaart ook de tekst van berichten in Verzonden items, Archief en je andere mappen, zodat zoeken ook daarin woorden vindt. Prullenbak, Ongewenste e-mail en Concepten worden overgeslagen.</value>
     <comment>Translates: Also keeps the text of messages in Sent, Archive and your other folders, so searching finds words in them too. Trash, Junk and Drafts are left out.</comment>
-  </data>
-  <data name="Settings_RecommendedEmptyingTrashCannotBeUndone" xml:space="preserve">
-    <value>Aanbevolen: het legen van de prullenbak kun je niet ongedaan maken.</value>
-    <comment>Translates: Recommended: emptying trash cannot be undone.</comment>
   </data>
   <data name="Settings_RecentFoldersOnMoveAndCopy" xml:space="preserve">
     <value>Recente mappen in de menu's Verplaatsen en Kopiëren:</value>
@@ -16069,14 +16045,6 @@
   <data name="Settings_ComposingSettingsName" xml:space="preserve">
     <value>Instellingen voor opstellen</value>
     <comment>Translates: Composing settings</comment>
-  </data>
-  <data name="Settings_ConfirmBeforeEmptyingTrash" xml:space="preserve">
-    <value>Bevestiging vragen voor het legen van de pr_ullenbak</value>
-    <comment>Translates: Confirm before emptying _trash</comment>
-  </data>
-  <data name="Settings_ConfirmBeforeEmptyingTrashName" xml:space="preserve">
-    <value>Bevestiging vragen voor het legen van de prullenbak</value>
-    <comment>Translates: Confirm before emptying trash</comment>
   </data>
   <data name="Settings_ConfirmBeforeSendingAMessage" xml:space="preserve">
     <value>Bevestiging vragen voor het _verzenden van een bericht</value>

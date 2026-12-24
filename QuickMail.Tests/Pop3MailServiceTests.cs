@@ -624,6 +624,9 @@ public class Pop3MailServiceTests
         Assert.True(row.IsRead);
         Assert.Equal(FlagDefinition.BuiltInFlagId.ToString(), row.FlagId);
 
+        await pop.MarkUnreadBatchAsync(account, "Inbox", ["uidl-1"]);   // #1416
+        Assert.False((await store.LoadFolderSummariesAsync(account, "Inbox")).Single().IsRead);
+
         await pop.SetMessageFlaggedAsync(account, "Inbox", "uidl-1", flagged: false);
         Assert.Null((await store.LoadFolderSummariesAsync(account, "Inbox")).Single().FlagId);
     }
@@ -890,6 +893,7 @@ public class Pop3MailServiceTests
         // No throw: a mark-read on a message that cannot exist is simply nothing to do.
         await pop.MarkReadAsync(account, "Inbox", "uidl-1");
         await pop.MarkReadBatchAsync(account, "Inbox", ["uidl-1"]);
+        await pop.MarkUnreadBatchAsync(account, "Inbox", ["uidl-1"]);
         await pop.SetMessageFlaggedAsync(account, "Inbox", "uidl-1", flagged: true);
         await pop.MoveToTrashAsync(account, "Inbox", "uidl-1");
         await pop.PermanentlyDeleteBatchAsync(account, "Trash", ["uidl-1"]);

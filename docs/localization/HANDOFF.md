@@ -153,13 +153,13 @@ Bring each to the maintainer as its own question, with a recommendation:
 ## State on 2026-12-22
 
 - **Conversion:** every window and the shared code read their text from
-  `QuickMail/Resources/Strings.resx` (4,539 keys). `LocalizationTests.LocalizedXamlPaths` lists
+  `QuickMail/Resources/Strings.resx` (4,574 keys). `LocalizationTests.LocalizedXamlPaths` lists
   every `.xaml` file except `App.xaml` and `AccessibleStyles.xaml`. The last pieces were:
   - #1398: About, Report a Bug, the tutorial and the update windows.
   - #1403: shared dialogs, startup and crash text. Adds `UiLanguage.BeforeApply`.
   - #1404: calendar, sounds, built-in theme and scheme names, and mail-service errors.
   - #1407: message properties, saving, row speech, the outbox and toasts. Adds `SubjectText`.
-- **Dutch:** `Strings.nl.resx` has Dutch for every key but 14 (4,525 of 4,539).
+- **Dutch:** `Strings.nl.resx` has Dutch for every key but 57 (4,517 of 4,574).
   - #1414 mapped the first gist onto the current keys.
   - The translator then filled in all 2,154 missing strings (#1288, 2026-12-21, #1432). The same
     PR applied their changes to existing Dutch, from `nl-changes-to-existing.md` in that gist and
@@ -169,7 +169,7 @@ Bring each to the maintainer as its own question, with a recommendation:
   "startmap" instead of "opstartmap" in 7 status messages, "rij" instead of "regel" for a row in
   two notes and one command of the Message List Fields window, and "Standaard_woord herstellen"
   (singular, like the English).
-- **Still needing Dutch** (14, listed in `docs/localization/nl/missing/`):
+- **Still needing Dutch** (57, listed in `docs/localization/nl/missing/`):
   - 10 strings from main's 0.8.84 fixes, brought in by the sync: `MainWindow_RemovingDiscardedDrafts`,
     `MainVm_EmptyTrashLineNone`, `MainVm_TrashAlreadyEmptyOne`, `MainVm_TrashAlreadyEmptyBoth`,
     `MainVm_TrashAlreadyEmptyAll`, `Compose_NewMessageMenu`, `Compose_ExitStoppedTitle`,
@@ -178,10 +178,27 @@ Bring each to the maintainer as its own question, with a recommendation:
     by the 2026-12-22 sync.
   - `Folder_AllMailName`, `Folder_ImportantName` and `Folder_StarredName` (Gmail's All Mail,
     Important and Starred folders), in `missing/04-folders.md`.
+  - 43 from the 2026-12-24 sync (main's #1462, #1463, #1465, #1472, #1479, #1483 and #1499), in
+    `missing/05-sync-1224.md`:
+    - 35 new keys: Mark as Read and Mark as Unread on the main window's Message menu and
+      shortcut menu and the message window's Message menu, their command and results, Empty
+      Trash results that name the accounts, the sentences that say Empty Trash always asks,
+      Add Account's "no password is needed" statuses, and the help text of Settings' "Confirm
+      before emptying trash".
+    - 8 whose Dutch was removed, each listed with its earlier Dutch as "Earlier proposal":
+      - 4 whose English changed: `MainWindow_Day` (Da_y) and `MainWindow_Month` (M_onth), new
+        access keys from #1463; `MainWindow_CreateRuleFromMessage2` (Create Ru_le from Message…,
+        the Message menu's new letter); and `Settings_RecommendedEmptyingTrashCannotBeUndone` (a
+        sentence added).
+      - 4 whose English did not change but whose control partner lost its Dutch, so the pairing
+        test removes them too: the radio buttons' names `MainWindow_DayViewName` and
+        `MainWindow_MonthViewName`, and the check box `Settings_ConfirmBeforeEmptyingTrash` and
+        `…Name`, which now has help text with no Dutch.
 - **Calendar view radio group** (#1447, synced 2026-12-22): Agenda, Day, Week and Month are
   radio buttons named by their labels. `MainWindow_AgendaViewName` and the other three now hold
-  the label words ("Agenda" … in English; the translator's own "Planning", "Dag", "Week",
-  "Maand" in Dutch, their labels without the underscore), no longer "Agenda view" and so on.
+  the label words ("Agenda" … in English; the translator's own "Planning" and "Week" in Dutch,
+  their labels without the underscore), no longer "Agenda view" and so on. Day and Month lost
+  their Dutch in the 2026-12-24 sync, when their English access keys changed.
 - **Acceptance fixes after bld01** (PR `l10n/acceptance-fixes-1221`):
   - The Inbox is worded when shown: new key `Folder_InboxName`, Dutch "Postvak IN", the
     translator's own word. The backends still name it "Inbox" (`FolderPaths.InboxStoredName`),
@@ -206,8 +223,8 @@ Bring each to the maintainer as its own question, with a recommendation:
   40f8dc0e. Acceptance testing returned it with the bugs fixed above. Results are in
   `bld01\acceptance\`.
 - **Version:** 0.8.85 on both branches.
-- **`main` sync:** l10n/main last took main at #1433, which includes main's #1434 (the 0.8.85
-  version bump).
+- **`main` sync:** l10n/main last took main at #1499 (sync of 2026-12-24, branch
+  `l10n/sync-main-1224`).
 
 ## How it works
 

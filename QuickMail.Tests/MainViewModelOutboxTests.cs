@@ -169,12 +169,33 @@ public class MainViewModelOutboxTests
         f.Vm.ComposeRequested += m => opened = m;
 
         f.Vm.SelectedMessage = f.Vm.Messages[0];
-        await f.Vm.OpenOutboxItemCommand.ExecuteAsync(null);
+        await f.Vm.OpenOutboxItemCommand.ExecuteAsync(f.Vm.SelectedMessage);
 
         Assert.NotNull(opened);
         Assert.Equal(row.Id, opened.OutboxId);
         Assert.Equal("secret@example.com", opened.Bcc);
         Assert.Equal(ComposeMode.Markdown, opened.Mode);
+    }
+
+    /// <summary>The last folder's rows are listed until the Outbox's arrive, and Enter on one is not for the Outbox.</summary>
+    [Fact]
+    public async Task ARowOfAnotherFolderIsNeverOpenedFromTheOutbox()
+    {
+        var f = new Fixture();
+        var row = Row(Work, OutboxKind.Send, "Lunch", 1);
+        f.Outbox.Items.Add(row);
+        f.Outbox.Composes[row.Id] = new ComposeModel { AccountId = Work, Subject = "Lunch" };
+        await f.ConnectAsync();
+        await f.SelectOutboxAsync();
+        ComposeModel? opened = null;
+        f.Vm.ComposeRequested += m => opened = m;
+        var received = new MailMessageSummary { MessageId = row.Id, AccountId = Work, FolderName = "INBOX" };
+
+        Assert.False(f.Vm.ReopensInCompose(new MessageTarget([received], FolderTreeFocused: false)));
+        await f.Vm.OpenOutboxItemCommand.ExecuteAsync(received);
+        Assert.Null(opened);
+
+        Assert.True(f.Vm.ReopensInCompose(new MessageTarget([f.Vm.Messages[0]], FolderTreeFocused: false)));
     }
 
     [Fact]
@@ -188,7 +209,7 @@ public class MainViewModelOutboxTests
         f.Vm.SelectedMessage = f.Vm.Messages[0];
         f.Outbox.Items.Clear();   // sent by a drain in the meantime; no compose stored
 
-        await f.Vm.OpenOutboxItemCommand.ExecuteAsync(null);
+        await f.Vm.OpenOutboxItemCommand.ExecuteAsync(f.Vm.SelectedMessage);
 
         Assert.Equal("Outbox is empty.", f.Vm.StatusText);
         Assert.Empty(f.Vm.Messages);

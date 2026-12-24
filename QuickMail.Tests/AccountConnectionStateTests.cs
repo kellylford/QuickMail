@@ -224,16 +224,18 @@ public sealed class AccountConnectionStateTests : IDisposable
                 Id = Id, AccountName = "Work", Username = "work@example.com",
                 AuthType = auth, BackendKind = backend, ImapHost = "mail.example.com",
             });
+            // Accounts on different servers connect at once, and each result comes back on its own thread.
+            var ui = new OneAtATimeUiDispatcher();
             var store = realSync ? new NonNumericInboxStore() : new StubLocalStoreService();
             var config = new StubConfigService();
             ISyncService sync = realSync
-                ? new SyncService(Mail, store, config, new StubRuleService(), new StubUiDispatcher(), connectivity: Connectivity)
+                ? new SyncService(Mail, store, config, new StubRuleService(), ui, connectivity: Connectivity)
                 : Sync;
             Vm = new MainViewModel(
                 Mail, AccountStore, new StubCredentialService(), store,
                 new StubOAuthService(), sync, config, new StubCommandRegistry(),
                 new StubViewService(), new StubRuleService(), new StubSmtpService(),
-                onlineMode: onlineMode,
+                onlineMode: onlineMode, uiDispatcher: ui,
                 changeNotifier: Notifier, truthProbe: Probe, connectivity: Connectivity);
             Vm.LoadAccountList();
             Vm.ConfirmationRequested = (_, _) => true;

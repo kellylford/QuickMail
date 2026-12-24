@@ -242,8 +242,9 @@
 
                 <!-- Server settings live behind the same expander as the Add Account dialog, so an
                      account that is working needs no scrolling past hosts and ports to reach the
-                     settings people actually change. -->
-                <Expander x:Name="AdvancedExpander"
+                     settings people actually change. An AccessKeyExpander there too (#1454). -->
+                <controls:AccessKeyExpander x:Name="AdvancedExpander"
+                          Style="{DynamicResource {x:Type Expander}}"
                           Header="{x:Static res:Strings.AddAccount_Advanced}"
                           IsExpanded="{Binding IsAdvancedExpanded, Mode=TwoWay}"
                           AutomationProperties.Name="{x:Static res:Strings.AddAccount_AdvancedName}"
@@ -390,7 +391,7 @@
                                  VerticalScrollBarVisibility="Auto"
                                 />
                     </StackPanel>
-                </Expander>
+                </controls:AccessKeyExpander>
 
                 <!-- OAuth sign-in is the LAST tab stop in the form, after Advanced settings and
                      everything it reveals (#584). Signing in / re-authenticating is the final action,

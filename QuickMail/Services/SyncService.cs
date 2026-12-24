@@ -17,6 +17,7 @@ public partial class SyncService : ISyncService
     private readonly IConfigService _config;
     private readonly IRuleService _rules;
     private readonly IUiDispatcher _ui;
+    private readonly ReadStateLedger _readStates;
 
     // In --ui-probe mode the mail backend is a no-op stub that lists zero server messages, while the
     // store is seeded with fixture mail. Reconcile would read that empty listing as "everything was
@@ -25,8 +26,10 @@ public partial class SyncService : ISyncService
     private readonly bool _probeMode;
 
     public SyncService(IMailService imap, ILocalStoreService store, IConfigService config, IRuleService rules,
-        IUiDispatcher? ui = null, bool probeMode = false, IConnectivityService? connectivity = null)
+        IUiDispatcher? ui = null, bool probeMode = false, IConnectivityService? connectivity = null,
+        ReadStateLedger? readStates = null)
     {
+        _readStates = readStates ?? new ReadStateLedger();
         _imap   = imap;
         _store  = store;
         _config = config;
@@ -838,6 +841,7 @@ public partial class SyncService : ISyncService
             return await SurfaceArrivalsAsync(account, folder, initial, ct);
         }
 
+        var listingAskedAt = _readStates.AskNow();
         var serverIdDates = await _imap.GetFolderMessageIdDatesAsync(account.Id, folder.FullName, ct);
 
         // Fetch only when the server lists a WITHIN-WINDOW id we don't yet hold — old mail the cache never
@@ -861,7 +865,7 @@ public partial class SyncService : ISyncService
         // row updated and the change surfaced. Messages just fetched above already carry current read
         // state, so exclude them.
         var fetchedIds = fetched.Count == 0 ? null : new HashSet<string>(fetched.Select(m => m.MessageId));
-        await ReconcileReadStatesAsync(account, folder, serverIdDates, cacheReadStates, fetchedIds);
+        await ReconcileReadStatesAsync(account, folder, serverIdDates, listingAskedAt, cacheReadStates, fetchedIds);
 
         // ── Remote deletions ── the FULL server id set (any age) vs the cache; reuse the listing we
         // already have (no second server round-trip).
@@ -883,6 +887,7 @@ public partial class SyncService : ISyncService
     private async Task ReconcileReadStatesAsync(
         AccountModel account, MailFolderModel folder,
         IReadOnlyList<(string Id, DateTimeOffset ReceivedUtc, bool IsRead)> serverIdDates,
+        long listingAskedAt,
         Dictionary<string, bool> cacheReadStates,
         HashSet<string>? justFetchedIds)
     {
@@ -894,23 +899,27 @@ public partial class SyncService : ISyncService
         {
             if (justFetchedIds != null && justFetchedIds.Contains(m.Id)) continue; // already current from the fetch
             if (!cacheReadStates.TryGetValue(m.Id, out var cachedRead)) continue;  // not cached (or a new arrival)
-            if (cachedRead == m.IsRead) continue;
+            // The listing was asked for some time ago (a fetch and the rules ran since): a message marked here
+            // in the meantime keeps its mark (#1416).
+            var isRead = _readStates.Resolve(account.Id, folder.FullName, m.Id, m.IsRead, listingAskedAt);
+            if (cachedRead == isRead) continue;
 
-            (m.IsRead ? toRead : toUnread).Add((account.Id, folder.FullName, m.Id));
+            (isRead ? toRead : toUnread).Add((account.Id, folder.FullName, m.Id));
             changed.Add(new MailMessageSummary
             {
                 MessageId  = m.Id,
                 AccountId  = account.Id,
                 FolderName = folder.FullName,
-                IsRead     = m.IsRead,
+                IsRead     = isRead,
+                ReadStateAskedAt = listingAskedAt,
             });
         }
 
         if (changed.Count == 0) return;
 
         // is_read-only updates — never an upsert, which would blank the row's other columns.
-        if (toRead.Count   > 0) await _store.UpdateIsReadBatchAsync(toRead,   isRead: true);
-        if (toUnread.Count > 0) await _store.UpdateIsReadBatchAsync(toUnread, isRead: false);
+        if (toRead.Count   > 0) await _store.UpdateIsReadFromServerAsync(toRead,   isRead: true,  listingAskedAt);
+        if (toUnread.Count > 0) await _store.UpdateIsReadFromServerAsync(toUnread, isRead: false, listingAskedAt);
 
         LogService.Log($"Read-state reconcile {account.AccountLabel}/{folder.FullName}: {changed.Count} changed");
         _ui.Post(() => FolderReadStatesReconciled?.Invoke(changed));

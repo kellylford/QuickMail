@@ -142,6 +142,8 @@ public sealed class OpenEmailTests : IDisposable
         Assert.Contains("not in a mailbox", ex.Message);
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             service.MarkReadAsync(detail.AccountId, detail.FolderName, detail.MessageId, ct));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.MarkUnreadBatchAsync(detail.AccountId, detail.FolderName, [detail.MessageId], ct));
     }
 
     [Fact]

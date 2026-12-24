@@ -28,6 +28,11 @@ public class MailServiceRouter : IMailService, IConnectionProbe
     /// per press of the button, for the life of the process.
     /// </summary>
     private readonly ConcurrentDictionary<Guid, byte> _boundByConnect = new();
+    /// <summary>Marks go out through this, and fetched messages are stamped from it (#1416).</summary>
+    private readonly ReadStateLedger _readStates;
+
+    /// <summary>The longest a move or a move to Trash waits for a mark still being sent to the same messages.</summary>
+    internal TimeSpan MarkWaitBeforeMove { get; init; } = TimeSpan.FromSeconds(5);
     private readonly List<IMailService> _allBackends; // ordered, for event aggregation + fan-out
     private readonly IMailService _defaultBackend;             // fallback for unregistered accounts
 
@@ -41,8 +46,10 @@ public class MailServiceRouter : IMailService, IConnectionProbe
     private readonly Func<AccountModel, IMailService>? _backendSelector;
 
     public MailServiceRouter(IEnumerable<IMailService> backends,
-                             Func<AccountModel, IMailService>? backendSelector = null)
+                             Func<AccountModel, IMailService>? backendSelector = null,
+                             ReadStateLedger? readStates = null)
     {
+        _readStates = readStates ?? new ReadStateLedger();
         _allBackends = backends.ToList();
         if (_allBackends.Count == 0)
             throw new ArgumentException("MailServiceRouter requires at least one backend.", nameof(backends));
@@ -145,14 +152,23 @@ public class MailServiceRouter : IMailService, IConnectionProbe
     public Task<List<MailFolderModel>> GetFoldersAsync(Guid accountId, CancellationToken ct = default)
         => For(accountId).GetFoldersAsync(accountId, ct);
 
+    /// <summary>Fetches messages, noting on each when the server was asked (see <see cref="ReadStateLedger"/>).</summary>
+    private async Task<List<MailMessageSummary>> AskAsync(Func<Task<List<MailMessageSummary>>> fetch)
+    {
+        var askedAt = _readStates.AskNow();
+        var messages = await fetch().ConfigureAwait(false);
+        foreach (var m in messages) m.ReadStateAskedAt = askedAt;
+        return messages;
+    }
+
     public Task<List<MailMessageSummary>> GetMessageSummariesAsync(Guid accountId, string folderName, int maxMessages, CancellationToken ct = default)
-        => For(accountId).GetMessageSummariesAsync(accountId, folderName, maxMessages, ct);
+        => AskAsync(() => For(accountId).GetMessageSummariesAsync(accountId, folderName, maxMessages, ct));
 
     public Task<List<MailMessageSummary>> GetMessagesSinceDateAsync(Guid accountId, string folderName, DateTime since, CancellationToken ct = default)
-        => For(accountId).GetMessagesSinceDateAsync(accountId, folderName, since, ct);
+        => AskAsync(() => For(accountId).GetMessagesSinceDateAsync(accountId, folderName, since, ct));
 
     public Task<List<MailMessageSummary>> GetMessagesSinceAsync(Guid accountId, string folderName, string sinceMessageId, int initialCount, CancellationToken ct = default)
-        => For(accountId).GetMessagesSinceAsync(accountId, folderName, sinceMessageId, initialCount, ct);
+        => AskAsync(() => For(accountId).GetMessagesSinceAsync(accountId, folderName, sinceMessageId, initialCount, ct));
 
     public Task<MailMessageDetail> GetMessageDetailAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
         => For(accountId).GetMessageDetailAsync(accountId, folderName, messageId, ct);
@@ -161,19 +177,31 @@ public class MailServiceRouter : IMailService, IConnectionProbe
         => For(accountId).PrefetchMessageDetailAsync(accountId, folderName, messageId, ct);
 
     public Task MarkReadAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
-        => For(accountId).MarkReadAsync(accountId, folderName, messageId, ct);
+        => _readStates.SendAsync(accountId, folderName, [messageId], isRead: true,
+            token => For(accountId).MarkReadAsync(accountId, folderName, messageId, token), ct);
 
     public Task MarkReadBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
-        => For(accountId).MarkReadBatchAsync(accountId, folderName, messageIds, ct);
+        => _readStates.SendAsync(accountId, folderName, messageIds, isRead: true,
+            token => For(accountId).MarkReadBatchAsync(accountId, folderName, messageIds, token), ct);
+
+    public Task MarkUnreadBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
+        => _readStates.SendAsync(accountId, folderName, messageIds, isRead: false,
+            token => For(accountId).MarkUnreadBatchAsync(accountId, folderName, messageIds, token), ct);
 
     public Task SetMessageFlaggedAsync(Guid accountId, string folderName, string messageId, bool flagged, CancellationToken ct = default)
         => For(accountId).SetMessageFlaggedAsync(accountId, folderName, messageId, flagged, ct);
 
-    public Task MoveToTrashAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
-        => For(accountId).MoveToTrashAsync(accountId, folderName, messageId, ct);
+    public async Task MoveToTrashAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
+    {
+        await _readStates.WaitForSendsAsync(accountId, folderName, [messageId], MarkWaitBeforeMove, ct);
+        await For(accountId).MoveToTrashAsync(accountId, folderName, messageId, ct);
+    }
 
-    public Task MoveToTrashBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
-        => For(accountId).MoveToTrashBatchAsync(accountId, folderName, messageIds, ct);
+    public async Task MoveToTrashBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
+    {
+        await _readStates.WaitForSendsAsync(accountId, folderName, messageIds, MarkWaitBeforeMove, ct);
+        await For(accountId).MoveToTrashBatchAsync(accountId, folderName, messageIds, ct);
+    }
 
     public Task PermanentlyDeleteBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
         => For(accountId).PermanentlyDeleteBatchAsync(accountId, folderName, messageIds, ct);
@@ -186,6 +214,9 @@ public class MailServiceRouter : IMailService, IConnectionProbe
 
     public Task<int> EmptyTrashAsync(Guid accountId, CancellationToken ct = default)
         => For(accountId).EmptyTrashAsync(accountId, ct);
+
+    public Task<int> EmptyTrashFolderAsync(Guid accountId, string folderName, CancellationToken ct = default)
+        => For(accountId).EmptyTrashFolderAsync(accountId, folderName, ct);
 
     public bool ListingIsAuthoritativeForDeletions(Guid accountId)
         => For(accountId).ListingIsAuthoritativeForDeletions(accountId);
@@ -200,7 +231,7 @@ public class MailServiceRouter : IMailService, IConnectionProbe
         => For(accountId).GetFolderMessageIdsAsync(accountId, folderName, ct);
 
     public Task<List<MailMessageSummary>> SearchServerAsync(Guid accountId, MessageSearchQuery query, IReadOnlyList<string> folderNames, int maxResults, CancellationToken ct = default)
-        => For(accountId).SearchServerAsync(accountId, query, folderNames, maxResults, ct);
+        => AskAsync(() => For(accountId).SearchServerAsync(accountId, query, folderNames, maxResults, ct));
 
     public Task<IReadOnlyList<(string Id, DateTimeOffset ReceivedUtc, bool IsRead)>> GetFolderMessageIdDatesAsync(Guid accountId, string folderName, CancellationToken ct = default)
         => For(accountId).GetFolderMessageIdDatesAsync(accountId, folderName, ct);
@@ -251,8 +282,11 @@ public class MailServiceRouter : IMailService, IConnectionProbe
     public Task AppendMessageAsync(Guid accountId, string folderName, System.IO.Stream original, bool isRead, bool isFlagged,
                                    DateTimeOffset received, CancellationToken ct = default)
         => For(accountId).AppendMessageAsync(accountId, folderName, original, isRead, isFlagged, received, ct);
-    public Task MoveMessagesAsync(Guid accountId, string folderName, IList<string> messageIds, string destinationFolder, CancellationToken ct = default)
-        => For(accountId).MoveMessagesAsync(accountId, folderName, messageIds, destinationFolder, ct);
+    public async Task MoveMessagesAsync(Guid accountId, string folderName, IList<string> messageIds, string destinationFolder, CancellationToken ct = default)
+    {
+        await _readStates.WaitForSendsAsync(accountId, folderName, messageIds, MarkWaitBeforeMove, ct);
+        await For(accountId).MoveMessagesAsync(accountId, folderName, messageIds, destinationFolder, ct);
+    }
 
     public Task CreateFolderAsync(Guid accountId, string? parentFolderName, string name, CancellationToken ct = default)
         => For(accountId).CreateFolderAsync(accountId, parentFolderName, name, ct);

@@ -171,10 +171,16 @@ public partial class MainViewModel
 
     /// <summary>Enter on an Outbox row: reopen it in the compose window, with everything it was saved with.</summary>
     [RelayCommand]
-    private async Task OpenOutboxItemAsync()
+    private async Task OpenOutboxItemAsync(MailMessageSummary? item)
     {
-        var id = SelectedMessage?.MessageId;
+        var id = item?.MessageId;
         if (id == null || _outbox == null) return;
+        if (!IsOutboxRow(item))
+        {
+            // Another folder's row, still listed while the Outbox loads.
+            SetStatus(Strings.MainVm_MessageNotInOutbox, AnnouncementCategory.Result);
+            return;
+        }
 
         ComposeModel? compose;
         try { compose = await _outbox.LoadComposeAsync(id); }

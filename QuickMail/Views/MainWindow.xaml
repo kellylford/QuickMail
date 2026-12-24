@@ -306,6 +306,15 @@
                       sc:CommandShortcut.Id="mail.archive"
                       AutomationProperties.Name="{x:Static res:Strings.MainWindow_MoveToArchiveName}"
                       Click="MessageContextMenu_Archive_Click"/>
+            <MenuItem Header="{x:Static res:Strings.MainWindow_MarkAsRead}"
+                      sc:CommandShortcut.Id="mail.markRead"
+                      AutomationProperties.Name="{x:Static res:Strings.MainWindow_MarkAsReadName}"
+                      Click="MenuMarkRead_Click"/>
+            <!-- "e" because Cut Messages already has "u" on this menu. -->
+            <MenuItem Header="{x:Static res:Strings.MainWindow_MarkAsUnreadContext}"
+                      sc:CommandShortcut.Id="mail.markUnread"
+                      AutomationProperties.Name="{x:Static res:Strings.MainWindow_MarkAsUnreadName}"
+                      Click="MenuMarkUnread_Click"/>
             <Separator/>
             <MenuItem Header="{x:Static res:Strings.MainWindow_Flags}"
                       Tag="FlagsSubmenu"
@@ -590,6 +599,34 @@
                 <MenuItem Header="{x:Static res:Strings.MainWindow_MoveToArchive}"
                           Command="{Binding ArchiveMessageCommand}"
                           sc:CommandShortcut.Id="mail.archive"/>
+                <!-- #1416. Click, not Command: what they act on is the window's to resolve, as for Move
+                     to Folder below. -->
+                <MenuItem Header="{x:Static res:Strings.MainWindow_MarkAsRead}"
+                          Click="MenuMarkRead_Click"
+                          sc:CommandShortcut.Id="mail.markRead">
+                    <MenuItem.Style>
+                        <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasMarkReadTarget}" Value="False">
+                                    <Setter Property="Foreground" Value="{DynamicResource Theme.TextDisabled}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </MenuItem.Style>
+                </MenuItem>
+                <MenuItem Header="{x:Static res:Strings.MainWindow_MarkAsUnread}"
+                          Click="MenuMarkUnread_Click"
+                          sc:CommandShortcut.Id="mail.markUnread">
+                    <MenuItem.Style>
+                        <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasMarkUnreadTarget}" Value="False">
+                                    <Setter Property="Foreground" Value="{DynamicResource Theme.TextDisabled}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </MenuItem.Style>
+                </MenuItem>
                 <MenuItem Header="{x:Static res:Strings.MainWindow_EmptyTrash}"
                           Command="{Binding EmptyTrashCommand}"
                           sc:CommandShortcut.Id="mail.emptyTrash"/>
@@ -672,11 +709,12 @@
                 </MenuItem>
                 <!-- Until now only on the message list's context menu. Click, not Command, so it stays
                      keyboard-navigable when it cannot act, and says why (a shared mailbox's message, #678)
-                     rather than doing nothing. "u" because Empty Trash already has "t" on this menu. -->
+                     rather than doing nothing. "l" because Empty Trash has "t" and Mark as
+                     Unread has "u" on this menu. -->
                 <MenuItem Header="{x:Static res:Strings.MainWindow_CreateRuleFromMessage2}"
                           Click="MenuCreateRule_Click"
                           sc:CommandShortcut.Id="mail.createRuleFromMessage"
-                          AutomationProperties.Name="{x:Static res:Strings.MainWindow_CreateRuleFromMessageName}">
+                          AutomationProperties.Name="{x:Static res:Strings.MainWindow_CreateRuleFromMessage2Name}">
                     <MenuItem.Style>
                         <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
                             <Style.Triggers>
@@ -1462,13 +1500,13 @@
                                      BorderThickness="0" Background="Transparent"
                                      AutomationProperties.Name="{x:Static res:Strings.MainWindow_DateName}"/>
 
-                            <!-- Attachments (visible when selected message has attachments) -->
+                            <!-- Attachments (visible when the message shown has some; the rows come from it too) -->
                             <ListBox x:Name="ReadingPaneAttachmentList"
                                      ItemsSource="{Binding MessageDetail.Attachments}"
                                      SelectionMode="Single"
                                      BorderThickness="0"
                                      Margin="0,4,0,0"
-                                     Visibility="{Binding SelectedMessage.HasAttachments,
+                                     Visibility="{Binding MessageDetail.HasAttachments,
                                                   Converter={StaticResource BoolToVisibilityConverter},
                                                   FallbackValue=Collapsed}"
                                      KeyboardNavigation.TabNavigation="Once"
@@ -1704,7 +1742,9 @@
                                  chosen view, and the arrow keys choose, as in a native radio group (#441's
                                  RadioGroupNavigation). Checking a button sets the view model's flag, which
                                  changes the view; focus stays here. The A, D, W and M keys in the list still
-                                 switch and move to the list, and the buttons follow through the binding. -->
+                                 switch and move to the list, and the buttons follow through the binding.
+                                 Access keys here and on New, Edit and Delete below must not match a
+                                 top-level menu's: the menu bar would take the key (#1436). -->
                             <StackPanel x:Name="CalendarViewGroup" Orientation="Horizontal" Margin="0,0,12,0"
                                         KeyboardNavigation.TabNavigation="Once"
                                         KeyboardNavigation.DirectionalNavigation="Cycle"
@@ -1816,19 +1856,6 @@
                                   ScrollViewer.VerticalScrollBarVisibility="Auto"
                                   sc:ListRowFocus.FocusSelectedRowOnEntry="True"
                                   PreviewKeyDown="CalendarList_PreviewKeyDown">
-                            <ListView.Style>
-                                <!-- WPF never makes a list a Tab stop itself (ItemsControl defaults IsTabStop to
-                                     false): Tab lands on its selected row. An empty list has no row, so Tab
-                                     skipped it and the list could not be reached at all. While it is empty, the
-                                     list itself is the stop; with rows, Tab still goes straight to the row. -->
-                                <Style TargetType="ListView" BasedOn="{StaticResource {x:Type ListView}}">
-                                    <Style.Triggers>
-                                        <Trigger Property="HasItems" Value="False">
-                                            <Setter Property="IsTabStop" Value="True"/>
-                                        </Trigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </ListView.Style>
                             <ListView.Resources>
                                 <!-- The cells DisplayMemberBinding generates are plain TextBlocks; this gives
                                      them an ellipsis when a column is narrower than its value, so a cut-off
@@ -2104,6 +2131,7 @@
 
                     <!-- Conversation tree view: one root node per subject group, children are individual messages. -->
                     <TreeView x:Name="ConversationTree"
+                              sc:EmptyListArrowKeys.StayInList="True"
                               AutomationProperties.Name="{x:Static res:Strings.MainWindow_MessagesName}"
                               ItemsSource="{Binding Conversations}"
                               BorderThickness="0"
@@ -2235,6 +2263,7 @@
 
                     <!-- From view: one root node per sender, children are individual messages. -->
                     <TreeView x:Name="SenderGroupTree"
+                              sc:EmptyListArrowKeys.StayInList="True"
                               AutomationProperties.Name="{x:Static res:Strings.MainWindow_MessagesName}"
                               ItemsSource="{Binding SenderGroups}"
                               BorderThickness="0"
@@ -2366,6 +2395,7 @@
 
                     <!-- To view: one root node per recipient, children are individual messages. -->
                     <TreeView x:Name="ToGroupTree"
+                              sc:EmptyListArrowKeys.StayInList="True"
                               AutomationProperties.Name="{x:Static res:Strings.MainWindow_MessagesName}"
                               ItemsSource="{Binding ToGroups}"
                               BorderThickness="0"

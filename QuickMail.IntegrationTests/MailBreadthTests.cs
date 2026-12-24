@@ -41,6 +41,12 @@ public sealed class MailBreadthTests
             Assert.True(after.IsRead, "\\Seen must round-trip through the server.");
             Assert.True(after.IsServerFlagged, "\\Flagged must round-trip through the server.");
 
+            // Mark as Unread (#1416) clears \Seen and nothing else.
+            await imap.MarkUnreadBatchAsync(account.Id, "INBOX", [summary.MessageId], ct);
+            var unread = (await imap.GetMessageSummariesAsync(account.Id, "INBOX", 10, ct))[0];
+            Assert.False(unread.IsRead, "Clearing \\Seen must round-trip through the server.");
+            Assert.True(unread.IsServerFlagged);
+
             await imap.SetMessageFlaggedAsync(account.Id, "INBOX", summary.MessageId, flagged: false, ct);
             var cleared = (await imap.GetMessageSummariesAsync(account.Id, "INBOX", 10, ct))[0];
             Assert.False(cleared.IsServerFlagged);

@@ -387,7 +387,7 @@ public partial class AddAccountViewModel : AccountEditorViewModel, IDisposable
         if (ReferenceEquals(match, SelectedProvider)) return;
 
         _assigningFromUsernameMatch = true;
-        try { SelectedProvider = match; }
+        try { SelectProviderFromAddress(match); }
         finally { _assigningFromUsernameMatch = false; }
     }
 
@@ -444,7 +444,7 @@ public partial class AddAccountViewModel : AccountEditorViewModel, IDisposable
             {
                 // Never a silent empty state: say what happened, name the routes that need no server
                 // settings at all, and open the fields to be filled in.
-                IsAdvancedExpanded = true;
+                SetAdvancedExpanded(true);
                 SetStatusOutcome(StringsHelper.Format(Strings.AddAccount_NoSettingsFound, domain));
             }
             else if (found.Source == DiscoverySource.DnsMailHost && ApplyDiscovered(found))
@@ -452,7 +452,11 @@ public partial class AddAccountViewModel : AccountEditorViewModel, IDisposable
                 // Name the provider its DNS points at, and say what the evidence was — this came from
                 // where the domain delivers its mail, not from anything the user typed.
                 var provider = SelectedProvider?.DisplayName ?? found.DisplayName ?? domain;
-                StatusText = StringsHelper.Format(Strings.AddAccount_DnsProvider, domain, provider);
+                StatusText = StringsHelper.Format(
+                    IsOAuth2 ? Strings.AddAccount_DnsProviderSignsInWithMicrosoft
+                    : IsGoogleOAuth ? Strings.AddAccount_DnsProviderSignsInWithGoogle
+                    : Strings.AddAccount_DnsProvider,
+                    domain, provider);
             }
             else if (found.Source != DiscoverySource.DnsMailHost && ApplyDiscovered(found))
             {
@@ -460,7 +464,11 @@ public partial class AddAccountViewModel : AccountEditorViewModel, IDisposable
                 // Name the hosts, not just the provider. These servers are about to receive the
                 // user's password and they arrived over the network, so they should not be applied
                 // behind a collapsed expander without ever being stated.
-                StatusText = StringsHelper.Format(Strings.AddAccount_SettingsFound, label, found.ImapHost, found.SmtpHost);
+                StatusText = StringsHelper.Format(
+                    IsOAuth2 ? Strings.AddAccount_SettingsFoundSignsInWithMicrosoft
+                    : IsGoogleOAuth ? Strings.AddAccount_SettingsFoundSignsInWithGoogle
+                    : Strings.AddAccount_SettingsFound,
+                    label, found.ImapHost, found.SmtpHost);
             }
             else
             {
@@ -473,7 +481,7 @@ public partial class AddAccountViewModel : AccountEditorViewModel, IDisposable
         {
             // DiscoverAsync already absorbs network failures, so reaching here is unexpected — still
             // surface it rather than leaving the dialog looking like nothing happened.
-            IsAdvancedExpanded = true;
+            SetAdvancedExpanded(true);
             SetStatusOutcome(StringsHelper.Format(Strings.AddAccount_LookupFailed, domain, ex.Message));
         }
         finally

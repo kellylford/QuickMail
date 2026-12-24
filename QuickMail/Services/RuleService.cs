@@ -555,8 +555,8 @@ public class RuleService : IRuleService
             ct.ThrowIfCancellationRequested();
             try
             {
-                // IMailService has no MarkUnreadAsync yet — we update the local store
-                // only. Full server-side unread will be added in a follow-up.
+                // Local only: the rule's mark has never been sent to the server, unlike the Mark as
+                // Unread command (#1416), which uses IMailService.MarkUnreadBatchAsync.
                 msg.IsRead = false;
                 await _store.UpdateIsReadAsync(msg.AccountId, msg.FolderName, msg.MessageId, false);
             }
