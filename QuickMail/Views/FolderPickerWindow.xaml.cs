@@ -723,11 +723,12 @@ public partial class FolderPickerWindow : Window
     /// <summary>
     /// The folder for the typed text (#1429): by its path first, so typing a folder's own name works
     /// whichever account it is in, then by the name it is shown by, "Club - INBOX", then by its own last
-    /// name, so "Old Mail" finds "Clients/Old Mail". A name typed whole comes before one that only
+    /// shown name, so "Old Mail" finds "Clients/Old Mail" (a special folder by the name it is shown by,
+    /// never the server's, #1313). A name typed whole comes before one that only
     /// starts that way, and among whole names the same order holds.
     /// </summary>
     internal static int FindByTypedName(IReadOnlyList<FolderPickerItem> items, int selected, string typed) =>
-        TypeAheadMatcher.FindNextName(items, selected, typed, i => i.FolderPath, i => i.DisplayName, i => i.Folder.DisplayName);
+        TypeAheadMatcher.FindNextName(items, selected, typed, i => i.FolderPath, i => i.DisplayName, i => i.Folder.ShownName);
 
     private static bool IsSearchGesture(KeyEventArgs e)
     {

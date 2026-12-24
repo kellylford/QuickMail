@@ -185,12 +185,15 @@ Bring each to the maintainer as its own question, with a recommendation:
       Trash results that name the accounts, the sentences that say Empty Trash always asks,
       Add Account's "no password is needed" statuses, and the help text of Settings' "Confirm
       before emptying trash".
-    - 8 whose Dutch was removed because the English changed: `MainWindow_Day` (Da_y) and
-      `MainWindow_Month` (M_onth), new access keys from #1463, with their radio buttons' names
-      `MainWindow_DayViewName` and `MainWindow_MonthViewName`; `MainWindow_CreateRuleFromMessage2`
-      (Create Ru_le from Message…, the Message menu's new letter); and
-      `Settings_RecommendedEmptyingTrashCannotBeUndone` (a sentence added), with the check box it
-      describes, `Settings_ConfirmBeforeEmptyingTrash` and `…Name`, which now has help text.
+    - 8 whose Dutch was removed, each listed with its earlier Dutch as "Earlier proposal":
+      - 4 whose English changed: `MainWindow_Day` (Da_y) and `MainWindow_Month` (M_onth), new
+        access keys from #1463; `MainWindow_CreateRuleFromMessage2` (Create Ru_le from Message…,
+        the Message menu's new letter); and `Settings_RecommendedEmptyingTrashCannotBeUndone` (a
+        sentence added).
+      - 4 whose English did not change but whose control partner lost its Dutch, so the pairing
+        test removes them too: the radio buttons' names `MainWindow_DayViewName` and
+        `MainWindow_MonthViewName`, and the check box `Settings_ConfirmBeforeEmptyingTrash` and
+        `…Name`, which now has help text with no Dutch.
 - **Calendar view radio group** (#1447, synced 2026-12-22): Agenda, Day, Week and Month are
   radio buttons named by their labels. `MainWindow_AgendaViewName` and the other three now hold
   the label words ("Agenda" … in English; the translator's own "Planning" and "Week" in Dutch,

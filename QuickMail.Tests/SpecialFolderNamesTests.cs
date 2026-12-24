@@ -115,6 +115,38 @@ public class SpecialFolderNamesTests : IDisposable
     }
 
     [Fact]
+    public void TypingInTheFolderPickerMatchesTheNameAFolderIsShownBy()
+    {
+        var account = new AccountModel { AccountName = "Gmail", Username = "gmail@example.com" };
+        var inbox = ImapInbox();
+        var sent = Imap("[Gmail]/Sent Mail", "Sent Mail", SpecialFolderKind.Sent);
+        var (dutchIndex, englishInDutch) = Dutch(() =>
+        {
+            QuickMail.Views.FolderPickerWindow.FolderPickerItem[] items =
+            [
+                new(inbox, account, "INBOX", "Gmail - INBOX"),
+                new(sent, account, "[Gmail]/Verzonden items", "Gmail - [Gmail]/Verzonden items"),
+            ];
+            return (QuickMail.Views.FolderPickerWindow.FindByTypedName(items, 0, "verzonden items"),
+                    QuickMail.Views.FolderPickerWindow.FindByTypedName(items, 0, "sent mail"));
+        });
+        Assert.Equal(1, dutchIndex);
+        // The server's English name is never shown in Dutch, so typing it finds nothing.
+        Assert.Equal(-1, englishInDutch);
+
+        var englishIndex = English(() =>
+        {
+            QuickMail.Views.FolderPickerWindow.FolderPickerItem[] items =
+            [
+                new(inbox, account, "INBOX", "Gmail - INBOX"),
+                new(sent, account, "[Gmail]/Sent Mail", "Gmail - [Gmail]/Sent Mail"),
+            ];
+            return QuickMail.Views.FolderPickerWindow.FindByTypedName(items, 0, "sent mail");
+        });
+        Assert.Equal(1, englishIndex);
+    }
+
+    [Fact]
     public void AFolderTheServerNamesInAnotherLanguageKeepsItsName()
     {
         foreach (var folder in new[]
