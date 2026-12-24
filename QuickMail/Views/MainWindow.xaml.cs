@@ -1129,6 +1129,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         SenderAddressRegionVisibility.RemoveValueChanged(SenderAddressStatusItem, SenderAddressStatusItem_VisibilityChanged);
         UnwireCalendarColumnFit(); // #547: the same, for the calendar list's font descriptors
         _trayIcon?.Dispose(); // remove the tray icon so it doesn't linger after exit
+        _vm.StopWatchingMessageMenu(); // the window can close with the menu open, and no SubmenuClosed
         // Cancels all in-flight VM operations (sync, prefetch, loads) and releases
         // their CTS handles. OnClosed, not OnClosing — the close cannot be cancelled here.
         _vm.Dispose();

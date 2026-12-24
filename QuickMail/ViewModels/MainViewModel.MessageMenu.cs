@@ -66,8 +66,8 @@ public partial class MainViewModel
 
     /// <summary>
     /// While the Message menu is open, calls <paramref name="changed"/> when something the user is not doing
-    /// there may have changed what <see cref="RefreshMessageMenu"/> finds: a command finishing, or the message
-    /// arriving or closing. Until <see cref="StopWatchingMessageMenu"/>.
+    /// there may have changed what <see cref="RefreshMessageMenu"/> finds: a command finishing, the message
+    /// arriving or closing, or an account's folders arriving. Until <see cref="StopWatchingMessageMenu"/>.
     /// </summary>
     internal void WatchMessageMenu(Action changed)
     {

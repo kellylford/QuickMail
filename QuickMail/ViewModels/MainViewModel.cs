@@ -306,6 +306,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         RefreshFolderCountDisplays(accountId);
 
         PersistCachedFolders(accountId, folders);
+        _messageMenuChanged?.Invoke();   // Move to Folder and Archive wait for the folders (#1478)
         return structural;
     }
 

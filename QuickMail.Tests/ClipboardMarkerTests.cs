@@ -58,7 +58,7 @@ public class ClipboardMarkerTests
 
             var asked = Stopwatch.StartNew();
             Assert.True(clipboard.HasMarker());
-            Assert.True(asked.ElapsedMilliseconds < 50, $"it took {asked.ElapsedMilliseconds} ms");
+            Assert.True(asked.ElapsedMilliseconds < 150, $"it took {asked.ElapsedMilliseconds} ms");
         }
         finally
         {

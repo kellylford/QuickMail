@@ -41,9 +41,9 @@ sealed class StubImapMailService : IMailService
     /// <summary>Messages moved to Trash, or to a folder, in order.</summary>
     public System.Collections.Concurrent.ConcurrentQueue<string> Trashed { get; } = new();
     public System.Collections.Concurrent.ConcurrentQueue<string> Moved { get; } = new();
-    /// <summary>When set, a move waits for it, as a slow server would.</summary>
     /// <summary>The folder each move went to.</summary>
     public System.Collections.Concurrent.ConcurrentQueue<string> MovedTo { get; } = new();
+    /// <summary>When set, a move waits for it, as a slow server would.</summary>
     public TaskCompletionSource? HoldMoves { get; set; }
     /// <summary>When set, a move to the Trash finishes only when this does.</summary>
     public TaskCompletionSource? HoldTrash { get; set; }

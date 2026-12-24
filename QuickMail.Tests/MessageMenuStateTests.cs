@@ -200,6 +200,22 @@ public class MessageMenuStateTests
         f.Vm.StopWatchingMessageMenu();
     }
 
+    [Fact]
+    public async Task WhileTheMenuIsOpenItIsToldWhenTheFoldersArrive()
+    {
+        var f = await Fixture.CreateAsync(archive: false);
+        f.Vm.SelectedMessage = f.Row("read");
+        Assert.Contains("Archive", f.Unavailable());
+        var archiveWhenTold = new List<bool>();
+        f.Vm.WatchMessageMenu(() => archiveWhenTold.Add(f.Unavailable(f.Archive).Contains("Archive")));
+
+        f.Server.Folders.Add(f.Archive);
+        await f.Vm.ConnectAllAccountsAsync();
+        f.Vm.StopWatchingMessageMenu();
+
+        Assert.Contains(false, archiveWhenTold);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
