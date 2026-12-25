@@ -48,8 +48,11 @@ public class TabCloseInputTests
         {
             var open = OpenThree(app, mode, closed);
 
+            var before = app.BodiesRendered;
             CloseTheActiveTabFromTheTabList(app);
             Assert.True(app.IsTabListFocused, "closing a tab took focus out of the tab list.");
+            app.WaitUntil(() => app.BodiesRendered > before, "the next message was not shown behind the tab list");
+            app.Settle();
             var rendered = app.BodiesRendered;
             OsInput.PressKey(OsInput.VK_ESCAPE);
 
@@ -288,6 +291,243 @@ public class TabCloseInputTests
             app.WaitForABody(rendered);
             CheckReading(app, app.Messages[1]);
         });
+    }
+
+    /// <summary>The arrow keys reach a tab's close button, and Enter and Space press it.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(MessageOpenMode.Tab, OsInput.VK_RETURN)]
+    [InlineData(MessageOpenMode.Tab, OsInput.VK_SPACE)]
+    [InlineData(MessageOpenMode.ReadingPane, OsInput.VK_RETURN)]
+    [InlineData(MessageOpenMode.ReadingPane, OsInput.VK_SPACE)]
+    public void EnterAndSpaceOnTheCloseButtonCloseTheTab(MessageOpenMode mode, ushort key)
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            var open = OpenThree(app, mode, 1);
+            app.FocusTheActiveTab();
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_RIGHT);
+            app.WaitUntil(() => app.IsACloseButtonFocused, () => "setup: Right did not go to the close button; focus is on " + app.FocusedDescription);
+            app.Settle();
+            var rendered = app.BodiesRendered;
+
+            OsInput.PressKey(key);
+
+            app.WaitUntil(() => !app.Tabs.Contains(open[1].Subject, System.StringComparison.Ordinal), () => "the tab is still open; the tabs are " + app.Tabs);
+            app.WaitForABody(rendered);
+            CheckReading(app, open[2]);
+        });
+    }
+
+    /// <summary>On a tab's name, Enter shows it and closes nothing.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void EnterOnATabShowsItsMessage()
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            var open = OpenThree(app, MessageOpenMode.Tab, 1);
+            app.FocusTheActiveTab();
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_RIGHT);
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_RIGHT);
+            app.WaitUntil(() => app.FocusedTab == open[2].Subject && !app.IsACloseButtonFocused, () => "setup: Right did not go to the next tab; focus is on " + app.FocusedDescription);
+            app.Settle();
+            var rendered = app.BodiesRendered;
+
+            OsInput.PressKey(OsInput.VK_RETURN);
+
+            app.WaitForABody(rendered);
+            Assert.Equal($"Messages, {open[0].Subject}, {open[1].Subject}, *{open[2].Subject}", app.Tabs);
+            CheckReading(app, open[2]);
+        });
+    }
+
+    /// <summary>A message still loading when the list takes its tab's place is dropped, not shown over the list.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(MessageOpenMode.Tab, "Ctrl+W")]
+    [InlineData(MessageOpenMode.ReadingPane, "Ctrl+W")]
+    [InlineData(MessageOpenMode.Tab, "Escape")]
+    [InlineData(MessageOpenMode.Tab, "Ctrl+Alt+3")]
+    public void AMessageStillLoadingDoesNotComeBackOverTheList(MessageOpenMode mode, string way)
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            var message = app.Messages[1];
+            app.OpenInTabs(mode, message);
+            var loading = app.HoldTheLoadOf(message);
+            app.ShowTheActiveTabAgain();
+            app.Settle();
+            Assert.False(app.IsMessageOpen, "setup: the message did not wait.");
+            Assert.True(app.IsBusy, "setup: nothing is loading.");
+            app.FocusTheActiveTab();
+            app.Settle();
+
+            switch (way)
+            {
+                case "Ctrl+W": OsInput.PressCtrlKey(OsInput.VK_W); break;
+                case "Escape": OsInput.PressKey(OsInput.VK_ESCAPE); break;
+                default: OsInput.PressCtrlAltKey(OsInput.VK_3); break;
+            }
+
+            app.WaitUntil(() => app.FocusedMessage == message, () => "focus is not on the message's row; it is on " + app.FocusedDescription);
+            Assert.False(app.IsBusy, "the message is still said to be loading.");
+            var rendered = app.BodiesRendered;
+            loading.SetResult();
+            app.Settle();
+            Assert.False(app.IsMessageOpen, "the message opened over the list.");
+            Assert.Equal(rendered, app.BodiesRendered);
+            Assert.True(app.FocusedMessage == message, "focus left the row; it is on " + app.FocusedDescription);
+            CheckDownMoves(app);
+        });
+    }
+
+    /// <summary>The palette gives focus back as it closes, when the next message may still be on its way.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(MessageOpenMode.Tab)]
+    [InlineData(MessageOpenMode.ReadingPane)]
+    public void CloseTabFromThePaletteGoesToANextMessageThatIsSlow(MessageOpenMode mode)
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            var open = OpenThree(app, mode, 1);
+            var loading = app.HoldTheLoadOf(open[2]);
+            app.ClickInTheMessageBody();
+
+            MouseClickInputTests.ChooseFromThePalette(app, "tabs.close");
+            app.WaitUntil(() => app.Tabs.Contains("*" + open[2].Subject, System.StringComparison.Ordinal), () => "the tab did not close; the tabs are " + app.Tabs);
+            app.WaitUntil(() => !app.HasOwnedWindow, "the palette did not close");
+            app.Settle();
+            Assert.False(app.IsMessageOpen, "setup: the message did not wait.");
+            var rendered = app.BodiesRendered;
+            loading.SetResult();
+
+            app.WaitForABody(rendered);
+            CheckReading(app, open[2]);
+        });
+    }
+
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(MessageOpenMode.Tab)]
+    [InlineData(MessageOpenMode.ReadingPane)]
+    public void CloseOtherTabsLeavesYouInTheMessage(MessageOpenMode mode)
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            var open = OpenThree(app, mode, 1);
+            app.ClickInTheMessageBody();
+            var rendered = app.BodiesRendered;
+
+            app.RunCommand("tabs.closeOthers");
+
+            app.WaitUntil(() => !app.Tabs.Contains(open[0].Subject, System.StringComparison.Ordinal), () => "the other tabs are still open: " + app.Tabs);
+            app.Settle();
+            Assert.Equal((mode == MessageOpenMode.Tab ? "Messages, *" : "*") + open[1].Subject, app.Tabs);
+            Assert.Equal(rendered, app.BodiesRendered);
+            CheckReading(app, open[1]);
+        });
+    }
+
+    /// <summary>The window takes focus, and closing it goes to the message's row, not to the tab left open.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(MessageOpenMode.Tab)]
+    [InlineData(MessageOpenMode.ReadingPane)]
+    public void MoveTabToNewWindowGoesToTheWindowAndBackToTheList(MessageOpenMode mode)
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            app.OpenInTabs(mode, app.Messages[1], app.Messages[2]);
+            app.ClickInTheMessageBody();
+
+            app.RunCommand("tabs.promote");
+
+            app.WaitUntil(() => app.IsAMessageWindowActive, () => "the message window did not take focus; it is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.False(app.IsMessageOpen, "a message is on show behind the window.");
+            OsInput.PressKey(OsInput.VK_ESCAPE);
+
+            app.WaitUntil(() => app.IsMainWindowActive && app.FocusedMessage == app.Messages[2],
+                          () => "closing the window did not go to the message's row; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal((mode == MessageOpenMode.Tab ? "*Messages, " : "") + app.Messages[1].Subject, app.Tabs);
+            CheckDownMoves(app);
+        });
+    }
+
+    /// <summary>Every tab goes when Settings stops opening messages in tabs, the one being read with them.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("readingPane")]
+    [InlineData("window")]
+    public void LeavingTabModeInSettingsWhileReadingGoesToTheList(string mode)
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            app.OpenInTabs(MessageOpenMode.Tab, app.Messages[1]);
+            app.ClickInTheMessageBody();
+
+            app.ChooseInSettingsHowMessagesOpen(mode);
+
+            app.WaitUntil(() => app.FocusedMessage == app.Messages[1], () => "focus is not in the list; it is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal("", app.Tabs);
+            CheckDownMoves(app);
+        });
+    }
+
+    /// <summary>With no message to show, focus goes to the list rather than staying in the page that closed.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(MessageOpenMode.Tab)]
+    [InlineData(MessageOpenMode.ReadingPane)]
+    public void ANextMessageThatCannotBeLoadedLeavesYouInTheList(MessageOpenMode mode)
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            var open = OpenThree(app, mode, 1);
+            app.LoseTheBodyOf(open[2]);
+
+            OsInput.PressCtrlKey(OsInput.VK_W);
+
+            app.WaitUntil(() => app.FocusedMessage == open[2], () => "focus is not in the list; it is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.False(app.IsMessageOpen, "a message is open.");
+            CheckDownMoves(app);
+        });
+    }
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void CtrlAltThreeGoesToTheTreeInConversations()
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            app.OpenInTabs(MessageOpenMode.Tab, app.Messages[1]);
+            app.ShowConversations();
+            app.Settle();
+            Assert.True(app.BodyHasFocus, "setup: focus is not in the message; it is on " + app.FocusedDescription);
+
+            OsInput.PressCtrlAltKey(OsInput.VK_3);
+
+            app.WaitUntil(() => app.FocusedConversationIndex >= 0, () => "focus is not in the tree; it is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal("*Messages, " + app.Messages[1].Subject, app.Tabs);
+            CheckAnArrowKeyMovesInTheTree(app);
+        });
+    }
+
+    private static void CheckAnArrowKeyMovesInTheTree(AppUnderMouse app)
+    {
+        var from = app.FocusedConversationIndex;
+        OsInput.PressKey(from == 0 ? OsInput.VK_DOWN : OsInput.VK_UP);
+        app.WaitUntil(() => app.FocusedConversationIndex >= 0 && app.FocusedConversationIndex != from,
+                      () => "the arrow key did nothing; focus is on " + app.FocusedDescription);
     }
 
     /// <summary>Opens three messages in tabs, goes to one of them, and puts focus in its header.</summary>

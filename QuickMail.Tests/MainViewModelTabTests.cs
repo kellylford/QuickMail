@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using QuickMail.Models;
 using QuickMail.ViewModels;
 using Xunit;
@@ -32,7 +33,7 @@ public class MainViewModelTabTests
         Subject    = subject,
     };
 
-    private static MainViewModel MakeVm(MessageOpenMode mode)
+    private static MainViewModel MakeVm(MessageOpenMode mode, StubLocalStoreService? store = null)
     {
         var config = new StubConfigService();
         var model = config.Load();
@@ -41,7 +42,7 @@ public class MainViewModelTabTests
 
         return new MainViewModel(
             new StubImapMailService(), new StubAccountService(), new StubCredentialService(),
-            new StubLocalStoreService(), new StubOAuthService(), new StubSyncService(), config,
+            store ?? new StubLocalStoreService(), new StubOAuthService(), new StubSyncService(), config,
             new StubCommandRegistry(), new StubViewService(), new StubRuleService(), new StubSmtpService());
     }
 
@@ -256,6 +257,72 @@ public class MainViewModelTabTests
         Assert.Equal(1, MessageTabCount(vm));
         Assert.True(Assert.Single(focusLeft));
         Assert.False(vm.IsLeavingTabWithoutFocus);
+    }
+
+    /// <summary>A message still loading when the list takes its tab's place is dropped. It used to open over the list,
+    /// empty, and be marked read, as the closed tab's row had just been selected.</summary>
+    [Theory]
+    [InlineData(MessageOpenMode.Tab, "close")]
+    [InlineData(MessageOpenMode.Tab, "to the list")]
+    [InlineData(MessageOpenMode.Tab, "by number")]
+    [InlineData(MessageOpenMode.Tab, "to a window")]
+    [InlineData(MessageOpenMode.ReadingPane, "close")]
+    [InlineData(MessageOpenMode.ReadingPane, "to a window")]
+    public async Task AMessageStillLoadingIsDroppedWhenTheListTakesItsTabsPlace(MessageOpenMode mode, string way)
+    {
+        var loading = new TaskCompletionSource();
+        var store = new StubLocalStoreService { HoldDetails = loading };
+        var vm = MakeVm(mode, store);
+        vm.SelectedAccount = new AccountModel { Id = Guid.NewGuid() };
+        var message = Msg("1", accountId: vm.SelectedAccount.Id);
+        vm.Messages.Add(message);
+        vm.OpenMessageTab(message);
+        var tab = (MessageTabViewModel)vm.ActiveTab!;
+        var load = vm.ShowTabMessageAsync(tab);
+        Assert.True(vm.IsBusy);
+        Assert.Equal("Loading message…", vm.StatusText);
+
+        switch (way)
+        {
+            case "close": vm.CloseTab(tab); break;
+            case "to the list": vm.ActivateMessageListTab(); break;
+            case "by number": vm.ActivateTabByIndex(1); break;
+            default: vm.CloseTabMovingToWindow(tab); break;
+        }
+
+        Assert.False(vm.IsBusy);
+        Assert.Equal("", vm.StatusText);
+        loading.SetResult();
+        await load;
+        Assert.False(vm.IsMessageOpen);
+        Assert.Null(vm.MessageDetail);
+        Assert.False(message.IsRead);
+        Assert.True(tab.IsOpening);   // so going back to it opens it
+        Assert.Equal("", vm.StatusText);
+    }
+
+    /// <summary>Going from a loading tab to another one loads that one: only the list drops a load.</summary>
+    [Fact]
+    public async Task ClosingALoadingTabShowsTheNextOne()
+    {
+        var loading = new TaskCompletionSource();
+        var vm = MakeVm(MessageOpenMode.Tab, new StubLocalStoreService { HoldDetails = loading });
+        vm.SelectedAccount = new AccountModel { Id = Guid.NewGuid() };
+        MailMessageSummary first = Msg("1", accountId: vm.SelectedAccount.Id), second = Msg("2", accountId: vm.SelectedAccount.Id);
+        vm.OpenMessageTab(second);
+        vm.OpenMessageTab(first);
+        var closing = vm.ShowTabMessageAsync((MessageTabViewModel)vm.ActiveTab!);
+
+        vm.CloseTab(vm.ActiveTab!);
+        var next = vm.ShowTabMessageAsync((MessageTabViewModel)vm.ActiveTab!);
+        Assert.True(vm.IsBusy);
+        loading.SetResult();
+        await Task.WhenAll(closing, next);
+
+        Assert.True(vm.IsMessageOpen);
+        Assert.Same(second, vm.SelectedMessage);
+        Assert.False(first.IsRead);
+        Assert.False(vm.IsBusy);
     }
 
     [Fact]

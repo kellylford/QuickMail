@@ -1121,7 +1121,7 @@ public class MouseClickInputTests
         });
     }
 
-    private static void ChooseFromThePalette(AppUnderMouse app, string commandId)
+    internal static void ChooseFromThePalette(AppUnderMouse app, string commandId)
     {
         OsInput.PressKeyWith(OsInput.VK_P, ctrl: true, shift: true);
         app.WaitUntil(() => app.HasOwnedWindow, "the command palette did not open");
@@ -2566,6 +2566,38 @@ public class MouseClickInputTests
             TabOf(message).Detail = null;
             return Store.HoldDetails = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         });
+
+        public bool IsBusy => On(() => _vm.IsBusy);
+
+        /// <summary>Loads the active tab's message again, as opening it from the list does.</summary>
+        public void ShowTheActiveTabAgain() => On(() => { _vm.OpenMessageTab(((MessageTabViewModel)_vm.ActiveTab!).Summary); });
+
+        public bool IsACloseButtonFocused => On(() => System.Windows.Input.Keyboard.FocusedElement is Button { Tag: MessageTabViewModel });
+
+        /// <summary>The server has no body for a message not yet loaded.</summary>
+        public void LoseTheBodyOf(MailMessageSummary message) => On(() =>
+        {
+            TabOf(message).Detail = null;
+            _mail.NoBodies = true;
+        });
+
+        /// <summary>
+        /// Opens Settings, chooses how messages open, and saves with Enter. Queued, not waited for: after focus has been
+        /// dealt with, Settings goes on to the Application's windows, which belong to another thread in this harness.
+        /// </summary>
+        public void ChooseInSettingsHowMessagesOpen(string mode)
+        {
+            _ = _dispatcher.InvokeAsync(() => _registry.FindById("settings.open")!.Execute());
+            WaitUntil(() => On(() => _window.OwnedWindows.OfType<SettingsDialog>().Any(w => w.IsActive)), "Settings did not open");
+            Settle();
+            On(() => { ((SettingsViewModel)_window.OwnedWindows.OfType<SettingsDialog>().Single().DataContext).MessageOpenMode = mode; });
+            OsInput.PressKey(OsInput.VK_RETURN);
+            WaitUntil(() => !HasOwnedWindow, "Settings did not close");
+        }
+
+        /// <summary>A message window is up and has the keyboard. It is no owned window of the main one.</summary>
+        public bool IsAMessageWindowActive => On(() => PresentationSource.CurrentSources.OfType<HwndSource>()
+            .Any(s => s.RootVisual is MessageWindow { IsActive: true }));
 
         /// <summary>Closes the active tab and moves focus in the same turn, before the next message can have loaded.</summary>
         public void CloseActiveTabAndGoTo(string to)
