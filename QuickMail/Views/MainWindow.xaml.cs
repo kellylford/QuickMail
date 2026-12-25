@@ -9527,7 +9527,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // while a failed or refused move leaves it alone, and a landing armed for a rebuild that never
         // comes would pull the user back to this row on the next background sync.
         var moved = new List<MailMessageSummary>();
-        await _vm.MoveSelectedMessagesToFolderAsync(messages, destination, movedOut: moved);
+        await _vm.MoveSelectedMessagesToFolderAsync(messages, destination, movedOut: moved, report: report);
         return moved.Count > 0;
     }
 
