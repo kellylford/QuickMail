@@ -7460,7 +7460,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     }
 
     /// <summary>
-    /// Shows the tab chosen in the strip: with the mouse, by a screen reader, or with a key the list handles itself.
+    /// Shows the tab chosen in the strip with the mouse or by a screen reader. Enter and the number keys choose one too.
     /// The strip's selection is not bound to the active tab, because the arrow keys select a tab without showing it.
     /// While they made it the active one, commands acted on a tab that wasn't on show (#1523).
     /// </summary>
