@@ -12153,7 +12153,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 : $"Those messages are already in {destination.DisplayName}.");
             return false;
         }
-        if (!CanTakeMessagesInto(messages, destination, move: true)) return false;
+        if (!CanTakeMessagesInto(messages, destination, move: true, report)) return false;
 
         var label  = messages.Count == 1 ? "message" : $"{messages.Count} messages";
         // A single move is silent, as a single delete is (#667): it would talk over the message being read.
@@ -12250,7 +12250,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 : $"Those messages are already in {destination.DisplayName}.");
             return false;
         }
-        if (!CanTakeMessagesInto(messages, destination, move: false)) return false;
+        if (!CanTakeMessagesInto(messages, destination, move: false, report)) return false;
 
         var label  = messages.Count == 1 ? "message" : $"{messages.Count} messages";
         StatusText = $"Copying {label}…";
@@ -12302,12 +12302,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// destination's account cannot take messages from elsewhere (Microsoft 365 for now: Graph files a
     /// message created from its original as a draft).
     /// </summary>
-    private bool CanTakeMessagesInto(IReadOnlyList<MailMessageSummary> messages, MailFolderModel destination, bool move)
+    private bool CanTakeMessagesInto(IReadOnlyList<MailMessageSummary> messages, MailFolderModel destination, bool move,
+        Action<string, AnnouncementCategory>? report)
     {
         if (messages.All(m => m.AccountId == destination.AccountId) || _imap.CanAppendMessages(destination.AccountId))
             return true;
-        SetStatus($"Messages from another account cannot be {(move ? "moved" : "copied")} into " +
-                  $"{DestinationLabel(messages, destination)} yet.", AnnouncementCategory.Result);
+        SetStatusAndReport($"Messages from another account cannot be {(move ? "moved" : "copied")} into " +
+                           $"{DestinationLabel(messages, destination)} yet.", AnnouncementCategory.Result, report);
         _sounds?.Play(SoundEvent.ActionFailed);
         return false;
     }

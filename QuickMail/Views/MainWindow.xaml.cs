@@ -6737,7 +6737,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     private void SayWhereFocusIs(string text, AnnouncementCategory category)
     {
-        if (_menuEnteredFromBody || _paletteRestoresFocus)
+        // The same wait when the command has just closed the message focus was in: focus is about to go to the list.
+        if (_menuEnteredFromBody || _paletteRestoresFocus || (_messageBodyHasFocus && !_vm.IsMessageOpen))
             Dispatcher.InvokeAsync(Say, DispatcherPriority.Background);
         else
             Say();
@@ -9754,6 +9755,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private async Task<bool> FileMessagesAsync(IReadOnlyList<MailMessageSummary> messages,
         MailFolderModel? destination, bool copy, string pickerTitle)
     {
+        var report = ReportIfReading();   // before the picker, which takes the menu's or palette's place
         if (destination == null)
         {
             if (!FoldersAreReady()) return false;
@@ -9765,7 +9767,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             destination = picker.SelectedFolder;
         }
 
-        if (copy) return await _vm.CopySelectedMessagesToFolderAsync(messages, destination);
+        if (copy) return await _vm.CopySelectedMessagesToFolderAsync(messages, destination, report);
 
         // Lands focus only if rows actually left: a partial move rebuilds the view as a full one does,
         // while a failed or refused move leaves it alone, and a landing armed for a rebuild that never
