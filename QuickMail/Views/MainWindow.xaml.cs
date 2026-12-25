@@ -3159,8 +3159,49 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         NoteWhereTheUserIs(e.OldFocus);
         if (IsInMenuOrToolbar(e.NewFocus)) _origin.EnteredBar(IsInListContextMenu(e.NewFocus) ? FocusPlace.Elsewhere : ComingFrom(e.OldFocus));
         else LeaveBar();
+        var backToTheMessage = NoteTheWayBackToTheMessage(e.NewFocus);
         _messageBodyHasFocus = MessageBodyFocusFlag.AfterWpfFocus(e.NewFocus, MessageBody);
         NoteWhereTheUserIs(e.NewFocus);
+        // Last: giving the message focus comes back through here.
+        if (backToTheMessage) GiveFocusBackAfterTheBar();
+    }
+
+    /// <summary>Set from going into a menu or the toolbar from the message body until focus comes out again.</summary>
+    private bool _barEnteredFromBody;
+
+    /// <summary>
+    /// Keeps a menu or the toolbar, used from the message body, from giving focus back to a control left before it
+    /// (#1473). They give it to the window's logical focus, which a click in the page does not move, so it can
+    /// still name a folder in the tree. Forgotten on the way in, focus comes back to the window itself.
+    /// </summary>
+    /// <returns>Whether this is focus coming back that way: on to the message with it. Focus on any control was
+    /// put there by a command or the user, and stays.</returns>
+    private bool NoteTheWayBackToTheMessage(object? newFocus)
+    {
+        if (IsInMenuOrToolbar(newFocus))
+        {
+            // Not the status bar, which counts as the message for commands (#1469): focus goes back there.
+            if (!IsMessageBodyFocused) return false;
+            _barEnteredFromBody = true;
+            // Already the message when F6 or Enter put focus there, and WPF gives it back by itself.
+            if (!ReferenceEquals(FocusManager.GetFocusedElement(this), MessageBody))
+                FocusManager.SetFocusedElement(this, null);
+            return false;
+        }
+        if (!_barEnteredFromBody) return false;
+        var onTheWindow = ReferenceEquals(newFocus, this);
+        // In another window by now: this comes again when they are back in this one.
+        if (onTheWindow && !IsActive) return false;
+        _barEnteredFromBody = false;
+        return onTheWindow;
+    }
+
+    // At once, not queued: the command chosen runs after this, and has to find focus in the message, as it does
+    // when WPF gives it back there. Dialogs, the palette and Delete all go by that.
+    private void GiveFocusBackAfterTheBar()
+    {
+        if (_vm.IsMessageOpen) ReturnFocusToMessageBody();
+        else ReturnFocusToMessageList();   // it closed while the menu was open
     }
 
     // The status bar, the toolbar and the menus are only passed through: they leave the note as it is.

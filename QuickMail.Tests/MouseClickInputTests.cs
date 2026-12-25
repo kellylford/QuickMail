@@ -564,39 +564,294 @@ public class MouseClickInputTests
 
     [StaFact(Skip = InputTests.SkipReason,
              SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
-    public void TheMenuUsedTwiceFromAMessageBodyNeverEmptiesTheTreesAccountUnasked()
+    public void TheMenuUsedTwiceFromAMessageBodyEmptiesTheOpenFoldersAccountBothTimes()
     {
-        // The first use can leave focus in the folder tree, on another account's folder (#1473), and
-        // the second then goes by that account. With the question turned off nothing used to say so.
+        // The first use left focus in the folder tree, on another account's folder, and the second went by
+        // that account (#1473).
         Run(app =>
         {
-            app.ClickFolderLabel(app.Inbox);
-            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
-            app.Settle();
-            app.AddAnotherAccountsFolder("Nested", "Clients");
-            app.ListTheMessages();
-            app.Settle();
-            app.OpenMessageWithItsBody(app.Messages[0]);
-            app.FocusFolder(app.Inbox);
-            app.Settle();
-            OsInput.PressKey(OsInput.VK_END);
-            app.WaitUntil(() => app.FocusedTreeItemLabel == "Clients",
-                          () => "End did not move to Clients; focus is on " + app.FocusedTreeItemLabel);
-            app.Settle();
-            app.ClickInTheMessageBody();
+            ReadWithTheFolderTreeOnAnotherAccount(app);
             var asked = app.RecordQuestions(answer: false);
             app.TurnOffTheTrashQuestion();
+            for (var time = 1; time <= 2; time++)
+            {
+                var count = time;
+                AskToEmptyTrash(app, "menu");
+                app.WaitUntil(() => app.TrashesEmptied == count, () => $"time {count}: the open folder's account was not emptied; focus is on " + app.FocusedDescription);
+                app.Settle();
+                Assert.Empty(asked);
+                AssertTheNextKeyGoesToTheMessage(app, $"time {count}");
+            }
+        });
+    }
 
-            AskToEmptyTrash(app, "menu");
-            app.WaitUntil(() => app.TrashesEmptied == 1, () => "the open folder's account was not emptied; focus is on " + app.FocusedDescription);
-            app.Settle();
-            Assert.Empty(asked);
+    /// <summary>
+    /// Reading a message in Work's Inbox after a click in its page, with the folder tree left on another account's
+    /// folder. WPF still names that folder as where to give focus back to, which is the fault's starting point (#1473).
+    /// </summary>
+    private static void ReadWithTheFolderTreeOnAnotherAccount(AppUnderMouse app)
+    {
+        app.ClickFolderLabel(app.Inbox);
+        app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "setup: the click did not open Inbox");
+        app.Settle();
+        app.AddAnotherAccountsFolder("Nested", "Clients");
+        app.ListTheMessages();
+        app.Settle();
+        app.OpenMessageWithItsBody(app.Messages[0]);
+        app.FocusFolder(app.Inbox);
+        app.Settle();
+        OsInput.PressKey(OsInput.VK_END);
+        app.WaitUntil(() => app.FocusedTreeItemLabel == "Clients",
+                      () => "setup: End did not move to Clients; focus is on " + app.FocusedTreeItemLabel);
+        app.Settle();
+        app.ClickInTheMessageBody();
+        Assert.Equal("Clients", app.LogicallyFocusedFolder);
+    }
 
-            AskToEmptyTrash(app, "menu");
-            app.WaitUntil(() => asked.Count == 1, () => "the second time nothing was asked; focus is on " + app.FocusedDescription);
+    /// <summary>A real key press arrives in the message's page, which is what being in the message means.</summary>
+    private static void AssertTheNextKeyGoesToTheMessage(AppUnderMouse app, string after)
+    {
+        app.Settle();
+        var before = app.EndKeysInThePage();
+        OsInput.PressKey(OsInput.VK_END);
+        app.WaitUntil(() => app.EndKeysInThePage() == before + 1,
+                      () => after + ": End did not reach the message; focus is on " + app.FocusedDescription);
+    }
+
+    /// <summary>Escape until no menu is open and the menu bar has let go of focus.</summary>
+    private static void EscapeFromTheMenus(AppUnderMouse app)
+    {
+        app.Settle();
+        OsInput.PressKey(OsInput.VK_ESCAPE);
+        app.WaitUntil(() => !app.IsAMenuOpen, "Escape did not close the menu");
+        app.Settle();
+        // Escape in an open menu goes to the menu bar first, as in any Windows app.
+        if (app.IsMenuBarFocused) OsInput.PressKey(OsInput.VK_ESCAPE);
+        app.WaitUntil(() => !app.IsMenuBarFocused, () => "Escape did not leave the menu bar; focus is on " + app.FocusedDescription);
+    }
+
+    private static void OpenTheMessageMenu(AppUnderMouse app, bool byMouse = false)
+    {
+        if (byMouse) app.ClickMenu("_Message");
+        else OsInput.PressAltKey(OsInput.VK_M);
+        app.WaitUntil(() => app.IsAMenuOpen, () => "the Message menu did not open; focus is on " + app.FocusedDescription);
+        // An item that opens under the pointer takes focus (#864).
+        if (byMouse) OsInput.ParkPointer();
+        app.Settle();
+    }
+
+    [StaTheory(Skip = InputTests.MouseSkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("Alt")]
+    [InlineData("the Message menu")]
+    [InlineData("the Message menu by mouse")]
+    [InlineData("a toolbar button's menu")]
+    [InlineData("a toolbar button's dialog")]
+    [InlineData("the palette")]
+    [InlineData("the palette from its menu")]
+    [InlineData("another window, from the open menu")]
+    public void BackingOutWhileReadingGoesBackToTheMessage(string of)
+    {
+        Run(app =>
+        {
+            ReadWithTheFolderTreeOnAnotherAccount(app);
+            switch (of)
+            {
+                case "Alt":
+                    OsInput.PressKey(OsInput.VK_MENU);
+                    app.WaitUntil(() => app.IsMenuBarFocused, () => "Alt did not go to the menu bar; focus is on " + app.FocusedDescription);
+                    EscapeFromTheMenus(app);
+                    break;
+                case "the Message menu" or "the Message menu by mouse":
+                    OpenTheMessageMenu(app, byMouse: of.EndsWith("mouse", StringComparison.Ordinal));
+                    EscapeFromTheMenus(app);
+                    break;
+                case "a toolbar button's menu":
+                    app.FocusToolbarButton("SyncRangeButton");
+                    app.Settle();
+                    OsInput.PressKey(OsInput.VK_SPACE);
+                    app.WaitUntil(() => app.IsSyncRangeMenuFocused, () => "Space did not open the button's menu; focus is on " + app.FocusedDescription);
+                    app.Settle();
+                    OsInput.PressKey(OsInput.VK_ESCAPE);
+                    app.WaitUntil(() => !app.IsSyncRangeMenuFocused, "Escape did not close the button's menu");
+                    break;
+                case "a toolbar button's dialog":
+                    app.FocusToolbarButton("Accounts");
+                    app.Settle();
+                    OsInput.PressKey(OsInput.VK_SPACE);
+                    BackOutOfTheWindow(app);
+                    break;
+                case "the palette":
+                    OsInput.PressKeyWith(OsInput.VK_P, ctrl: true, shift: true);
+                    BackOutOfTheWindow(app);
+                    break;
+                case "the palette from its menu":
+                    OsInput.PressAltKey(OsInput.VK_T);
+                    app.WaitUntil(() => app.IsAMenuOpen, () => "Alt+T opened no menu; focus is on " + app.FocusedDescription);
+                    app.Settle();
+                    OsInput.PressKey(OsInput.VK_P);
+                    BackOutOfTheWindow(app);
+                    break;
+                default:
+                    OpenTheMessageMenu(app);
+                    app.SwitchToAnotherWindowAndBack();
+                    break;
+            }
+            AssertTheNextKeyGoesToTheMessage(app, of);
+        });
+    }
+
+    private static void BackOutOfTheWindow(AppUnderMouse app)
+    {
+        app.WaitUntil(() => app.HasOwnedWindow && !app.IsMainWindowActive, "no window opened over the main one");
+        app.Settle();
+        OsInput.PressKey(OsInput.VK_ESCAPE);
+        app.WaitUntil(() => !app.HasOwnedWindow && app.IsMainWindowActive, "Escape did not close the window");
+    }
+
+    [StaTheory(Skip = InputTests.MouseSkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("menu")]
+    [InlineData("menu by mouse")]
+    [InlineData("toolbar")]
+    [InlineData("toolbar by mouse")]
+    [InlineData("palette")]
+    [InlineData("a question from the menu")]
+    [InlineData("a question from the toolbar")]
+    public void ACommandThatLeavesTheMessageOpenGoesBackToIt(string way)
+    {
+        Run(app =>
+        {
+            ReadWithTheFolderTreeOnAnotherAccount(app);
+            if (way.StartsWith("a question", StringComparison.Ordinal))
+            {
+                // The app's own message box, answered with a real key.
+                app.PutMailInTheTrash();
+                AskToEmptyTrash(app, way.EndsWith("menu", StringComparison.Ordinal) ? "menu" : "toolbar");
+                app.WaitUntil(() => !app.IsMainWindowActive, "Empty Trash asked nothing");
+                app.Settle();
+                OsInput.PressKey(OsInput.VK_N);
+                app.WaitUntil(() => app.IsMainWindowActive, "N did not answer the question");
+            }
+            else if (way.StartsWith("menu", StringComparison.Ordinal))
+            {
+                OpenTheMessageMenu(app, byMouse: way != "menu");
+                app.ChooseOpenMenuItem("mail.copyMessages");
+                app.WaitUntil(() => app.MessagesOnTheClipboard.Count == 1, "Copy copied nothing");
+                Assert.Equal([app.Messages[0].MessageId], app.MessagesOnTheClipboard);
+            }
+            else
+            {
+                var asked = app.RecordQuestions(answer: false);
+                AskToEmptyTrash(app, way);
+                app.WaitUntil(() => asked.Count == 1, () => "nothing was asked; focus is on " + app.FocusedDescription);
+            }
+            AssertTheNextKeyGoesToTheMessage(app, way);
+        });
+    }
+
+    /// <summary>Going back to the message is only for focus nobody put anywhere.</summary>
+    [StaTheory(Skip = InputTests.MouseSkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("the folder tree")]
+    [InlineData("the message list")]
+    [InlineData("the toolbar, after another window")]
+    public void GoingSomewhereElseFromTheToolbarWhileReadingStaysThere(string place)
+    {
+        Run(app =>
+        {
+            ReadWithTheFolderTreeOnAnotherAccount(app);
+            app.FocusToolbarButton("Empty Trash");
             app.Settle();
-            Assert.Contains("the Trash of Nested.", asked.Last(), StringComparison.Ordinal);
-            Assert.Equal(1, app.TrashesEmptied);
+            Assert.True(app.IsToolbarFocused, "focus did not stay on the toolbar; it is on " + app.FocusedDescription);
+            Func<bool> there = () => app.IsToolbarFocused;
+            if (place == "the folder tree")
+            {
+                OsInput.PressCtrlKey(OsInput.VK_2);
+                there = () => app.FocusedTreeItemLabel == app.Inbox.Label;
+            }
+            else if (place == "the message list")
+            {
+                OsInput.PressCtrlKey(OsInput.VK_3);
+                there = () => app.FocusedMessage is not null;
+            }
+            else app.SwitchToAnotherWindowAndBack();
+            app.WaitUntil(there, () => "focus did not go to " + place + "; it is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.True(there(), "focus did not stay in " + place + "; it is on " + app.FocusedDescription);
+            Assert.True(app.IsMessageOpen, "the message closed, so this proves nothing.");
+        });
+    }
+
+    /// <summary>The status bar counts as the message for commands (#1469), but a menu opened there goes back there.</summary>
+    [StaFact(Skip = InputTests.MouseSkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void BackingOutOfAMenuOpenedFromTheStatusBarStaysInTheStatusBar()
+    {
+        Run(app =>
+        {
+            ReadWithTheFolderTreeOnAnotherAccount(app);
+            app.PressF6To("the status bar", () => app.IsStatusBarFocused);
+            OpenTheMessageMenu(app);
+            EscapeFromTheMenus(app);
+            app.Settle();
+            Assert.True(app.IsStatusBarFocused, "focus is on " + app.FocusedDescription);
+        });
+    }
+
+    [StaFact(Skip = InputTests.MouseSkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void AMessageThatClosesWhileItsMenuIsOpenLeavesFocusInTheList()
+    {
+        Run(app =>
+        {
+            app.ReadOneMessageWithAnotherSelected();
+            OpenTheMessageMenu(app);
+            app.CloseTheMessage();
+            app.Settle();
+            EscapeFromTheMenus(app);
+            app.WaitUntil(() => app.FocusedMessage == app.Messages[2], () => "focus is on " + app.FocusedDescription);
+            // And the arrow keys work there.
+            OsInput.PressKey(OsInput.VK_DOWN);
+            app.WaitUntil(() => app.FocusedMessage == app.Messages[3], () => "Down went to " + app.FocusedDescription);
+        });
+    }
+
+    /// <summary>
+    /// One message is open and another selected in the list. After Save from the menu, a second command goes by the
+    /// open message too: focus used to go back to the list's row, and Delete took that one (#1473).
+    /// </summary>
+    [StaTheory(Skip = InputTests.MouseSkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("menu")]
+    [InlineData("key")]
+    public void DeleteAfterSaveFromTheMenuStillTakesTheOpenMessage(string way)
+    {
+        Run(app =>
+        {
+            app.ReadOneMessageWithAnotherSelected();
+            app.SaveAsTextIntoAnEmptyFolder();
+            app.Mail.BodiesAsked.Clear();
+            OsInput.PressAltKey(OsInput.VK_F);
+            app.WaitUntil(() => app.IsFileMenuOpen, () => "Alt+F opened no menu; focus is on " + app.FocusedDescription);
+            app.Settle();
+            app.ChooseOpenMenuItem("mail.save");
+            app.WaitUntil(() => !app.Mail.BodiesAsked.IsEmpty, () => "Save saved nothing; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal([app.Messages[0].MessageId], app.Mail.BodiesAsked.Distinct());
+            Assert.True(app.IsMainWindowActive, "Save left another window in front.");
+
+            if (way == "key") OsInput.PressKey(OsInput.VK_DELETE);
+            else
+            {
+                OpenTheMessageMenu(app);
+                app.ChooseOpenMenuItem("mail.delete");
+            }
+            app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "nothing was deleted; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal([app.Messages[0].MessageId], app.Mail.Trashed);
+            app.WaitUntil(() => app.FocusedMessage == app.Messages[2],
+                          () => "focus did not go to the selected message; it is on " + app.FocusedDescription);
         });
     }
 
@@ -953,6 +1208,7 @@ public class MouseClickInputTests
             app.Settle();
             Assert.Equal([expected], app.Mail.MovedTo);
             Assert.Equal([cut], app.Mail.Moved);
+            if (backInTheMessage) AssertTheNextKeyGoesToTheMessage(app, "Paste Messages");
         });
     }
 
@@ -2394,7 +2650,34 @@ public class MouseClickInputTests
         });
 
         private Button ToolbarButton(string text) => ((ToolBar)_window.FindName("MainToolbar")).Items.OfType<Button>()
-            .Single(b => Equals(b.Content, text));
+            .Single(b => Equals(b.Content, text) || b.Name == text);
+
+        /// <summary>Clicks a menu in the menu bar, by its header.</summary>
+        public void ClickMenu(string header) => Click(() => TopMenu(header), hit => IsWithin(hit, TopMenu(header)));
+
+        private MenuItem TopMenu(string header) => Find<Menu>("MainMenuBar").Items.OfType<MenuItem>().Single(m => Equals(m.Header, header));
+
+        public bool IsMenuBarFocused => On(() => Find<Menu>("MainMenuBar").IsKeyboardFocusWithin);
+
+        public bool IsSyncRangeMenuFocused => On(() => Find<Button>("SyncRangeButton").ContextMenu is { IsOpen: true, IsKeyboardFocusWithin: true });
+
+        /// <summary>The open message closes by itself, as when a sync finds it gone.</summary>
+        public void CloseTheMessage() => On(() =>
+        {
+            _vm.MessageDetail = null;
+            _vm.IsMessageOpen = false;
+        });
+
+        /// <summary>How many times End has been pressed in the message's page since this was first asked.</summary>
+        public int EndKeysInThePage()
+        {
+            const string script = "(function () { if (window.endKeys === undefined) { window.endKeys = 0; " +
+                "document.addEventListener('keydown', function (e) { if (e.key === 'End') window.endKeys++; }, true); } " +
+                "return window.endKeys; })()";
+            var answer = On(() => Body.CoreWebView2.ExecuteScriptAsync(script));
+            WaitUntil(() => answer.IsCompleted, "the message's page did not answer");
+            return int.Parse(answer.Result, System.Globalization.CultureInfo.InvariantCulture);
+        }
 
         public void ClickEmptyTrashButton() => ClickToolbarButton("Empty Trash");
 
