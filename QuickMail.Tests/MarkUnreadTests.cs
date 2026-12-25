@@ -377,23 +377,29 @@ public class MarkUnreadTests
     }
 
     [Fact]
-    public async Task WhileReadingTheMarkItemsAreAvailableWithNothingSelected()
+    public async Task WhileReadingTheMenuGoesByTheOpenMessageWithNothingSelected()
     {
         var f = await Fixture.CreateAsync();
         f.Vm.SelectedMessage = null;
         f.Vm.MessageTargetResolver = () => f.Target(reading: false);
-        f.Vm.RefreshMessageTarget();
-        Assert.False(f.Vm.HasMarkReadTarget);
-        Assert.False(f.Vm.HasMarkUnreadTarget);
+        f.Vm.RefreshMessageMenu(pasteInto: null);
+        Assert.True(f.Vm.MessageMenu.MarkRead);
+        Assert.True(f.Vm.MessageMenu.MarkUnread);
 
         await f.Vm.SelectMessageCommand.ExecuteAsync(f.Row("a"));
         f.Vm.SelectedMessage = null;   // a refresh or a filter took its row away
         f.Vm.MessageTargetResolver = () => f.Target(reading: true);
-        f.Vm.RefreshMessageTarget();
+        f.Vm.RefreshMessageMenu(pasteInto: null);
 
-        Assert.True(f.Vm.HasMarkReadTarget);
-        Assert.True(f.Vm.HasMarkUnreadTarget);
-        Assert.True(f.Vm.HasMessageTarget);   // and so are Move to Folder and the rest (#1469)
+        Assert.True(f.Vm.MessageMenu.MarkRead);   // it was read as it opened
+        Assert.False(f.Vm.MessageMenu.MarkUnread);
+        Assert.False(f.Vm.MessageMenu.Reply);     // and so are Reply and the rest (#1469)
+        Assert.False(f.Vm.MessageMenu.Delete);
+
+        await f.Vm.MarkMessagesUnreadAsync(f.Target(reading: true).Messages);
+        f.Vm.RefreshMessageMenu(pasteInto: null);
+        Assert.False(f.Vm.MessageMenu.MarkRead);
+        Assert.True(f.Vm.MessageMenu.MarkUnread);
     }
 
     [Fact]
@@ -402,10 +408,10 @@ public class MarkUnreadTests
         var f = await Fixture.CreateAsync();
 
         f.Vm.MessageTargetResolver = () => f.Vm.MessageTargetFor(false, null, () => [], folderTreeFocused: true);
-        f.Vm.RefreshMessageTarget();
+        f.Vm.RefreshMessageMenu(pasteInto: null);
 
-        Assert.True(f.Vm.HasMarkReadTarget);   // it marks the whole folder
-        Assert.False(f.Vm.HasMarkUnreadTarget);
+        Assert.False(f.Vm.MessageMenu.MarkRead);   // it marks the whole folder
+        Assert.True(f.Vm.MessageMenu.MarkUnread);
     }
 
     [Fact]
@@ -413,10 +419,10 @@ public class MarkUnreadTests
     {
         var views = Path.Combine(RepoRoot(), "QuickMail", "Views");
         var xaml = File.ReadAllText(Path.Combine(views, "MainWindow.xaml"));
-        foreach (var (click, flag) in new[] { ("MenuMarkRead_Click", "HasMarkReadTarget"), ("MenuMarkUnread_Click", "HasMarkUnreadTarget") })
-            Assert.Matches($@"Click=""{click}""\s+sc:CommandShortcut\.Id=""[\w.]+"">\s*<MenuItem\.Style>\s*<Style [^>]*>\s*<Style\.Triggers>\s*<DataTrigger Binding=""\{{Binding {flag}\}}""", xaml);
+        foreach (var (click, flag) in new[] { ("MenuMarkRead_Click", "MessageMenu.MarkRead"), ("MenuMarkUnread_Click", "MessageMenu.MarkUnread") })
+            Assert.Matches($@"Click=""{click}""\s+sc:CommandShortcut\.Id=""[\w.]+""\s+IsUnavailable=""\{{Binding {Regex.Escape(flag)}\}}""", xaml);
         var source = File.ReadAllText(Path.Combine(views, "MainWindow.xaml.cs"));
-        Assert.Matches(@"void MessageMenu_SubmenuOpened\([^}]*_vm\.RefreshMessageTarget\(\);", source);
+        Assert.Matches(@"void MessageMenu_SubmenuOpened\([^}]*RefreshMessageMenu\(\);\s+_vm\.WatchMessageMenu\(", source);
     }
 
     [Fact]

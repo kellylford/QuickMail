@@ -1129,6 +1129,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         SenderAddressRegionVisibility.RemoveValueChanged(SenderAddressStatusItem, SenderAddressStatusItem_VisibilityChanged);
         UnwireCalendarColumnFit(); // #547: the same, for the calendar list's font descriptors
         _trayIcon?.Dispose(); // remove the tray icon so it doesn't linger after exit
+        _vm.StopWatchingMessageMenu(); // the window can close with the menu open, and no SubmenuClosed
         // Cancels all in-flight VM operations (sync, prefetch, loads) and releases
         // their CTS handles. OnClosed, not OnClosing — the close cannot be cancelled here.
         _vm.Dispose();
@@ -4378,18 +4379,41 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             folderTreeFocused: place == FocusPlace.FolderTree);
     }
 
-    // Keeps the Message menu's Watch Conversation check state, and the Move/Copy to Folder dimming,
-    // honest: both targets can change without SelectedMessage changing (a group header selection),
-    // so they are recomputed as the menu opens.
+    // Keeps the Message menu's Watch Conversation check state, and which items are unavailable, honest: what
+    // the commands act on can change without SelectedMessage changing (a group header selection), so it is
+    // all recomputed as the menu opens.
     private void MessageMenu_SubmenuOpened(object sender, RoutedEventArgs e)
     {
-        _vm.RefreshWatchTarget();
-        _vm.RefreshMessageTarget();
-
         // SubmenuOpened bubbles: opening the Move to Folder submenu itself raises it here too, and
         // refilling that submenu as it opens would replace the items being shown.
-        if (ReferenceEquals(e.OriginalSource, sender))
-            FillMessageRecentFolderMenus((ItemsControl)sender);
+        if (!ReferenceEquals(e.OriginalSource, sender)) return;
+        FillMessageRecentFolderMenus((ItemsControl)sender);
+        // The menu can open before it has taken focus and recorded where the user came from: see RefreshMessageMenu.
+        RefreshMessageMenu();
+        _vm.WatchMessageMenu(QueueMessageMenuRefresh);
+    }
+
+    private void MessageMenu_SubmenuClosed(object sender, RoutedEventArgs e)
+    {
+        if (ReferenceEquals(e.OriginalSource, sender)) _vm.StopWatchingMessageMenu();
+    }
+
+    private void RefreshMessageMenu() =>
+        _origin.Run(_origin.Current ?? PlaceNow(), () => _vm.RefreshMessageMenu(PasteDestination().Folder));
+
+    private bool _messageMenuRefreshQueued;
+
+    // Something finished or arrived while the menu is open, such as a delete or the message being loaded.
+    // Queued: several of these change together, and in between they don't agree with each other.
+    private void QueueMessageMenuRefresh()
+    {
+        if (_messageMenuRefreshQueued) return;
+        _messageMenuRefreshQueued = true;
+        Dispatcher.InvokeAsync(() =>
+        {
+            _messageMenuRefreshQueued = false;
+            if (_vm.IsMessageMenuWatched) RefreshMessageMenu();
+        });
     }
 
     /// <summary>
@@ -9377,24 +9401,15 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         // The reading pane's (or tab's) message only. A message window has its own Grab Addresses, and
         // MessageDetail with nothing open is no message the user is looking at (#1016). Checked here, not
-        // only in the command's availability: the Message menu item runs this on Enter however it is styled,
-        // and says why it did nothing, as Load Pictures does.
+        // only where it is asked for: the message can close in between. The Message menu's item is unavailable
+        // without one, and doesn't get here (#1478).
         if (!_vm.IsMessageOpen || _vm.MessageDetail is not { } detail)
         {
             AccessibilityHelper.Announce(this, "No message is open.", interrupt: true, category: AnnouncementCategory.Result);
             return;
         }
 
-        var list = new InternetAddressList();
-        AddressParser.AddAddresses(list, detail.From);
-        AddressParser.AddAddresses(list, detail.To);
-        AddressParser.AddAddresses(list, detail.Cc);
-
-        var addresses = list.OfType<MailboxAddress>()
-            .Select(a => (Name: a.Name ?? string.Empty, a.Address))
-            .DistinctBy(x => x.Address, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
+        var addresses = MainViewModel.GrabbableAddresses(detail);
         if (addresses.Count == 0) return;
 
         new GrabAddressesDialog(addresses, _contactService) { Owner = this }.Show();
