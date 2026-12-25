@@ -17,6 +17,7 @@
 - If you type a group name that is already in use in the Address Book, the box stays open so you can change it. (#1470)
 - In the tab list, each row is read as the title of its tab. (#1470)
 - When QuickMail can't check whether a mail server's certificate has been revoked, it now says so in plain words. Antivirus mail scanning, or a network that blocks the check, may be the cause, and the message says what to try. It used to show a technical error, or say only that you were offline. QuickMail still does not connect in this case. With more than one account, Send and Receive names the accounts that have this problem. The user guide has a new entry about it. (#1503)
+- When you click in an open message and then use a menu or the toolbar, or back out of a menu with Escape, you go back to the message, unless the command takes you somewhere else. You could end up in the folder tree or the message list instead, and the next command could act on something other than the open message. (#1473)
 
 ## Reporting Issues
 
