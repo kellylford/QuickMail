@@ -223,6 +223,31 @@ public class TabCloseInputTests
         });
     }
 
+    /// <summary>Move Tab Left acts each time on the tab the user went to in the strip, and stays on it.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void MoveTabLeftTwiceMovesTheTabTheArrowKeysWentTo()
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            var open = OpenThree(app, MessageOpenMode.ReadingPane, 0);
+            app.FocusTheActiveTab();
+            app.Settle();
+            for (var i = 0; i < 6 && app.FocusedTab != open[2].Subject; i++) { OsInput.PressKey(OsInput.VK_RIGHT); app.Settle(); }
+            Assert.Equal(open[2].Subject, app.FocusedTab);
+
+            app.RunCommand("tabs.moveLeft");
+            app.Settle();
+            Assert.Equal(open[2].Subject, app.FocusedTab);
+            app.RunCommand("tabs.moveLeft");
+            app.Settle();
+
+            Assert.Equal(open[2].Subject, app.FocusedTab);
+            Assert.StartsWith(open[2].Subject + ", ", app.Tabs);
+            Assert.True(app.IsMessageOpen);
+        });
+    }
+
     /// <summary>Closing the only tab from the strip, behind a message opened from the list, goes back to the message.</summary>
     [StaFact(Skip = InputTests.SkipReason,
              SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
