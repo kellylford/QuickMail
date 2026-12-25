@@ -100,6 +100,7 @@ internal static class OsInput
     public const ushort VK_K = 0x4B;
     public const ushort VK_S = 0x53;
     public const ushort VK_U = 0x55;
+    public const ushort VK_X = 0x58;
     public const ushort VK_F7 = 0x76;
     public const ushort VK_OEM_COMMA = 0xBC;
     public const ushort VK_F = 0x46;

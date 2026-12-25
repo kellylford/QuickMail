@@ -906,6 +906,57 @@ public class MouseClickInputTests
     }
 
     /// <summary>
+    /// Paste from the Message menu goes where the user was when they opened it (#1511). A click in the message
+    /// leaves WPF's record of focus on the tree item left before it, and the closing menu gives focus back there.
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(true, "INBOX/Projects")]
+    [InlineData(false, "Archive")]
+    public void PasteFromTheMenuGoesToTheFolderTreesSelectionOnlyWhenTheUserIsThere(bool backInTheMessage, string expected)
+    {
+        Run(app =>
+        {
+            var archive = app.AddFolder("Archive");
+            app.ClickFolderLabel(app.Inbox);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "setup: the click did not open Inbox");
+            app.Settle();
+            app.ListTheMessages();
+            app.Settle();
+            app.FocusMessageRow(app.Messages[2]);
+            OsInput.PressKey(OsInput.VK_HOME);
+            app.WaitUntil(() => app.SelectedMessages.Count == 1, () => "setup: no message is selected. " + app.MessageListState);
+            var cut = app.SelectedMessages[0].MessageId;
+            OsInput.PressCtrlKey(OsInput.VK_X);
+            app.WaitUntil(() => app.MessagesOnTheClipboard.Count == 1, () => "Ctrl+X cut nothing; focus is on " + app.FocusedDescription);
+
+            app.ClickFolderLabel(app.Subfolder);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Subfolder), "setup: the click did not open Projects");
+            app.Settle();
+            app.ListTheMessages();
+            app.Settle();
+            app.OpenMessageWithItsBody(app.Messages[3]);
+            app.FocusFolder(app.Subfolder);
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_DOWN);
+            app.WaitUntil(() => app.TreeSelection == archive.Label, () => "setup: Down did not reach Archive but " + app.TreeSelection);
+            app.Settle();
+            if (backInTheMessage) app.ClickInTheMessageBody();
+            Assert.True(app.SelectedFolderIs(app.Subfolder), "setup: moving in the tree opened " + app.OpenFolder);
+
+            OsInput.PressAltKey(OsInput.VK_M);
+            app.WaitUntil(() => app.IsAMenuOpen, () => "Alt+M opened no menu; focus is on " + app.FocusedDescription);
+            app.Settle();
+            app.ChooseOpenMenuItem("mail.pasteMessages");
+
+            app.WaitUntil(() => !app.Mail.MovedTo.IsEmpty, () => "nothing was pasted: " + app.OpenFolder + "; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal([expected], app.Mail.MovedTo);
+            Assert.Equal([cut], app.Mail.Moved);
+        });
+    }
+
+    /// <summary>
     /// The commands the window runs itself, chosen from the palette while reading. Save, Save All Attachments
     /// and Print are told apart by the message whose body they ask for, which they are not given, so none of
     /// them goes on to a dialog.

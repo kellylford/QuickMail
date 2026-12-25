@@ -37,4 +37,14 @@ public interface IClipboardService
     /// else (the user copied text or files since) or cannot be read.
     /// </summary>
     string? GetMarker() => null;
+
+    /// <summary>
+    /// As <see cref="GetMarker"/>, but tells a clipboard that holds something else (true, and a null
+    /// <paramref name="marker"/>) from one that another program kept busy (false).
+    /// </summary>
+    bool TryGetMarker(out string? marker)
+    {
+        marker = GetMarker();
+        return true;
+    }
 }

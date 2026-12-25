@@ -12602,9 +12602,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
             var paths = await _clipboardStaging.StageMessagesAsync(_imap, messages.ToList(), cts.Token);
             // Left alone if the user has copied something else while the originals downloaded:
             // writing the files now would throw away what they copied since.
-            if (cts.IsCancellationRequested || generation != _clipboardGeneration || _clipboard.GetMarker() != token) return;
-            _clipboard.SetFiles(paths, token);
-            SetStatus(done, AnnouncementCategory.Result);
+            if (cts.IsCancellationRequested || generation != _clipboardGeneration) return;
+            var read = _clipboard.TryGetMarker(out var marker);
+            if (read && marker != token) return;
+            SetStatus(read && _clipboard.SetFiles(paths, token)
+                ? done
+                : $"{done} They can be pasted into a folder, but not as files: the clipboard is in use by another program.",
+                AnnouncementCategory.Result);
         }
         catch (OperationCanceledException) { /* replaced by a newer copy, or shutting down */ }
         catch (Exception) when (generation != _clipboardGeneration)
@@ -12718,12 +12722,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>
     /// Forgets the copied messages if the Windows clipboard no longer holds them: the user has copied
     /// something else since, and pasting then must not resurrect messages they moved on from.
+    /// False, with the copy kept, when another program has the clipboard and there is no telling (#1511).
     /// </summary>
-    private void ForgetCopyIfReplaced()
+    private bool ForgetCopyIfReplaced()
     {
-        if (_clipboard == null || MessageClipboard.IsEmpty) return;
-        if (_clipboard.GetMarker() != _messageClipboardToken)
+        if (_clipboard == null || MessageClipboard.IsEmpty) return true;
+        if (!_clipboard.TryGetMarker(out var marker)) return false;
+        if (marker != _messageClipboardToken)
             MessageClipboard.Clear();
+        return true;
     }
     /// <summary>
     /// Pastes the copied or cut messages into <paramref name="destination"/>: a copy runs Copy to
@@ -12743,7 +12750,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     private async Task PasteMessagesCoreAsync(MailFolderModel? destination, bool moveFocus)
-    {        ForgetCopyIfReplaced();
+    {
+        if (!ForgetCopyIfReplaced())
+        {
+            // It asks for a second try, which may meet the same thing.
+            SetStatusEvenIfUnchanged("Another program is using the clipboard. Try pasting again.", AnnouncementCategory.Result);
+            return;
+        }
         var clip = MessageClipboard;
         var plan = clip.Plan(destination, IsVirtualFolder);
         switch (plan)

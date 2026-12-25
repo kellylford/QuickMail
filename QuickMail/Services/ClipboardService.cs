@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
 
@@ -72,10 +73,33 @@ public sealed class ClipboardService : IClipboardService
         }, fallback: false);
     }
 
-    public string? GetMarker() =>
-        Retry("read", () => Clipboard.GetDataObject() is { } data && data.GetDataPresent(MarkerFormat)
-            ? data.GetData(MarkerFormat) as string
-            : null, fallback: null);
+    public string? GetMarker() => TryGetMarker(out var marker) ? marker : null;
+
+    public bool TryGetMarker(out string? marker)
+    {
+        (var read, marker) = Retry<(bool, string?)>("read", () =>
+        {
+            // Asked of Windows first, which answers without opening the clipboard. WPF can report a format
+            // as missing, or give no data for it, only because another program has the clipboard open.
+            if (!IsMarkerOffered()) return (true, null);
+            return Clipboard.GetDataObject()?.GetData(MarkerFormat) is string found
+                ? (true, found)
+                : throw new InvalidOperationException("the clipboard's data could not be read.");
+        }, fallback: (false, null));
+        return read;
+    }
+
+    private static bool IsMarkerOffered()
+    {
+        if (IsClipboardFormatAvailable((uint)DataFormats.GetDataFormat(MarkerFormat).Id)) return true;
+        var error = Marshal.GetLastPInvokeError();
+        return error == 0 ? false : throw new System.ComponentModel.Win32Exception(error);
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsClipboardFormatAvailable(uint format);
 
     private static T Retry<T>(string what, Func<T> action, T fallback)
     {
