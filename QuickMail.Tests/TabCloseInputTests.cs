@@ -53,7 +53,9 @@ public class TabCloseInputTests
             var rendered = app.BodiesRendered;
             OsInput.PressKey(OsInput.VK_ESCAPE);
 
-            app.WaitForABody(rendered);
+            app.WaitUntil(() => app.BodyHasFocus, () => "focus is not in the message; it is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal(rendered, app.BodiesRendered);   // it was shown behind the tab list, and is not loaded again
             CheckReading(app, open[shown]);
         });
     }
@@ -129,6 +131,49 @@ public class TabCloseInputTests
             OsInput.PressKey(OsInput.VK_DOWN);
             app.WaitUntil(() => app.FocusedConversationIndex >= 0 && app.FocusedConversationIndex != from,
                           () => "Down did nothing; focus is on " + app.FocusedDescription);
+        });
+    }
+
+    /// <summary>A grouped view keeps its own selection, which is on the last message opened, not the one that closes.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void ClosingTheOnlyTabInConversationsGoesToItsConversation()
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            app.OpenInTabs(MessageOpenMode.Tab, app.Messages[2]);
+            app.ShowConversations();
+            app.Settle();
+            app.FocusAHeaderField();
+            app.Settle();
+            Assert.NotEqual(app.ConversationIndexOf(app.Messages[2]), app.SelectedConversationIndex);
+
+            OsInput.PressCtrlKey(OsInput.VK_W);
+
+            app.WaitUntil(() => app.FocusedConversationIndex == app.ConversationIndexOf(app.Messages[2]),
+                          () => "focus is not on the closed message's conversation; it is on " + app.FocusedDescription);
+        });
+    }
+
+    /// <summary>Someone who goes to another pane while the next message loads stays there.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("the folder tree")]
+    [InlineData("the tab strip")]
+    [InlineData("another window")]
+    public void FocusIsNotTakenFromSomeoneWhoHasMovedOn(string to)
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            var open = OpenThree(app, MessageOpenMode.Tab, 1);
+            var rendered = app.BodiesRendered;
+
+            app.CloseActiveTabAndGoTo(to);
+
+            app.WaitUntil(() => app.BodiesRendered > rendered, "the next message was not shown");
+            app.Settle();
+            Assert.Contains("*" + open[2].Subject, app.Tabs);
+            Assert.True(app.IsIn(to), "focus was taken from " + to + "; it is on " + app.FocusedDescription);
         });
     }
 

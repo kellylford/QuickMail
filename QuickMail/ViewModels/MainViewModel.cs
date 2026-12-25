@@ -1899,8 +1899,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void SelectRowOf(TabSessionViewModel tab)
     {
         if (IsCalendarView || tab is not MessageTabViewModel { Summary: var closed }) return;
-        if (Messages.FirstOrDefault(m => IsSameMessage(m, closed)) is { } row) SelectedMessage = row;
+        if (Messages.FirstOrDefault(m => IsSameMessage(m, closed)) is not { } row) return;
+        SelectedMessage = row;
+        ClosedTabsRow   = row;
     }
+
+    /// <summary>The row of the tab that has just closed, until the window has gone to it. The flat list follows
+    /// <see cref="SelectedMessage"/>; a grouped view keeps its own selection and has to be told.</summary>
+    internal MailMessageSummary? ClosedTabsRow { get; set; }
 
     /// <summary>Raised to put focus on the list, grouped view or calendar that is showing. True after a move, which
     /// can finish long after it was asked for, when the user may be in a menu or the toolbar.</summary>
@@ -3154,7 +3160,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             // Clear all tabs — both message tabs and the sentinel — so the strip
             // is not visible in the new mode with blank, unrenderable tabs.
-            // Focus is left alone: the user is in Settings, and goes back to where they were.
+            // Focus is left alone: the window puts it back once every setting is applied, if it was in the page.
             IsLeavingTabWithoutFocus = true;
             try
             {
