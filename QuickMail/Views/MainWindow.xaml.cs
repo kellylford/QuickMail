@@ -3159,7 +3159,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         NoteWhereTheUserIs(e.OldFocus);
         if (IsInMenuOrToolbar(e.NewFocus)) _origin.EnteredBar(IsInListContextMenu(e.NewFocus) ? FocusPlace.Elsewhere : ComingFrom(e.OldFocus));
         else LeaveBar();
-        var backToTheMessage = NoteTheWayBackToTheMessage(e.NewFocus);
+        var backToTheMessage = NoteTheWayBackToTheMessage(e.OldFocus, e.NewFocus);
         _messageBodyHasFocus = MessageBodyFocusFlag.AfterWpfFocus(e.NewFocus, MessageBody);
         NoteWhereTheUserIs(e.NewFocus);
         // Last: giving the message focus comes back through here.
@@ -3176,7 +3176,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// </summary>
     /// <returns>Whether this is focus coming back that way: on to the message with it. Focus on any control was
     /// put there by a command or the user, and stays.</returns>
-    private bool NoteTheWayBackToTheMessage(object? newFocus)
+    private bool NoteTheWayBackToTheMessage(object? oldFocus, object? newFocus)
     {
         if (IsInMenuOrToolbar(newFocus))
         {
@@ -3192,8 +3192,24 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var onTheWindow = ReferenceEquals(newFocus, this);
         // In another window by now: this comes again when they are back in this one.
         if (onTheWindow && !IsActive) return false;
+        // These two open a menu of their own right after this. A menu's keys go to the window Windows has focus in,
+        // so focus given to the page now would send the menu's Escape there, which closes the message.
+        if (onTheWindow && (ReferenceEquals(oldFocus, SyncRangeButton) || ReferenceEquals(oldFocus, ViewModeButton)))
+        {
+            Dispatcher.InvokeAsync(GiveFocusBackUnlessAButtonsMenuOpened, DispatcherPriority.Input);
+            return false;
+        }
         _barEnteredFromBody = false;
         return onTheWindow;
+    }
+
+    // When the menu did open, closing it gives focus to the window again, and that goes on to the message.
+    private void GiveFocusBackUnlessAButtonsMenuOpened()
+    {
+        if (!_barEnteredFromBody || !IsActive || !ReferenceEquals(Keyboard.FocusedElement, this)
+            || SyncRangeButton.ContextMenu is { IsOpen: true } || ViewModeButton.ContextMenu is { IsOpen: true }) return;
+        _barEnteredFromBody = false;
+        GiveFocusBackAfterTheBar();
     }
 
     // At once, not queued: the command chosen runs after this, and has to find focus in the message, as it does

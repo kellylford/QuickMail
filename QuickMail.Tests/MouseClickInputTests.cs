@@ -646,6 +646,7 @@ public class MouseClickInputTests
     [InlineData("the Message menu")]
     [InlineData("the Message menu by mouse")]
     [InlineData("a toolbar button's menu")]
+    [InlineData("a toolbar button's menu by mouse")]
     [InlineData("a toolbar button's dialog")]
     [InlineData("the palette")]
     [InlineData("the palette from its menu")]
@@ -666,14 +667,23 @@ public class MouseClickInputTests
                     OpenTheMessageMenu(app, byMouse: of.EndsWith("mouse", StringComparison.Ordinal));
                     EscapeFromTheMenus(app);
                     break;
-                case "a toolbar button's menu":
-                    app.FocusToolbarButton("SyncRangeButton");
-                    app.Settle();
-                    OsInput.PressKey(OsInput.VK_SPACE);
+                case "a toolbar button's menu" or "a toolbar button's menu by mouse":
+                    if (of.EndsWith("mouse", StringComparison.Ordinal))
+                    {
+                        app.ClickToolbarButton("SyncRangeButton");
+                        OsInput.ParkPointer();
+                    }
+                    else
+                    {
+                        app.FocusToolbarButton("SyncRangeButton");
+                        app.Settle();
+                        OsInput.PressKey(OsInput.VK_SPACE);
+                    }
                     app.WaitUntil(() => app.IsSyncRangeMenuFocused, () => "Space did not open the button's menu; focus is on " + app.FocusedDescription);
                     app.Settle();
                     OsInput.PressKey(OsInput.VK_ESCAPE);
-                    app.WaitUntil(() => !app.IsSyncRangeMenuFocused, "Escape did not close the button's menu");
+                    app.WaitUntil(() => !app.IsSyncRangeMenuOpen, "Escape did not close the button's menu");
+                    Assert.True(app.IsMessageOpen, "Escape in the button's menu closed the message.");
                     break;
                 case "a toolbar button's dialog":
                     app.FocusToolbarButton("Accounts");
@@ -824,7 +834,8 @@ public class MouseClickInputTests
     [StaTheory(Skip = InputTests.MouseSkipReason,
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
     [InlineData("menu")]
-    [InlineData("key")]
+    [InlineData("toolbar")]
+    [InlineData("palette")]
     public void DeleteAfterSaveFromTheMenuStillTakesTheOpenMessage(string way)
     {
         Run(app =>
@@ -841,7 +852,9 @@ public class MouseClickInputTests
             Assert.Equal([app.Messages[0].MessageId], app.Mail.BodiesAsked.Distinct());
             Assert.True(app.IsMainWindowActive, "Save left another window in front.");
 
-            if (way == "key") OsInput.PressKey(OsInput.VK_DELETE);
+            // Not the Delete key: relayed out of the page, it does nothing in this harness (see DeleteInAMessagesTabClosesTheTab).
+            if (way == "palette") ChooseFromThePalette(app, "mail.delete");
+            else if (way == "toolbar") app.ClickToolbarButton("Delete");
             else
             {
                 OpenTheMessageMenu(app);
@@ -2658,6 +2671,8 @@ public class MouseClickInputTests
         private MenuItem TopMenu(string header) => Find<Menu>("MainMenuBar").Items.OfType<MenuItem>().Single(m => Equals(m.Header, header));
 
         public bool IsMenuBarFocused => On(() => Find<Menu>("MainMenuBar").IsKeyboardFocusWithin);
+
+        public bool IsSyncRangeMenuOpen => On(() => Find<Button>("SyncRangeButton").ContextMenu is { IsOpen: true });
 
         public bool IsSyncRangeMenuFocused => On(() => Find<Button>("SyncRangeButton").ContextMenu is { IsOpen: true, IsKeyboardFocusWithin: true });
 
