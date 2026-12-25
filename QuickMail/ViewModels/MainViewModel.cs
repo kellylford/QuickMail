@@ -1886,9 +1886,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             Announce($"Closed tab: {tab.Title}. {remaining} tab{(remaining == 1 ? "" : "s")} remaining.");
         }
 
-        // What shows next is chosen before the tab goes. The strip's selection is bound to ActiveTab, and removing
-        // the selected item clears it: chosen afterwards, no tab was active any more, nothing was shown, and focus
-        // stayed in the page that had closed (#1489, #1515).
+        // What shows next is chosen before the tab goes. Chosen afterwards, no tab was active any more, nothing was
+        // shown, and focus stayed in the page that had closed (#1489, #1515).
         if (ActiveTab == tab)
         {
             // The tab that takes this one's place, or the last one.
@@ -2074,10 +2073,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         ActiveTab = OpenTabs[^1];
     }
 
-    public void MoveTabLeft()
+    /// <param name="tab">The tab the user is on in the strip, when that isn't the active one.</param>
+    public void MoveTabLeft(TabSessionViewModel? tab = null)
     {
-        if (ActiveTab is not MessageTabViewModel) return;
-        var idx = OpenTabs.IndexOf(ActiveTab);
+        tab ??= ActiveTab;
+        if (tab is not MessageTabViewModel) return;
+        var idx = OpenTabs.IndexOf(tab);
         // Don't move before the message list tab (always index 0 in Tab mode).
         var minIdx = OpenTabs.OfType<MessageListTabViewModel>().Any() ? 1 : 0;
         if (idx <= minIdx) return;
@@ -2085,10 +2086,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         Announce($"Tab moved to position {idx}.");
     }
 
-    public void MoveTabRight()
+    /// <inheritdoc cref="MoveTabLeft"/>
+    public void MoveTabRight(TabSessionViewModel? tab = null)
     {
-        if (ActiveTab is not MessageTabViewModel) return;
-        var idx = OpenTabs.IndexOf(ActiveTab);
+        tab ??= ActiveTab;
+        if (tab is not MessageTabViewModel) return;
+        var idx = OpenTabs.IndexOf(tab);
         if (idx < 0 || idx >= OpenTabs.Count - 1) return;
         OpenTabs.Move(idx, idx + 1);
         Announce($"Tab moved to position {idx + 2}.");
