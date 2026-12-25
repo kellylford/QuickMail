@@ -5008,7 +5008,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (mayTakeFocus?.Invoke() != false) await FocusMessageBodyAsync(renderVersion, detail.Subject);
     }
 
-    private async Task FocusMessageBodyAsync(int renderVersion, string? subject)
+    /// <param name="pageHasFocus">Focus is in the page already, put back there by a dialog that closed. Sent in
+    /// again first, a screen reader hears the page arrive twice. The last step still runs: it moves focus from the
+    /// first text to the body, which Ctrl+A needs (see <see cref="MessageBodyFocus"/>).</param>
+    private async Task FocusMessageBodyAsync(int renderVersion, string? subject, bool pageHasFocus = false)
     {
         if (renderVersion != _messageBodyRenderVersion || !_webViewReady || !_vm.IsMessageOpen)
             return;
@@ -5017,12 +5020,19 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // focus in and announces; a second loop would announce twice (#959 review).
         if (!_openFocus.TryBegin(renderVersion))
         {
-            FocusMessageBodyHost();
+            if (!pageHasFocus) FocusMessageBodyHost();
             return;
+        }
+        // A second attempt sends focus in whatever was said: the first found it was not there.
+        var sendFocusIn = !pageHasFocus;
+        void FocusHost()
+        {
+            if (sendFocusIn) FocusMessageBodyHost();
+            sendFocusIn = true;
         }
         try
         {
-            await Dispatcher.InvokeAsync(() =>
+            if (!pageHasFocus) await Dispatcher.InvokeAsync(() =>
             {
                 if (!_vm.IsMessageOpen) return;
                 MessageBody.Focus();
@@ -5034,7 +5044,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             var result = await MessageBodyFocus.FocusUntilReadyAsync(
                 Dispatcher,
                 () => renderVersion == _messageBodyRenderVersion && _vm.IsMessageOpen && MessageBodyHoldsFocus,
-                FocusMessageBodyHost,
+                FocusHost,
                 ExecuteInMessageBodyAsync,
                 RenderToken(renderVersion),
                 "FocusMessageBody");
@@ -7666,7 +7676,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         else
         {
             if (_vm.ActiveTab is MessageTabViewModel && _vm.IsMessageOpen && _webViewReady)
-                _ = FocusMessageBodyAsync(_messageBodyRenderVersion, _vm.MessageDetail?.Subject);
+                _ = FocusMessageBodyAsync(_messageBodyRenderVersion, _vm.MessageDetail?.Subject, pageHasFocus: IsMessageBodyFocused);
             else FocusListShownForTab();
         }
     }
