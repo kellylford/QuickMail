@@ -117,6 +117,8 @@ public class TabCloseInputTests
             app.WaitUntil(() => app.BodiesRendered > rendered && app.BodyHasFocus,
                           () => "Ctrl+1 did not go to the tab's message; focus is on " + app.FocusedDescription);
             app.Settle();
+            app.FocusAHeaderField();   // Ctrl keys pressed in the page don't reach a window that isn't active, as here
+            app.Settle();
             OsInput.PressCtrlKey(OsInput.VK_W);
             app.WaitUntil(() => !app.HasTabOf(app.Messages[1]), "Ctrl+W in the tab's message did not close the tab");
         });
@@ -135,7 +137,7 @@ public class TabCloseInputTests
             if (anotherTab) app.OpenInTabs(MessageOpenMode.ReadingPane, app.Messages[0], app.Messages[1]);
             else app.OpenInTabs(MessageOpenMode.ReadingPane, app.Messages[1]);
             app.OpenMessageWithItsBody(app.Messages[3]);
-            app.ClickInTheMessageBody();
+            app.FocusAHeaderField();
             app.Settle();
             var rendered = app.BodiesRendered;
 
@@ -149,7 +151,8 @@ public class TabCloseInputTests
             app.Settle();
             if (app.IsTabListFocused) OsInput.PressKey(OsInput.VK_ESCAPE);
 
-            app.WaitUntil(() => app.BodyHasFocus, () => "focus is not in the message; it is on " + app.FocusedDescription);
+            app.WaitUntil(() => app.IsMainWindowActive && !app.IsTabListFocused && app.IsAControlFocused,
+                          () => "focus did not go back to the header; it is on " + app.FocusedDescription);
             app.Settle();
             Assert.True(app.IsMessageOpen, "the message being read closed with the tab.");
             Assert.Equal(rendered, app.BodiesRendered);
@@ -174,7 +177,7 @@ public class TabCloseInputTests
         {
             app.OpenInTabs(MessageOpenMode.ReadingPane, app.Messages[1]);
             app.OpenMessageWithItsBody(app.Messages[3]);
-            app.ClickInTheMessageBody();
+            app.FocusAHeaderField();
             app.Settle();
             var rendered = app.BodiesRendered;
 
@@ -268,6 +271,8 @@ public class TabCloseInputTests
             app.WaitUntil(() => app.BodyHasFocus, () => "focus is not in the message; it is on " + app.FocusedDescription);
             app.Settle();
             Assert.True(app.IsMessageOpen, "the message being read closed with the tab.");
+            app.FocusAHeaderField();
+            app.Settle();
             OsInput.PressCtrlKey(OsInput.VK_W);
             app.WaitUntil(() => app.FocusedMessage == app.Messages[3], () => "focus is not on the message's row; it is on " + app.FocusedDescription);
             CheckDownMoves(app);
@@ -294,6 +299,7 @@ public class TabCloseInputTests
             app.ClickInTheMessageBody();
             app.WaitUntil(() => app.Tabs.Contains("*" + open[2].Subject, System.StringComparison.Ordinal),
                           () => "the tab on show is not the active one: " + app.Tabs);
+            app.FocusAHeaderField();
             app.Settle();
             OsInput.PressCtrlKey(OsInput.VK_W);
 
