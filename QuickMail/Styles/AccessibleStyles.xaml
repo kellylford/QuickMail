@@ -105,7 +105,15 @@
     </Style>
     <Style TargetType="ComboBox"/>
     <Style TargetType="ComboBoxItem"/>
-    <Style TargetType="MenuItem"/>
+    <Style TargetType="MenuItem">
+        <!-- Here as well as in ThemedControls, which a contrast theme takes out: the token is then the
+             system's own gray text color. -->
+        <Style.Triggers>
+            <Trigger Property="controls:AvailabilityMenuItem.IsUnavailable" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource Theme.TextDisabled}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
     <Style TargetType="TreeView"/>
     <Style TargetType="RadioButton"/>
     <Style TargetType="ToggleButton"/>

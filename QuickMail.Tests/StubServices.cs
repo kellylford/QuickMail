@@ -45,10 +45,12 @@ sealed class StubImapMailService : IMailService
     public System.Collections.Concurrent.ConcurrentQueue<string> MovedTo { get; } = new();
     /// <summary>When set, a move waits for it, as a slow server would.</summary>
     public TaskCompletionSource? HoldMoves { get; set; }
+    /// <summary>When set, a move to the Trash finishes only when this does.</summary>
+    public TaskCompletionSource? HoldTrash { get; set; }
     public Task MoveToTrashBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
     {
         foreach (var id in messageIds) Trashed.Enqueue(id);
-        return Task.CompletedTask;
+        return HoldTrash?.Task ?? Task.CompletedTask;
     }
     public Task PermanentlyDeleteBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default) => Task.CompletedTask;
     public Task NoOpAsync(Guid accountId, CancellationToken ct = default) => Task.CompletedTask;
