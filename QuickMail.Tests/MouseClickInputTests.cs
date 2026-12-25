@@ -1805,6 +1805,7 @@ public class MouseClickInputTests
     internal sealed class AppUnderMouse : IDisposable
     {
         private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+        private static readonly TimeSpan StartupPatience = TimeSpan.FromSeconds(60);
 
         private readonly Thread _thread;
         private readonly Dispatcher _dispatcher;
@@ -1890,9 +1891,17 @@ public class MouseClickInputTests
                 // read which folder was open and before it checked again, so a click that opened nothing
                 // read as opening All Mail, and a click that opened Inbox was overwritten by it (seen in
                 // CI on reviving this PR, a different test each run). Wait for it, bounded, then settle.
+                //
+                // The window starts the browser before it loads any mail, so this also means the browser is ready,
+                // unless it failed to start. That can take over ten seconds on a slow machine. Going on without it seeded rows
+                // whose message was never shown, and the test failed later, waiting for a page.
                 var startup = System.Diagnostics.Stopwatch.StartNew();
-                while (On(() => _vm.SelectedFolder) is null && startup.Elapsed < Patience)
+                while (On(() => _vm.SelectedFolder) is null)
+                {
+                    Assert.True(startup.Elapsed < StartupPatience,
+                                $"setup: the window had not started its browser and opened a folder within {StartupPatience.TotalSeconds}s.");
                     Thread.Sleep(20);
+                }
 
                 // Seeded repeatedly until it sticks. The ViewModel's own start-up load runs on its
                 // own schedule and clears the message list when it lands, so a single seed is a race
