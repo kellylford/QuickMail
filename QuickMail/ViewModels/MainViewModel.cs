@@ -1872,10 +1872,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // stayed in the page that had closed (#1489, #1515).
         if (ActiveTab == tab)
         {
-            // The tab already on show, when the arrow keys went along the strip to this one without showing it.
-            var onShow = OpenTabs.OfType<MessageTabViewModel>().FirstOrDefault(t => t != tab && IsOnShow(t));
-            // Otherwise the tab that takes this one's place, or the last one.
-            var next = onShow ?? (idx + 1 < OpenTabs.Count ? OpenTabs[idx + 1] : idx > 0 ? OpenTabs[idx - 1] : null);
+            // The tab that takes this one's place, or the last one.
+            var next = idx + 1 < OpenTabs.Count ? OpenTabs[idx + 1] : idx > 0 ? OpenTabs[idx - 1] : null;
             if (!messageGone && next is MessageTabViewModel) ActiveTab = next;
             else
             {
@@ -1926,9 +1924,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// second one.</summary>
     internal bool IsLeavingTabWithoutFocus { get; private set; }
 
-    /// <summary>True while a message opened from the list takes the active tab's place, so the change of tab shows
-    /// nothing and moves nothing: the message is about to be shown.</summary>
-    internal bool IsOpeningInPlaceOfTab { get; private set; }
+    /// <summary>True while the active tab becomes inactive but stays open, so the change of tab shows nothing and
+    /// moves nothing: what takes its place is already on its way.</summary>
+    internal bool IsLeavingTabOpen { get; private set; }
 
     /// <summary>
     /// In reading-pane mode a message opened from the list shows where a tab's does. That tab stays open but is no
@@ -1937,11 +1935,17 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     private void LeaveTabForMessageFromList(MailMessageSummary message)
     {
-        if (MessageOpenMode != MessageOpenMode.ReadingPane) return;
-        if (ActiveTab is not MessageTabViewModel tab || IsSameMessage(tab.Summary, message)) return;
-        IsOpeningInPlaceOfTab = true;
+        if (ActiveTab is MessageTabViewModel tab && !IsSameMessage(tab.Summary, message)) LeaveTabOpen();
+    }
+
+    /// <summary>In reading-pane mode the active tab is the one whose message is on show, so none is once that message
+    /// has given way to another or been closed. Left active, the tab could not be chosen again.</summary>
+    internal void LeaveTabOpen()
+    {
+        if (MessageOpenMode != MessageOpenMode.ReadingPane || ActiveTab is not MessageTabViewModel) return;
+        IsLeavingTabOpen = true;
         try { ActiveTab = null; }
-        finally { IsOpeningInPlaceOfTab = false; }
+        finally { IsLeavingTabOpen = false; }
     }
 
     /// <summary>No tab is active, or the message-list tab in Tab mode, and no message is on show.</summary>

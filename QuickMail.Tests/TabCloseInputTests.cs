@@ -186,14 +186,90 @@ public class TabCloseInputTests
             else
             {
                 app.RunCommand("view.focusTabs");
-                app.Settle();
-                OsInput.PressKey(OsInput.VK_RIGHT);
             }
             app.Settle();
             OsInput.PressKey(OsInput.VK_RETURN);
 
             app.WaitUntil(() => app.BodiesRendered > rendered && app.BodyHasFocus,
                           () => "Enter did not go to the tab's message; focus is on " + app.FocusedDescription);
+            app.Settle();
+            CheckReading(app, app.Messages[1]);
+        });
+    }
+
+    /// <summary>Closing the only tab from the strip, behind a message opened from the list, goes back to the message.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void CtrlWOnTheStripWithNoTabActiveGoesBackToTheMessage()
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            app.OpenInTabs(MessageOpenMode.ReadingPane, app.Messages[1]);
+            app.OpenMessageWithItsBody(app.Messages[3]);
+            app.ClickInTheMessageBody();
+            app.Settle();
+            app.RunCommand("view.focusTabs");
+            app.Settle();
+
+            OsInput.PressCtrlKey(OsInput.VK_W);
+
+            app.WaitUntil(() => !app.HasTabOf(app.Messages[1]), "Ctrl+W did not close the tab");
+            app.WaitUntil(() => app.BodyHasFocus, () => "focus is not in the message; it is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.True(app.IsMessageOpen, "the message being read closed with the tab.");
+            OsInput.PressCtrlKey(OsInput.VK_W);
+            app.WaitUntil(() => app.FocusedMessage == app.Messages[3], () => "focus is not on the message's row; it is on " + app.FocusedDescription);
+            CheckDownMoves(app);
+        });
+    }
+
+    /// <summary>After arrowing along the strip and leaving it without choosing a tab, Ctrl+W closes the message being
+    /// read, not the tab the arrow keys went to (#1523).</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(MessageOpenMode.Tab)]
+    [InlineData(MessageOpenMode.ReadingPane)]
+    public void LeavingTheStripWithoutChoosingATabKeepsTheOneOnShow(MessageOpenMode mode)
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            var open = OpenThree(app, mode, 2);
+            app.FocusTheActiveTab();
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_LEFT);
+            app.WaitUntil(() => app.Tabs.Contains("*" + open[1].Subject, System.StringComparison.Ordinal),
+                          () => "setup: Left did not go to the tab before: " + app.Tabs);
+            app.Settle();
+
+            app.ClickInTheMessageBody();
+            app.WaitUntil(() => app.Tabs.Contains("*" + open[2].Subject, System.StringComparison.Ordinal),
+                          () => "the tab on show is not the active one: " + app.Tabs);
+            app.Settle();
+            OsInput.PressCtrlKey(OsInput.VK_W);
+
+            app.WaitUntil(() => !app.HasTabOf(open[2]), () => "Ctrl+W did not close the tab being read: " + app.Tabs);
+            Assert.True(app.HasTabOf(open[1]));
+        });
+    }
+
+    /// <summary>After Escape in reading-pane mode the tab stays open, and Ctrl+1 goes back to it.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void ATabWhoseMessageWasClosedWithEscapeCanBeGoneBackTo()
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            app.OpenInTabs(MessageOpenMode.ReadingPane, app.Messages[1]);
+            app.FocusAHeaderField();
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_ESCAPE);
+            app.WaitUntil(() => app.FocusedMessage == app.Messages[1], () => "Escape did not go to the list; focus is on " + app.FocusedDescription);
+            app.Settle();
+            var rendered = app.BodiesRendered;
+
+            OsInput.PressCtrlKey(OsInput.VK_1);
+
+            app.WaitUntil(() => app.BodiesRendered > rendered && app.BodyHasFocus, () => "Ctrl+1 did not show the tab's message; focus is on " + app.FocusedDescription);
             app.Settle();
             CheckReading(app, app.Messages[1]);
         });

@@ -279,14 +279,14 @@ public class MainViewModelTabTests
         await vm.SelectMessageCommand.ExecuteAsync(behind);
         Assert.Same(tab, vm.ActiveTab);   // its own message, opened from the list
         var inPlace = new System.Collections.Generic.List<bool>();
-        vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.ActiveTab)) inPlace.Add(vm.IsOpeningInPlaceOfTab); };
+        vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.ActiveTab)) inPlace.Add(vm.IsLeavingTabOpen); };
 
         await vm.SelectMessageCommand.ExecuteAsync(read);
 
         Assert.Null(vm.ActiveTab);
         Assert.Contains(tab, vm.OpenTabs);
         Assert.True(Assert.Single(inPlace));
-        Assert.False(vm.IsOpeningInPlaceOfTab);
+        Assert.False(vm.IsLeavingTabOpen);
         var detail = vm.MessageDetail;
         Assert.NotNull(detail);
 
