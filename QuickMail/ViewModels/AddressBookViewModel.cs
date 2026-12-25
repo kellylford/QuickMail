@@ -646,11 +646,25 @@ public partial class AddressBookViewModel : ObservableObject
 
     // ── Group commands ───────────────────────────────────────────────────────
 
+    /// <summary>
+    /// Raised when the name box is done with: the group is created or renamed and selected, or there was
+    /// nothing to change. Not raised for a name already in use, which leaves the text to be corrected.
+    /// Comes before the result is announced, so the group's row being read does not cut it off.
+    /// </summary>
+    public event Action? GroupNameFinished;
+
+    /// <summary>
+    /// The group whose name is being edited in the name box, or null. An edit belongs to the group it
+    /// was started on, whatever is selected by the time Enter is pressed. With none set, Rename acts on
+    /// the selected group.
+    /// </summary>
+    public int? RenamingGroupId { get; set; }
+
     [RelayCommand]
     private async Task CreateGroupAsync()
     {
         var name = NewGroupName?.Trim();
-        if (string.IsNullOrEmpty(name)) return;
+        if (string.IsNullOrEmpty(name)) { GroupNameFinished?.Invoke(); return; }
         int id;
         try
         {
@@ -672,6 +686,7 @@ public partial class AddressBookViewModel : ObservableObject
         await ReloadGroupsAsync();
         var created = Groups.FirstOrDefault(g => g.Id == id);
         if (created is not null) SelectedGroup = created;
+        GroupNameFinished?.Invoke();
         Announce(
             $"Group '{name}' created",
             AnnouncementCategory.Result);
@@ -732,9 +747,15 @@ public partial class AddressBookViewModel : ObservableObject
     [RelayCommand]
     private async Task RenameGroupAsync()
     {
-        if (SelectedGroup is not { } g) return;
+        var g = RenamingGroupId is int id ? Groups.FirstOrDefault(x => x.Id == id) : SelectedGroup;
+        if (g is null)
+        {
+            // Gone since the edit started: nothing left to rename.
+            if (RenamingGroupId is not null) GroupNameFinished?.Invoke();
+            return;
+        }
         var newName = NewGroupName?.Trim();
-        if (string.IsNullOrEmpty(newName) || newName == g.Name) return;
+        if (string.IsNullOrEmpty(newName) || newName == g.Name) { GroupNameFinished?.Invoke(); return; }
         try
         {
             await _contactService.RenameGroupAsync(g.Id, newName);
@@ -748,6 +769,7 @@ public partial class AddressBookViewModel : ObservableObject
         await ReloadGroupsAsync();
         var renamed = Groups.FirstOrDefault(x => x.Id == g.Id);
         if (renamed is not null) SelectedGroup = renamed;
+        GroupNameFinished?.Invoke();
         Announce(
             $"Renamed group to '{newName}'",
             AnnouncementCategory.Result);

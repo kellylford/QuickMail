@@ -4,7 +4,8 @@
 // somewhere useful:
 //   - If there are no groups, focus the New group button (so the user
 //     can press Enter or click to start creating one).
-//   - If there are groups, focus the list (so the user can navigate it).
+//   - If there are groups, focus a row in the list, selected (#1470), so
+//     the arrow keys and F2 work at once.
 //
 // The "New or rename group" name box is intentionally NOT in the default
 // tab order (IsTabStop="False") so that pressing Tab from the list
@@ -59,18 +60,19 @@ public class GroupsTabFocusTests
     }
 
     [StaFact]
-    public void FocusGroupsPane_WithGroups_FocusesGroupsList()
+    public void FocusGroupsPane_WithGroups_FocusesTheFirstGroupSelected()
     {
-        // With at least one group, the list is the most useful first stop.
+        // With at least one group, its row is the most useful first stop, not the bare list (#1470).
         EnsureApplication();
 
         var (vm, window, dir) = BuildWindowWithOneContactAndOneGroup(out var cleanup);
         try
         {
             InvokeFocusGroupsPane(window!);
-            Assert.Same(
-                window!.FindName("GroupsList"),
-                Keyboard.FocusedElement);
+            DoEvents();
+            var row = Assert.IsType<ListViewItem>(Keyboard.FocusedElement);
+            Assert.Same(vm.Groups[0], row.DataContext);
+            Assert.Same(vm.Groups[0], vm.SelectedGroup);
         }
         finally
         {
