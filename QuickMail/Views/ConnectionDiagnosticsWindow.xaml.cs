@@ -67,12 +67,7 @@ public partial class ConnectionDiagnosticsWindow : Window
         AccountList.GotFocus  += OnAccountListGotFocus;
         PreviewKeyDown        += OnPreviewKeyDown;
 
-        Loaded += (_, _) =>
-        {
-            AccountList.Focus();
-            if (AccountList.SelectedItem != null)
-                AccountList.ScrollIntoView(AccountList.SelectedItem);
-        };
+        Loaded += (_, _) => Helpers.ListRowFocus.OpenOnRow(AccountList);
     }
 
     /// <summary>

@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
+using QuickMail.Helpers;
 using QuickMail.Models;
 using QuickMail.ViewModels;
 
@@ -13,6 +15,9 @@ public partial class GroupManagerWindow : Window
     public GroupManagerWindow(GroupManagerViewModel vm)
     {
         _vm = vm;
+        AskYesNo = (question, title) =>
+            MessageBox.Show(this, question, title, MessageBoxButton.YesNo, MessageBoxImage.Question)
+            == MessageBoxResult.Yes;
         InitializeComponent();
         DataContext = vm;
         Loaded += async (_, _) =>
@@ -23,8 +28,13 @@ public partial class GroupManagerWindow : Window
             // loop that mutates WPF objects while a dialog is up.)
             vm.AnnouncementRequested += OnAnnouncement;
             vm.ConfirmRequested     += OnConfirm;
+            vm.RenameStarted        += OnRenameStarted;
+            vm.RenameFinished       += OnRenameFinished;
+            vm.GroupRemoving        += OnGroupRemoving;
+            vm.GroupDeleted         += OnGroupDeleted;
             await vm.LoadAsync();
-            GroupsList.Focus();
+            // The first group, focused and selected (#1470).
+            ListRowFocus.OpenOnRow(GroupsList);
         };
         Closed += (_, _) =>
         {
@@ -32,6 +42,10 @@ public partial class GroupManagerWindow : Window
             // is short-lived (e.g. unit tests).
             vm.AnnouncementRequested -= OnAnnouncement;
             vm.ConfirmRequested     -= OnConfirm;
+            vm.RenameStarted        -= OnRenameStarted;
+            vm.RenameFinished       -= OnRenameFinished;
+            vm.GroupRemoving        -= OnGroupRemoving;
+            vm.GroupDeleted         -= OnGroupDeleted;
         };
     }
 
@@ -40,10 +54,59 @@ public partial class GroupManagerWindow : Window
         AccessibilityHelper.Announce(this, text, category: category);
     }
 
-    private Task<bool> OnConfirm(string title, string body) =>
-        Task.FromResult(
-            MessageBox.Show(this, body, title, MessageBoxButton.YesNo, MessageBoxImage.Question)
-            == MessageBoxResult.Yes);
+    private Task<bool> OnConfirm(string title, string body) => Task.FromResult(AskYesNo(body, title));
+
+    /// <summary>
+    /// Shows the Yes/No box (question, title); true for Yes. Replaced by tests, which cannot answer a
+    /// real modal box, so the focus that follows a delete can still be checked.
+    /// </summary>
+    internal Func<string, string, bool> AskYesNo { get; set; }
+
+    // ── Focus ────────────────────────────────────────────────────────────────
+
+    private void OnRenameStarted(string name)
+    {
+        NewGroupNameBox.Focus();
+        NewGroupNameBox.SelectAll();
+        // The same words as the address book's Groups tab.
+        OnAnnouncement($"Rename \"{name}\". Type a new name and press Enter. Press Escape to cancel.",
+            AnnouncementCategory.Hint);
+    }
+
+    // Enter in the name box goes back to the group. From the Rename button, focus stays on the button.
+    private void OnRenameFinished()
+    {
+        if (NewGroupNameBox.IsKeyboardFocusWithin) ListRowFocus.FocusSelectedRow(GroupsList);
+    }
+
+    // Leaving the name box for anything but the buttons that use its text drops an unfinished rename.
+    // Left on, a name typed there much later would rename that group and not make a new one.
+    private void Window_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (!_vm.IsRenaming || ReferenceEquals(e.NewFocus, this)) return;
+        if (ReferenceEquals(e.NewFocus, NewGroupNameBox) || ReferenceEquals(e.NewFocus, NewGroupButton)
+            || ReferenceEquals(e.NewFocus, RenameButton)) return;
+        _vm.CancelRename();
+    }
+
+    // Before the deleted row goes: focus in the list moves to the group taking its place, so it never
+    // falls to the list itself on the way. Focus anywhere else, such as the Delete button, stays. With
+    // no group left to go to, the row still there is the one being deleted, not to be selected again.
+    private void OnGroupRemoving()
+    {
+        if (_vm.HasSelectedGroup && GroupsList.IsKeyboardFocusWithin) ListRowFocus.FocusSelectedRow(GroupsList);
+    }
+
+    // After the last group goes, its row and the Delete button, now disabled, cannot keep focus.
+    // Queued, so WPF has first moved focus off whatever cannot hold it.
+    private void OnGroupDeleted() =>
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (!IsLoaded) return;
+            if (Keyboard.FocusedElement is UIElement { IsEnabled: true, IsVisible: true } focused
+                && !ReferenceEquals(focused, this)) return;
+            ListRowFocus.FocusSelectedRow(GroupsList);
+        }, DispatcherPriority.Input);
 
     // ── Keyboard wiring ──────────────────────────────────────────────────────
 
@@ -55,43 +118,51 @@ public partial class GroupManagerWindow : Window
         // when this dialog is open.
         if (e.Key == Key.Escape)
         {
-            Close();
+            // Escape first leaves a rename, as on the address book's Groups tab, then closes.
+            if (_vm.IsRenaming)
+            {
+                _vm.CancelRename();
+                ListRowFocus.FocusSelectedRow(GroupsList);
+            }
+            else
+            {
+                Close();
+            }
             e.Handled = true;
         }
     }
 
-    private void NewGroupNameBox_PreviewKeyDown(object sender, KeyEventArgs e)
+    private async void NewGroupNameBox_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Return)
-        {
-            // If a group is selected, this acts as rename. If no group is
-            // selected, it creates a new group. The VM command handles both
-            // via the same NewName text box.
-            _vm.NewName = NewGroupNameBox.Text;
-            if (_vm.SelectedGroup is not null)
-                _vm.RenameSelectedCommand.Execute(null);
-            else
-                _vm.CreateGroupCommand.Execute(null);
-            e.Handled = true;
-        }
+        if (e.Key != Key.Return) return;
+        // Handled before the await: once this handler yields, routing has moved on.
+        e.Handled = true;
+        // Creates a group, unless F2 or Rename started an edit of the selected one.
+        await _vm.SubmitNameCommand.ExecuteAsync(null);
+    }
+
+    // Rename and Delete. A button's Click comes before its command, and Alt+R and Alt+D leave focus on
+    // the group's row.
+    private void GroupButton_Click(object sender, RoutedEventArgs e) => SelectFocusedGroup();
+
+    // The group with focus, which Ctrl+Up and Ctrl+Down can leave different from the selected one, is
+    // the one F2, Delete and the buttons act on.
+    private void SelectFocusedGroup()
+    {
+        if (GroupsList.IsKeyboardFocusWithin && Keyboard.FocusedElement is ListBoxItem { DataContext: GroupModel focused })
+            _vm.SelectedGroup = focused;
     }
 
     private void GroupsList_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.F2)
-        {
-            NewGroupNameBox.Focus();
-            NewGroupNameBox.SelectAll();
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Delete)
-        {
-            if (_vm.SelectedGroup is not null)
-            {
-                _vm.DeleteSelectedCommand.Execute(null);
-                e.Handled = true;
-            }
-        }
+        if (e.Key is not (Key.F2 or Key.Delete)) return;
+
+        SelectFocusedGroup();
+        if (_vm.SelectedGroup is null) return;
+
+        if (e.Key == Key.F2) _vm.BeginRename();
+        else _vm.DeleteSelectedCommand.Execute(null);
+        e.Handled = true;
     }
 
     private void MembersList_PreviewKeyDown(object sender, KeyEventArgs e)

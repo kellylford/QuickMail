@@ -1886,6 +1886,8 @@ Open the address book and use the **Groups** pane to create, rename, and delete 
 | Add the selected contact to a group | `Shift+F10` on the contact, then **Add to "*group*"** |
 | Open the Group Manager | `Ctrl+Shift+M` or **Manage…** — select a group, then **Enter** on a person adds or removes them |
 
+The Group Manager opens with the first group selected. To make a group there, type its name in **New group name** and press **Enter**. To rename the selected group, press **F2** or choose **Rename**, change the name, and press **Enter**; **Escape** cancels. If you type the new name first, **Rename** uses it.
+
 Group names must be unique, regardless of letter case ("Team" and "team" count as the same name). If you try to create or rename a group to a name that already exists, QuickMail tells you the name is already in use and leaves your text in place so you can choose a different one. Groups are never merged.
 
 ### People I've Sent To
@@ -2097,7 +2099,7 @@ In the folder tree, a view with several folders has a ***view name* — All** en
 
 ### Managing Views
 
-**View → Views → Manage Views…** opens the View Manager: your views on the left, and on the right what the selected one holds. **Apply View** goes to it, and **Delete** removes it after asking; only the view goes, not its folders or their messages, and the next view in the list is selected. If you were in that view, QuickMail leaves it, as **Clear View** does. **Edit** lets you change its key, day limit and name; **Save** then keeps those changes and, if you are in a different folder, asks whether to replace or add it. **Save As New** makes a new view from where you are. A view's mode, filter and sort are set when it is created, so to change them, make a new view with **Save As New** and delete the old one. A view's key also shows in **File → Settings → Keyboard Shortcuts**, and changing it in either place changes both.
+**View → Views → Manage Views…** opens the View Manager with the first view selected: your views are on the left, and on the right is what the selected one holds. **Apply View** goes to it, and **Delete** removes it after asking; only the view goes, not its folders or their messages, and the next view in the list is selected. If you were in that view, QuickMail leaves it, as **Clear View** does. **Edit** lets you change its key, day limit and name; **Save** then keeps those changes and, if you are in a different folder, asks whether to replace or add it. **Save As New** makes a new view from where you are. A view's mode, filter and sort are set when it is created, so to change them, make a new view with **Save As New** and delete the old one. A view's key also shows in **File → Settings → Keyboard Shortcuts**, and changing it in either place changes both.
 
 You can also delete a view from the folder tree: select it under **Views** and press **Delete**, or choose **Delete View** from its context menu. QuickMail asks first, and deletes only the view; its folders and their messages stay where they are. A folder listed under a view is the folder itself, so **Delete** there deletes the folder, the same as under its account.
 
@@ -2803,7 +2805,7 @@ Once it is on, **Connection Diagnostics** appears in the **Help** menu.
 
 ### The Connection Diagnostics window
 
-Open it from **Help → Connection Diagnostics**. Focus starts in the accounts list.
+Open it from **Help → Connection Diagnostics**. Focus starts on the first account in the list.
 
 **Accounts** lists every account with two things: the status QuickMail is currently showing for it, and what its mail server actually said the last time it was checked. When those two disagree, the list says so in plain words — for example that an account shown as disconnected answered normally, which means the status is wrong rather than the connection.
 
