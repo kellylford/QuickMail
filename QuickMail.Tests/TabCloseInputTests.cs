@@ -116,6 +116,67 @@ public class TabCloseInputTests
         });
     }
 
+    /// <summary>A tab closed from the tab list behind a message opened from the list leaves that message on show,
+    /// with another tab to go to or none.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ClosingTheTabBehindTheMessageBeingReadLeavesThatMessage(bool anotherTab)
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            if (anotherTab) app.OpenInTabs(MessageOpenMode.ReadingPane, app.Messages[0], app.Messages[1]);
+            else app.OpenInTabs(MessageOpenMode.ReadingPane, app.Messages[1]);
+            app.OpenMessageWithItsBody(app.Messages[3]);
+            app.FocusAHeaderField();
+            app.Settle();
+            var rendered = app.BodiesRendered;
+
+            CloseTheActiveTabFromTheTabList(app);
+            if (app.IsTabListFocused) OsInput.PressKey(OsInput.VK_ESCAPE);
+
+            app.WaitUntil(() => app.BodyHasFocus, () => "focus is not in the message; it is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.True(app.IsMessageOpen, "the message being read closed with the tab.");
+            Assert.Equal(rendered, app.BodiesRendered);
+            Assert.False(app.HasTabOf(app.Messages[1]));
+
+            OsInput.PressCtrlKey(OsInput.VK_W);
+            app.WaitUntil(() => app.FocusedMessage == app.Messages[3],
+                          () => "Ctrl+W did not close the message being read; focus is on " + app.FocusedDescription);
+            Assert.Equal(anotherTab, app.HasTabOf(app.Messages[0]));
+        });
+    }
+
+    /// <summary>The arrow keys go along the strip without showing a tab's message. Ctrl+W there closes the tab
+    /// the user is on, not the message still on show.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(MessageOpenMode.Tab)]
+    [InlineData(MessageOpenMode.ReadingPane)]
+    public void CtrlWOnTheStripClosesTheTabTheArrowKeysWentTo(MessageOpenMode mode)
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            var open = OpenThree(app, mode, 2);
+            app.FocusTheActiveTab();
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_LEFT);
+            app.WaitUntil(() => app.Tabs.Contains("*" + open[1].Subject, System.StringComparison.Ordinal),
+                          () => "setup: Left did not go to the tab before: " + app.Tabs);
+            app.Settle();
+
+            OsInput.PressCtrlKey(OsInput.VK_W);
+
+            app.WaitUntil(() => !app.HasTabOf(open[1]), () => "Ctrl+W did not close the tab: " + app.Tabs);
+            app.WaitUntil(() => app.BodyHasFocus, () => "focus is not in the message; it is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.True(app.HasTabOf(open[2]));
+            CheckReading(app, open[2]);
+        });
+    }
+
     [StaTheory(Skip = InputTests.SkipReason,
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
     [InlineData(MessageOpenMode.Tab, false)]

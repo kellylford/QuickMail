@@ -259,6 +259,43 @@ public class MainViewModelTabTests
         Assert.False(vm.IsLeavingTabWithoutFocus);
     }
 
+    /// <summary>A message opened from the list over a tab is not that tab's to take away, however the tab goes.</summary>
+    [Theory]
+    [InlineData("close", false)]
+    [InlineData("close", true)]
+    [InlineData("to a window", false)]
+    [InlineData("to a window", true)]
+    public async Task AMessageOpenedOverATabStaysWhenThatTabCloses(string way, bool anotherTab)
+    {
+        var vm = MakeVm(MessageOpenMode.ReadingPane);
+        vm.SelectedAccount = new AccountModel { Id = Guid.NewGuid() };
+        MailMessageSummary behind = Msg("1", accountId: vm.SelectedAccount.Id), read = Msg("2", accountId: vm.SelectedAccount.Id);
+        vm.Messages.Add(behind);
+        vm.Messages.Add(read);
+        if (anotherTab) vm.OpenMessageTab(Msg("3", accountId: vm.SelectedAccount.Id));
+        vm.OpenMessageTab(behind);
+        BindAStrip(vm);
+        var tab = (MessageTabViewModel)vm.ActiveTab!;
+        await vm.ShowTabMessageAsync(tab);
+        Assert.False(vm.IsReadingOverActiveTab);
+        await vm.SelectMessageCommand.ExecuteAsync(read);
+        Assert.True(vm.IsReadingOverActiveTab);
+        var detail = vm.MessageDetail;
+        var kept = new System.Collections.Generic.List<bool>();
+        vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.ActiveTab)) kept.Add(vm.IsKeepingMessageOnShow); };
+
+        if (way == "close") vm.CloseTab(tab);
+        else vm.CloseTabMovingToWindow(tab);
+
+        Assert.True(vm.IsMessageOpen);
+        Assert.NotNull(detail);
+        Assert.Same(detail, vm.MessageDetail);
+        Assert.Same(read, vm.SelectedMessage);
+        Assert.Equal(anotherTab ? 1 : 0, MessageTabCount(vm));
+        Assert.True(Assert.Single(kept));
+        Assert.False(vm.IsKeepingMessageOnShow);
+    }
+
     /// <summary>A message still loading when the list takes its tab's place is dropped. It used to open over the list,
     /// empty, and be marked read, as the closed tab's row had just been selected.</summary>
     [Theory]
