@@ -1412,7 +1412,7 @@ Set **Settings → Windowing → Message Open Mode** to **Tab** and each message
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
 | `Ctrl+1` … `Ctrl+8` | Go to tab 1 to 8 |
 | `Ctrl+9` | Go to the last tab |
-| `Ctrl+W` | Close the tab (in reading-pane mode, close the reading pane) |
+| `Ctrl+W` | Close the tab. In reading-pane mode, close the message you are reading; if you opened it from the list, a tab behind it stays open |
 | `Ctrl+Shift+T` | Move focus to the tab strip |
 | ``Ctrl+Shift+` `` | Tab list: **Up** and **Down** to choose, **Enter** to go there, **Escape** to leave it |
 

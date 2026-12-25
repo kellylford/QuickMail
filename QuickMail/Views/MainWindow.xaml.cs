@@ -1766,7 +1766,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             id: "tabs.close", category: "View", title: "Close Tab",
             execute: () => { if (_vm.ActiveTab != null) _vm.CloseTab(_vm.ActiveTab); },
             defaultKey: Key.W, defaultModifiers: ModifierKeys.Control,
-            isAvailable: () => _vm.ActiveTab is MessageTabViewModel));
+            isAvailable: () => _vm.ActiveTab is MessageTabViewModel && !_vm.IsReadingOverActiveTab));
 
         _registry.Register(new CommandDefinition(
             id: "mail.closeMessage", category: "Mail", title: "Close Message",

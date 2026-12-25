@@ -1932,6 +1932,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         MessageDetail = null;
     }
 
+    /// <summary>In reading-pane mode, a message opened from the list is on show in place of the active tab's.
+    /// Ctrl+W then closes that message, the one being read, and leaves the tab open.</summary>
+    internal bool IsReadingOverActiveTab =>
+        MessageOpenMode == MessageOpenMode.ReadingPane && ActiveTab is MessageTabViewModel tab
+        && IsMessageOpen && MessageDetail is { } shown && !IsDetailOf(shown, tab.Summary);
+
     private bool IsOnShow(MessageTabViewModel tab) =>
         IsMessageOpen && OpenMessage is { } open && IsSameMessage(tab.Summary, open);
 

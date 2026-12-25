@@ -89,6 +89,33 @@ public class TabCloseInputTests
         });
     }
 
+    /// <summary>In reading-pane mode a message opened from the list shows in place of the tab's. Ctrl+W closes the
+    /// one being read, and the tab only once it is the one on show or nothing is.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void CtrlWClosesTheMessageBeingReadAndLeavesTheTabBehindIt()
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            app.OpenInTabs(MessageOpenMode.ReadingPane, app.Messages[1]);
+            app.OpenMessageWithItsBody(app.Messages[3]);
+            app.FocusAHeaderField();
+            app.Settle();
+
+            OsInput.PressCtrlKey(OsInput.VK_W);
+
+            app.WaitUntil(() => app.FocusedMessage == app.Messages[3],
+                          () => "focus is not on the closed message's row; it is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.False(app.IsMessageOpen);
+            Assert.True(app.HasTabOf(app.Messages[1]), "the tab behind the message closed.");
+            CheckDownMoves(app);
+
+            OsInput.PressCtrlKey(OsInput.VK_W);
+            app.WaitUntil(() => !app.HasTabOf(app.Messages[1]), "Ctrl+W with no message on show did not close the tab");
+        });
+    }
+
     [StaTheory(Skip = InputTests.SkipReason,
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
     [InlineData(MessageOpenMode.Tab, false)]

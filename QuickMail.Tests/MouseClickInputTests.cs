@@ -2507,6 +2507,9 @@ public class MouseClickInputTests
             foreach (var message in messages) ShowTab(() => _vm.OpenMessageTab(message));
         }
 
+        public bool HasTabOf(MailMessageSummary message) => On(() =>
+            _vm.OpenTabs.OfType<MessageTabViewModel>().Any(t => ReferenceEquals(t.Summary, message)));
+
         /// <summary>Goes to an open message's tab.</summary>
         public void GoToTab(MailMessageSummary message)
         {
