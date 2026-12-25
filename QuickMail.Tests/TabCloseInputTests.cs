@@ -144,7 +144,7 @@ public class TabCloseInputTests
             OsInput.PressKeyWith(OsInput.VK_OEM_3, ctrl: true, shift: true);
             app.WaitUntil(() => app.IsTabListFocused, () => "setup: the tab list did not open; focus is on " + app.FocusedDescription);
             app.Settle();
-            if (anotherTab) OsInput.PressKey(OsInput.VK_DOWN);
+            if (anotherTab) OsInput.PressKey(OsInput.VK_END);
             app.Settle();
             OsInput.PressKey(OsInput.VK_DELETE);
             app.WaitUntil(() => !app.HasTabOf(app.Messages[1]), () => "Delete did not close the tab: " + app.Tabs);
