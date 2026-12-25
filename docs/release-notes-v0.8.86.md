@@ -6,7 +6,7 @@
 - If another program is using the clipboard when you paste messages, QuickMail keeps the messages you cut or copied and asks you to try again. It used to say there was nothing to paste, and forget them. (#1511)
 - If another program is using the clipboard when QuickMail finishes copying messages, it says they can be pasted into a folder but not as files. It used to say nothing. (#1511)
 - When QuickMail can't check whether a mail server's certificate has been revoked, it now says so in plain words. Antivirus mail scanning, or a network that blocks the check, may be the cause, and the message says what to try. It used to show a technical error, or say only that you were offline. QuickMail still does not connect in this case. With more than one account, Send and Receive names the accounts that have this problem. The user guide has a new entry about it. (#1503)
-- When you click in an open message and then use a menu or the toolbar, or back out of a menu with Escape, you go back to the message. You could end up in the folder tree or the message list instead, and the next command could act on something other than the open message. (#1473)
+- When you click in an open message and then use a menu or the toolbar, or back out of a menu with Escape, you go back to the message, unless the command takes you somewhere else. You could end up in the folder tree or the message list instead, and the next command could act on something other than the open message. (#1473)
 
 ## Reporting Issues
 

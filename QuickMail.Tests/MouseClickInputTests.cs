@@ -691,6 +691,29 @@ public class MouseClickInputTests
         });
     }
 
+    /// <summary>The page keeps its own focus: the next Tab goes on from where the reader was, not from the top.</summary>
+    [StaTheory(Skip = InputTests.MouseSkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("Alt")]
+    [InlineData("the Message menu")]
+    public void BackingOutOfAMenuWhileReadingLeavesThePagesOwnFocusAlone(string of)
+    {
+        Run(app =>
+        {
+            ReadWithTheFolderTreeOnAnotherAccount(app);
+            app.PutALinkAtTheTopOfThePage();
+            if (of == "Alt")
+            {
+                OsInput.PressKey(OsInput.VK_MENU);
+                app.WaitUntil(() => app.IsMenuBarFocused, () => "Alt did not go to the menu bar; focus is on " + app.FocusedDescription);
+            }
+            else OpenTheMessageMenu(app);
+            EscapeFromTheMenus(app);
+            AssertTheNextKeyGoesToTheMessage(app, of);
+            Assert.False(app.IsTheLinkFocused, "focus in the page moved to its first link.");
+        });
+    }
+
     /// <summary>
     /// The menu gets the Escape, not the page, where it would close the message. Twice, since WPF's record of focus
     /// differs the second time: it names the message, as it does after F6 or Enter.
@@ -2708,10 +2731,24 @@ public class MouseClickInputTests
             const string script = "(function () { if (window.endKeys === undefined) { window.endKeys = 0; " +
                 "document.addEventListener('keydown', function (e) { if (e.key === 'End') window.endKeys++; }, true); } " +
                 "return window.endKeys; })()";
+            return int.Parse(AskThePage(script), System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        private string AskThePage(string script)
+        {
             var answer = On(() => Body.CoreWebView2.ExecuteScriptAsync(script));
             WaitUntil(() => answer.IsCompleted, "the message's page did not answer");
-            return int.Parse(answer.Result, System.Globalization.CultureInfo.InvariantCulture);
+            return answer.Result;
         }
+
+        /// <summary>Added after the click, so the click cannot have landed on it.</summary>
+        public void PutALinkAtTheTopOfThePage()
+        {
+            AskThePage("document.body.insertAdjacentHTML('afterbegin', '<a id=\"firstLink\" href=\"https://example.com/\">First</a>')");
+            Assert.Equal("true", AskThePage("document.getElementById('firstLink') !== null && document.activeElement.id !== 'firstLink'"));
+        }
+
+        public bool IsTheLinkFocused => AskThePage("document.activeElement.id === 'firstLink'") == "true";
 
         public void ClickEmptyTrashButton() => ClickToolbarButton("Empty Trash");
 

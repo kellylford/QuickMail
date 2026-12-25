@@ -3219,8 +3219,16 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // when WPF gives it back there. Dialogs, the palette and Delete all go by that.
     private void GiveFocusBackAfterTheBar()
     {
-        if (_vm.IsMessageOpen) ReturnFocusToMessageBody();
-        else ReturnFocusToMessageList();   // it closed while the menu was open
+        if (!_vm.IsMessageOpen)
+        {
+            ReturnFocusToMessageList();   // it closed while the menu was open
+            return;
+        }
+        ReturnFocusToMessageBody();
+        // ReturnToBodyAfterMenu, queued when Alt opened the menu, would move the page to its first link. Loaded comes
+        // before that, and after the command (at Render), whose result SayWhereFocusIs holds back by this.
+        if (_menuEnteredFromBody)
+            Dispatcher.InvokeAsync(() => _menuEnteredFromBody = false, DispatcherPriority.Loaded);
     }
 
     // The status bar, the toolbar and the menus are only passed through: they leave the note as it is.
