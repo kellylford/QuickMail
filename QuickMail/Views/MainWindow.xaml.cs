@@ -7451,11 +7451,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     private void CloseTabAndKeepFocus(TabSessionViewModel tab)
     {
+        // Closing the active tab moves focus with the change of tab. Any other tab would take focus with it, if it
+        // is on that tab in the strip, so focus leaves first. Moved afterwards, by way of the bare strip, a screen
+        // reader stayed on the tab that had gone and read nothing in the message.
         var wasActive = ReferenceEquals(tab, _vm.ActiveTab);
+        if (!wasActive && ReferenceEquals(FocusedStripTab(), tab)) FocusWhatIsOnShow();
         _vm.CloseTab(tab);
         SelectActiveTabInStrip();
-        // Closing the active tab moves focus with the change of tab. Any other tab takes focus with it, if it was
-        // on that tab in the strip.
         if (!wasActive) PutLostFocusBack(tabClosed: true);
     }
 
@@ -7683,10 +7685,15 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             null => !(_vm.IsMessageOpen && HostedWindowFocus.IsWithin(MessageBody)),
             var focused => focused is Window || (tabClosed && ReferenceEquals(focused, TabStrip)),
         };
-        if (!lost) return;
+        if (lost) FocusWhatIsOnShow();
+    }, DispatcherPriority.Background);
+
+    /// <summary>The message on show, or the list if there is none.</summary>
+    private void FocusWhatIsOnShow()
+    {
         if (_vm.IsMessageOpen && _webViewReady) ReturnFocusToMessageBody();
         else FocusActiveMessagePanel();
-    }, DispatcherPriority.Background);
+    }
 
     /// <summary>Goes to the message list. In Tab mode an open message covers it, so its tab is chosen first, and
     /// focus follows the change of tab (#1517).</summary>
