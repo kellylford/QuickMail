@@ -410,6 +410,8 @@ public class MessageClipboardTests
         await f.Vm.PasteMessagesAsync(f.Archive);
 
         Assert.Contains(("1 message moved to Archive.", AnnouncementCategory.MessageAction), f.Announced.Announced);
+        // Said at once, with the status bar's own change silent: that one waits, and the sync's count replaces it.
+        Assert.Contains(("1 message moved to Archive.", AnnouncementCategory.Silent), f.Announced.Announced);
         Assert.Equal(messageOpen, f.Vm.IsMessageOpen);
     }
 

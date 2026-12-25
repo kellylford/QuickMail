@@ -42,7 +42,7 @@
                 <views:FieldCheckList.ItemTemplate>
                     <DataTemplate>
                         <CheckBox IsChecked="{Binding IsChecked}"
-                                  Content="{Binding Display}"
+                                  Content="{Binding Display, Converter={x:Static views:AccessKeyLabelConverter.Instance}}"
                                   AutomationProperties.Name="{Binding Display}"
                                   Margin="0,4"/>
                     </DataTemplate>

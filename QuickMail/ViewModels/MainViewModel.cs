@@ -12034,7 +12034,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     public async Task<bool> MoveSelectedMessagesToFolderAsync(
         IReadOnlyList<MailMessageSummary> messages, MailFolderModel destination, bool moveFocus = true,
-        List<MailMessageSummary>? movedOut = null)
+        List<MailMessageSummary>? movedOut = null, bool fromAnotherList = false)
     {
         if (messages.Count == 0) return false;
 
@@ -12063,18 +12063,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
             using var actionCts = CancellationTokenSource.CreateLinkedTokenSource(_messageActionShutdownCts.Token);
             await TransferAsync(messages, destination, move: true, moved, notRemoved, actionCts.Token);
             RefreshDestinationCounts(messages, destination);
-            // Not so for a paste of messages cut in another folder: no row leaves this list (#1518).
-            var leavesTheList = moved.Any(Messages.Contains);
             RemoveFiledRows(moved, moveFocus, () =>
             {
                 RememberMessageDestination(destination, copy: false);
                 _sounds?.Play(SoundEvent.MessageMoved);
                 var text = $"{moved.Count} {(moved.Count == 1 ? "message" : "messages")} moved to {DestinationLabel(messages, destination)}.";
-                if (Messages.Count == 0 && leavesTheList)
+                if (fromAnotherList)
+                    // A paste of messages cut in another folder: no row leaves this list and no next one is read
+                    // (#1518). Said at once, because the paste's own sync writes its count to the status bar next.
+                    SetStatusAndAnnounce(text, AnnouncementCategory.MessageAction);
+                else if (Messages.Count == 0)
                     // As delete says it: no next row is being read, so there is nothing to interrupt, and "empty"
                     // is a state the user cannot otherwise get from a list that shows nothing.
                     SetStatus($"{text} Folder is now empty.", AnnouncementCategory.MessageAction);
-                else if (moved.Count == 1 && moveFocus && leavesTheList)
+                else if (moved.Count == 1 && moveFocus)
                     // Self-evident, as a single delete is (#667): the row has gone and the next one has just
                     // been read, and the destination was the user's own choice a moment ago. Status bar only.
                     // Not so from the folder tree (a paste, #929): the user is on a folder, not the list, and
@@ -12792,7 +12794,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // racing the move would fail and report a failure nobody caused.
             CancelMessageStaging();
             _clipboardGeneration++;            var moved = new List<MailMessageSummary>();
-            var ok = await MoveSelectedMessagesToFolderAsync(toPaste, target, moveFocus, moved);
+            var ok = await MoveSelectedMessagesToFolderAsync(toPaste, target, moveFocus, moved,
+                fromAnotherList: !toPaste.Any(Messages.Contains));
             clip.Remove(moved);
             if (!ok) return;
             clip.Clear();
