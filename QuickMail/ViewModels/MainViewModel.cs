@@ -12054,9 +12054,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         if (AlreadyIn(messages, destination))
         {
-            SetStatusAndAnnounce(messages.Count == 1
+            SetStatusAndReport(messages.Count == 1
                 ? $"That message is already in {destination.DisplayName}."
-                : $"Those messages are already in {destination.DisplayName}.");
+                : $"Those messages are already in {destination.DisplayName}.", AnnouncementCategory.Result, report ?? Announce);
             return false;
         }
         if (!CanTakeMessagesInto(messages, destination, move: true, report)) return false;
@@ -12151,9 +12151,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         if (AlreadyIn(messages, destination))
         {
-            SetStatusAndAnnounce(messages.Count == 1
+            SetStatusAndReport(messages.Count == 1
                 ? $"That message is already in {destination.DisplayName}."
-                : $"Those messages are already in {destination.DisplayName}.");
+                : $"Those messages are already in {destination.DisplayName}.", AnnouncementCategory.Result, report ?? Announce);
             return false;
         }
         if (!CanTakeMessagesInto(messages, destination, move: false, report)) return false;
