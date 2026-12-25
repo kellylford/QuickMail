@@ -1848,14 +1848,14 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         _registry.Register(new CommandDefinition(
             id: "mail.copyMessages", category: "Mail", title: "Copy Messages",
             description: "Copy the selected messages, to paste into another folder",
-            execute: async () => await _vm.CopyMessagesToClipboardAsync(CurrentMessageTarget().Messages),
+            execute: async () => await _vm.CopyMessagesToClipboardAsync(CurrentMessageTarget().Messages, ReportIfReading()),
             defaultKey: Key.C, defaultModifiers: ModifierKeys.Control,
             isAvailable: () => IsMessageAreaFocused() && !IsTextEntryFocused() && _vm.CanActOnSelection()));
 
         _registry.Register(new CommandDefinition(
             id: "mail.cutMessages", category: "Mail", title: "Cut Messages",
             description: "Cut the selected messages; they move when you paste them into another folder",
-            execute: async () => await _vm.CutMessagesToClipboardAsync(CurrentMessageTarget().Messages),
+            execute: async () => await _vm.CutMessagesToClipboardAsync(CurrentMessageTarget().Messages, ReportIfReading()),
             defaultKey: Key.X, defaultModifiers: ModifierKeys.Control,
             isAvailable: () => IsMessageAreaFocused() && !IsTextEntryFocused() && _vm.CanActOnSelection()));
 
@@ -6627,7 +6627,14 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// A command chosen from the menu bar or the palette, opened while reading, runs before focus is back in
     /// the message, so its outcome waits for that: both returns are queued at Input priority.
     /// </summary>
-    private void SayWhereFocusIs(string text)
+    private void SayWhereFocusIs(string text) => SayWhereFocusIs(text, AnnouncementCategory.Result);
+
+    /// <summary>How a command says its outcome if the user is in the message, or was when they opened the menu or
+    /// palette it was chosen from. Null, for the ordinary announcement, anywhere else.</summary>
+    private Action<string, AnnouncementCategory>? ReportIfReading() =>
+        IsMessageBodyFocused || _menuEnteredFromBody || _paletteRestoresFocus ? SayWhereFocusIs : null;
+
+    private void SayWhereFocusIs(string text, AnnouncementCategory category)
     {
         if (_menuEnteredFromBody || _paletteRestoresFocus)
             Dispatcher.InvokeAsync(Say, DispatcherPriority.Background);
@@ -6639,9 +6646,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             var core = IsMessageBodyFocused && _webViewReady ? MessageBody.CoreWebView2 : null;
             MessageBodyAnnouncer.SayAsync(
                     text,
-                    AccessibilityHelper.WouldAnnounce(AnnouncementCategory.Result),
+                    AccessibilityHelper.WouldAnnounce(category),
                     core is null ? null : core.ExecuteScriptAsync,
-                    said => AccessibilityHelper.Announce(this, said, interrupt: true, category: AnnouncementCategory.Result))
+                    said => AccessibilityHelper.Announce(this, said, interrupt: true, category: category))
                 .LogFaults("say command outcome");
         }
     }
@@ -9421,10 +9428,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         => await CopyMessageToFolderAsync(null);
 
     private async void MenuCopyMessages_Click(object sender, RoutedEventArgs e)
-        => await _vm.CopyMessagesToClipboardAsync(CurrentMessageTarget().Messages);
+        => await _vm.CopyMessagesToClipboardAsync(CurrentMessageTarget().Messages, ReportIfReading());
 
     private async void MenuCutMessages_Click(object sender, RoutedEventArgs e)
-        => await _vm.CutMessagesToClipboardAsync(CurrentMessageTarget().Messages);
+        => await _vm.CutMessagesToClipboardAsync(CurrentMessageTarget().Messages, ReportIfReading());
 
     private async void MenuPasteMessages_Click(object sender, RoutedEventArgs e)
         => await PasteMessagesAsync();
@@ -9547,7 +9554,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private Task PasteMessagesAsync()
     {
         var (folder, inTree) = PasteDestination();
-        return _vm.PasteMessagesAsync(folder, moveFocus: !inTree);
+        return _vm.PasteMessagesAsync(folder, moveFocus: !inTree, ReportIfReading());
     }
 
     // ── Save / Save As / Print (#728) ────────────────────────────────────────

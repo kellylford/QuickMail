@@ -415,6 +415,30 @@ public class MessageClipboardTests
         Assert.Equal(messageOpen, f.Vm.IsMessageOpen);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task InAMessageTheOutcomeIsSaidOnceByTheReportItWasGiven(bool cut)
+    {
+        // An announcement from the window can be dropped while focus is in the message (#329, #1518).
+        var f = await Fixture.CreateAsync();
+        var said = new List<(string, AnnouncementCategory)>();
+        void Report(string text, AnnouncementCategory category) => said.Add((text, category));
+
+        if (cut) await f.Vm.CutMessagesToClipboardAsync([f.Row("b")], Report);
+        else     await f.Vm.CopyMessagesToClipboardAsync([f.Row("b")], Report);
+        await f.Vm.SelectFolderCommand.ExecuteAsync(f.Archive);
+        var before = f.Announced.Announced.Count;
+        await f.Vm.PasteMessagesAsync(f.Archive, report: Report);
+
+        Assert.Equal(
+            cut ? [("Message cut.", AnnouncementCategory.Result), ("1 message moved to Archive.", AnnouncementCategory.MessageAction)]
+                : [("Message copied.", AnnouncementCategory.Result), ("1 message copied to Archive.", AnnouncementCategory.Result)],
+            said);
+        Assert.DoesNotContain(f.Announced.Announced.Skip(before),
+            a => a.Text.Contains("to Archive") && a.Category != AnnouncementCategory.Silent);
+    }
+
     [Fact]
     public async Task APasteIntoAnEmptyFolderDoesNotSayTheFolderIsNowEmpty()
     {

@@ -1610,6 +1610,17 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
+    /// As <see cref="SetStatus"/>, but spoken by <paramref name="report"/> when the View gave one: it does when
+    /// the user is in a message, where an announcement from the window can be dropped (#329, #1518).
+    /// </summary>
+    private void SetStatusAndReport(string text, AnnouncementCategory category, Action<string, AnnouncementCategory>? report)
+    {
+        if (report == null) { SetStatus(text, category); return; }
+        SetStatusSilently(text);
+        report(text, category);
+    }
+
+    /// <summary>
     /// Status-bar text for an outcome the View has already spoken through its own channel — the
     /// link menu writes into a live region inside the message document, because a host-window
     /// announcement is dropped while focus is in the WebView2 (issue #329). Speaking it here as
@@ -12032,11 +12043,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// move stops partway, the messages that did move still leave the list, and the user is told how
     /// many went.
     /// <paramref name="fromAnotherList"/> says that none of them is in the list on screen (a paste), so the
-    /// outcome is always spoken.
+    /// outcome is always spoken, by <paramref name="report"/> if there is one.
     /// </summary>
     public async Task<bool> MoveSelectedMessagesToFolderAsync(
         IReadOnlyList<MailMessageSummary> messages, MailFolderModel destination, bool moveFocus = true,
-        List<MailMessageSummary>? movedOut = null, bool fromAnotherList = false)
+        List<MailMessageSummary>? movedOut = null, bool fromAnotherList = false,
+        Action<string, AnnouncementCategory>? report = null)
     {
         if (messages.Count == 0) return false;
 
@@ -12073,7 +12085,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 if (fromAnotherList)
                     // A paste of messages cut in another folder: no row leaves this list and no next one is read
                     // (#1518). Said at once, because the paste's own sync writes its count to the status bar next.
-                    SetStatusAndAnnounce(text, AnnouncementCategory.MessageAction);
+                    SetStatusAndReport(text, AnnouncementCategory.MessageAction, report ?? Announce);
                 else if (Messages.Count == 0)
                     // As delete says it: no next row is being read, so there is nothing to interrupt, and "empty"
                     // is a state the user cannot otherwise get from a list that shows nothing.
@@ -12102,7 +12114,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (moved.Count > 0 || notRemoved.Count > 0) RefreshDestinationCounts(messages, destination);
             if (moved.Count == 0 && notRemoved.Count == 0)
             {
-                SetStatus($"Failed to move: {ex.Message}", AnnouncementCategory.Result);
+                SetStatusAndReport($"Failed to move: {ex.Message}", AnnouncementCategory.Result, report);
             }
             else
             {
@@ -12113,8 +12125,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     ? $" {notRemoved.Count} more {(notRemoved.Count == 1 ? "was" : "were")} copied there, but " +
                       $"{(notRemoved.Count == 1 ? "its original" : "their originals")} could not be removed: {ex.Message}"
                     : $" The rest could not be moved: {ex.Message}";
-                RemoveFiledRows(moved, moveFocus, () => SetStatus(
-                    $"Moved {moved.Count} of {messages.Count} messages to {where}.{rest}", AnnouncementCategory.Result));
+                RemoveFiledRows(moved, moveFocus, () => SetStatusAndReport(
+                    $"Moved {moved.Count} of {messages.Count} messages to {where}.{rest}", AnnouncementCategory.Result, report));
             }
         }
         finally
@@ -12131,7 +12143,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// Within one account this is the server's COPY; from another account each original is copied
     /// across (#929).
     /// </summary>
-    public async Task<bool> CopySelectedMessagesToFolderAsync(IReadOnlyList<MailMessageSummary> messages, MailFolderModel destination)
+    public async Task<bool> CopySelectedMessagesToFolderAsync(
+        IReadOnlyList<MailMessageSummary> messages, MailFolderModel destination,
+        Action<string, AnnouncementCategory>? report = null)
     {
         if (messages.Count == 0) return false;
 
@@ -12160,7 +12174,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
             RememberMessageDestination(destination, copy: true);
 
-            SetStatusAndAnnounce($"{messages.Count} {(messages.Count == 1 ? "message" : "messages")} copied to {DestinationLabel(messages, destination)}.");
+            SetStatusAndReport($"{messages.Count} {(messages.Count == 1 ? "message" : "messages")} copied to {DestinationLabel(messages, destination)}.",
+                AnnouncementCategory.Result, report ?? Announce);
             return true;
         }
         catch (Exception ex)
@@ -12169,11 +12184,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _sounds?.Play(SoundEvent.ActionFailed);
             // A Result, as a failed move is, so the failure is heard: setting the status text alone
             // spoke it only to someone with background status announcements on.
-            SetStatus(copied.Count == 0
+            SetStatusAndReport(copied.Count == 0
                 ? $"Failed to copy: {ex.Message}"
                 : $"Copied {copied.Count} of {messages.Count} messages to {DestinationLabel(messages, destination)}. " +
                   $"The rest could not be copied: {ex.Message}",
-                AnnouncementCategory.Result);
+                AnnouncementCategory.Result, report);
         }
         finally { IsBusy = false; }
         return false;
@@ -12540,18 +12555,22 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// clipboard as .eml files, so they paste into Explorer (saving them) or into a message being
     /// written (attaching them), as Outlook does.
     /// </summary>
-    public Task CopyMessagesToClipboardAsync(IReadOnlyList<MailMessageSummary> messages)
-        => PutMessagesOnClipboardAsync(messages, cut: false);
+    /// <param name="messages">What the command acts on.</param>
+    /// <param name="report">Speaks the outcome when the user is in a message; see <see cref="SetStatusAndReport"/>.</param>
+    public Task CopyMessagesToClipboardAsync(IReadOnlyList<MailMessageSummary> messages, Action<string, AnnouncementCategory>? report = null)
+        => PutMessagesOnClipboardAsync(messages, cut: false, report);
 
     /// <summary>
     /// Cuts messages: nothing moves yet. They move when pasted into a folder, as files do in
     /// Explorer, so a cut that is never pasted leaves everything where it was. Like a copy, they go on
     /// the Windows clipboard as .eml files; pasting those elsewhere never removes anything.
     /// </summary>
-    public Task CutMessagesToClipboardAsync(IReadOnlyList<MailMessageSummary> messages)
-        => PutMessagesOnClipboardAsync(messages, cut: true);
+    /// <inheritdoc cref="CopyMessagesToClipboardAsync"/>
+    public Task CutMessagesToClipboardAsync(IReadOnlyList<MailMessageSummary> messages, Action<string, AnnouncementCategory>? report = null)
+        => PutMessagesOnClipboardAsync(messages, cut: true, report);
 
-    private async Task PutMessagesOnClipboardAsync(IReadOnlyList<MailMessageSummary> messages, bool cut)
+    private async Task PutMessagesOnClipboardAsync(
+        IReadOnlyList<MailMessageSummary> messages, bool cut, Action<string, AnnouncementCategory>? report)
     {
         if (messages.Count == 0)
         {
@@ -12570,7 +12589,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         if (_clipboard == null)
         {
-            SetStatus(done, AnnouncementCategory.Result);
+            SetStatusAndReport(done, AnnouncementCategory.Result, report);
             return;
         }
 
@@ -12582,20 +12601,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             MessageClipboard.Clear();
             _messageClipboardToken = null;
-            SetStatus($"Could not {(cut ? "cut" : "copy")} the {(messages.Count == 1 ? "message" : "messages")}: " +
-                      "the clipboard is in use by another program. Try again.", AnnouncementCategory.Result);
+            SetStatusAndReport($"Could not {(cut ? "cut" : "copy")} the {(messages.Count == 1 ? "message" : "messages")}: " +
+                               "the clipboard is in use by another program. Try again.", AnnouncementCategory.Result, report);
             return;
         }
         _messageClipboardToken = token;
 
         if (_clipboardStaging == null)
         {
-            SetStatus(done, AnnouncementCategory.Result);
+            SetStatusAndReport(done, AnnouncementCategory.Result, report);
             return;
         }
         if (messages.Count > MaxMessagesCopiedAsFiles)
         {
-            SetStatus($"{done} Too many to copy as files too; you can paste them into a folder.", AnnouncementCategory.Result);
+            SetStatusAndReport($"{done} Too many to copy as files too; you can paste them into a folder.", AnnouncementCategory.Result, report);
             return;
         }
 
@@ -12611,10 +12630,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (cts.IsCancellationRequested || generation != _clipboardGeneration) return;
             var read = _clipboard.TryGetMarker(out var marker);
             if (read && marker != token) return;
-            SetStatus(read && _clipboard.SetFiles(paths, token)
+            SetStatusAndReport(read && _clipboard.SetFiles(paths, token)
                 ? done
                 : $"{done} They can be pasted into a folder, but not as files: the clipboard is in use by another program.",
-                AnnouncementCategory.Result);
+                AnnouncementCategory.Result, report);
         }
         catch (OperationCanceledException) { /* replaced by a newer copy, or shutting down */ }
         catch (Exception) when (generation != _clipboardGeneration)
@@ -12627,7 +12646,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // The copy still pastes into folders; only the files for other programs are missing.
             LogService.Log("CopyMessages/Stage", ex);
             var reason = ex is MessageOriginalUnavailableException ? ex.Message : "the original could not be downloaded.";
-            SetStatus($"{done} They can be pasted into a folder, but not as files: {reason}", AnnouncementCategory.Result);
+            SetStatusAndReport($"{done} They can be pasted into a folder, but not as files: {reason}", AnnouncementCategory.Result, report);
         }
         finally
         {
@@ -12745,22 +12764,27 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <paramref name="moveFocus"/> is false for a paste into the folder tree: focus stays on the folder the
     /// user pasted into rather than jumping back to the message list.
     /// </summary>
-    public async Task PasteMessagesAsync(MailFolderModel? destination, bool moveFocus = true)
+    /// <param name="report">Speaks the outcome when the user is in a message; see <see cref="SetStatusAndReport"/>.</param>
+    public async Task PasteMessagesAsync(
+        MailFolderModel? destination, bool moveFocus = true, Action<string, AnnouncementCategory>? report = null)
     {
         // A held or doubled Ctrl+V: the first paste is still downloading and adding messages one at a
         // time, and the cut is cleared only when it finishes, so a second would copy them all again.
         if (_pasteInProgress) return;
         _pasteInProgress = true;
-        try { await PasteMessagesCoreAsync(destination, moveFocus); }
+        try { await PasteMessagesCoreAsync(destination, moveFocus, report); }
         finally { _pasteInProgress = false; }
     }
 
-    private async Task PasteMessagesCoreAsync(MailFolderModel? destination, bool moveFocus)
+    private async Task PasteMessagesCoreAsync(
+        MailFolderModel? destination, bool moveFocus, Action<string, AnnouncementCategory>? report)
     {
         if (!ForgetCopyIfReplaced())
         {
             // It asks for a second try, which may meet the same thing.
-            SetStatusEvenIfUnchanged("Another program is using the clipboard. Try pasting again.", AnnouncementCategory.Result);
+            const string busy = "Another program is using the clipboard. Try pasting again.";
+            if (report == null) SetStatusEvenIfUnchanged(busy, AnnouncementCategory.Result);
+            else SetStatusAndReport(busy, AnnouncementCategory.Result, report);
             return;
         }
         var clip = MessageClipboard;
@@ -12768,18 +12792,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
         switch (plan)
         {
             case MessagePasteKind.Nothing:
-                SetStatus("Nothing to paste. Copy or cut messages first.", AnnouncementCategory.Result);
+                SetStatusAndReport("Nothing to paste. Copy or cut messages first.", AnnouncementCategory.Result, report);
                 return;
             case MessagePasteKind.NoDestination:
                 // All Inboxes, a saved view, a header in the folder tree: none of them is one folder
                 // the messages could go into.
-                SetStatus("Choose a folder to paste into.", AnnouncementCategory.Result);
+                SetStatusAndReport("Choose a folder to paste into.", AnnouncementCategory.Result, report);
                 return;
             case MessagePasteKind.SameFolder:
-                SetStatus(clip.Messages.Count == 1
+                SetStatusAndReport(clip.Messages.Count == 1
                     ? $"That message is already in {destination!.DisplayName}."
                     : $"Those messages are already in {destination!.DisplayName}.",
-                    AnnouncementCategory.Result);
+                    AnnouncementCategory.Result, report);
                 return;
         }
 
@@ -12797,12 +12821,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
             CancelMessageStaging();
             _clipboardGeneration++;            var moved = new List<MailMessageSummary>();
             var ok = await MoveSelectedMessagesToFolderAsync(toPaste, target, moveFocus, moved,
-                fromAnotherList: !toPaste.Any(Messages.Contains));
+                fromAnotherList: !toPaste.Any(Messages.Contains), report);
             clip.Remove(moved);
             if (!ok) return;
             clip.Clear();
         }
-        else if (!await CopySelectedMessagesToFolderAsync(toPaste, target))
+        else if (!await CopySelectedMessagesToFolderAsync(toPaste, target, report))
         {
             return;
         }
