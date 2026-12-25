@@ -188,6 +188,76 @@ public class MainViewModelTabTests
         Assert.Same(first, vm.ActiveTab);
     }
 
+    // The tab strip's selection is bound to ActiveTab, and a list clears its selection when the selected item is
+    // removed. Without that here, closing a tab looked right in these tests and left nothing active in the app.
+    private static void BindAStrip(MainViewModel vm) => vm.OpenTabs.CollectionChanged += (_, _) =>
+    {
+        if (vm.ActiveTab is { } active && !vm.OpenTabs.Contains(active)) vm.ActiveTab = null;
+    };
+
+    [Theory]
+    [InlineData(MessageOpenMode.Tab, 0, "2")]
+    [InlineData(MessageOpenMode.Tab, 1, "3")]
+    [InlineData(MessageOpenMode.Tab, 2, "2")]
+    [InlineData(MessageOpenMode.ReadingPane, 0, "2")]
+    [InlineData(MessageOpenMode.ReadingPane, 1, "3")]
+    [InlineData(MessageOpenMode.ReadingPane, 2, "2")]
+    public void ClosingATabWithTheStripBoundActivatesTheNextMessage(MessageOpenMode mode, int closed, string expected)
+    {
+        var vm = MakeVm(mode);
+        foreach (var id in new[] { "1", "2", "3" }) vm.OpenMessageTab(Msg(id));
+        BindAStrip(vm);
+        vm.ActiveTab = vm.OpenTabs.OfType<MessageTabViewModel>().ElementAt(closed);
+        var shown = new System.Collections.Generic.List<TabSessionViewModel?>();
+        vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.ActiveTab)) shown.Add(vm.ActiveTab); };
+
+        vm.CloseTab(vm.ActiveTab);
+
+        Assert.Equal(expected, Assert.IsType<MessageTabViewModel>(vm.ActiveTab).Summary.MessageId);
+        Assert.Same(vm.ActiveTab, Assert.Single(shown));   // one change of tab, so one focus move
+        Assert.Equal(2, MessageTabCount(vm));
+    }
+
+    [Theory]
+    [InlineData(MessageOpenMode.Tab)]
+    [InlineData(MessageOpenMode.ReadingPane)]
+    public void ClosingTheOnlyMessageTabSelectsItsRow(MessageOpenMode mode)
+    {
+        var vm = MakeVm(mode);
+        MailMessageSummary read = Msg("1"), other = Msg("2");
+        vm.Messages.Add(other);
+        vm.Messages.Add(read);
+        vm.OpenMessageTab(read);
+        BindAStrip(vm);
+        vm.SelectedMessage = other;
+
+        vm.CloseTab(vm.ActiveTab!);
+
+        Assert.Same(read, vm.SelectedMessage);
+        Assert.Equal(mode == MessageOpenMode.Tab, vm.ActiveTab is MessageListTabViewModel);
+        Assert.Equal(0, MessageTabCount(vm));
+    }
+
+    [Theory]
+    [InlineData(MessageOpenMode.Tab)]
+    [InlineData(MessageOpenMode.ReadingPane)]
+    public void MovingATabToAWindowShowsTheListNotTheNextTab(MessageOpenMode mode)
+    {
+        var vm = MakeVm(mode);
+        vm.OpenMessageTab(Msg("1"));
+        vm.OpenMessageTab(Msg("2"));
+        BindAStrip(vm);
+        var focusLeft = new System.Collections.Generic.List<bool>();
+        vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.ActiveTab)) focusLeft.Add(vm.IsLeavingTabWithoutFocus); };
+
+        vm.CloseTabMovingToWindow((MessageTabViewModel)vm.ActiveTab!);
+
+        Assert.False(vm.ActiveTab is MessageTabViewModel);
+        Assert.Equal(1, MessageTabCount(vm));
+        Assert.True(Assert.Single(focusLeft));
+        Assert.False(vm.IsLeavingTabWithoutFocus);
+    }
+
     [Fact]
     public void CloseTab_InactiveTab_LeavesActiveTabAlone()
     {

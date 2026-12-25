@@ -100,7 +100,9 @@ internal static class OsInput
     public const ushort VK_K = 0x4B;
     public const ushort VK_S = 0x53;
     public const ushort VK_U = 0x55;
+    public const ushort VK_W = 0x57;
     public const ushort VK_X = 0x58;
+    public const ushort VK_OEM_3 = 0xC0;   // ` on a US keyboard
     public const ushort VK_F7 = 0x76;
     public const ushort VK_OEM_COMMA = 0xBC;
     public const ushort VK_F = 0x46;
@@ -172,6 +174,10 @@ internal static class OsInput
     /// <summary>Presses and releases <paramref name="vk"/> with Alt held around it.</summary>
     public static void PressAltKey(ushort vk) =>
         Send(Key(VK_MENU, false), Key(vk, false), Key(vk, true), Key(VK_MENU, true));
+
+    /// <summary>Presses and releases <paramref name="vk"/> with Ctrl and Alt held around it.</summary>
+    public static void PressCtrlAltKey(ushort vk) =>
+        Send(Key(VK_CONTROL, false), Key(VK_MENU, false), Key(vk, false), Key(vk, true), Key(VK_MENU, true), Key(VK_CONTROL, true));
 
     /// <summary>Moves the pointer to <paramref name="screen"/> (physical pixels).</summary>
     public static void MoveTo(Point screen)

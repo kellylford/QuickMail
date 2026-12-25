@@ -1759,7 +1759,7 @@ public class MouseClickInputTests
 
     // -- Harness --------------------------------------------------------------
 
-    private static void Run(Action<AppUnderMouse> test, bool withCalendar = false)
+    internal static void Run(Action<AppUnderMouse> test, bool withCalendar = false)
     {
         // A locked screen or a UAC prompt puts the secure desktop in front: input goes there instead,
         // and the test would fail for a reason that has nothing to do with the code.
@@ -2496,6 +2496,68 @@ public class MouseClickInputTests
                 OpenMessageWithItsBody(message);
             }
         }
+
+        /// <summary>Opens each message in a tab of its own in either mode, as Open in New Tab does, ending in the last.</summary>
+        public void OpenInTabs(MessageOpenMode mode, params MailMessageSummary[] messages)
+        {
+            ReadInTabs([], mode);
+            foreach (var message in messages) ShowTab(() => _vm.OpenMessageTab(message));
+        }
+
+        /// <summary>Goes to an open message's tab.</summary>
+        public void GoToTab(MailMessageSummary message)
+        {
+            if (On(() => _vm.ActiveTab is MessageTabViewModel t && ReferenceEquals(t.Summary, message))) return;
+            ShowTab(() => _vm.ActiveTab = TabOf(message));
+        }
+
+        private void ShowTab(Action show)
+        {
+            var rendered = BodiesRendered;
+            On(show);
+            WaitForABody(rendered);
+        }
+
+        /// <summary>Waits until a page has loaded since <paramref name="rendered"/> was read, and its focus loop is done.</summary>
+        public void WaitForABody(int rendered)
+        {
+            WaitUntil(() => IsMessageOpen && BodiesRendered > rendered && !IsOpeningMessageBody,
+                      () => $"no message was shown (open {IsMessageOpen}, rendered {BodiesRendered - rendered}); " +
+                            $"the tabs are {Tabs}; focus is on {FocusedDescription}", seconds: 15);
+            Settle();
+        }
+
+        private MessageTabViewModel TabOf(MailMessageSummary message) =>
+            _vm.OpenTabs.OfType<MessageTabViewModel>().Single(t => ReferenceEquals(t.Summary, message));
+
+        /// <summary>A real click on the close button of a message's tab.</summary>
+        public void ClickCloseOnTab(MailMessageSummary message)
+        {
+            Button CloseButton()
+            {
+                var strip = Find<ListBox>("TabStrip");
+                var item = (ListBoxItem)strip.ItemContainerGenerator.ContainerFromItem(TabOf(message));
+                return Descendants<Button>(item).Single();
+            }
+            Click(CloseButton, hit => IsWithin(hit, CloseButton()));
+        }
+
+        private static IEnumerable<T> Descendants<T>(DependencyObject parent) where T : DependencyObject
+        {
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+            {
+                var child = VisualTreeHelper.GetChild(parent, i);
+                if (child is T match) yield return match;
+                foreach (var inner in Descendants<T>(child)) yield return inner;
+            }
+        }
+
+        /// <summary>The tab list window is up, with focus in its list.</summary>
+        public bool IsTabListFocused => On(() => _window.OwnedWindows.OfType<TabListWindow>().Any(w => w.IsActive && w.IsKeyboardFocusWithin));
+
+        public void SelectInTheList(MailMessageSummary message) => On(() => { MessageList.SelectedItem = message; });
+
+        public void EmptyTheList() => On(() => { _vm.Messages.Clear(); });
 
         public void FocusTheActiveTab() => On(() =>
         {
