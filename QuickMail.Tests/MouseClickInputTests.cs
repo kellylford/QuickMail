@@ -1892,8 +1892,8 @@ public class MouseClickInputTests
                 // read as opening All Mail, and a click that opened Inbox was overwritten by it (seen in
                 // CI on reviving this PR, a different test each run). Wait for it, bounded, then settle.
                 //
-                // The window starts the browser before it loads any mail, so this also means a message can be
-                // shown. That can take longer than ten seconds on a slow machine. Going on without it seeded rows
+                // The window starts the browser before it loads any mail, so this also means the browser is ready,
+                // unless it failed to start. That can take over ten seconds on a slow machine. Going on without it seeded rows
                 // whose message was never shown, and the test failed later, waiting for a page.
                 var startup = System.Diagnostics.Stopwatch.StartNew();
                 while (On(() => _vm.SelectedFolder) is null)
