@@ -1479,6 +1479,7 @@ public class MouseClickInputTests
         // for the body to finish.
         Run(app =>
         {
+            app.WaitForTheBrowser();
             var rendered = app.BodiesRendered;
             app.ClickMessageRow(app.Messages[2]);
             app.WaitUntil(() => app.IsMessageOpen, "the first click did not open a message");
@@ -2653,9 +2654,37 @@ public class MouseClickInputTests
                 "bob@example.com", MainViewModel.ContactMailDirection.From);
         });
 
+        // Whether a page has loaded in this test process. Only the first is slow.
+        private static bool _aPageHasLoaded;
+
+        /// <summary>
+        /// Waits until the reading pane can show a message in good time. The app starts the browser before it lists
+        /// any mail, but the rows here are seeded without it, and a message opened before it is ready is not shown. The
+        /// first page of the process can also take longer than the app waits for one, and then
+        /// <see cref="BodiesRendered"/> never counts it, however long the test waits. So that page is a blank one,
+        /// loaded here.
+        /// </summary>
+        public void WaitForTheBrowser()
+        {
+            WaitUntil(() => On(() => Body.CoreWebView2 is not null), () => "setup: the browser did not start", seconds: 60);
+            Settle();   // the window finishes setting it up on the same turn
+            if (_aPageHasLoaded) return;
+
+            var loaded = false;
+            On(() =>
+            {
+                Body.CoreWebView2.NavigationCompleted += (_, _) => loaded = true;
+                Body.CoreWebView2.NavigateToString("<html><body></body></html>");
+            });
+            WaitUntil(() => On(() => loaded), () => "setup: the browser did not load a blank page", seconds: 60);
+            _aPageHasLoaded = true;
+            Settle();
+        }
+
         /// <summary>Opens a message by clicking it, and waits until its page has loaded and settled.</summary>
         public void OpenMessageWithItsBody(MailMessageSummary message)
         {
+            WaitForTheBrowser();
             var rendered = BodiesRendered;
             ClickMessageRow(message);
             WaitUntil(() => IsMessageOpen && BodiesRendered > rendered && !IsOpeningMessageBody,
