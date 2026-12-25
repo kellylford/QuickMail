@@ -2,13 +2,13 @@
 
 ## Fixed
 
+- Closing a message's tab with Ctrl+W or its close button now puts you in the message that shows next, or on the closed message in the list if no message tab is left. It used to show no message and leave you in an empty page, where most keys did nothing. (#1489)
+- When you close the tab you are reading from the tab list (Ctrl+Shift+\`) and press Escape, you are now in the message that shows next, or in the message list. The keyboard used to do nothing there. (#1515)
+- Ctrl+Alt+3 now goes to the message list when a message's tab is showing in Tab mode, and leaves the tab open. It used to do nothing. (#1517)
 - Paste Messages from the Message menu or the command palette goes to the folder you were in when you chose it. After you moved in the folder tree and then clicked in a message, it could move or copy the messages to the folder you had left in the tree. (#1511)
 - If another program is using the clipboard when you paste messages, QuickMail keeps the messages you cut or copied and asks you to try again. It used to say there was nothing to paste, and forget them. (#1511)
 - If another program is using the clipboard when QuickMail finishes copying messages, it says they can be pasted into a folder but not as files. It used to say nothing. (#1511)
 - When QuickMail can't check whether a mail server's certificate has been revoked, it now says so in plain words. Antivirus mail scanning, or a network that blocks the check, may be the cause, and the message says what to try. It used to show a technical error, or say only that you were offline. QuickMail still does not connect in this case. With more than one account, Send and Receive names the accounts that have this problem. The user guide has a new entry about it. (#1503)
-- Closing a message's tab with Ctrl+W or its close button now puts you in the message that shows next, or on the closed message in the list if no message tab is left. It used to show no message and leave you in an empty page, where most keys did nothing. (#1489)
-- When you close the tab you are reading from the tab list (Ctrl+Shift+\`) and press Escape, you are now in the message that shows next, or in the message list. The keyboard used to do nothing there. (#1515)
-- Ctrl+Alt+3 now goes to the message list when a message's tab is showing in Tab mode, and leaves the tab open. It used to do nothing. (#1517)
 
 ## Reporting Issues
 
