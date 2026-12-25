@@ -117,6 +117,7 @@ public class TabCloseInputTests
         {
             app.OpenInTabs(MessageOpenMode.Tab, app.Messages[1]);
             app.ShowConversations();
+            app.Settle();   // the change of view puts focus back in the page
             app.FocusAHeaderField();
             app.Settle();
 
