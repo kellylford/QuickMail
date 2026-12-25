@@ -1764,11 +1764,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         _registry.Register(new CommandDefinition(
             id: "tabs.close", category: "View", title: "Close Tab",
-            execute: () => { if (_vm.ActiveTab != null) _vm.CloseTab(_vm.ActiveTab); },
+            execute: () => { if (TabToClose() is { } tab) _vm.CloseTab(tab); },
             defaultKey: Key.W, defaultModifiers: ModifierKeys.Control,
-            // On the strip Ctrl+W closes the tab the user is on, whatever is on show.
-            isAvailable: () => _vm.ActiveTab is MessageTabViewModel
-                               && (!_vm.IsReadingOverActiveTab || TabStrip.IsKeyboardFocusWithin)));
+            isAvailable: () => TabToClose() is MessageTabViewModel));
 
         _registry.Register(new CommandDefinition(
             id: "mail.closeMessage", category: "Mail", title: "Close Message",
@@ -7466,10 +7464,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // The tab just left may be one kept only while it was being read. Queued: the strip is still changing.
         _ = Dispatcher.InvokeAsync(_vm.CloseTabsNoLongerRead, DispatcherPriority.Input);
 
-        if (_vm.IsKeepingMessageOnShow)
+        if (_vm.IsOpeningInPlaceOfTab)
         {
             _tabShownVersion = version;
-            if (MayTakeFocus()) PutLostFocusBack(tabClosed: onATab);
             return;
         }
 
@@ -7679,13 +7676,14 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // If the user chose a tab, or closed the active one, show what is active now and give it focus.
         if (ReferenceEquals(before, _vm.ActiveTab))
         {
-            if (tabListWindow.DialogResult == true) _ = OnActiveTabChangedAsync();
+            // With no tab active, the list closed itself after its last tab, behind a message opened from the list.
+            if (tabListWindow.DialogResult == true && before != null) _ = OnActiveTabChangedAsync();
         }
         // Still loading, it takes focus itself when it is done. Already shown, it is not loaded a second time.
         else if (_tabShownVersion != _tabChangedVersion) FindPaneToLeaveOnceFocusIsBack();
         else
         {
-            if (_vm.IsMessageOpen && _webViewReady)
+            if (_vm.ActiveTab is MessageTabViewModel && _vm.IsMessageOpen && _webViewReady)
                 _ = FocusMessageBodyAsync(_messageBodyRenderVersion, _vm.MessageDetail?.Subject, pageHasFocus: IsMessageBodyFocused);
             else FocusListShownForTab();
         }
@@ -8015,10 +8013,17 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // concurrent calls can detect they've been superseded and bail out after each await.
     private int _tabChangedVersion;
 
+    /// <summary>The tab the user is on in the strip, which need not be the active one.</summary>
+    private TabSessionViewModel? FocusedStripTab() =>
+        TabStrip.IsKeyboardFocusWithin ? (Keyboard.FocusedElement as FrameworkElement)?.DataContext as TabSessionViewModel : null;
+
+    private TabSessionViewModel? TabToClose() => FocusedStripTab() ?? _vm.ActiveTab;
+
     private void FocusActiveTabStripItem()
     {
-        var idx = TabStrip.SelectedIndex;
-        if (idx < 0 || idx >= TabStrip.Items.Count) return;
+        // No tab is active while a message opened from the list is on show. Going to the strip doesn't choose one.
+        var idx = Math.Max(TabStrip.SelectedIndex, 0);
+        if (idx >= TabStrip.Items.Count) return;
         if (TabStrip.ItemContainerGenerator.ContainerFromIndex(idx) is ListBoxItem item)
         {
             TabStrip.ScrollIntoView(TabStrip.Items[idx]);
@@ -8049,7 +8054,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // On a tab itself. On its close button they are the button's, and close the tab.
             case Key.Return or Key.Space when e.OriginalSource is not Button:
                 _tabStripArrowNavInProgress = false;
-                _ = OnActiveTabChangedAsync();
+                if (FocusedStripTab() is { } tab && !ReferenceEquals(tab, _vm.ActiveTab)) _vm.ActiveTab = tab;
+                else _ = OnActiveTabChangedAsync();
                 e.Handled = true;
                 break;
             default:
@@ -8077,7 +8083,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var currentIdx = currentItem != null
             ? TabStrip.ItemContainerGenerator.IndexFromContainer(currentItem)
             : TabStrip.SelectedIndex;
-        if (currentIdx < 0) return;
+        if (currentIdx < 0) { FocusActiveTabStripItem(); return; }   // on the bare strip, with no tab active
 
         if (delta > 0) // Right
         {

@@ -191,9 +191,9 @@ and they do not all exclude each other today:
   while no message is selected.
 - Ctrl+W: `tabs.close` (a message tab is active) is registered before `mail.closeMessage` (a message
   open in Reading Pane mode). Activating a message tab opens its message in the reading pane, so in
-  Reading Pane mode with a tab opened by Open in New Tab both are available, and Close Tab wins. It is
-  not available while a message opened from the list is on show in place of the tab's: Ctrl+W then
-  closes that message and leaves the tab open.
+  Reading Pane mode with a tab opened by Open in New Tab both are available, and Close Tab wins. A
+  message opened from the list in place of the tab's makes that tab inactive, so Ctrl+W then closes the
+  message and leaves the tab open. On the tab strip, Ctrl+W closes the tab the user is on.
 
 Alt+Up and Alt+Down appear twice above on purpose. `mail.previousUnread` / `mail.nextUnread` are
 scoped to the message area and `account.moveUp` / `account.moveDown` to the Accounts list and the

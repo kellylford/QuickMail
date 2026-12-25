@@ -259,13 +259,12 @@ public class MainViewModelTabTests
         Assert.False(vm.IsLeavingTabWithoutFocus);
     }
 
-    /// <summary>A message opened from the list over a tab is not that tab's to take away, however the tab goes.</summary>
+    /// <summary>In reading-pane mode a message opened from the list makes the tab it covers inactive, so closing that
+    /// tab leaves the message, and choosing it shows its own again.</summary>
     [Theory]
-    [InlineData("close", false)]
-    [InlineData("close", true)]
-    [InlineData("to a window", false)]
-    [InlineData("to a window", true)]
-    public async Task AMessageOpenedOverATabStaysWhenThatTabCloses(string way, bool anotherTab)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AMessageOpenedOverATabStaysWhenThatTabCloses(bool anotherTab)
     {
         var vm = MakeVm(MessageOpenMode.ReadingPane);
         vm.SelectedAccount = new AccountModel { Id = Guid.NewGuid() };
@@ -277,23 +276,27 @@ public class MainViewModelTabTests
         BindAStrip(vm);
         var tab = (MessageTabViewModel)vm.ActiveTab!;
         await vm.ShowTabMessageAsync(tab);
-        Assert.False(vm.IsReadingOverActiveTab);
-        await vm.SelectMessageCommand.ExecuteAsync(read);
-        Assert.True(vm.IsReadingOverActiveTab);
-        var detail = vm.MessageDetail;
-        var kept = new System.Collections.Generic.List<bool>();
-        vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.ActiveTab)) kept.Add(vm.IsKeepingMessageOnShow); };
+        await vm.SelectMessageCommand.ExecuteAsync(behind);
+        Assert.Same(tab, vm.ActiveTab);   // its own message, opened from the list
+        var inPlace = new System.Collections.Generic.List<bool>();
+        vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.ActiveTab)) inPlace.Add(vm.IsOpeningInPlaceOfTab); };
 
-        if (way == "close") vm.CloseTab(tab);
-        else vm.CloseTabMovingToWindow(tab);
+        await vm.SelectMessageCommand.ExecuteAsync(read);
+
+        Assert.Null(vm.ActiveTab);
+        Assert.Contains(tab, vm.OpenTabs);
+        Assert.True(Assert.Single(inPlace));
+        Assert.False(vm.IsOpeningInPlaceOfTab);
+        var detail = vm.MessageDetail;
+        Assert.NotNull(detail);
+
+        vm.CloseTab(tab);
 
         Assert.True(vm.IsMessageOpen);
-        Assert.NotNull(detail);
         Assert.Same(detail, vm.MessageDetail);
         Assert.Same(read, vm.SelectedMessage);
+        Assert.Null(vm.ActiveTab);
         Assert.Equal(anotherTab ? 1 : 0, MessageTabCount(vm));
-        Assert.True(Assert.Single(kept));
-        Assert.False(vm.IsKeepingMessageOnShow);
     }
 
     /// <summary>A message still loading when the list takes its tab's place is dropped. It used to open over the list,
