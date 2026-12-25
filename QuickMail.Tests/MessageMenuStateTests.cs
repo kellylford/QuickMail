@@ -216,6 +216,23 @@ public class MessageMenuStateTests
         Assert.Contains(false, archiveWhenTold);
     }
 
+    [Fact]
+    public async Task WhileTheMenuIsOpenItIsToldWhenTheStoredFoldersLoadAtStartup()
+    {
+        var f = await Fixture.CreateAsync(archive: false);
+        f.Select(f.Row("read"));
+        Assert.Contains("Archive", f.Unavailable());
+        var archiveWhenTold = new List<bool>();
+        f.Vm.WatchMessageMenu(() => archiveWhenTold.Add(f.Unavailable(f.Archive).Contains("Archive")));
+
+        // Only in the store: the server is not asked.
+        f.Store.SeededFolders[f.Archive.AccountId].Add(f.Archive);
+        await f.Vm.InitialLoadAsync();
+        f.Vm.StopWatchingMessageMenu();
+
+        Assert.Contains(false, archiveWhenTold);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -325,6 +342,7 @@ public class MessageMenuStateTests
     {
         public required MainViewModel Vm { get; init; }
         public required Server Server { get; init; }
+        public required StubLocalStoreService Store { get; init; }
         public required Clipboard Clipboard { get; init; }
         public required MailFolderModel Archive { get; init; }
         public bool Reading { get; set; }
@@ -350,8 +368,9 @@ public class MessageMenuStateTests
             var inbox = new MailFolderModel { AccountId = Work, FullName = "INBOX", DisplayName = "Inbox", Kind = SpecialFolderKind.Inbox };
             var server = new Server { Mail = [Msg("read", true), Msg("unread", false)], Folders = archive ? [inbox, filed] : [inbox] };
             var clipboard = new Clipboard();
+            var store = new StubLocalStoreService();
             var vm = new MainViewModel(
-                server, new StubAccountService(), new StubCredentialService(), new StubLocalStoreService(), new StubOAuthService(),
+                server, new StubAccountService(), new StubCredentialService(), store, new StubOAuthService(),
                 new StubSyncService(), new StubConfigService(), new StubCommandRegistry(), new StubViewService(),
                 new StubRuleService(), new StubSmtpService(), watchService: new StubWatchService(),
                 outboxService: new StubOutboxService(), clipboard: clipboard);
@@ -362,7 +381,7 @@ public class MessageMenuStateTests
                 await Task.Delay(10, TestContext.Current.CancellationToken);
             Assert.Equal(2, vm.Messages.Count);
             vm.SelectedMessage = null;
-            var f = new Fixture { Vm = vm, Server = server, Clipboard = clipboard, Archive = filed };
+            var f = new Fixture { Vm = vm, Server = server, Store = store, Clipboard = clipboard, Archive = filed };
             vm.MessageTargetResolver = () => f.Hidden
                 ? new MessageTarget([], FolderTreeFocused: false) { HiddenByCalendar = true }
                 : vm.MessageTargetFor(f.Reading, f.Group, () => f._selected ?? (vm.SelectedMessage is { } m ? [m] : []), f.InTree);

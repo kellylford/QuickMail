@@ -294,7 +294,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _cachedFolders.TryGetValue(accountId, out var live);
         var (merged, structural) = MergeFolderList(live, folders);
         folders = merged;
-        _cachedFolders[accountId] = folders;
+        HoldFolderList(accountId, folders);
         _searchFolderNames = null;   // folder: looks names up here (#717); a new list may rename or add some
         // Whether the account is connected is not decided here (#1137): a list from the local store
         // (POP3) proves nothing about the server. Callers report what their result says through
@@ -306,8 +306,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
         RefreshFolderCountDisplays(accountId);
 
         PersistCachedFolders(accountId, folders);
-        _messageMenuChanged?.Invoke();   // Move to Folder and Archive wait for the folders (#1478)
         return structural;
+    }
+
+    // An account's folders arriving, from the server or, as the app starts, from the store. An open Message menu
+    // hears of it: Move to Folder and Archive are unavailable without them (#1478).
+    private void HoldFolderList(Guid accountId, List<MailFolderModel> folders)
+    {
+        _cachedFolders[accountId] = folders;
+        _messageMenuChanged?.Invoke();
     }
 
     private void PersistCachedFolders(Guid accountId, List<MailFolderModel> folders)
@@ -3676,7 +3683,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             await _localStore.PurgeFoldersForUnknownAccountsAsync(knownAccountIds);
             foreach (var (accountId, folders) in await _localStore.LoadFoldersAsync())
                 if (folders.Count > 0)
-                    _cachedFolders[accountId] = folders;   // NOT SetCachedFolders — nothing has connected yet
+                    HoldFolderList(accountId, folders);   // NOT SetCachedFolders — nothing has connected yet
         }
         catch (Exception ex)
         {
