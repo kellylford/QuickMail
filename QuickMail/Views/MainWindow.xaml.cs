@@ -3181,10 +3181,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (IsInMenuOrToolbar(newFocus))
         {
             // Not the status bar, which counts as the message for commands (#1469): focus goes back there.
-            if (!IsMessageBodyFocused) return false;
-            _barEnteredFromBody = true;
-            // Already the message when F6 or Enter put focus there, and WPF gives it back by itself.
-            if (!ReferenceEquals(FocusManager.GetFocusedElement(this), MessageBody))
+            if (IsMessageBodyFocused) _barEnteredFromBody = true;
+            // Already the message when F6 or Enter put focus there, and WPF gives it back by itself: too soon for a
+            // button that opens a menu.
+            if (_barEnteredFromBody && (!ReferenceEquals(FocusManager.GetFocusedElement(this), MessageBody) || OpensAMenu(newFocus)))
                 FocusManager.SetFocusedElement(this, null);
             return false;
         }
@@ -3192,9 +3192,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var onTheWindow = ReferenceEquals(newFocus, this);
         // In another window by now: this comes again when they are back in this one.
         if (onTheWindow && !IsActive) return false;
-        // These two open a menu of their own right after this. A menu's keys go to the window Windows has focus in,
+        // The button opens its menu right after this. A menu's keys go to the window Windows has focus in,
         // so focus given to the page now would send the menu's Escape there, which closes the message.
-        if (onTheWindow && (ReferenceEquals(oldFocus, SyncRangeButton) || ReferenceEquals(oldFocus, ViewModeButton)))
+        if (onTheWindow && OpensAMenu(oldFocus))
         {
             Dispatcher.InvokeAsync(GiveFocusBackUnlessAButtonsMenuOpened, DispatcherPriority.Input);
             return false;
@@ -3202,6 +3202,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         _barEnteredFromBody = false;
         return onTheWindow;
     }
+
+    private bool OpensAMenu(object? focused) =>
+        ReferenceEquals(focused, SyncRangeButton) || ReferenceEquals(focused, ViewModeButton);
 
     // When the menu did open, closing it gives focus to the window again, and that goes on to the message.
     private void GiveFocusBackUnlessAButtonsMenuOpened()

@@ -645,8 +645,6 @@ public class MouseClickInputTests
     [InlineData("Alt")]
     [InlineData("the Message menu")]
     [InlineData("the Message menu by mouse")]
-    [InlineData("a toolbar button's menu")]
-    [InlineData("a toolbar button's menu by mouse")]
     [InlineData("a toolbar button's dialog")]
     [InlineData("the palette")]
     [InlineData("the palette from its menu")]
@@ -666,24 +664,6 @@ public class MouseClickInputTests
                 case "the Message menu" or "the Message menu by mouse":
                     OpenTheMessageMenu(app, byMouse: of.EndsWith("mouse", StringComparison.Ordinal));
                     EscapeFromTheMenus(app);
-                    break;
-                case "a toolbar button's menu" or "a toolbar button's menu by mouse":
-                    if (of.EndsWith("mouse", StringComparison.Ordinal))
-                    {
-                        app.ClickToolbarButton("SyncRangeButton");
-                        OsInput.ParkPointer();
-                    }
-                    else
-                    {
-                        app.FocusToolbarButton("SyncRangeButton");
-                        app.Settle();
-                        OsInput.PressKey(OsInput.VK_SPACE);
-                    }
-                    app.WaitUntil(() => app.IsSyncRangeMenuFocused, () => "Space did not open the button's menu; focus is on " + app.FocusedDescription);
-                    app.Settle();
-                    OsInput.PressKey(OsInput.VK_ESCAPE);
-                    app.WaitUntil(() => !app.IsSyncRangeMenuOpen, "Escape did not close the button's menu");
-                    Assert.True(app.IsMessageOpen, "Escape in the button's menu closed the message.");
                     break;
                 case "a toolbar button's dialog":
                     app.FocusToolbarButton("Accounts");
@@ -708,6 +688,45 @@ public class MouseClickInputTests
                     break;
             }
             AssertTheNextKeyGoesToTheMessage(app, of);
+        });
+    }
+
+    /// <summary>
+    /// The menu gets the Escape, not the page, where it would close the message. Twice, since WPF's record of focus
+    /// differs the second time: it names the message, as it does after F6 or Enter.
+    /// </summary>
+    [StaTheory(Skip = InputTests.MouseSkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("SyncRangeButton", false)]
+    [InlineData("SyncRangeButton", true)]
+    [InlineData("ViewModeButton", false)]
+    [InlineData("ViewModeButton", true)]
+    public void BackingOutOfAToolbarButtonsMenuWhileReadingGoesBackToTheMessage(string button, bool byMouse)
+    {
+        Run(app =>
+        {
+            ReadWithTheFolderTreeOnAnotherAccount(app);
+            for (var time = 1; time <= 2; time++)
+            {
+                if (byMouse)
+                {
+                    app.ClickToolbarButton(button);
+                    OsInput.ParkPointer();
+                }
+                else
+                {
+                    app.FocusToolbarButton(button);
+                    app.Settle();
+                    OsInput.PressKey(OsInput.VK_SPACE);
+                }
+                app.WaitUntil(() => app.IsButtonsMenuFocused(button), () => $"time {time}: the button's menu did not open; focus is on " + app.FocusedDescription);
+                app.Settle();
+                OsInput.PressKey(OsInput.VK_ESCAPE);
+                app.WaitUntil(() => !app.IsButtonsMenuOpen(button), $"time {time}: Escape did not close the button's menu");
+                app.Settle();
+                Assert.True(app.IsMessageOpen, $"time {time}: Escape in the button's menu closed the message.");
+                AssertTheNextKeyGoesToTheMessage(app, $"{button}, time {time}");
+            }
         });
     }
 
@@ -2672,9 +2691,9 @@ public class MouseClickInputTests
 
         public bool IsMenuBarFocused => On(() => Find<Menu>("MainMenuBar").IsKeyboardFocusWithin);
 
-        public bool IsSyncRangeMenuOpen => On(() => Find<Button>("SyncRangeButton").ContextMenu is { IsOpen: true });
+        public bool IsButtonsMenuOpen(string button) => On(() => Find<Button>(button).ContextMenu is { IsOpen: true });
 
-        public bool IsSyncRangeMenuFocused => On(() => Find<Button>("SyncRangeButton").ContextMenu is { IsOpen: true, IsKeyboardFocusWithin: true });
+        public bool IsButtonsMenuFocused(string button) => On(() => Find<Button>(button).ContextMenu is { IsOpen: true, IsKeyboardFocusWithin: true });
 
         /// <summary>The open message closes by itself, as when a sync finds it gone.</summary>
         public void CloseTheMessage() => On(() =>
