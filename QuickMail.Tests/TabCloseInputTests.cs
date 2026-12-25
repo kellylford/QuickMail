@@ -177,6 +177,69 @@ public class TabCloseInputTests
         });
     }
 
+    /// <summary>The same when the change of tab came from the tab list, where focus says nothing about where the user
+    /// is until the list has closed.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void ASlowMessageChosenInTheTabListDoesNotTakeFocusFromTheFolderTree()
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            var open = OpenThree(app, MessageOpenMode.Tab, 1);
+            var loading = app.HoldTheLoadOf(open[2]);
+            OsInput.PressKeyWith(OsInput.VK_OEM_3, ctrl: true, shift: true);
+            app.WaitUntil(() => app.IsTabListFocused, () => "setup: the tab list did not open; focus is on " + app.FocusedDescription);
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_DOWN);
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_RETURN);
+            app.WaitUntil(() => app.Tabs.Contains("*" + open[2].Subject, System.StringComparison.Ordinal), () => "setup: the tabs are " + app.Tabs);
+            app.Settle();
+            Assert.False(app.IsMessageOpen, "setup: the message did not wait.");
+            app.FocusFolder(app.Inbox);
+            app.Settle();
+
+            var rendered = app.BodiesRendered;
+            loading.SetResult();
+
+            app.WaitUntil(() => app.BodiesRendered > rendered, "the message was not shown");
+            app.Settle();
+            Assert.True(app.IsIn("the folder tree"), "focus was taken from the folder tree; it is on " + app.FocusedDescription);
+        });
+    }
+
+    /// <summary>A menu open when the message arrives keeps focus, and gives it back to a list row the message now covers.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void ClosingAMenuOpenedWhileAMessageLoadedGoesToTheMessage()
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            app.OpenInTabs(MessageOpenMode.Tab, app.Messages[1]);
+            OsInput.PressCtrlAltKey(OsInput.VK_3);
+            app.WaitUntil(() => app.FocusedMessage == app.Messages[1], () => "setup: focus is on " + app.FocusedDescription);
+            app.Settle();
+            var loading = app.HoldTheLoadOf(app.Messages[1]);
+            OsInput.PressCtrlKey(OsInput.VK_2);
+            app.Settle();
+            OsInput.PressAltKey(OsInput.VK_M);
+            app.WaitUntil(() => app.IsAMenuOpen, () => "setup: Alt+M opened no menu; focus is on " + app.FocusedDescription);
+            app.Settle();
+
+            var rendered = app.BodiesRendered;
+            loading.SetResult();
+            app.WaitUntil(() => app.BodiesRendered > rendered, "the message was not shown");
+            app.Settle();
+            Assert.True(app.IsAMenuOpen, "the message took focus out of the menu; it is on " + app.FocusedDescription);
+            OsInput.PressKey(OsInput.VK_ESCAPE);
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_ESCAPE);
+
+            app.WaitUntil(() => app.BodyHasFocus, () => "focus is not in the message; it is on " + app.FocusedDescription);
+            CheckReading(app, app.Messages[1]);
+        });
+    }
+
     /// <summary>The close button takes focus when it is clicked and goes with its tab, active or not.</summary>
     [StaTheory(Skip = InputTests.MouseSkipReason,
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]

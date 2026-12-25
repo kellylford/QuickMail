@@ -7442,8 +7442,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         // Read before any await. Whether focus moves is decided when it is about to: a message can take a while.
         var leaving = _vm.IsLeavingTabWithoutFocus;
-        var from = PaneToLeave();
-        bool MayTakeFocus() => !leaving && MayMoveFocusFrom(from);
+        // On a tab itself, not the bare strip, which is where focus is left if that tab goes.
+        var onATab = TabStrip.IsKeyboardFocusWithin && !TabStrip.IsKeyboardFocused;
+        _paneToLeave = PaneToLeave();
+        if (_paneToLeave is null && !_tabListIsOpen) FindPaneToLeaveOnceFocusIsBack();
+        bool MayTakeFocus() => !leaving && MayMoveFocus();
 
         // The tab just left may be one kept only while it was being read. Queued: the strip is still changing.
         _ = Dispatcher.InvokeAsync(_vm.CloseTabsNoLongerRead, DispatcherPriority.Input);
@@ -7503,7 +7506,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         _tabShownVersion = version;
 
         // The message could not be loaded, so the page that had focus has gone and no other took it.
-        if (_vm.MessageDetail == null && MayTakeFocus()) PutLostFocusBack();
+        if (_vm.MessageDetail == null && MayTakeFocus()) PutLostFocusBack(tabClosed: onATab);
     }
 
     /// <summary>The <see cref="_tabChangedVersion"/> that has finished showing its tab.</summary>
@@ -7512,18 +7515,22 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <summary>Set when focus was left alone because another window was in front: it is looked at on the way back.</summary>
     private bool _checkFocusOnActivation;
 
-    /// <summary>The pane a change of tab starts from, or null when that says nothing about where the user goes: in
-    /// the tab list, a menu or the toolbar, focus is about to be given back somewhere else.</summary>
+    /// <summary>The pane the latest change of tab started from. Focus in any other by the time the message shows was
+    /// put there by the user, and stays.</summary>
+    private int? _paneToLeave;
+
+    /// <summary>The pane focus is in, or null when that says nothing about where the user is: in the tab list, a
+    /// menu or the toolbar, focus is about to be given back somewhere else.</summary>
     private int? PaneToLeave() =>
         _tabListIsOpen || IsMenuOrToolbarFocused() || Keyboard.FocusedElement is Window ? null
         : IsMessageBodyFocused || IsKeyboardFocusWithin ? GetFocusedPaneIndex()
         : null;
 
     /// <summary>
-    /// Whether a change of tab may move focus now: not out of the tab list or another window, and not from a pane
-    /// the user has gone to since it began, from <paramref name="from"/>.
+    /// Whether a change of tab may move focus now: not out of the tab list, a menu or another window, and not from
+    /// a pane the user has gone to since it began.
     /// </summary>
-    private bool MayMoveFocusFrom(int? from)
+    private bool MayMoveFocus()
     {
         if (_tabListIsOpen) return false;   // OpenTabList moves it afterwards
         if (!IsActive)
@@ -7531,9 +7538,38 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             _checkFocusOnActivation = true;
             return false;
         }
-        if (from is null) return true;
+        if (_paneToLeave is not { } from) return true;
+        if (IsMenuOrToolbarFocused())
+        {
+            // A menu gives focus back to what had it before, which the message may have covered.
+            if (InputManager.Current.IsInMenuMode) CheckFocusAfterTheMenu();
+            return false;
+        }
         // Panes 0 and 4 are the message, its header, or nowhere.
-        return !IsMenuOrToolbarFocused() && (GetFocusedPaneIndex() is var now && (now is 0 or 4 || now == from));
+        var now = GetFocusedPaneIndex();
+        return now is 0 or 4 || now == from;
+    }
+
+    // Queued, so that the menu, the palette or the tab list the change came from has given focus back.
+    private void FindPaneToLeaveOnceFocusIsBack()
+    {
+        var version = _tabChangedVersion;
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (version == _tabChangedVersion && !_tabListIsOpen && !IsMenuOrToolbarFocused()) _paneToLeave = GetFocusedPaneIndex();
+        }, DispatcherPriority.Background);
+    }
+
+    private void CheckFocusAfterTheMenu()
+    {
+        InputManager.Current.LeaveMenuMode -= OnLeftMenuCheckFocus;
+        InputManager.Current.LeaveMenuMode += OnLeftMenuCheckFocus;
+    }
+
+    private void OnLeftMenuCheckFocus(object? sender, EventArgs e)
+    {
+        InputManager.Current.LeaveMenuMode -= OnLeftMenuCheckFocus;
+        PutLostFocusBack();
     }
 
     /// <summary>Focuses the list a tab gave way to. After a tab closes in a grouped view, on its message's row, or
@@ -7562,10 +7598,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (index < 0) return false;
         var (group, messages) = groups[index];
         tree.UpdateLayout();
-        if (!TreeViewItemRealizer.SelectGroup(tree, index, group, takeFocus: true)) return false;
-        if (tree.ItemContainerGenerator.ContainerFromItem(group) is TreeViewItem { IsExpanded: true, HasItems: true })
-            TreeViewItemRealizer.FocusMessage(tree, index, group, row, messages.ToList().IndexOf(row));
-        return true;
+        // One move of focus, not one to the group and another to the message in it.
+        if (!TreeViewItemRealizer.SelectGroup(tree, index, group, takeFocus: false)) return false;
+        if (tree.ItemContainerGenerator.ContainerFromItem(group) is not TreeViewItem groupRow) return false;
+        if (groupRow.IsExpanded && groupRow.HasItems)
+            return TreeViewItemRealizer.FocusMessage(tree, index, group, row, messages.ToList().IndexOf(row)) != GroupedMessageFocus.None;
+        return groupRow.Focus();
     }
 
     /// <summary>
@@ -7622,7 +7660,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             if (tabListWindow.DialogResult == true) _ = OnActiveTabChangedAsync();
         }
         // Still loading, it takes focus itself when it is done. Already shown, it is not loaded a second time.
-        else if (_tabShownVersion == _tabChangedVersion)
+        else if (_tabShownVersion != _tabChangedVersion) FindPaneToLeaveOnceFocusIsBack();
+        else
         {
             if (_vm.ActiveTab is MessageTabViewModel && _vm.IsMessageOpen && _webViewReady)
                 _ = FocusMessageBodyAsync(_messageBodyRenderVersion, _vm.MessageDetail?.Subject);

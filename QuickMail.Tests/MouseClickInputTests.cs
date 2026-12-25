@@ -2560,6 +2560,13 @@ public class MouseClickInputTests
 
         public void SelectInTheList(MailMessageSummary message) => On(() => { MessageList.SelectedItem = message; });
 
+        /// <summary>Makes a tab's message load again when it is next shown, and wait until the result is completed.</summary>
+        public TaskCompletionSource HoldTheLoadOf(MailMessageSummary message) => On(() =>
+        {
+            TabOf(message).Detail = null;
+            return Store.HoldDetails = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        });
+
         /// <summary>Closes the active tab and moves focus in the same turn, before the next message can have loaded.</summary>
         public void CloseActiveTabAndGoTo(string to)
         {
