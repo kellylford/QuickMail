@@ -564,6 +564,11 @@ public class MessageClipboardTests
 
         Assert.Empty(f.Mail.Appended);
         Assert.Equal(("Messages from another account cannot be copied into INBOX in Home yet.", AnnouncementCategory.Result), f.Announced.Last);
+
+        // While reading, by the report, as every other outcome of a paste is (#1518).
+        var said = new List<(string, AnnouncementCategory)>();
+        await f.Vm.PasteMessagesAsync(f.HomeInbox, report: (text, category) => said.Add((text, category)));
+        Assert.Equal([("Messages from another account cannot be copied into INBOX in Home yet.", AnnouncementCategory.Result)], said);
         Assert.False(f.Vm.CanTakeMessagesFromOtherAccounts(Home));
         Assert.True(f.Vm.CanTakeMessagesFromOtherAccounts(Work));
     }
