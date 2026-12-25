@@ -294,7 +294,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _cachedFolders.TryGetValue(accountId, out var live);
         var (merged, structural) = MergeFolderList(live, folders);
         folders = merged;
-        _cachedFolders[accountId] = folders;
+        HoldFolderList(accountId, folders);
         _searchFolderNames = null;   // folder: looks names up here (#717); a new list may rename or add some
         // Whether the account is connected is not decided here (#1137): a list from the local store
         // (POP3) proves nothing about the server. Callers report what their result says through
@@ -307,6 +307,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         PersistCachedFolders(accountId, folders);
         return structural;
+    }
+
+    // An account's folders arriving, from the server or, as the app starts, from the store. An open Message menu
+    // hears of it: Move to Folder and Archive are unavailable without them (#1478).
+    private void HoldFolderList(Guid accountId, List<MailFolderModel> folders)
+    {
+        _cachedFolders[accountId] = folders;
+        _messageMenuChanged?.Invoke();
     }
 
     private void PersistCachedFolders(Guid accountId, List<MailFolderModel> folders)
@@ -3237,7 +3245,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Not HasWatchableSubject either: a message whose subject is blank or only "Re:" is a
             // target, and Ctrl+Shift+W on it has to reach ToggleWatchConversationFor to be told why
             // nothing was watched. An unavailable command's key is dropped without a word. The menu
-            // item still dims for it (HasWatchTarget).
+            // item is still unavailable for it (HasWatchTarget).
             // Deliberately reads the target without storing it: availability is asked on every key
             // press that matches, and must not mutate VM state or raise change notifications.
             isAvailable: () => _watchService != null && ResolveWatchTarget() is not null));
@@ -3675,7 +3683,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             await _localStore.PurgeFoldersForUnknownAccountsAsync(knownAccountIds);
             foreach (var (accountId, folders) in await _localStore.LoadFoldersAsync())
                 if (folders.Count > 0)
-                    _cachedFolders[accountId] = folders;   // NOT SetCachedFolders — nothing has connected yet
+                    HoldFolderList(accountId, folders);   // NOT SetCachedFolders — nothing has connected yet
         }
         catch (Exception ex)
         {
@@ -7705,37 +7713,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public bool CanActOnSelection() => CurrentMessageTarget().Messages.Count > 0;
 
     /// <summary>
-    /// Backs the Message menu's dimming — a property, because the menu binds to it. Recomputed as
-    /// the menu opens (<see cref="RefreshMessageTarget"/>), because a header selection changes it
+    /// Backs the File menu's dimming — a property, because the menu binds to it. (The Message menu has
+    /// <see cref="MessageMenu"/>.) Recomputed as the menu opens (<see cref="RefreshMessageTarget"/>), because a header selection changes it
     /// without changing <see cref="SelectedMessage"/>.
     /// </summary>
     [ObservableProperty]
     private bool _hasMessageTarget;
 
-    /// <summary>
-    /// Backs the dimming of the Message menu's Mark as Unread, which acts on the message being read even when
-    /// nothing is selected in the list (#1416). Recomputed as the menu opens.
-    /// </summary>
-    [ObservableProperty]
-    private bool _hasMarkUnreadTarget;
-
-    /// <summary>As <see cref="HasMarkUnreadTarget"/>, for Mark as Read, which from the folder tree can also mark
-    /// the whole folder.</summary>
-    [ObservableProperty]
-    private bool _hasMarkReadTarget;
-
-    private void RefreshReadStateTargets(MessageTarget target)
-    {
-        HasMarkUnreadTarget = target.Messages.Count > 0;
-        HasMarkReadTarget   = target.ForMarkAsRead(LoadedMessages).Count > 0;
-    }
-
-    /// <summary>Recomputes what the menus dim: <see cref="HasMessageTarget"/> and the two marks'.</summary>
+    /// <summary>Recomputes what the File menu and the message context menu dim.</summary>
     public void RefreshMessageTarget()
     {
         var target = CurrentMessageTarget();
         HasMessageTarget = target.Messages.Count > 0;
-        RefreshReadStateTargets(target);
         // A header selection changes the target without changing SelectedMessage, and with it the
         // account a new rule would be for (#678).
         CreateRuleFromMessageCommand.NotifyCanExecuteChanged();
@@ -7876,8 +7865,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             {
                 // The only way Watch fails for a conversation that is not already watched: the
                 // subject normalizes to empty. An empty key would match every blank-subject message
-                // in every account, so it is refused rather than silently stored. The menu item dims
-                // here (HasWatchTarget); the key, the palette and a message window's key reach this
+                // in every account, so it is refused rather than silently stored. The menu item is
+                // unavailable here (HasWatchTarget); the key, the palette and a message window's key reach this
                 // line and are told why, once, as a result.
                 SetStatusAndAnnounce("Cannot watch a conversation with no subject.");
                 return;
@@ -8504,7 +8493,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void SetReadState(IReadOnlyList<MailMessageSummary> messages, bool isRead, Action<string>? report)
     {
         var state = isRead ? "read" : "unread";
-        var targets = messages.Where(m => !IsOutboxRow(m) && !OpenedMessageService.IsOpenedMessage(m)).ToList();
+        var targets = ReadStateTargets(messages);
         if (targets.Count == 0)
         {
             Say(messages.Count == 0 ? "No message is selected."
@@ -8547,20 +8536,39 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private (List<MailMessageSummary> Rows, List<MailMessageSummary> Changing) ApplyReadState(
         IReadOnlyList<MailMessageSummary> targets, bool isRead)
     {
-        var asked = targets.Select(MessageDeduplicator.PerFolderKeyFor).ToHashSet(StringComparer.Ordinal);
-        // Messages as well: a server pass of All Mail or a saved view adds its rows to that alone.
-        var rows = _rawMessages.Union(Messages, ReferenceEqualityComparer.Instance).Cast<MailMessageSummary>()
-            .Where(m => asked.Contains(MessageDeduplicator.PerFolderKeyFor(m))).ToList();
-
-        var changing = rows.Concat(targets)
-            .DistinctBy(MessageDeduplicator.PerFolderKeyFor)
-            .Where(m => m.IsRead != isRead
-                        || (_marksNotSent.TryGetValue(MessageDeduplicator.PerFolderKeyFor(m), out var failed) && failed == isRead))
-            .ToList();
+        var rows = ReadStateRows(targets).ToList();
+        var changing = ReadStateChanges(rows, targets, isRead).ToList();
         foreach (var m in rows.Concat(targets))
             m.IsRead = isRead;
         return (rows, changing);
     }
+
+    /// <summary>Whether marking these would change anything: a message that has the state already, one in the
+    /// Outbox and an opened email file are left alone (see <see cref="SetReadState"/>).</summary>
+    private bool WouldChangeReadState(IReadOnlyList<MailMessageSummary> messages, bool isRead) =>
+        ReadStateTargets(messages) is { Count: > 0 } targets
+        && ReadStateChanges(ReadStateRows(targets), targets, isRead).Any();
+
+    private static List<MailMessageSummary> ReadStateTargets(IReadOnlyList<MailMessageSummary> messages) =>
+        messages.Where(m => !IsOutboxRow(m) && !OpenedMessageService.IsOpenedMessage(m)).ToList();
+
+    // The rows ApplyReadState returns. Worked out as they are asked for, as the changes below are: the Message
+    // menu only wants to know whether there is one, and a list can be long.
+    private IEnumerable<MailMessageSummary> ReadStateRows(IReadOnlyList<MailMessageSummary> targets)
+    {
+        var asked = targets.Select(MessageDeduplicator.PerFolderKeyFor).ToHashSet(StringComparer.Ordinal);
+        // Messages as well: a server pass of All Mail or a saved view adds its rows to that alone.
+        return _rawMessages.Union(Messages, ReferenceEqualityComparer.Instance).Cast<MailMessageSummary>()
+            .Where(m => asked.Contains(MessageDeduplicator.PerFolderKeyFor(m)));
+    }
+
+    // The messages ApplyReadState returns, before anything is set.
+    private IEnumerable<MailMessageSummary> ReadStateChanges(
+        IEnumerable<MailMessageSummary> rows, IReadOnlyList<MailMessageSummary> targets, bool isRead) =>
+        rows.Concat(targets)
+            .DistinctBy(MessageDeduplicator.PerFolderKeyFor)
+            .Where(m => m.IsRead != isRead
+                        || (_marksNotSent.TryGetValue(MessageDeduplicator.PerFolderKeyFor(m), out var failed) && failed == isRead));
 
     /// <summary>Marks a message read because it has just been opened, here or in its own window. Says nothing.</summary>
     internal void MarkOpened(MailMessageSummary summary)
@@ -10707,21 +10715,27 @@ public partial class MainViewModel : ObservableObject, IDisposable
             ? null : EmptyTrashAsksForAnotherAccount;
     }
 
+    /// <summary>Whose Trash Empty Trash would empty from where the user is, and whether that is the folder tree.
+    /// None when it can't be told. A search is refused before this is asked.</summary>
+    private (List<AccountModel> Accounts, bool InTree) AccountsToEmpty()
+    {
+        var (inTree, treeNode) = FolderTreePlaceRequested?.Invoke() ?? default;
+        // In the tree with nothing selected there is no account to act on. Never the open folder's:
+        // that is not where the user is.
+        var scope = inTree ? (treeNode is null ? null : EmptyTrashScopeForNode(treeNode, SavedViews, Accounts))
+            : EmptyTrashScope(SelectedFolder, SelectedAccount?.Id, SavedViews, Accounts);
+        return (scope is null ? [] : Accounts.Where(a => scope.Contains(a.Id)).ToList(), inTree);
+    }
+
     private async Task EmptyTrashOnceAsync()
     {
         // Read once, before anything is waited for: this is where the user was when they asked.
-        var (inTree, treeNode) = FolderTreePlaceRequested?.Invoke() ?? default;
         // Search results never empty anything, whatever the search covered: a search within All Inboxes
         // shows a few messages, and emptying every account's Trash from them was a surprise (#1289).
         var searching = IsSearchFiltering;
-        var scope = searching ? null
-            // In the tree with nothing selected there is no account to act on. Never the open folder's:
-            // that is not where the user is.
-            : inTree ? (treeNode is null ? null : EmptyTrashScopeForNode(treeNode, SavedViews, Accounts))
-            : EmptyTrashScope(SelectedFolder, SelectedAccount?.Id, SavedViews, Accounts);
-        var accountsToEmpty = scope is null ? [] : Accounts.Where(a => scope.Contains(a.Id)).ToList();
+        var (accountsToEmpty, inTree) = AccountsToEmpty();
         // A scope whose accounts are all gone (a saved view of a removed account) is refused the same way.
-        if (accountsToEmpty.Count == 0)
+        if (searching || accountsToEmpty.Count == 0)
         {
             // Search results, a contact's mail, the Outbox: none of them is an account's mail or all
             // of it, so which Trash is meant can't be told. Said in a box, as Delete Folder's refusals
@@ -12518,7 +12532,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private int _clipboardGeneration;
 
     /// <summary>True while a paste runs, so a held or repeated Ctrl+V cannot start a second one.</summary>
-    private bool _pasteInProgress;
+    [ObservableProperty]
+    private bool _isPasteInProgress;
 
     /// <summary>Cancels a copy's download of originals when a newer copy replaces it.</summary>
     private CancellationTokenSource? _messageStagingCts;
@@ -12549,7 +12564,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (messages.Count == 0)
         {
-            // Reached from the Message menu with nothing selected; the keys are not available then.
+            // Reached from a list's context menu with nothing selected. The keys are not available then, nor is
+            // the Message menu's item.
             SetStatus(cut ? "Select messages to cut first." : "Select messages to copy first.", AnnouncementCategory.Result);
             return;
         }
@@ -12732,6 +12748,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             MessageClipboard.Clear();
         return true;
     }
+
     /// <summary>
     /// Pastes the copied or cut messages into <paramref name="destination"/>: a copy runs Copy to
     /// Folder, a cut runs Move to Folder and is then cleared, so a second paste does not try to move
@@ -12743,10 +12760,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         // A held or doubled Ctrl+V: the first paste is still downloading and adding messages one at a
         // time, and the cut is cleared only when it finishes, so a second would copy them all again.
-        if (_pasteInProgress) return;
-        _pasteInProgress = true;
+        if (IsPasteInProgress) return;
+        IsPasteInProgress = true;
         try { await PasteMessagesCoreAsync(destination, moveFocus); }
-        finally { _pasteInProgress = false; }
+        finally { IsPasteInProgress = false; }
     }
 
     private async Task PasteMessagesCoreAsync(MailFolderModel? destination, bool moveFocus)

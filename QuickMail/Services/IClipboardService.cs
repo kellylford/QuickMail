@@ -47,4 +47,10 @@ public interface IClipboardService
         marker = GetMarker();
         return true;
     }
+
+    /// <summary>
+    /// Whether the clipboard holds a marker of QuickMail's, without opening it: unlike <see cref="GetMarker"/>
+    /// this never waits for a program that is using the clipboard. True if Windows can't say.
+    /// </summary>
+    bool HasMarker() => GetMarker() != null;
 }
