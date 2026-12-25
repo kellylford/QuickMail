@@ -364,6 +364,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             if (!IsActive || (afterMove && (InputManager.Current.IsInMenuMode || IsMenuOrToolbarFocused()))) return;
             FocusActiveMessagePanel();
         }, DispatcherPriority.Input);
+        // In Tab mode the list's tab is active before this window exists to hear of it.
+        TabStrip.Loaded += (_, _) => SelectActiveTabInStrip();
         // A tab that closes because its message has gone leaves focus on the bare strip, where the arrow keys do
         // nothing, unless it has gone to the list by then: put it on the active tab, or on the list if there is none.
         vm.OpenTabs.CollectionChanged += (_, e) =>
@@ -1768,9 +1770,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         _registry.Register(new CommandDefinition(
             id: "tabs.close", category: "View", title: "Close Tab",
-            execute: () => { if (TabToClose() is { } tab) CloseTabAndKeepFocus(tab); },
+            execute: () => { if (TabForCommands() is { } tab) CloseTabAndKeepFocus(tab); },
             defaultKey: Key.W, defaultModifiers: ModifierKeys.Control,
-            isAvailable: () => TabToClose() is MessageTabViewModel));
+            isAvailable: () => TabForCommands() is MessageTabViewModel));
 
         _registry.Register(new CommandDefinition(
             id: "mail.closeMessage", category: "Mail", title: "Close Message",
@@ -1783,12 +1785,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             execute: () =>
             {
                 // Someone already on the strip stays there; a tab that closes under them leaves focus on it.
-                ChooseFocusedStripTab();
+                var chosen = ChooseFocusedStripTab();
                 var onStrip = TabStrip.IsKeyboardFocused;
                 _vm.CloseAllOtherTabs();
-                PutLostFocusBack(tabClosed: !onStrip);
+                // A tab just chosen takes focus itself when its message is ready.
+                if (!chosen) PutLostFocusBack(tabClosed: !onStrip);
             },
-            isAvailable: () => _vm.ActiveTab != null && _vm.OpenTabs.Count > 1));
+            isAvailable: () => TabForCommands() != null && _vm.OpenTabs.Count > 1));
 
         _registry.Register(new CommandDefinition(
             id: "tabs.list", category: "View", title: "Tab List…",
@@ -1798,18 +1801,23 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         _registry.Register(new CommandDefinition(
             id: "tabs.moveLeft", category: "View", title: "Move Tab Left",
-            execute: () => _vm.MoveTabLeft(FocusedStripTab()),
-            isAvailable: () => _vm.ActiveTab != null && _vm.OpenTabs.Count > 1));
+            execute: () => MoveTab(_vm.MoveTabLeft),
+            isAvailable: () => TabForCommands() != null && _vm.OpenTabs.Count > 1));
 
         _registry.Register(new CommandDefinition(
             id: "tabs.moveRight", category: "View", title: "Move Tab Right",
-            execute: () => _vm.MoveTabRight(FocusedStripTab()),
-            isAvailable: () => _vm.ActiveTab != null && _vm.OpenTabs.Count > 1));
+            execute: () => MoveTab(_vm.MoveTabRight),
+            isAvailable: () => TabForCommands() != null && _vm.OpenTabs.Count > 1));
 
         _registry.Register(new CommandDefinition(
             id: "tabs.promote", category: "View", title: "Move Tab to New Window",
-            execute: () => { ChooseFocusedStripTab(); _vm.PromoteActiveTabToWindow(); },
-            isAvailable: () => _vm.ActiveTab != null));
+            execute: () =>
+            {
+                if (TabForCommands() is not MessageTabViewModel) return;
+                ChooseFocusedStripTab();
+                _vm.PromoteActiveTabToWindow();
+            },
+            isAvailable: () => TabForCommands() is MessageTabViewModel));
 
         // On a group header these open its newest message, the one Reply answers — opening the
         // message the user happened to select before arrowing onto the header is never what they
@@ -8154,7 +8162,19 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         return true;
     }
 
-    private TabSessionViewModel? TabToClose() => FocusedStripTab() ?? _vm.ActiveTab;
+    // A move can make a new item for the tab, which leaves focus behind.
+    private void MoveTab(Action<TabSessionViewModel?> move)
+    {
+        var tab = FocusedStripTab();
+        move(tab);
+        if (tab == null) return;
+        TabStrip.UpdateLayout();
+        if (ReferenceEquals(FocusedStripTab(), tab)) return;
+        (TabStrip.ItemContainerGenerator.ContainerFromItem(tab) as ListBoxItem)?.Focus();
+    }
+
+    /// <summary>The tab a command acts on: the one the user is on in the strip, or else the active one.</summary>
+    private TabSessionViewModel? TabForCommands() => FocusedStripTab() ?? _vm.ActiveTab;
 
     /// <summary>With no tab active, focus goes to the first: on the strip itself the keys would have no tab to act on.</summary>
     private void FocusTabStrip()
@@ -8284,6 +8304,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     private void TabStrip_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
+        // Back from a menu or another window, the tab the user is on is the selected one again.
+        if (FocusedStripTab() is { } tab) SelectInStrip(() => TabStrip.SelectedItem = tab);
         AccessibilityHelper.Announce(
             this,
             "Ctrl+Tab for next tab, Ctrl+Shift+Tab for previous, Ctrl+W to close.",
