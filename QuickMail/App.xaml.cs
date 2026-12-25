@@ -907,9 +907,10 @@ public partial class App : Application
     {
         // Copied messages and attachments. Kept while the clipboard still offers them: Windows holds the
         // paths after QuickMail has gone, and pasting into Explorer afterwards would find nothing. The next
-        // start tidies them (DeleteAbandoned). Otherwise nothing can paste them, so they go now.
+        // start tidies them (DeleteAbandoned), and any left because the clipboard could not be read.
+        // Otherwise nothing can paste them, so they go now.
         _openedMessages?.Dispose();
-        if (_clipboardStaging != null && ClipboardService.Default.GetMarker() == null)
+        if (_clipboardStaging != null && ClipboardService.Default.TryGetMarker(out var marker) && marker == null)
             _clipboardStaging.DeleteMine();
         _changeNotifier?.Dispose(); // stops all watchers (IDLE + Graph poll) + severs the event chain
         _connectivity?.Dispose();   // stops listening to NetworkChange; after the notifiers, which feed it

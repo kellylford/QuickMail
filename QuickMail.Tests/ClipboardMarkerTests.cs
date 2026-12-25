@@ -10,12 +10,47 @@ using Xunit;
 namespace QuickMail.Tests;
 
 /// <summary>
-/// The real clipboard, asked whether it still holds copied messages (#1478). With the input tests, so that it
-/// never replaces what a person has copied on the machine they work on.
+/// The real clipboard, asked which copied messages it holds (#1511) and whether it holds any (#1478). With the
+/// input tests, so that it never replaces what a person has copied on the machine they work on.
 /// </summary>
 [Collection("WpfTests")]
 public class ClipboardMarkerTests
 {
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void SomethingElseOnTheClipboardIsReadAsNoMarker()
+    {
+        var clipboard = new ClipboardService();
+        Assert.True(clipboard.SetMarker("one"), "setup: the clipboard could not be set");
+        Assert.True(clipboard.TryGetMarker(out var marker));
+        Assert.Equal("one", marker);
+
+        Assert.True(clipboard.SetText("something else"), "setup: the clipboard could not be set");
+        Assert.True(clipboard.TryGetMarker(out marker));
+        Assert.Null(marker);
+
+        Clipboard.Clear();
+        Assert.True(clipboard.TryGetMarker(out marker));
+        Assert.Null(marker);
+    }
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void AClipboardAnotherProgramHasOpenIsNotReadAsReplaced()
+    {
+        var clipboard = new ClipboardService();
+        Assert.True(clipboard.SetMarker("one"), "setup: the clipboard could not be set");
+
+        WhileAnotherProgramHasTheClipboard(() =>
+        {
+            Assert.False(clipboard.TryGetMarker(out var busy));
+            Assert.Null(busy);
+        });
+
+        Assert.True(clipboard.TryGetMarker(out var marker));
+        Assert.Equal("one", marker);
+    }
+
     [StaFact(Skip = InputTests.SkipReason,
              SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
     public void ItSaysWhetherCopiedMessagesAreStillThere()
@@ -36,6 +71,17 @@ public class ClipboardMarkerTests
     {
         var clipboard = new ClipboardService();
         Assert.True(clipboard.SetMarker("one"), "setup: the clipboard could not be set");
+
+        WhileAnotherProgramHasTheClipboard(() =>
+        {
+            var asked = Stopwatch.StartNew();
+            Assert.True(clipboard.HasMarker());
+            Assert.True(asked.ElapsedMilliseconds < 150, $"it took {asked.ElapsedMilliseconds} ms");
+        });
+    }
+
+    private static void WhileAnotherProgramHasTheClipboard(Action action)
+    {
         using var held = new ManualResetEventSlim();
         using var done = new ManualResetEventSlim();
         var opened = false;
@@ -55,10 +101,7 @@ public class ClipboardMarkerTests
             held.Wait(TestContext.Current.CancellationToken);
             Assert.True(opened, "setup: the clipboard could not be opened");
             Assert.False(OpenClipboard(IntPtr.Zero), "setup: the clipboard is not held");
-
-            var asked = Stopwatch.StartNew();
-            Assert.True(clipboard.HasMarker());
-            Assert.True(asked.ElapsedMilliseconds < 150, $"it took {asked.ElapsedMilliseconds} ms");
+            action();
         }
         finally
         {

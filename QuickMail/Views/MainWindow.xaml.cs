@@ -4417,16 +4417,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     }
 
     /// <summary>
-    /// Where Paste Messages pastes, for the command and for the menu item's state alike: the folder selected in
-    /// the folder tree if the user is there, or was when they opened the menu or palette, or else the folder the
-    /// message list is showing. Not live focus: a closing menu can give that to a tree item left long ago (#1278).
-    /// </summary>
-    private (MailFolderModel? Folder, bool InTree) PasteDestination() =>
-        IsFolderTreeLogicallyFocused()
-            ? ((FolderList.SelectedItem as FolderTreeNode)?.Folder, true)
-            : (_vm.SelectedFolder, false);
-
-    /// <summary>
     /// Open in New Window (#1010). An Outbox or Drafts row is not a message to read: it reopens in
     /// compose, as Enter does, rather than in a window that would find nothing on the server. While reading,
     /// the folder open in the list says nothing about the message (#1469): see <see cref="MainViewModel.ReopensInCompose"/>.
@@ -9556,6 +9546,16 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// rather than editing the tree item in place.
     /// </summary>
     private static bool IsTextEntryFocused() => Keyboard.FocusedElement is TextBoxBase;
+
+    /// <summary>
+    /// Where Paste Messages pastes: the folder selected in the folder tree if the user is there, or was when
+    /// they opened the menu or palette, or else the folder the message list is showing. Not live focus: a
+    /// closing menu can give that to a tree item left long ago (#1278, #1511).
+    /// </summary>
+    private (MailFolderModel? Folder, bool InTree) PasteDestination() =>
+        IsFolderTreeLogicallyFocused()
+            ? ((FolderList.SelectedItem as FolderTreeNode)?.Folder, true)
+            : (_vm.SelectedFolder, false);
 
     /// <summary>Pastes into <see cref="PasteDestination"/>. From the tree focus stays put; the paste is about
     /// that folder.</summary>
