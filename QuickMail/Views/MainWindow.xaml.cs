@@ -1767,7 +1767,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             id: "tabs.close", category: "View", title: "Close Tab",
             execute: () => { if (_vm.ActiveTab != null) _vm.CloseTab(_vm.ActiveTab); },
             defaultKey: Key.W, defaultModifiers: ModifierKeys.Control,
-            isAvailable: () => _vm.ActiveTab is MessageTabViewModel && !_vm.IsReadingOverActiveTab));
+            // On the strip Ctrl+W closes the tab the user is on, whatever is on show.
+            isAvailable: () => _vm.ActiveTab is MessageTabViewModel
+                               && (!_vm.IsReadingOverActiveTab || TabStrip.IsKeyboardFocusWithin)));
 
         _registry.Register(new CommandDefinition(
             id: "mail.closeMessage", category: "Mail", title: "Close Message",
@@ -2935,6 +2937,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // the one below, which has to wait for a chosen command and respect where that command put focus (or the
         // list, if it closed the message). The flag makes it stand aside until that return has run.
         _paletteRestoresFocus = true;
+        _menuEnteredFromBody = false;   // chosen from a menu: the return to the message is the palette's now
         palette.Closed += (_, _) =>
         {
             // Queued at Input priority, behind a chosen command, which the palette queues before it closes. Going
@@ -5633,17 +5636,17 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         LogService.Debug($"[FOCUS] Activated lastPane={_paneIndexBeforeDeactivation} {FocusInfo()}");
         if (_paletteRestoresFocus) return;   // OpenCommandPalette is putting focus back into the message (#676)
         if (_focusGoesToMovedMessage) return;   // the closed message window's message is on show here
+        // Before the menu's return, which does nothing when no message is open any more.
+        if (_checkFocusOnActivation)
+        {
+            _checkFocusOnActivation = false;
+            PutLostFocusBack();
+        }
         if (_menuEnteredFromBody)
         {
             // A dialog opened from a menu entered with Alt while reading has closed: back to the message.
             Dispatcher.InvokeAsync(ReturnToBodyAfterMenu, DispatcherPriority.Input);
             return;
-        }
-
-        if (_checkFocusOnActivation)
-        {
-            _checkFocusOnActivation = false;
-            PutLostFocusBack();
         }
 
         var sameMessage = _messageBeforeDeactivation is { } before
@@ -7556,6 +7559,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // The tab just left may be one kept only while it was being read. Queued: the strip is still changing.
         _ = Dispatcher.InvokeAsync(_vm.CloseTabsNoLongerRead, DispatcherPriority.Input);
 
+        if (_vm.IsKeepingMessageOnShow)
+        {
+            _tabShownVersion = version;
+            if (MayTakeFocus()) PutLostFocusBack(tabClosed: onATab);
+            return;
+        }
+
         var tab = _vm.ActiveTab;
         if (tab == null)
         {
@@ -7768,7 +7778,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         else if (_tabShownVersion != _tabChangedVersion) FindPaneToLeaveOnceFocusIsBack();
         else
         {
-            if (_vm.ActiveTab is MessageTabViewModel && _vm.IsMessageOpen && _webViewReady)
+            if (_vm.IsMessageOpen && _webViewReady)
                 _ = FocusMessageBodyAsync(_messageBodyRenderVersion, _vm.MessageDetail?.Subject, pageHasFocus: IsMessageBodyFocused);
             else FocusListShownForTab();
         }
