@@ -111,8 +111,14 @@ public class TabCloseInputTests
             Assert.True(app.HasTabOf(app.Messages[1]), "the tab behind the message closed.");
             CheckDownMoves(app);
 
+            // The tab can be gone to, and closed, as before.
+            var rendered = app.BodiesRendered;
+            OsInput.PressCtrlKey(OsInput.VK_1);
+            app.WaitUntil(() => app.BodiesRendered > rendered && app.BodyHasFocus,
+                          () => "Ctrl+1 did not go to the tab's message; focus is on " + app.FocusedDescription);
+            app.Settle();
             OsInput.PressCtrlKey(OsInput.VK_W);
-            app.WaitUntil(() => !app.HasTabOf(app.Messages[1]), "Ctrl+W with no message on show did not close the tab");
+            app.WaitUntil(() => !app.HasTabOf(app.Messages[1]), "Ctrl+W in the tab's message did not close the tab");
         });
     }
 
@@ -129,11 +135,18 @@ public class TabCloseInputTests
             if (anotherTab) app.OpenInTabs(MessageOpenMode.ReadingPane, app.Messages[0], app.Messages[1]);
             else app.OpenInTabs(MessageOpenMode.ReadingPane, app.Messages[1]);
             app.OpenMessageWithItsBody(app.Messages[3]);
-            app.FocusAHeaderField();
+            app.ClickInTheMessageBody();
             app.Settle();
             var rendered = app.BodiesRendered;
 
-            CloseTheActiveTabFromTheTabList(app);
+            OsInput.PressKeyWith(OsInput.VK_OEM_3, ctrl: true, shift: true);
+            app.WaitUntil(() => app.IsTabListFocused, () => "setup: the tab list did not open; focus is on " + app.FocusedDescription);
+            app.Settle();
+            if (anotherTab) OsInput.PressKey(OsInput.VK_DOWN);
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_DELETE);
+            app.WaitUntil(() => !app.HasTabOf(app.Messages[1]), () => "Delete did not close the tab: " + app.Tabs);
+            app.Settle();
             if (app.IsTabListFocused) OsInput.PressKey(OsInput.VK_ESCAPE);
 
             app.WaitUntil(() => app.BodyHasFocus, () => "focus is not in the message; it is on " + app.FocusedDescription);
@@ -146,6 +159,43 @@ public class TabCloseInputTests
             app.WaitUntil(() => app.FocusedMessage == app.Messages[3],
                           () => "Ctrl+W did not close the message being read; focus is on " + app.FocusedDescription);
             Assert.Equal(anotherTab, app.HasTabOf(app.Messages[0]));
+        });
+    }
+
+    /// <summary>With a message from the list on show no tab is active. The strip still works: Enter shows the tab the
+    /// user is on, and so does Enter in the tab list.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ATabBehindTheMessageBeingReadCanBeGoneTo(bool fromTheTabList)
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            app.OpenInTabs(MessageOpenMode.ReadingPane, app.Messages[1]);
+            app.OpenMessageWithItsBody(app.Messages[3]);
+            app.ClickInTheMessageBody();
+            app.Settle();
+            var rendered = app.BodiesRendered;
+
+            if (fromTheTabList)
+            {
+                OsInput.PressKeyWith(OsInput.VK_OEM_3, ctrl: true, shift: true);
+                app.WaitUntil(() => app.IsTabListFocused, () => "setup: the tab list did not open; focus is on " + app.FocusedDescription);
+            }
+            else
+            {
+                app.RunCommand("view.focusTabs");
+                app.Settle();
+                OsInput.PressKey(OsInput.VK_RIGHT);
+            }
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_RETURN);
+
+            app.WaitUntil(() => app.BodiesRendered > rendered && app.BodyHasFocus,
+                          () => "Enter did not go to the tab's message; focus is on " + app.FocusedDescription);
+            app.Settle();
+            CheckReading(app, app.Messages[1]);
         });
     }
 

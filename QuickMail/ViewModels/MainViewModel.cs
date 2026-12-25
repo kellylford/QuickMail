@@ -1895,14 +1895,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             var onShow = OpenTabs.OfType<MessageTabViewModel>().FirstOrDefault(t => t != tab && IsOnShow(t));
             // Otherwise the tab that takes this one's place, or the last one.
             var next = onShow ?? (idx + 1 < OpenTabs.Count ? OpenTabs[idx + 1] : idx > 0 ? OpenTabs[idx - 1] : null);
-            if (onShow is null && IsReadingOverActiveTab)
-            {
-                // The message being read was opened from the list, not from this tab, and stays.
-                IsKeepingMessageOnShow = true;
-                try { ActiveTab = next; }
-                finally { IsKeepingMessageOnShow = false; }
-            }
-            else if (!messageGone && next is MessageTabViewModel) ActiveTab = next;
+            if (!messageGone && next is MessageTabViewModel) ActiveTab = next;
             else
             {
                 if (!messageGone) SelectRowOf(tab);
@@ -1923,7 +1916,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         IsLeavingTabWithoutFocus = true;
         try
         {
-            if (ActiveTab == tab && !IsReadingOverActiveTab) ShowListInPlaceOfTab();
+            if (ActiveTab == tab) ShowListInPlaceOfTab();
             CloseTab(tab);
         }
         finally { IsLeavingTabWithoutFocus = false; }
@@ -1952,9 +1945,23 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// second one.</summary>
     internal bool IsLeavingTabWithoutFocus { get; private set; }
 
-    /// <summary>True while the active tab closes behind a message opened from the list, so the change of tab must not
-    /// take that message away or show another.</summary>
-    internal bool IsKeepingMessageOnShow { get; private set; }
+    /// <summary>True while a message opened from the list takes the active tab's place, so the change of tab shows
+    /// nothing and moves nothing: the message is about to be shown.</summary>
+    internal bool IsOpeningInPlaceOfTab { get; private set; }
+
+    /// <summary>
+    /// In reading-pane mode a message opened from the list shows where a tab's does. That tab stays open but is no
+    /// longer the active one, so Ctrl+W closes the message being read, closing the tab leaves that message alone,
+    /// and choosing the tab shows its message again.
+    /// </summary>
+    private void LeaveTabForMessageFromList(MailMessageSummary message)
+    {
+        if (MessageOpenMode != MessageOpenMode.ReadingPane) return;
+        if (ActiveTab is not MessageTabViewModel tab || IsSameMessage(tab.Summary, message)) return;
+        IsOpeningInPlaceOfTab = true;
+        try { ActiveTab = null; }
+        finally { IsOpeningInPlaceOfTab = false; }
+    }
 
     /// <summary>No tab is active, or the message-list tab in Tab mode, and no message is on show.</summary>
     private void ShowListInPlaceOfTab()
@@ -1963,12 +1970,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
         IsMessageOpen = false;
         MessageDetail = null;
     }
-
-    /// <summary>In reading-pane mode, a message opened from the list is on show in place of the active tab's.
-    /// Ctrl+W then closes that message, the one being read, and leaves the tab open.</summary>
-    internal bool IsReadingOverActiveTab =>
-        MessageOpenMode == MessageOpenMode.ReadingPane && ActiveTab is MessageTabViewModel tab
-        && IsMessageOpen && !IsOnShow(tab);
 
     private bool IsOnShow(MessageTabViewModel tab) =>
         IsMessageOpen && OpenMessage is { } open && IsSameMessage(tab.Summary, open);
@@ -6891,6 +6892,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             SelectedAccount = Accounts.FirstOrDefault(a => a.Id == summary.AccountId) ?? SelectedAccount;
         if (SelectedAccount == null) return;
 
+        if (tab is null) LeaveTabForMessageFromList(summary);
         var opening = tab is null or { IsOpening: true };
 
         var loadVersion = Interlocked.Increment(ref _messageLoadVersion);

@@ -13,7 +13,7 @@ public partial class TabListWindow : Window
         _vm = vm;
         InitializeComponent();
         TabList.ItemsSource = vm.OpenTabs;
-        TabList.SelectedItem = vm.ActiveTab;
+        TabList.SelectedItem = vm.ActiveTab ?? (vm.OpenTabs.Count > 0 ? vm.OpenTabs[0] : null);
         HeaderText.Text = $"Open tabs ({vm.OpenTabs.Count})";
     }
 
