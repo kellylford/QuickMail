@@ -190,7 +190,7 @@ public class TabCloseInputTests
             OsInput.PressKeyWith(OsInput.VK_OEM_3, ctrl: true, shift: true);
             app.WaitUntil(() => app.IsTabListFocused, () => "setup: the tab list did not open; focus is on " + app.FocusedDescription);
             app.Settle();
-            OsInput.PressKey(OsInput.VK_DOWN);
+            OsInput.PressKey(OsInput.VK_END);
             app.Settle();
             OsInput.PressKey(OsInput.VK_RETURN);
             app.WaitUntil(() => app.Tabs.Contains("*" + open[2].Subject, System.StringComparison.Ordinal), () => "setup: the tabs are " + app.Tabs);
