@@ -12031,6 +12031,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// account are copied across and their originals put in their own account's Trash (#929). If the
     /// move stops partway, the messages that did move still leave the list, and the user is told how
     /// many went.
+    /// <paramref name="fromAnotherList"/> says that none of them is in the list on screen (a paste), so the
+    /// outcome is always spoken.
     /// </summary>
     public async Task<bool> MoveSelectedMessagesToFolderAsync(
         IReadOnlyList<MailMessageSummary> messages, MailFolderModel destination, bool moveFocus = true,
