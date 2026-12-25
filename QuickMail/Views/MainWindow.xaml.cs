@@ -3217,18 +3217,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     // At once, not queued: the command chosen runs after this, and has to find focus in the message, as it does
     // when WPF gives it back there. Dialogs, the palette and Delete all go by that.
+    // After Alt, ReturnToBodyAfterMenu still follows, as it does without a click. Without its TabInto a screen reader
+    // can stay silent in the page: a click in an empty part of it leaves no line to read on from.
     private void GiveFocusBackAfterTheBar()
     {
-        if (!_vm.IsMessageOpen)
-        {
-            ReturnFocusToMessageList();   // it closed while the menu was open
-            return;
-        }
-        ReturnFocusToMessageBody();
-        // ReturnToBodyAfterMenu, queued when Alt opened the menu, would move the page to its first link. Loaded comes
-        // before that, and after the command (at Render), whose result SayWhereFocusIs holds back by this.
-        if (_menuEnteredFromBody)
-            Dispatcher.InvokeAsync(() => _menuEnteredFromBody = false, DispatcherPriority.Loaded);
+        if (_vm.IsMessageOpen) ReturnFocusToMessageBody();
+        else ReturnFocusToMessageList();   // it closed while the menu was open
     }
 
     // The status bar, the toolbar and the menus are only passed through: they leave the note as it is.
