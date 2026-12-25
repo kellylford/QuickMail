@@ -153,6 +153,9 @@ public partial class GrabAddressesDialog : Window
             ? EmailAddress
             : $"{DisplayName} <{EmailAddress}>";
 
+        /// <summary>What typing letters in the list matches.</summary>
+        public override string ToString() => Display;
+
         public bool IsChecked
         {
             get => _isChecked;

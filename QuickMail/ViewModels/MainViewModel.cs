@@ -12063,16 +12063,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
             using var actionCts = CancellationTokenSource.CreateLinkedTokenSource(_messageActionShutdownCts.Token);
             await TransferAsync(messages, destination, move: true, moved, notRemoved, actionCts.Token);
             RefreshDestinationCounts(messages, destination);
+            // Not so for a paste of messages cut in another folder: no row leaves this list (#1518).
+            var leavesTheList = moved.Any(Messages.Contains);
             RemoveFiledRows(moved, moveFocus, () =>
             {
                 RememberMessageDestination(destination, copy: false);
                 _sounds?.Play(SoundEvent.MessageMoved);
                 var text = $"{moved.Count} {(moved.Count == 1 ? "message" : "messages")} moved to {DestinationLabel(messages, destination)}.";
-                if (Messages.Count == 0)
+                if (Messages.Count == 0 && leavesTheList)
                     // As delete says it: no next row is being read, so there is nothing to interrupt, and "empty"
                     // is a state the user cannot otherwise get from a list that shows nothing.
                     SetStatus($"{text} Folder is now empty.", AnnouncementCategory.MessageAction);
-                else if (moved.Count == 1 && moveFocus)
+                else if (moved.Count == 1 && moveFocus && leavesTheList)
                     // Self-evident, as a single delete is (#667): the row has gone and the next one has just
                     // been read, and the destination was the user's own choice a moment ago. Status bar only.
                     // Not so from the folder tree (a paste, #929): the user is on a folder, not the list, and

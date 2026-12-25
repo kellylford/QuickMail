@@ -394,6 +394,39 @@ public class MessageClipboardTests
 
         Assert.Equal(("1 message moved to Archive.", AnnouncementCategory.MessageAction), f.Announced.Last);
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OneMessagePastedIntoTheFolderShowingIsAnnounced(bool messageOpen)
+    {
+        // It leaves no row in this list, so no next row is read, and it would move without a word (#1518).
+        var f = await Fixture.CreateAsync();
+        await f.Vm.CutMessagesToClipboardAsync([f.Row("b")]);
+        await f.Vm.SelectFolderCommand.ExecuteAsync(f.Archive);
+        f.Vm.SelectedMessage = f.Row("z");
+        f.Vm.IsMessageOpen = messageOpen;
+
+        await f.Vm.PasteMessagesAsync(f.Archive);
+
+        Assert.Contains(("1 message moved to Archive.", AnnouncementCategory.MessageAction), f.Announced.Announced);
+        Assert.Equal(messageOpen, f.Vm.IsMessageOpen);
+    }
+
+    [Fact]
+    public async Task APasteIntoAnEmptyFolderDoesNotSayTheFolderIsNowEmpty()
+    {
+        var f = await Fixture.CreateAsync();
+        await f.Vm.CutMessagesToClipboardAsync([f.Row("b")]);
+        await f.Vm.SelectFolderCommand.ExecuteAsync(f.Trash);
+        f.Vm.Messages.Clear();
+
+        await f.Vm.PasteMessagesAsync(f.Trash);
+
+        Assert.Contains(("1 message moved to Trash.", AnnouncementCategory.MessageAction), f.Announced.Announced);
+        Assert.DoesNotContain(f.Announced.Announced, a => a.Text.Contains("now empty"));
+    }
+
     [Fact]
     public async Task ACutWhoseRowWasReloaded_StillLeavesTheList()
     {
