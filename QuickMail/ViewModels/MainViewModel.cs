@@ -235,6 +235,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     // Version stamp for message body loads; latest selection wins.
     private int _messageLoadVersion;
+    private bool _isLoadingTab;   // the latest of those loads is a tab's, and is not done
 
     private bool _announceFlagStatus;
 
@@ -1749,6 +1750,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(ReadingPaneVisible))]
     [NotifyPropertyChangedFor(nameof(IsMessageListAreaVisible))]
     private TabSessionViewModel? _activeTab;
+
+    // The list takes a message tab's place, by whatever way.
+    partial void OnActiveTabChanged(TabSessionViewModel? value)
+    {
+        if (value is not MessageTabViewModel) DropTabLoad();
+    }
 
     /// <summary>
     /// True when the message-list area (flat list plus conversation and sender/recipient trees)
@@ -6814,6 +6821,23 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     public Task ShowTabMessageAsync(MessageTabViewModel tab) => LoadMessageAsync(tab.Summary, tab);
 
+    /// <summary>
+    /// Drops the message a tab is still loading, or it would open over the list: empty, as only a tab shows it, and
+    /// marked read. A message being opened from the list is no tab's, and goes on.
+    /// </summary>
+    private void DropTabLoad()
+    {
+        if (!_isLoadingTab) return;
+        _isLoadingTab = false;
+        Interlocked.Increment(ref _messageLoadVersion);
+        _messageLoadCts?.Cancel();
+        IsBusy = false;
+        // Deleting the message closes its tab too, and has said so here by now.
+        if (StatusText == LoadingMessageStatus) StatusText = string.Empty;
+    }
+
+    private const string LoadingMessageStatus = "Loading message…";
+
     private async Task LoadMessageAsync(MailMessageSummary summary, MessageTabViewModel? tab)
     {
         // An Outbox row has no server message behind it and no reading-pane form; Enter opens it in
@@ -6832,10 +6856,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var opening = tab is null or { IsOpening: true };
 
         var loadVersion = Interlocked.Increment(ref _messageLoadVersion);
+        _isLoadingTab = tab != null;
         SelectedMessage = summary;
         MessageDetail   = null;
         IsMessageOpen   = false;
-        StatusText = "Loading message…";
+        StatusText = LoadingMessageStatus;
         IsBusy = true;
         try
         {
@@ -6944,7 +6969,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         finally
         {
             if (loadVersion == _messageLoadVersion)
+            {
+                _isLoadingTab = false;
                 IsBusy = false;
+            }
         }
     }
 

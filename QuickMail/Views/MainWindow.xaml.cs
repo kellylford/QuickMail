@@ -2953,7 +2953,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     if (!untouched) return;
                 }
                 if (_vm.IsMessageOpen) FocusMessageBodyHost();
-                else ReturnFocusToMessageList();
+                // A tab the command went to takes focus itself once it has its message. Sent to the list meanwhile,
+                // focus would stay there, as if the user had gone to it.
+                else if (_tabShownVersion == _tabChangedVersion) ReturnFocusToMessageList();
             }, DispatcherPriority.Input);
 
             // Cleared behind that return, so an activation that arrives late is covered too.
@@ -8024,8 +8026,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 _tabStripArrowNavInProgress = true;
                 e.Handled = true;
                 break;
-            case Key.Return:
-            case Key.Space:
+            // On a tab itself. On its close button they are the button's, and close the tab.
+            case Key.Return or Key.Space when e.OriginalSource is not Button:
                 _tabStripArrowNavInProgress = false;
                 _ = OnActiveTabChangedAsync();
                 e.Handled = true;
