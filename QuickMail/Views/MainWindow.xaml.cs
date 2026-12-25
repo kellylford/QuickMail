@@ -7546,10 +7546,14 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private void CloseTabAndKeepFocus(TabSessionViewModel tab)
     {
         // Closing the active tab moves focus with the change of tab. Any other tab would take focus with it, if it
-        // is on that tab in the strip, so focus leaves first. Moved afterwards, by way of the bare strip, a screen
-        // reader stayed on the tab that had gone and read nothing in the message.
+        // is on that tab in the strip, so focus leaves first. It goes into the message as F6 from the strip does:
+        // with ReturnFocusToMessageBody a screen reader stayed silent there, before the close or after it.
         var wasActive = ReferenceEquals(tab, _vm.ActiveTab);
-        if (!wasActive && ReferenceEquals(FocusedStripTab(), tab)) FocusWhatIsOnShow();
+        if (!wasActive && ReferenceEquals(FocusedStripTab(), tab))
+        {
+            if (_vm.IsMessageOpen && _webViewReady) FocusMessageBodyHost();
+            else FocusActiveMessagePanel();
+        }
         _vm.CloseTab(tab);
         SelectActiveTabInStrip();
         if (!wasActive) PutLostFocusBack(tabClosed: true);
