@@ -1659,7 +1659,7 @@ public class MouseClickInputTests
         });
     }
 
-    private static void ChooseFromThePalette(AppUnderMouse app, string commandId)
+    internal static void ChooseFromThePalette(AppUnderMouse app, string commandId)
     {
         OsInput.PressKeyWith(OsInput.VK_P, ctrl: true, shift: true);
         app.WaitUntil(() => app.HasOwnedWindow, "the command palette did not open");
@@ -2297,7 +2297,7 @@ public class MouseClickInputTests
 
     // -- Harness --------------------------------------------------------------
 
-    private static void Run(Action<AppUnderMouse> test, bool withCalendar = false)
+    internal static void Run(Action<AppUnderMouse> test, bool withCalendar = false)
     {
         // A locked screen or a UAC prompt puts the secure desktop in front: input goes there instead,
         // and the test would fail for a reason that has nothing to do with the code.
@@ -2830,6 +2830,9 @@ public class MouseClickInputTests
                 ? _vm.Conversations.IndexOf(g)
                 : -1);
 
+        public int ConversationIndexOf(MailMessageSummary message) => On(() =>
+            _vm.Conversations.ToList().FindIndex(g => g.Messages.Contains(message)));
+
         public int SelectedConversationIndex => On(() =>
             Find<TreeView>("ConversationTree").SelectedItem is ConversationGroup g ? _vm.Conversations.IndexOf(g) : -1);
 
@@ -3063,6 +3066,139 @@ public class MouseClickInputTests
                 OpenMessageWithItsBody(message);
             }
         }
+
+        /// <summary>Opens each message in a tab of its own in either mode, as Open in New Tab does, ending in the last.</summary>
+        public void OpenInTabs(MessageOpenMode mode, params MailMessageSummary[] messages)
+        {
+            ReadInTabs([], mode);
+            foreach (var message in messages) ShowTab(() => _vm.OpenMessageTab(message));
+        }
+
+        public bool HasTabOf(MailMessageSummary message) => On(() =>
+            _vm.OpenTabs.OfType<MessageTabViewModel>().Any(t => ReferenceEquals(t.Summary, message)));
+
+        /// <summary>Goes to an open message's tab.</summary>
+        public void GoToTab(MailMessageSummary message)
+        {
+            if (On(() => _vm.ActiveTab is MessageTabViewModel t && ReferenceEquals(t.Summary, message))) return;
+            ShowTab(() => _vm.ActiveTab = TabOf(message));
+        }
+
+        private void ShowTab(Action show)
+        {
+            var rendered = BodiesRendered;
+            On(show);
+            WaitForABody(rendered);
+        }
+
+        /// <summary>Waits until a page has loaded since <paramref name="rendered"/> was read, and its focus loop is done.</summary>
+        public void WaitForABody(int rendered)
+        {
+            WaitUntil(() => IsMessageOpen && BodiesRendered > rendered && !IsOpeningMessageBody,
+                      () => $"no message was shown (open {IsMessageOpen}, rendered {BodiesRendered - rendered}); " +
+                            $"the tabs are {Tabs}; focus is on {FocusedDescription}", seconds: 15);
+            Settle();
+        }
+
+        private MessageTabViewModel TabOf(MailMessageSummary message) =>
+            _vm.OpenTabs.OfType<MessageTabViewModel>().Single(t => ReferenceEquals(t.Summary, message));
+
+        /// <summary>A real click on the close button of a message's tab.</summary>
+        public void ClickCloseOnTab(MailMessageSummary message)
+        {
+            Button CloseButton()
+            {
+                var strip = Find<ListBox>("TabStrip");
+                var item = (ListBoxItem)strip.ItemContainerGenerator.ContainerFromItem(TabOf(message));
+                return Descendants<Button>(item).Single();
+            }
+            Click(CloseButton, hit => IsWithin(hit, CloseButton()));
+        }
+
+        private static IEnumerable<T> Descendants<T>(DependencyObject parent) where T : DependencyObject
+        {
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+            {
+                var child = VisualTreeHelper.GetChild(parent, i);
+                if (child is T match) yield return match;
+                foreach (var inner in Descendants<T>(child)) yield return inner;
+            }
+        }
+
+        /// <summary>The tab list window is up, with focus in its list.</summary>
+        public bool IsTabListFocused => On(() => _window.OwnedWindows.OfType<TabListWindow>().Any(w => w.IsActive && w.IsKeyboardFocusWithin));
+
+        public void SelectInTheList(MailMessageSummary message) => On(() => { MessageList.SelectedItem = message; });
+
+        /// <summary>Makes a tab's message load again when it is next shown, and wait until the result is completed.</summary>
+        public TaskCompletionSource HoldTheLoadOf(MailMessageSummary message) => On(() =>
+        {
+            TabOf(message).Detail = null;
+            return Store.HoldDetails = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        });
+
+        public bool IsBusy => On(() => _vm.IsBusy);
+
+        /// <summary>Loads the active tab's message again, as opening it from the list does.</summary>
+        public void ShowTheActiveTabAgain() => On(() => { _vm.OpenMessageTab(((MessageTabViewModel)_vm.ActiveTab!).Summary); });
+
+        public bool IsACloseButtonFocused => On(() => System.Windows.Input.Keyboard.FocusedElement is Button { Tag: MessageTabViewModel });
+
+        /// <summary>The server has no body for a message not yet loaded.</summary>
+        public void LoseTheBodyOf(MailMessageSummary message) => On(() =>
+        {
+            TabOf(message).Detail = null;
+            _mail.NoBodies = true;
+        });
+
+        /// <summary>
+        /// Opens Settings, chooses how messages open, and saves with Enter. Queued, not waited for: after focus has been
+        /// dealt with, Settings goes on to the Application's windows, which belong to another thread in this harness.
+        /// </summary>
+        public void ChooseInSettingsHowMessagesOpen(string mode)
+        {
+            _ = _dispatcher.InvokeAsync(() => _registry.FindById("settings.open")!.Execute());
+            WaitUntil(() => On(() => _window.OwnedWindows.OfType<SettingsDialog>().Any(w => w.IsActive)), "Settings did not open");
+            Settle();
+            On(() => { ((SettingsViewModel)_window.OwnedWindows.OfType<SettingsDialog>().Single().DataContext).MessageOpenMode = mode; });
+            OsInput.PressKey(OsInput.VK_RETURN);
+            WaitUntil(() => !HasOwnedWindow, "Settings did not close");
+        }
+
+        /// <summary>A message window is up and has the keyboard. It is no owned window of the main one.</summary>
+        public bool IsAMessageWindowActive => On(() => PresentationSource.CurrentSources.OfType<HwndSource>()
+            .Any(s => s.RootVisual is MessageWindow { IsActive: true }));
+
+        /// <summary>Closes the active tab and moves focus in the same turn, before the next message can have loaded.</summary>
+        public void CloseActiveTabAndGoTo(string to)
+        {
+            On(() =>
+            {
+                _vm.CloseTab(_vm.ActiveTab!);
+                switch (to)
+                {
+                    case "the folder tree": Assert.True(RowFor(Inbox).Focus(), "setup: the tree did not take focus"); break;
+                    case "the tab strip": Assert.True(Find<ListBox>("TabStrip").Focus(), "setup: the strip did not take focus"); break;
+                    case "another window":
+                        _otherWindowsText = new TextBox();
+                        var other = new Window { Title = "Other", Width = 200, Height = 120, Owner = _window, Content = _otherWindowsText };
+                        other.Show();
+                        other.Activate();
+                        _otherWindowsText.Focus();
+                        break;
+                    default: throw new ArgumentOutOfRangeException(nameof(to));
+                }
+            });
+        }
+
+        public bool IsIn(string place) => On(() => place switch
+        {
+            "the folder tree" => Find<TreeView>("FolderList").IsKeyboardFocusWithin,
+            "the tab strip" => Find<ListBox>("TabStrip").IsKeyboardFocusWithin,
+            _ => _otherWindowsText?.IsKeyboardFocused == true,
+        });
+
+        public void EmptyTheList() => On(() => { _vm.Messages.Clear(); });
 
         public void FocusTheActiveTab() => On(() =>
         {

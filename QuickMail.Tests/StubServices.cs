@@ -365,7 +365,13 @@ class StubLocalStoreService : ILocalStoreService
     /// <summary>When set, <see cref="LoadDetailAsync"/> returns this seeded detail (tests use it to
     /// stand in for a cached invite email); otherwise it returns null like the real cache-miss path.</summary>
     public MailMessageDetail? SeededDetail { get; set; }
-    public virtual Task<MailMessageDetail?> LoadDetailAsync(Guid accountId, string folderName, string messageId) => Task.FromResult(SeededDetail);
+    /// <summary>When set, loading a message waits for it, as a slow disk or server would.</summary>
+    public TaskCompletionSource? HoldDetails { get; set; }
+    public virtual async Task<MailMessageDetail?> LoadDetailAsync(Guid accountId, string folderName, string messageId)
+    {
+        if (HoldDetails is { } hold) await hold.Task;
+        return SeededDetail;
+    }
 
     /// <summary>Raw POP3 message bytes (#128), kept so a test can assert what was stored.</summary>
     public Dictionary<(Guid AccountId, string Folder, string MessageId), byte[]?> MimeBytes { get; } = new();

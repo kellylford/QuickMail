@@ -1691,13 +1691,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         _registry.Register(new CommandDefinition(
             id: "view.focusMessages", category: "View", title: "Focus Message List",
-            execute: () =>
-            {
-                if (_vm.IsConversationsView)      ConversationTree.Focus();
-                else if (_vm.IsFromView)           SenderGroupTree.Focus();
-                else if (_vm.IsToView)             ToGroupTree.Focus();
-                else                               ListRowFocus.FocusSelectedRow(MessageList);
-            },
+            execute: FocusMessageListPane,
             defaultKey: Key.D3, defaultModifiers: ModifierKeys.Control | ModifierKeys.Alt));
 
         _registry.Register(new CommandDefinition(
@@ -1773,7 +1767,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             id: "tabs.close", category: "View", title: "Close Tab",
             execute: () => { if (_vm.ActiveTab != null) _vm.CloseTab(_vm.ActiveTab); },
             defaultKey: Key.W, defaultModifiers: ModifierKeys.Control,
-            isAvailable: () => _vm.ActiveTab is MessageTabViewModel));
+            isAvailable: () => _vm.ActiveTab is MessageTabViewModel && !_vm.IsReadingOverActiveTab));
 
         _registry.Register(new CommandDefinition(
             id: "mail.closeMessage", category: "Mail", title: "Close Message",
@@ -1783,7 +1777,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         _registry.Register(new CommandDefinition(
             id: "tabs.closeOthers", category: "View", title: "Close Other Tabs",
-            execute: () => _vm.CloseAllOtherTabs(),
+            execute: () =>
+            {
+                // Someone already on the strip stays there; a tab that closes under them leaves focus on it.
+                var onStrip = TabStrip.IsKeyboardFocused;
+                _vm.CloseAllOtherTabs();
+                PutLostFocusBack(tabClosed: !onStrip);
+            },
             isAvailable: () => _vm.OpenTabs.Count > 1));
 
         _registry.Register(new CommandDefinition(
@@ -2782,10 +2782,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
                 case Key.D3:
                     if (_vm.ShowTabStrip) { _vm.ActivateTabByIndex(3); e.Handled = true; return; }
-                    if (_vm.IsConversationsView) ConversationTree.Focus();
-                    else if (_vm.IsFromView)      SenderGroupTree.Focus();
-                    else if (_vm.IsToView)         ToGroupTree.Focus();
-                    else                           ListRowFocus.FocusSelectedRow(MessageList);
+                    FocusMessageListPane();
                     e.Handled = true; return;
 
                 case Key.D4: if (_vm.ShowTabStrip) { _vm.ActivateTabByIndex(4); e.Handled = true; return; } break;
@@ -2807,10 +2804,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 case Key.D1: ListRowFocus.FocusSelectedRow(AccountList); e.Handled = true; return;
                 case Key.D2: FocusFolderTree();   e.Handled = true; return;
                 case Key.D3:
-                    if (_vm.IsConversationsView) ConversationTree.Focus();
-                    else if (_vm.IsFromView)      SenderGroupTree.Focus();
-                    else if (_vm.IsToView)         ToGroupTree.Focus();
-                    else                           ListRowFocus.FocusSelectedRow(MessageList);
+                    FocusMessageListPane();
                     e.Handled = true; return;
             }
         }
@@ -2960,7 +2954,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     if (!untouched) return;
                 }
                 if (_vm.IsMessageOpen) FocusMessageBodyHost();
-                else ReturnFocusToMessageList();
+                // A tab the command went to takes focus itself once it has its message. Sent to the list meanwhile,
+                // focus would stay there, as if the user had gone to it.
+                else if (_tabShownVersion == _tabChangedVersion) ReturnFocusToMessageList();
             }, DispatcherPriority.Input);
 
             // Cleared behind that return, so an activation that arrives late is covered too.
@@ -5049,8 +5045,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         AccessibilityHelper.Announce(this, text, interrupt: true, category: AnnouncementCategory.Result);
     }
 
-    // Render the message body in the browser and move focus into it
-    private async Task ShowMessageBodyAsync(MailMessageDetail detail)
+    // Render the message body in the browser and move focus into it, unless focus is to stay where it is
+    private async Task ShowMessageBodyAsync(MailMessageDetail detail, Func<bool>? mayTakeFocus = null)
     {
         ReleaseLinkMenuClaim();
         if (!_webViewReady) return;
@@ -5095,10 +5091,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 MessageBodyRendered?.Invoke();
             });
 
-        await FocusMessageBodyAsync(renderVersion, detail.Subject);
+        if (mayTakeFocus?.Invoke() != false) await FocusMessageBodyAsync(renderVersion, detail.Subject);
     }
 
-    private async Task FocusMessageBodyAsync(int renderVersion, string? subject)
+    /// <param name="pageHasFocus">Focus is in the page already, put back there by a dialog that closed. Sent in
+    /// again first, a screen reader hears the page arrive twice. The last step still runs: it moves focus from the
+    /// first text to the body, which Ctrl+A needs (see <see cref="MessageBodyFocus"/>).</param>
+    private async Task FocusMessageBodyAsync(int renderVersion, string? subject, bool pageHasFocus = false)
     {
         if (renderVersion != _messageBodyRenderVersion || !_webViewReady || !_vm.IsMessageOpen)
             return;
@@ -5107,12 +5106,19 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // focus in and announces; a second loop would announce twice (#959 review).
         if (!_openFocus.TryBegin(renderVersion))
         {
-            FocusMessageBodyHost();
+            if (!pageHasFocus) FocusMessageBodyHost();
             return;
+        }
+        // A second attempt sends focus in whatever was said: the first found it was not there.
+        var sendFocusIn = !pageHasFocus;
+        void FocusHost()
+        {
+            if (sendFocusIn) FocusMessageBodyHost();
+            sendFocusIn = true;
         }
         try
         {
-            await Dispatcher.InvokeAsync(() =>
+            if (!pageHasFocus) await Dispatcher.InvokeAsync(() =>
             {
                 if (!_vm.IsMessageOpen) return;
                 MessageBody.Focus();
@@ -5124,7 +5130,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             var result = await MessageBodyFocus.FocusUntilReadyAsync(
                 Dispatcher,
                 () => renderVersion == _messageBodyRenderVersion && _vm.IsMessageOpen && MessageBodyHoldsFocus,
-                FocusMessageBodyHost,
+                FocusHost,
                 ExecuteInMessageBodyAsync,
                 RenderToken(renderVersion),
                 "FocusMessageBody");
@@ -5632,6 +5638,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // A dialog opened from a menu entered with Alt while reading has closed: back to the message.
             Dispatcher.InvokeAsync(ReturnToBodyAfterMenu, DispatcherPriority.Input);
             return;
+        }
+
+        if (_checkFocusOnActivation)
+        {
+            _checkFocusOnActivation = false;
+            PutLostFocusBack();
         }
 
         var sameMessage = _messageBeforeDeactivation is { } before
@@ -7506,8 +7518,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private void TabCloseButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not System.Windows.Controls.Button { Tag: TabSessionViewModel tab }) return;
-        _tabStripCloseInProgress = true;
+        var wasActive = ReferenceEquals(tab, _vm.ActiveTab);
         _vm.CloseTab(tab);
+        // Closing the active tab moves focus with the change of tab. Any other tab takes its button, which had
+        // focus, with it.
+        if (!wasActive) PutLostFocusBack(tabClosed: true);
     }
 
     private void TabStrip_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
@@ -7523,10 +7538,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         var version = Interlocked.Increment(ref _tabChangedVersion);
 
-        // Capture and clear before any await so concurrent calls see a clean state.
-        var closeInProgress = _tabStripCloseInProgress;
-        _tabStripCloseInProgress = false;
-        var leaveFocus = _vm.IsLeavingTabWithoutFocus;
+        // Read before any await. Whether focus moves is decided when it is about to: a message can take a while.
+        var leaving = _vm.IsLeavingTabWithoutFocus;
+        // On a tab itself, not the bare strip, which is where focus is left if that tab goes.
+        var onATab = TabStrip.IsKeyboardFocusWithin && !TabStrip.IsKeyboardFocused;
+        _paneToLeave = PaneToLeave();
+        if (_paneToLeave is null && !_tabListIsOpen) FindPaneToLeaveOnceFocusIsBack();
+        bool MayTakeFocus() => !leaving && MayMoveFocus();
 
         // The tab just left may be one kept only while it was being read. Queued: the strip is still changing.
         _ = Dispatcher.InvokeAsync(_vm.CloseTabsNoLongerRead, DispatcherPriority.Input);
@@ -7534,7 +7552,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var tab = _vm.ActiveTab;
         if (tab == null)
         {
+            // The last message tab has closed in reading-pane mode.
             _vm.IsMessageOpen = false;
+            if (MayTakeFocus()) FocusListShownForTab();
+            _tabShownVersion = version;
             return;
         }
 
@@ -7545,14 +7566,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             _vm.MessageDetail = null;
             // Back to a list that is showing the calendar: the message tab's email is not in it (#1014).
             if (_vm.IsCalendarView) _vm.SelectedMessage = null;
-            if (leaveFocus) return;
-            if (closeInProgress)
-                await Dispatcher.InvokeAsync(FocusActiveTabStripItem, DispatcherPriority.Input);
-            else
-                FocusActiveMessagePanel();
+            if (MayTakeFocus()) FocusListShownForTab();
+            _tabShownVersion = version;
             return;
         }
 
+        _vm.ClosedTabsRow = null;
         if (tab is not MessageTabViewModel msgTab) return;
 
         // Scroll active tab into view in the strip (fire-and-forget).
@@ -7579,16 +7598,145 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 msgTab.Detail   = _vm.MessageDetail;
                 msgTab.IsLoaded = true;
             }
-            await ShowMessageBodyAsync(_vm.MessageDetail);
+            await ShowMessageBodyAsync(_vm.MessageDetail, MayTakeFocus);
         }
         if (version != _tabChangedVersion) return;
+        _tabShownVersion = version;
 
-        // When triggered by the close button, return focus to the tab strip rather than
-        // leaving it in the reading pane. This await runs after ShowMessageBodyAsync has
-        // already dispatched its own Input-priority focus calls, so it wins.
-        if (closeInProgress)
-            await Dispatcher.InvokeAsync(FocusActiveTabStripItem, DispatcherPriority.Input);
+        // The message could not be loaded, so the page that had focus has gone and no other took it.
+        if (_vm.MessageDetail == null && MayTakeFocus()) PutLostFocusBack(tabClosed: onATab);
     }
+
+    /// <summary>The <see cref="_tabChangedVersion"/> that has finished showing its tab.</summary>
+    private int _tabShownVersion;
+
+    /// <summary>Set when focus was left alone because another window was in front: it is looked at on the way back.</summary>
+    private bool _checkFocusOnActivation;
+
+    /// <summary>The pane the latest change of tab started from. Focus in any other by the time the message shows was
+    /// put there by the user, and stays.</summary>
+    private int? _paneToLeave;
+
+    /// <summary>The pane focus is in, or null when that says nothing about where the user is: in the tab list, a
+    /// menu or the toolbar, focus is about to be given back somewhere else.</summary>
+    private int? PaneToLeave() =>
+        _tabListIsOpen || IsMenuOrToolbarFocused() || Keyboard.FocusedElement is Window ? null
+        : IsMessageBodyFocused || IsKeyboardFocusWithin ? GetFocusedPaneIndex()
+        : null;
+
+    /// <summary>
+    /// Whether a change of tab may move focus now: not out of the tab list, a menu or another window, and not from
+    /// a pane the user has gone to since it began.
+    /// </summary>
+    private bool MayMoveFocus()
+    {
+        if (_tabListIsOpen) return false;   // OpenTabList moves it afterwards
+        if (!IsActive)
+        {
+            _checkFocusOnActivation = true;
+            return false;
+        }
+        if (_paneToLeave is not { } from) return true;
+        if (IsMenuOrToolbarFocused())
+        {
+            // A menu gives focus back to what had it before, which the message may have covered.
+            if (InputManager.Current.IsInMenuMode) CheckFocusAfterTheMenu();
+            return false;
+        }
+        // Panes 0 and 4 are the message, its header, or nowhere.
+        var now = GetFocusedPaneIndex();
+        return now is 0 or 4 || now == from;
+    }
+
+    // Queued, so that the menu, the palette or the tab list the change came from has given focus back.
+    private void FindPaneToLeaveOnceFocusIsBack()
+    {
+        var version = _tabChangedVersion;
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (version == _tabChangedVersion && !_tabListIsOpen && !IsMenuOrToolbarFocused()) _paneToLeave = GetFocusedPaneIndex();
+        }, DispatcherPriority.Background);
+    }
+
+    private void CheckFocusAfterTheMenu()
+    {
+        InputManager.Current.LeaveMenuMode -= OnLeftMenuCheckFocus;
+        InputManager.Current.LeaveMenuMode += OnLeftMenuCheckFocus;
+    }
+
+    private void OnLeftMenuCheckFocus(object? sender, EventArgs e)
+    {
+        InputManager.Current.LeaveMenuMode -= OnLeftMenuCheckFocus;
+        PutLostFocusBack();
+    }
+
+    /// <summary>Focuses the list a tab gave way to. After a tab closes in a grouped view, on its message's row, or
+    /// on its group's if that is collapsed.</summary>
+    private void FocusListShownForTab()
+    {
+        var row = _vm.ClosedTabsRow;
+        _vm.ClosedTabsRow = null;
+        if (row is null || _vm.IsCalendarView || !(_vm.IsConversationsView || _vm.IsFromView || _vm.IsToView))
+        {
+            FocusActiveMessagePanel();
+            return;
+        }
+        // Queued: the tree has only just come into view.
+        Dispatcher.InvokeAsync(() => { if (IsActive && !FocusGroupedRow(row)) FocusActiveMessagePanel(); }, DispatcherPriority.Input);
+    }
+
+    private bool FocusGroupedRow(MailMessageSummary row)
+    {
+        var (tree, groups) = _vm.IsConversationsView
+            ? (ConversationTree, _vm.Conversations.Select(g => ((object)g, g.Messages)).ToList())
+            : _vm.IsFromView
+                ? (SenderGroupTree, _vm.SenderGroups.Select(g => ((object)g, g.Messages)).ToList())
+                : (ToGroupTree, _vm.ToGroups.Select(g => ((object)g, g.Messages)).ToList());
+        var index = groups.FindIndex(g => g.Item2.Contains(row));
+        if (index < 0) return false;
+        var (group, messages) = groups[index];
+        tree.UpdateLayout();
+        // One move of focus, not one to the group and another to the message in it.
+        if (!TreeViewItemRealizer.SelectGroup(tree, index, group, takeFocus: false)) return false;
+        if (tree.ItemContainerGenerator.ContainerFromItem(group) is not TreeViewItem groupRow) return false;
+        if (groupRow.IsExpanded && groupRow.HasItems)
+            return TreeViewItemRealizer.FocusMessage(tree, index, group, row, messages.ToList().IndexOf(row)) != GroupedMessageFocus.None;
+        return groupRow.Focus();
+    }
+
+    /// <summary>
+    /// Puts focus in the message on show, or in the list, if what had it has gone: it is on the window itself, on
+    /// nowhere, and most keys do nothing there. Focus anywhere else is left alone.
+    /// </summary>
+    /// <param name="tabClosed">A tab closed under focus, which leaves it on the bare tab strip. At other times the
+    /// user can have gone there themselves.</param>
+    private void PutLostFocusBack(bool tabClosed = false) => Dispatcher.InvokeAsync(() =>
+    {
+        if (!IsActive) return;
+        var lost = Keyboard.FocusedElement switch
+        {
+            // WPF also reports nothing focused while the page has the keyboard.
+            null => !(_vm.IsMessageOpen && HostedWindowFocus.IsWithin(MessageBody)),
+            var focused => focused is Window || (tabClosed && ReferenceEquals(focused, TabStrip)),
+        };
+        if (!lost) return;
+        if (_vm.IsMessageOpen && _webViewReady) ReturnFocusToMessageBody();
+        else FocusActiveMessagePanel();
+    }, DispatcherPriority.Background);
+
+    /// <summary>Goes to the message list. In Tab mode an open message covers it, so its tab is chosen first, and
+    /// focus follows the change of tab (#1517).</summary>
+    private void FocusMessageListPane()
+    {
+        if (_vm.ActiveTab is MessageTabViewModel && _vm.ActivateMessageListTab()) return;
+        if (_vm.IsConversationsView) ConversationTree.Focus();
+        else if (_vm.IsFromView)     SenderGroupTree.Focus();
+        else if (_vm.IsToView)       ToGroupTree.Focus();
+        else                         ListRowFocus.FocusSelectedRow(MessageList);
+    }
+
+    /// <summary>Set while the tab list is up: a tab closed from it changes what shows here, but not focus.</summary>
+    private bool _tabListIsOpen;
 
     private void OpenTabList()
     {
@@ -7599,11 +7747,24 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         tabListWindow.Left = Left + (ActualWidth  - tabListWindow.Width)  / 2;
         tabListWindow.Top  = Top  + (ActualHeight - 400) / 3;
 
-        SafeModal.ShowDialog(tabListWindow);
+        var before = _vm.ActiveTab;
+        _tabListIsOpen = true;
+        try { SafeModal.ShowDialog(tabListWindow); }
+        finally { _tabListIsOpen = false; }
 
-        // If the user activated a tab, load its message.
-        if (tabListWindow.DialogResult == true)
-            _ = OnActiveTabChangedAsync();
+        // If the user chose a tab, or closed the active one, show what is active now and give it focus.
+        if (ReferenceEquals(before, _vm.ActiveTab))
+        {
+            if (tabListWindow.DialogResult == true) _ = OnActiveTabChangedAsync();
+        }
+        // Still loading, it takes focus itself when it is done. Already shown, it is not loaded a second time.
+        else if (_tabShownVersion != _tabChangedVersion) FindPaneToLeaveOnceFocusIsBack();
+        else
+        {
+            if (_vm.ActiveTab is MessageTabViewModel && _vm.IsMessageOpen && _webViewReady)
+                _ = FocusMessageBodyAsync(_messageBodyRenderVersion, _vm.MessageDetail?.Subject, pageHasFocus: IsMessageBodyFocused);
+            else FocusListShownForTab();
+        }
     }
 
     /// <param name="opened">
@@ -7915,7 +8076,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     private void PromoteTabToWindow(MessageTabViewModel tab)
     {
-        _vm.CloseTab(tab);
+        _vm.CloseTabMovingToWindow(tab);
+        _checkFocusOnActivation = true;   // the page that had focus closed with the tab
         OpenMessageInNewWindow(tab.Summary, onShow: tab.IsOpening ? null : tab.Detail);
     }
 
@@ -7924,10 +8086,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // True while the user is arrowing through the tab strip without activating a tab.
     // Prevents PropertyChanged on ActiveTab from loading the message body during navigation.
     private bool _tabStripArrowNavInProgress;
-
-    // True when a tab was closed via its ✕ button. Causes OnActiveTabChangedAsync to
-    // return focus to the tab strip instead of moving it into the reading pane or message list.
-    private bool _tabStripCloseInProgress;
 
     // Incremented at the start of every OnActiveTabChangedAsync invocation so that
     // concurrent calls can detect they've been superseded and bail out after each await.
@@ -7964,8 +8122,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 _tabStripArrowNavInProgress = true;
                 e.Handled = true;
                 break;
-            case Key.Return:
-            case Key.Space:
+            // On a tab itself. On its close button they are the button's, and close the tab.
+            case Key.Return or Key.Space when e.OriginalSource is not Button:
                 _tabStripArrowNavInProgress = false;
                 _ = OnActiveTabChangedAsync();
                 e.Handled = true;
@@ -9407,6 +9565,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // apply the theme (ThemeChanged handlers rebuild parent UI).
             var cfg = _configService.Load();
             _vm.ApplySettings(cfg);
+            PutLostFocusBack();   // a change of how messages open closes the message focus came back to
             _registry.ApplyUserOverrides(cfg.CustomHotkeys);
             // Open message windows keep their own registry; give them the new keys too, so what
             // they run, show and report matches Settings without being reopened (#849).

@@ -1405,14 +1405,14 @@ If an account has no Archive folder and you have not set one, QuickMail tells yo
 
 ### Tabs
 
-Set **Settings → Windowing → Message Open Mode** to **Tab** and each message you open gets its own tab, in a strip above the message list. The first tab is always the message list itself. **Escape** in a message tab goes back to the list and leaves the tab open; **Ctrl+W** closes it. A message's tab also closes when you delete, archive or move the message. If you do that from the tab strip in a grouped view, such as Conversations, focus stays in the strip, on the list's tab. If the message is removed some other way while you are reading its tab, such as by another program, the tab can stay until you go to another one.
+Set **Settings → Windowing → Message Open Mode** to **Tab** and each message you open gets its own tab, in a strip above the message list. The first tab is always the message list itself. **Escape** in a message tab goes back to the list and leaves the tab open; **Ctrl+W** closes it. When you close the tab you are reading, you go to the tab that takes its place. If no message tab is left, you go to that message in the list, if it is there. A message's tab also closes when you delete, archive or move the message. If you do that from the tab strip in a grouped view, such as Conversations, focus stays in the strip, on the list's tab. If the message is removed some other way while you are reading its tab, such as by another program, the tab can stay until you go to another one.
 
 | Shortcut | Action |
 |----------|--------|
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
 | `Ctrl+1` … `Ctrl+8` | Go to tab 1 to 8 |
 | `Ctrl+9` | Go to the last tab |
-| `Ctrl+W` | Close the tab (in reading-pane mode, close the reading pane) |
+| `Ctrl+W` | Close the tab. In reading-pane mode, close the message you are reading; if you opened it from the list, a tab behind it stays open |
 | `Ctrl+Shift+T` | Move focus to the tab strip |
 | ``Ctrl+Shift+` `` | Tab list: **Up** and **Down** to choose, **Enter** to go there, **Escape** to leave it |
 

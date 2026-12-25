@@ -115,6 +115,23 @@ public class MessageBodyFocusTests
     }
 
     /// <summary>
+    /// The tab list, closed over a message it was opened from, has put focus back in the page already. Sent in again,
+    /// JAWS said the page's title twice (#1515). Checked in the source: focus is put back only in an active window,
+    /// which these tests do not have. The last step stays for every caller, or focus is left on the first text (#786).
+    /// </summary>
+    [Fact]
+    public void TheTabListDoesNotSendFocusIntoThePageTwice()
+    {
+        var view = View("MainWindow.xaml.cs");
+        Assert.Contains("pageHasFocus: IsMessageBodyFocused)", Method(view, "private void OpenTabList("));
+
+        var body = Method(view, "private async Task FocusMessageBodyAsync(");
+        Assert.Contains("var sendFocusIn = !pageHasFocus;", body);
+        var finish = body[body.IndexOf("MessageOpenFocusPolicy.ShouldFinish(", StringComparison.Ordinal)..];
+        Assert.DoesNotContain("pageHasFocus", finish);
+    }
+
+    /// <summary>
     /// Closing a window, or the reading pane, mid-open ends the render: the loop stops (no log line,
     /// no announcement on a closed window) and picture requests still waiting are released.
     /// </summary>

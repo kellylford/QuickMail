@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using QuickMail.Models;
 using QuickMail.ViewModels;
 using Xunit;
@@ -32,7 +33,7 @@ public class MainViewModelTabTests
         Subject    = subject,
     };
 
-    private static MainViewModel MakeVm(MessageOpenMode mode)
+    private static MainViewModel MakeVm(MessageOpenMode mode, StubLocalStoreService? store = null)
     {
         var config = new StubConfigService();
         var model = config.Load();
@@ -41,7 +42,7 @@ public class MainViewModelTabTests
 
         return new MainViewModel(
             new StubImapMailService(), new StubAccountService(), new StubCredentialService(),
-            new StubLocalStoreService(), new StubOAuthService(), new StubSyncService(), config,
+            store ?? new StubLocalStoreService(), new StubOAuthService(), new StubSyncService(), config,
             new StubCommandRegistry(), new StubViewService(), new StubRuleService(), new StubSmtpService());
     }
 
@@ -186,6 +187,142 @@ public class MainViewModelTabTests
         vm.CloseTab(last);
 
         Assert.Same(first, vm.ActiveTab);
+    }
+
+    // The tab strip's selection is bound to ActiveTab, and a list clears its selection when the selected item is
+    // removed. Without that here, closing a tab looked right in these tests and left nothing active in the app.
+    private static void BindAStrip(MainViewModel vm) => vm.OpenTabs.CollectionChanged += (_, _) =>
+    {
+        if (vm.ActiveTab is { } active && !vm.OpenTabs.Contains(active)) vm.ActiveTab = null;
+    };
+
+    [Theory]
+    [InlineData(MessageOpenMode.Tab, 0, "2")]
+    [InlineData(MessageOpenMode.Tab, 1, "3")]
+    [InlineData(MessageOpenMode.Tab, 2, "2")]
+    [InlineData(MessageOpenMode.ReadingPane, 0, "2")]
+    [InlineData(MessageOpenMode.ReadingPane, 1, "3")]
+    [InlineData(MessageOpenMode.ReadingPane, 2, "2")]
+    public void ClosingATabWithTheStripBoundActivatesTheNextMessage(MessageOpenMode mode, int closed, string expected)
+    {
+        var vm = MakeVm(mode);
+        foreach (var id in new[] { "1", "2", "3" }) vm.OpenMessageTab(Msg(id));
+        BindAStrip(vm);
+        vm.ActiveTab = vm.OpenTabs.OfType<MessageTabViewModel>().ElementAt(closed);
+        var shown = new System.Collections.Generic.List<TabSessionViewModel?>();
+        vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.ActiveTab)) shown.Add(vm.ActiveTab); };
+
+        vm.CloseTab(vm.ActiveTab);
+
+        Assert.Equal(expected, Assert.IsType<MessageTabViewModel>(vm.ActiveTab).Summary.MessageId);
+        Assert.Same(vm.ActiveTab, Assert.Single(shown));   // one change of tab, so one focus move
+        Assert.Equal(2, MessageTabCount(vm));
+    }
+
+    [Theory]
+    [InlineData(MessageOpenMode.Tab)]
+    [InlineData(MessageOpenMode.ReadingPane)]
+    public void ClosingTheOnlyMessageTabSelectsItsRow(MessageOpenMode mode)
+    {
+        var vm = MakeVm(mode);
+        MailMessageSummary read = Msg("1"), other = Msg("2");
+        vm.Messages.Add(other);
+        vm.Messages.Add(read);
+        vm.OpenMessageTab(read);
+        BindAStrip(vm);
+        vm.SelectedMessage = other;
+
+        vm.CloseTab(vm.ActiveTab!);
+
+        Assert.Same(read, vm.SelectedMessage);
+        Assert.Equal(mode == MessageOpenMode.Tab, vm.ActiveTab is MessageListTabViewModel);
+        Assert.Equal(0, MessageTabCount(vm));
+    }
+
+    [Theory]
+    [InlineData(MessageOpenMode.Tab)]
+    [InlineData(MessageOpenMode.ReadingPane)]
+    public void MovingATabToAWindowShowsTheListNotTheNextTab(MessageOpenMode mode)
+    {
+        var vm = MakeVm(mode);
+        vm.OpenMessageTab(Msg("1"));
+        vm.OpenMessageTab(Msg("2"));
+        BindAStrip(vm);
+        var focusLeft = new System.Collections.Generic.List<bool>();
+        vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.ActiveTab)) focusLeft.Add(vm.IsLeavingTabWithoutFocus); };
+
+        vm.CloseTabMovingToWindow((MessageTabViewModel)vm.ActiveTab!);
+
+        Assert.False(vm.ActiveTab is MessageTabViewModel);
+        Assert.Equal(1, MessageTabCount(vm));
+        Assert.True(Assert.Single(focusLeft));
+        Assert.False(vm.IsLeavingTabWithoutFocus);
+    }
+
+    /// <summary>A message still loading when the list takes its tab's place is dropped. It used to open over the list,
+    /// empty, and be marked read, as the closed tab's row had just been selected.</summary>
+    [Theory]
+    [InlineData(MessageOpenMode.Tab, "close")]
+    [InlineData(MessageOpenMode.Tab, "to the list")]
+    [InlineData(MessageOpenMode.Tab, "by number")]
+    [InlineData(MessageOpenMode.Tab, "to a window")]
+    [InlineData(MessageOpenMode.ReadingPane, "close")]
+    [InlineData(MessageOpenMode.ReadingPane, "to a window")]
+    public async Task AMessageStillLoadingIsDroppedWhenTheListTakesItsTabsPlace(MessageOpenMode mode, string way)
+    {
+        var loading = new TaskCompletionSource();
+        var store = new StubLocalStoreService { HoldDetails = loading };
+        var vm = MakeVm(mode, store);
+        vm.SelectedAccount = new AccountModel { Id = Guid.NewGuid() };
+        var message = Msg("1", accountId: vm.SelectedAccount.Id);
+        vm.Messages.Add(message);
+        vm.OpenMessageTab(message);
+        var tab = (MessageTabViewModel)vm.ActiveTab!;
+        var load = vm.ShowTabMessageAsync(tab);
+        Assert.True(vm.IsBusy);
+        Assert.Equal("Loading message…", vm.StatusText);
+
+        switch (way)
+        {
+            case "close": vm.CloseTab(tab); break;
+            case "to the list": vm.ActivateMessageListTab(); break;
+            case "by number": vm.ActivateTabByIndex(1); break;
+            default: vm.CloseTabMovingToWindow(tab); break;
+        }
+
+        Assert.False(vm.IsBusy);
+        Assert.Equal("", vm.StatusText);
+        loading.SetResult();
+        await load;
+        Assert.False(vm.IsMessageOpen);
+        Assert.Null(vm.MessageDetail);
+        Assert.False(message.IsRead);
+        Assert.True(tab.IsOpening);   // so going back to it opens it
+        Assert.Equal("", vm.StatusText);
+    }
+
+    /// <summary>Going from a loading tab to another one loads that one: only the list drops a load.</summary>
+    [Fact]
+    public async Task ClosingALoadingTabShowsTheNextOne()
+    {
+        var loading = new TaskCompletionSource();
+        var vm = MakeVm(MessageOpenMode.Tab, new StubLocalStoreService { HoldDetails = loading });
+        vm.SelectedAccount = new AccountModel { Id = Guid.NewGuid() };
+        MailMessageSummary first = Msg("1", accountId: vm.SelectedAccount.Id), second = Msg("2", accountId: vm.SelectedAccount.Id);
+        vm.OpenMessageTab(second);
+        vm.OpenMessageTab(first);
+        var closing = vm.ShowTabMessageAsync((MessageTabViewModel)vm.ActiveTab!);
+
+        vm.CloseTab(vm.ActiveTab!);
+        var next = vm.ShowTabMessageAsync((MessageTabViewModel)vm.ActiveTab!);
+        Assert.True(vm.IsBusy);
+        loading.SetResult();
+        await Task.WhenAll(closing, next);
+
+        Assert.True(vm.IsMessageOpen);
+        Assert.Same(second, vm.SelectedMessage);
+        Assert.False(first.IsRead);
+        Assert.False(vm.IsBusy);
     }
 
     [Fact]
