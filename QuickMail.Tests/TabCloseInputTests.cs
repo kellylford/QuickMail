@@ -197,6 +197,32 @@ public class TabCloseInputTests
         });
     }
 
+    /// <summary>In Tab mode, from the Messages tab reached with the arrow keys, the message list can be gone to and
+    /// stays on show.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void CtrlAltThreeFromTheMessagesTabInTheStripGoesToTheList()
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            app.OpenInTabs(MessageOpenMode.Tab, app.Messages[1]);
+            app.FocusTheActiveTab();
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_LEFT);
+            app.WaitUntil(() => app.FocusedTab == "Messages", () => "setup: Left did not go to the Messages tab; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.True(app.IsMessageOpen, "arrowing along the strip took the message away.");
+
+            OsInput.PressCtrlAltKey(OsInput.VK_3);
+
+            app.WaitUntil(() => app.FocusedMessage == app.Messages[1], () => "focus is not in the list; it is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Contains("*Messages", app.Tabs);
+            Assert.False(app.IsMessageOpen);
+            CheckDownMoves(app);
+        });
+    }
+
     /// <summary>Closing the only tab from the strip, behind a message opened from the list, goes back to the message.</summary>
     [StaFact(Skip = InputTests.SkipReason,
              SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
@@ -237,8 +263,7 @@ public class TabCloseInputTests
             app.FocusTheActiveTab();
             app.Settle();
             OsInput.PressKey(OsInput.VK_LEFT);
-            app.WaitUntil(() => app.Tabs.Contains("*" + open[1].Subject, System.StringComparison.Ordinal),
-                          () => "setup: Left did not go to the tab before: " + app.Tabs);
+            app.WaitUntil(() => app.FocusedTab == open[1].Subject, () => "setup: Left did not go to the tab before; focus is on " + app.FocusedDescription);
             app.Settle();
 
             app.ClickInTheMessageBody();
@@ -289,8 +314,7 @@ public class TabCloseInputTests
             app.FocusTheActiveTab();
             app.Settle();
             OsInput.PressKey(OsInput.VK_LEFT);
-            app.WaitUntil(() => app.Tabs.Contains("*" + open[1].Subject, System.StringComparison.Ordinal),
-                          () => "setup: Left did not go to the tab before: " + app.Tabs);
+            app.WaitUntil(() => app.FocusedTab == open[1].Subject, () => "setup: Left did not go to the tab before; focus is on " + app.FocusedDescription);
             app.Settle();
 
             OsInput.PressCtrlKey(OsInput.VK_W);

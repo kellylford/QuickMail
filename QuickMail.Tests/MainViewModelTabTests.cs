@@ -189,8 +189,8 @@ public class MainViewModelTabTests
         Assert.Same(first, vm.ActiveTab);
     }
 
-    // The tab strip's selection is bound to ActiveTab, and a list clears its selection when the selected item is
-    // removed. Without that here, closing a tab looked right in these tests and left nothing active in the app.
+    // A list bound to ActiveTab clears its selection, and so ActiveTab, when the selected item is removed. The strip
+    // was bound that way, and closing a tab left nothing active in the app. Kept so that nothing relies on it.
     private static void BindAStrip(MainViewModel vm) => vm.OpenTabs.CollectionChanged += (_, _) =>
     {
         if (vm.ActiveTab is { } active && !vm.OpenTabs.Contains(active)) vm.ActiveTab = null;
