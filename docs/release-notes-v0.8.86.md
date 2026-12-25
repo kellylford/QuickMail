@@ -10,6 +10,8 @@
 - Closing a message's tab with Ctrl+W or its close button now puts you in the message that shows next, or on the closed message in the list if no message tab is left. It used to show no message and leave you in an empty page, where most keys did nothing. (#1489)
 - When you close the tab you are reading from the tab list (Ctrl+Shift+\`) and press Escape, you are now in the message that shows next, or in the message list. The keyboard used to do nothing there. (#1515)
 - In reading-pane mode, Ctrl+W closes the message you are reading. If you had opened it from the list while another message was open in a tab, Ctrl+W used to close that tab instead, and take away the message you were reading. Closing that tab from the tab list now leaves the message open too. (#1489)
+- If you arrow to another tab in the tab strip and go back to the message without pressing Enter, commands such as Ctrl+W act on the message you are reading. They used to act on the tab you had arrowed to. (#1523)
+- In reading-pane mode, after you close a tab's message with Escape, Ctrl+1 to Ctrl+8 can show it again. They used to do nothing. (#1489)
 - Ctrl+Alt+3 now goes to the message list when a message's tab is showing in Tab mode, and leaves the tab open. It used to do nothing. (#1517)
 - Enter and Space on a tab's close button now close the tab. They used to show its message instead. (#1489)
 - If you close a tab or go back to the message list while a message is still loading, the message no longer opens over the list as an empty page. (#1489)

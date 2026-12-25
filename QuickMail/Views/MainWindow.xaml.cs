@@ -1696,7 +1696,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         _registry.Register(new CommandDefinition(
             id: "view.focusTabs", category: "View", title: "Focus Tab Strip",
-            execute: () => { if (_vm.ShowTabStrip) TabStrip.Focus(); },
+            execute: () => { if (_vm.ShowTabStrip) FocusTabStrip(); },
             defaultKey: Key.T, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: () => _vm.ShowTabStrip));
 
@@ -1765,7 +1765,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         _registry.Register(new CommandDefinition(
             id: "tabs.close", category: "View", title: "Close Tab",
-            execute: () => { if (TabToClose() is { } tab) _vm.CloseTab(tab); },
+            execute: () => { if (TabToClose() is { } tab) CloseTabAndKeepFocus(tab); },
             defaultKey: Key.W, defaultModifiers: ModifierKeys.Control,
             isAvailable: () => TabToClose() is MessageTabViewModel));
 
@@ -1784,7 +1784,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 _vm.CloseAllOtherTabs();
                 PutLostFocusBack(tabClosed: !onStrip);
             },
-            isAvailable: () => _vm.OpenTabs.Count > 1));
+            isAvailable: () => _vm.ActiveTab != null && _vm.OpenTabs.Count > 1));
 
         _registry.Register(new CommandDefinition(
             id: "tabs.list", category: "View", title: "Tab List…",
@@ -5501,6 +5501,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         _vm.IsMessageOpen = false;
         _vm.MessageDetail = null;
+        _vm.LeaveTabOpen();
         ReturnFocusToMessageList();
     }
 
@@ -6135,7 +6136,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             case 2: FolderList.Focus(); break;
             case 6: SearchBox.Focus(); break;
             case 3: FocusActiveMessagePanel(); break;
-            case 7: TabStrip.Focus(); break;
+            case 7: FocusTabStrip(); break;
             case 4:
                 if (_vm.IsMessageOpen && _webViewReady)
                 {
@@ -7527,10 +7528,16 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private void TabCloseButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not System.Windows.Controls.Button { Tag: TabSessionViewModel tab }) return;
+        CloseTabAndKeepFocus(tab);
+    }
+
+    private void CloseTabAndKeepFocus(TabSessionViewModel tab)
+    {
+        GoBackToTheTabOnShow();
         var wasActive = ReferenceEquals(tab, _vm.ActiveTab);
         _vm.CloseTab(tab);
-        // Closing the active tab moves focus with the change of tab. Any other tab takes its button, which had
-        // focus, with it.
+        // Closing the active tab moves focus with the change of tab. Any other tab takes focus with it, if it was
+        // on that tab in the strip.
         if (!wasActive) PutLostFocusBack(tabClosed: true);
     }
 
@@ -7546,6 +7553,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private async Task OnActiveTabChangedAsync()
     {
         var version = Interlocked.Increment(ref _tabChangedVersion);
+        _isOnATabNotShown = false;
 
         // Read before any await. Whether focus moves is decided when it is about to: a message can take a while.
         var leaving = _vm.IsLeavingTabWithoutFocus;
@@ -7558,7 +7566,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // The tab just left may be one kept only while it was being read. Queued: the strip is still changing.
         _ = Dispatcher.InvokeAsync(_vm.CloseTabsNoLongerRead, DispatcherPriority.Input);
 
-        if (_vm.IsOpeningInPlaceOfTab)
+        if (_vm.IsLeavingTabOpen)
         {
             _tabShownVersion = version;
             return;
@@ -7832,6 +7840,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
             // The reading pane must not show while the message is in a separate window.
             _vm.IsMessageOpen = false;
+            _vm.LeaveTabOpen();
         }
 
         // Track that a message window is open so sync guards and commands work (issue 43).
@@ -8113,6 +8122,43 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     private TabSessionViewModel? TabToClose() => FocusedStripTab() ?? _vm.ActiveTab;
 
+    /// <summary>The arrow keys select a tab without showing it. <see cref="_tabOnShow"/> is the one, if any, that was
+    /// active before they did, and is again once the user leaves the strip without choosing another. Otherwise
+    /// commands used in the message would act on a tab that isn't on show (#1523).</summary>
+    private bool _isOnATabNotShown;
+    private TabSessionViewModel? _tabOnShow;
+
+    private void NoteGoingToATabNotShown()
+    {
+        if (_isOnATabNotShown) return;
+        _isOnATabNotShown = true;
+        _tabOnShow = _vm.ActiveTab;
+    }
+
+    private void GoBackToTheTabOnShow()
+    {
+        if (!_isOnATabNotShown) return;
+        _isOnATabNotShown = false;
+        var tab = _tabOnShow is { } was && _vm.OpenTabs.Contains(was)
+            ? was : _vm.OpenTabs.OfType<MessageListTabViewModel>().FirstOrDefault();
+        _tabStripArrowNavInProgress = true;   // it is on show already
+        try { _vm.ActiveTab = tab; }
+        finally { _tabStripArrowNavInProgress = false; }
+    }
+
+    // A menu, the palette or another window can be about to act on the tab the user went to, and gives focus back.
+    private void GoBackToTheTabOnShowUnlessStillThere()
+    {
+        if (IsActive && !TabStrip.IsKeyboardFocusWithin && !IsMenuOrToolbarFocused()) GoBackToTheTabOnShow();
+    }
+
+    /// <summary>With no tab active, focus goes to the first: on the strip itself the keys would have no tab to act on.</summary>
+    private void FocusTabStrip()
+    {
+        if (_vm.ActiveTab != null) TabStrip.Focus();
+        else FocusActiveTabStripItem();
+    }
+
     private void FocusActiveTabStripItem()
     {
         // No tab is active while a message opened from the list is on show. Going to the strip doesn't choose one.
@@ -8149,7 +8195,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             case Key.Return or Key.Space when e.OriginalSource is not Button:
                 _tabStripArrowNavInProgress = false;
                 if (FocusedStripTab() is { } tab && !ReferenceEquals(tab, _vm.ActiveTab)) _vm.ActiveTab = tab;
-                else _ = OnActiveTabChangedAsync();
+                else if (_vm.ActiveTab != null) _ = OnActiveTabChangedAsync();
                 e.Handled = true;
                 break;
             default:
@@ -8190,6 +8236,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // Move to the next tab item.
             var nextIdx = currentIdx + 1;
             if (nextIdx >= TabStrip.Items.Count) return;
+            NoteGoingToATabNotShown();
             TabStrip.SelectedIndex = nextIdx;
             (TabStrip.ItemContainerGenerator.ContainerFromIndex(nextIdx) as ListBoxItem)?.Focus();
         }
@@ -8204,6 +8251,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // Move to the previous tab. Land on its close button if it has one.
             var prevIdx = currentIdx - 1;
             if (prevIdx < 0) return;
+            NoteGoingToATabNotShown();
             TabStrip.SelectedIndex = prevIdx;
             var prevItem = TabStrip.ItemContainerGenerator.ContainerFromIndex(prevIdx) as ListBoxItem;
             var prevClose = prevItem != null ? FindTabCloseButton(prevIdx) : null;
@@ -8234,7 +8282,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     }
 
     private void TabStrip_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
-        => _tabStripArrowNavInProgress = false;
+    {
+        _tabStripArrowNavInProgress = false;
+        if (!_isOnATabNotShown) return;
+        if (e.NewFocus is not null) GoBackToTheTabOnShowUnlessStillThere();
+        // Nowhere, for now: a menu, another window, or the page, which WPF can't see into.
+        else Dispatcher.InvokeAsync(GoBackToTheTabOnShowUnlessStillThere, DispatcherPriority.Input);
+    }
 
     private void TabStrip_PreviewMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
         => _tabStripArrowNavInProgress = false;
