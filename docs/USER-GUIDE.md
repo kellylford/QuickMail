@@ -1413,7 +1413,7 @@ Set **Settings → Windowing → Message Open Mode** to **Tab** and each message
 | `Ctrl+1` … `Ctrl+8` | Go to tab 1 to 8 |
 | `Ctrl+9` | Go to the last tab |
 | `Ctrl+W` | Close the tab. In reading-pane mode, close the message you are reading; if you opened it from the list, a tab behind it stays open |
-| `Ctrl+Shift+T` | Move focus to the tab strip |
+| `F6` / `Shift+F6` | Next / previous pane. The tab strip is one of them while it is showing |
 | ``Ctrl+Shift+` `` | Tab list: **Up** and **Down** to choose, **Enter** to go there, **Escape** to leave it |
 
 These number keys choose tabs whenever the tab strip is showing: always in Tab mode, and in the other modes while a message tab is open. See [Keyboard Shortcuts](#keyboard-shortcuts) for how to reach the panes then.
@@ -3307,7 +3307,6 @@ Every announcement is optional and controlled by the settings above. No custom s
 | `Ctrl+1` … `Ctrl+8` | Go to tab 1 to 8 (while the tab strip is showing) |
 | `Ctrl+9` | Go to the last tab (while the tab strip is showing) |
 | `Ctrl+W` | Close tab |
-| `Ctrl+Shift+T` | Focus tab strip |
 | `Ctrl+Shift+`` ` | Tab list |
 
 ### Compose Window
