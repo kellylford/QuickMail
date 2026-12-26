@@ -235,6 +235,34 @@ public class MessageClipboardTests
         Assert.False(f.Vm.MessageClipboard.IsEmpty);     // and can be pasted again
     }
 
+    [Theory]
+    [InlineData(false, "Message copied.")]
+    [InlineData(true, "Message cut.")]
+    public async Task OneMessageAfterAnother_IsSaidEachTime(bool cut, string said)
+    {
+        // The words are the same for both, and only a change of the status text used to be spoken (#1526).
+        var f = await Fixture.CreateAsync();
+
+        foreach (var id in new[] { "a", "b" })
+            await (cut ? f.Vm.CutMessagesToClipboardAsync([f.Row(id)]) : f.Vm.CopyMessagesToClipboardAsync([f.Row(id)]));
+
+        Assert.Equal([(said, AnnouncementCategory.Result), (said, AnnouncementCategory.Result)],
+            f.Announced.Announced.Where(a => a.Text == said));
+    }
+
+    [Fact]
+    public async Task PastingNothingTwice_IsSaidEachTime()
+    {
+        var f = await Fixture.CreateAsync();
+        const string said = "Nothing to paste. Copy or cut messages first.";
+
+        await f.Vm.PasteMessagesAsync(f.Archive);
+        await f.Vm.PasteMessagesAsync(f.Archive);
+
+        Assert.Equal([(said, AnnouncementCategory.Result), (said, AnnouncementCategory.Result)],
+            f.Announced.Announced.Where(a => a.Text == said));
+    }
+
     [Fact]
     public async Task Cut_MovesNothingUntilPasted_ThenMovesAndClears()
     {
