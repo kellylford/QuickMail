@@ -67,7 +67,7 @@ public class MessageBodyKeyRelayTests
         Assert.Contains("if (!(fromMessageBody && _vm.IsMessageOpen))", body, StringComparison.Ordinal);
         var closed = body.IndexOf("palette.Closed +=", StringComparison.Ordinal);
         Assert.True(closed >= 0 && closed < shown, "The return must be wired to the palette closing, before it is shown.");
-        Assert.Contains("if (_vm.IsMessageOpen) FocusMessageBodyHost();", body[closed..shown], StringComparison.Ordinal);
+        Assert.Contains("if (_vm.IsMessageOpen) ReturnFocusToMessageBody();", body[closed..shown], StringComparison.Ordinal);
     }
 
     [Fact]

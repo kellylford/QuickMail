@@ -1759,7 +1759,7 @@ public class MouseClickInputTests
 
     // -- Harness --------------------------------------------------------------
 
-    internal static void Run(Action<AppUnderMouse> test, bool withCalendar = false)
+    internal static void Run(Action<AppUnderMouse> test, bool withCalendar = false, bool withManagers = false)
     {
         // A locked screen or a UAC prompt puts the secure desktop in front: input goes there instead,
         // and the test would fail for a reason that has nothing to do with the code.
@@ -1777,7 +1777,7 @@ public class MouseClickInputTests
             // mouse test on "another top-level window is in front" and takes the other windowed
             // classes in this collection with it. One seeding regression, a whole-suite failure that
             // looks nothing like its cause.
-            using var app = new AppUnderMouse(withCalendar);
+            using var app = new AppUnderMouse(withCalendar, withManagers);
             test(app);
         }
         finally
@@ -1839,8 +1839,12 @@ public class MouseClickInputTests
 
         private readonly bool _withCalendar;
 
-        public AppUnderMouse(bool withCalendar = false)
+        private readonly bool _withManagers;
+
+        /// <param name="withManagers">The windows for flags, watched conversations and message list fields can open.</param>
+        public AppUnderMouse(bool withCalendar = false, bool withManagers = false)
         {
+            _withManagers = withManagers;
             _withCalendar = withCalendar;
             // The Application itself stays on the shared host thread (issue #211); only the window
             // is ours.
@@ -1975,7 +1979,10 @@ public class MouseClickInputTests
             _window = new MainWindow(_vm, new StubSmtpService(), accounts, creds, imap,
                 new StubOAuthService(), registry, new StubContactService(), config, Store,
                 new StubViewService(), new StubRuleService(), new StubTemplateService(),
-                new StubFeatureGate());
+                new StubFeatureGate(),
+                flagService: _withManagers ? new StubFlagService() : null,
+                rowLayoutService: _withManagers ? new StubRowLayoutService() : null,
+                watchService: _withManagers ? new StubWatchService() : null);
             _window.MessageBodyRendered += () => _bodiesRendered++;
 
             // Topmost so nothing can sit between the pointer and the row it is aiming at. Positioned
@@ -2813,6 +2820,22 @@ public class MouseClickInputTests
             finally { RealMouse.ReleaseLeft(); }
             WaitUntil(() => BodyHasFocus, () => "the click did not put focus in the message body; WPF focus is on " + FocusedDescription);
             Settle();
+        }
+
+        /// <summary>Runs a script in the message's page and returns its result as JSON.</summary>
+        public string InThePage(string script)
+        {
+            var result = On(() => Body.CoreWebView2.ExecuteScriptAsync(script));
+            Assert.True(result.Wait(Patience), "the page did not answer.");
+            return result.Result;
+        }
+
+        /// <summary>Runs a registered command without waiting for it, for one that opens a modal window.</summary>
+        public void StartCommand(string id)
+        {
+            var command = On(() => _registry.FindById(id));
+            Assert.True(command is not null, id + " is not registered.");
+            _dispatcher.BeginInvoke(command!.Execute);
         }
 
         /// <summary>The page has the keyboard: Windows says so, and WPF reports nothing focused.</summary>

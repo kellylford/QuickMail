@@ -14,14 +14,12 @@ namespace QuickMail.Views;
 /// was fixed site by site: two dialogs made modeless, Save and Print parking focus first (#728), the
 /// failure report doing the same. This replaces the site-by-site fixes. Before a dialog opens, the
 /// active window, if it hosts a message body (<see cref="IParksMessageBodyFocus"/>), moves focus out of
-/// it; once the dialog has closed, focus goes back into the body the way Tab enters it. A window that is
+/// it; once the dialog has closed, focus goes back to where it was in the message. A window that is
 /// not active is left alone: its body does not have focus, whatever WPF's focus tracking says inside it.</para>
 ///
-/// <para>Measured in the VM with NVDA 2026.2 (#1123 review; evidence in the PR): after the palette or Save
-/// As from line 6 of a long message, NVDA came back to "document", read line 6 again, and Down read line 7.
-/// The reader stays where they were. The intermediate stop on the Date field was not spoken. Giving focus
-/// back any other way (WPF focus on the host, or Win32 focus on the browser's window) left NVDA on the
-/// closed window, reading "blank". Not checked with JAWS.</para>
+/// <para>The intermediate stop on the Date field is not spoken. Focus on the WebView2 is not enough on the way
+/// back: the page has to report it too, or NVDA and JAWS say nothing. See
+/// <see cref="MessageBodyWebView.ReturnFocus"/> (#1408).</para>
 ///
 /// <para>This is for the modal boxes that remain. A dialog with editable text opened over a message is
 /// still made modeless, as CLAUDE.md says. <c>ModalSiteTests</c> fails on any <c>MessageBox.Show</c> or

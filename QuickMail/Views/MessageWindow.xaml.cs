@@ -360,7 +360,8 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         // Alt pressed while reading: see MenuBarAccess.
         HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(OnWmKeyMenu);
         MainMenuBar.IsKeyboardFocusWithinChanged += OnMenuBarFocusWithinChanged;
-        Activated += (_, _) => { if (_menuEnteredFromBody) Dispatcher.InvokeAsync(ReturnToBodyAfterMenu, DispatcherPriority.Input); };
+        Deactivated += (_, _) => _bodyFocusedBeforeDeactivation = HostedWindowFocus.IsWithin(MessageBody);
+        Activated += OnActivated;
 
         try
         {
@@ -931,13 +932,32 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         Dispatcher.InvokeAsync(ReturnToBodyAfterMenu, DispatcherPriority.Input);
     }
 
+    /// <summary>Whether focus was in the message when the window was last deactivated.</summary>
+    private bool _bodyFocusedBeforeDeactivation;
+
+    // Windows gives the page focus back, but the page has to report it (#1408); see MessageBodyWebView.ReturnFocus.
+    // Queued, so that a click that activated the window has put focus where it goes.
+    private void OnActivated(object? sender, EventArgs e)
+    {
+        if (_paletteOpenedFromBody) return;   // the palette's own return, which waits for a chosen command
+        if (_menuEnteredFromBody) Dispatcher.InvokeAsync(ReturnToBodyAfterMenu, DispatcherPriority.Input);
+        else if (_bodyFocusedBeforeDeactivation) Dispatcher.InvokeAsync(() =>
+        {
+            if (IsActive && ActivationFocusPolicy.BodyTakesFocus(Keyboard.FocusedElement, this, MessageBody))
+                ReturnFocusToMessageBody();
+        }, DispatcherPriority.Input);
+    }
+
+    /// <summary>Puts the user back in the message, where they were; see <see cref="MessageBodyWebView.ReturnFocus"/>.</summary>
+    private void ReturnFocusToMessageBody() => MessageBody.ReturnFocus(_openFocus.IsRunning(_renderVersion));
+
     private void ReturnToBodyAfterMenu()
     {
         if (!_menuEnteredFromBody || !IsActive) return;
         _menuEnteredFromBody = false;
         var focused = Keyboard.FocusedElement;
         if (focused is null || ReferenceEquals(focused, this))
-            FocusMessageBodyHost();
+            ReturnFocusToMessageBody();
     }
 
     private MessageSaveUi? _messageSaveUi;
@@ -956,8 +976,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         var inBody = MessageBody.IsKeyboardFocusWithin || focused is null || ReferenceEquals(focused, this);
         if (!inBody) return null;
         DateField.Focus();
-        // Back in the way Tab and F6 enter the body; see MainWindow.MoveFocusOutOfMessageBody for why.
-        return FocusMessageBodyHost;
+        return ReturnFocusToMessageBody;
     }
 
     private void FocusMessageBodyHost()
@@ -981,6 +1000,8 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         if (_openFocus.IsRunning(_renderVersion)) return;
         // Shift+Tab from the toolbar: the page is already on its last link (see MessageBodyWebView).
         if (MessageBody.IsEnteringFromEnd) return;
+        // Focus going back to where the user was in the page (#1408).
+        if (MessageBody.IsReturningFocus) return;
 
         _ = TryFocusDocumentAsync();
     }
@@ -1237,7 +1258,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                 var untouched = focused is null || ReferenceEquals(focused, this) || MessageBody.IsKeyboardFocusWithin;
                 if (!untouched) return;
             }
-            FocusMessageBodyHost();
+            ReturnFocusToMessageBody();
         }, DispatcherPriority.Input);
         palette.ShowModeless();
     }

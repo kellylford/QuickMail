@@ -11,6 +11,8 @@
 - Close Other Tabs, chosen from the command palette while you are on the tab strip, now puts you in the message that is left. It used to leave you on the strip but not on a tab, and the arrow keys did nothing. (#1489)
 - Enter and Space on a tab's close button now close the tab. They used to show its message instead. (#1489)
 - If you close a tab or go back to the message list while a message is still loading, the message no longer opens over the list as an empty page. (#1489)
+- When you come back to the message you were reading, from a reply you closed or from another program, your screen reader now reads again and Down Arrow goes on. It used to stay silent. This also works in a message window. (#1408)
+- When you close a window that you opened while reading a message, such as Create Rule from Message, Rules, Watched Conversations, Message List Fields, Pick Flag or Manage Flags, you are now back in the message. You used to end up in the message list. (#1408)
 - Paste Messages from the Message menu or the command palette goes to the folder you were in when you chose it. After you moved in the folder tree and then clicked in a message, it could move or copy the messages to the folder you had left in the tree. (#1511)
 - If another program is using the clipboard when you paste messages, QuickMail keeps the messages you cut or copied and asks you to try again. It used to say there was nothing to paste, and forget them. (#1511)
 - If another program is using the clipboard when QuickMail finishes copying messages, it says they can be pasted into a folder but not as files. It used to say nothing. (#1511)

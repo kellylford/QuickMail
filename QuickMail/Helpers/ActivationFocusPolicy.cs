@@ -13,7 +13,8 @@ namespace QuickMail.Helpers;
 /// put focus back into a WebView2. It does: it remembers the child window that had focus and gives it
 /// focus again, and the browser keeps its own focused element, so the reader was back on the link a
 /// moment before the list took focus from it. Screen readers heard both, and which one they kept varied
-/// from run to run. Now focus that was in the body stays there.
+/// from run to run. Now focus that was in the body stays there, and <c>MessageBodyWebView.ReturnFocus</c> has
+/// the page report it, since a page focused on its body is otherwise silent (#1408).
 /// </para>
 /// </summary>
 public static class ActivationFocusPolicy
@@ -47,16 +48,11 @@ public static class ActivationFocusPolicy
         };
 
     /// <summary>
-    /// For <see cref="Target.MessageBody"/>, once the window is active: whether the body still has to be
-    /// given focus. Not when WPF has already put it back (<paramref name="win32FocusInBody"/>) or WPF
-    /// focus is on the body's host, and not when focus is on another control, which something did on
-    /// purpose (a click on a list row that activated the window). Only when focus is nowhere, or on the
-    /// window itself, which is where WPF leaves it when its restore did not happen.
+    /// For <see cref="Target.MessageBody"/>, once the window is active: whether focus goes back to the body. Not
+    /// when it is on another control, which something did on purpose (a click on a list row that activated the
+    /// window). WPF reports nothing focused while the page has focus, and the window itself when its own restore
+    /// did not happen.
     /// </summary>
-    public static bool BodyNeedsFocus(object? wpfFocused, bool win32FocusInBody, object window, object body)
-    {
-        if (ReferenceEquals(wpfFocused, body)) return false;
-        if (wpfFocused is null) return !win32FocusInBody;
-        return ReferenceEquals(wpfFocused, window);
-    }
+    public static bool BodyTakesFocus(object? wpfFocused, object window, object body) =>
+        wpfFocused is null || ReferenceEquals(wpfFocused, window) || ReferenceEquals(wpfFocused, body);
 }

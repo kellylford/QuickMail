@@ -254,6 +254,48 @@ public class MessageBodyFocusTests
         Assert.Equal("null", name);
     }
 
+    /// <summary>
+    /// Going back to a page (#1408): focus on the body goes to the first text and back, two changes a screen reader
+    /// can follow, and ends on the body.
+    /// </summary>
+    [StaFact]
+    public void ARealWebView2_ReturnScript_LeavesTheBodyAndComesBack()
+    {
+        string? seen = null, active = null;
+
+        WithWebView2("<body tabindex='0'><p>First.</p><p>Second. <a href='https://example.com/'>Link</a></p></body>", async core =>
+        {
+            await core.ExecuteScriptAsync("window.seen=[];document.body.focus();document.addEventListener('focus',e=>seen.push(e.target.tagName),true);");
+            await core.ExecuteScriptAsync(MessageBodyFocus.ReturnScript);
+            await Task.Delay(300);
+            active = await core.ExecuteScriptAsync("document.activeElement.tagName");
+            seen = await core.ExecuteScriptAsync("seen.join()");
+        });
+
+        Assert.Equal("\"BODY\"", active);
+        // The events are held back where the test window is never the foreground.
+        Assert.Contains(seen, new[] { "\"P,BODY\"", "\"\"" });
+    }
+
+    /// <summary>A link that has focus keeps it, with nothing reported in between, so Tab goes on from it.</summary>
+    [StaFact]
+    public void ARealWebView2_ReturnScript_LeavesALinkAlone()
+    {
+        string? seen = null, active = null;
+
+        WithWebView2("<body tabindex='0'><p>First.</p><p>Second. <a href='https://example.com/'>Link</a></p></body>", async core =>
+        {
+            await core.ExecuteScriptAsync("window.seen=[];document.querySelector('a').focus();document.addEventListener('focus',e=>seen.push(e.target.tagName),true);");
+            await core.ExecuteScriptAsync(MessageBodyFocus.ReturnScript);
+            await Task.Delay(300);
+            active = await core.ExecuteScriptAsync("document.activeElement.tagName");
+            seen = await core.ExecuteScriptAsync("seen.join()");
+        });
+
+        Assert.Equal("\"A\"", active);
+        Assert.Equal("\"\"", seen);
+    }
+
     /// <summary>A style block in the body and a hidden pre-header are text no one sees; they are passed over.</summary>
     [StaFact]
     public void ARealWebView2_SkipsTextThatIsNotRendered()
