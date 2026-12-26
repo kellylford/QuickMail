@@ -1,5 +1,9 @@
 # QuickMail v0.8.86 Release Notes
 
+## Changed
+
+- On the tab strip, the message about Ctrl+Tab and Ctrl+W is spoken when you arrive, and not again at every arrow key. (#1489)
+
 ## Fixed
 
 - Closing a message's tab with Ctrl+W or its close button now puts you in the message that shows next, or on the closed message in the list if no message tab is left. It used to show no message and leave you in an empty page, where most keys did nothing. (#1489)

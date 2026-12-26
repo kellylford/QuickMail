@@ -8215,13 +8215,17 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // Left without choosing, the strip shows which tab is active again.
     private void TabStrip_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
-        if (e.NewFocus is not System.Windows.Media.Visual to || !(ReferenceEquals(to, TabStrip) || TabStrip.IsAncestorOf(to))) SelectActiveTabInStrip();
+        if (!IsInTabStrip(e.NewFocus)) SelectActiveTabInStrip();
     }
+
+    private bool IsInTabStrip(object? focused) =>
+        focused is System.Windows.Media.Visual at && (ReferenceEquals(at, TabStrip) || TabStrip.IsAncestorOf(at));
 
     private void TabStrip_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
         // Back from a menu or another window, the tab the user is on is the selected one again.
         if (FocusedStripTab() is { } tab) SelectInStrip(() => TabStrip.SelectedItem = tab);
+        if (IsInTabStrip(e.OldFocus)) return;   // the keys are said on arrival, not at every arrow key
         AccessibilityHelper.Announce(
             this,
             "Ctrl+Tab for next tab, Ctrl+Shift+Tab for previous, Ctrl+W to close.",
