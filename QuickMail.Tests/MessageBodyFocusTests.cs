@@ -259,7 +259,7 @@ public class MessageBodyFocusTests
     /// can follow, and ends on the body.
     /// </summary>
     [StaFact]
-    public void ARealWebView2_ReturnScript_LeavesTheBodyAndComesBack()
+    public void ReturnScriptLeavesTheBodyAndComesBack()
     {
         string? seen = null, active = null;
 
@@ -274,12 +274,12 @@ public class MessageBodyFocusTests
 
         Assert.Equal("\"BODY\"", active);
         // The events are held back where the test window is never the foreground.
-        Assert.Contains(seen, new[] { "\"P,BODY\"", "\"\"" });
+        Assert.True(seen is "\"P,BODY\"" or "\"\"", "the page reported " + seen);
     }
 
     /// <summary>A link that has focus keeps it, with nothing reported in between, so Tab goes on from it.</summary>
     [StaFact]
-    public void ARealWebView2_ReturnScript_LeavesALinkAlone()
+    public void ReturnScriptLeavesALinkAlone()
     {
         string? seen = null, active = null;
 
