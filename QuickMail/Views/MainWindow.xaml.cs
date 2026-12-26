@@ -7546,14 +7546,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private void CloseTabAndKeepFocus(TabSessionViewModel tab)
     {
         // Closing the active tab moves focus with the change of tab. Any other tab would take focus with it, if it
-        // is on that tab in the strip, so focus leaves first. It goes into the message as F6 from the strip does:
-        // with ReturnFocusToMessageBody a screen reader stayed silent there, before the close or after it.
+        // is on that tab in the strip, so focus leaves first.
         var wasActive = ReferenceEquals(tab, _vm.ActiveTab);
-        if (!wasActive && ReferenceEquals(FocusedStripTab(), tab))
-        {
-            if (_vm.IsMessageOpen && _webViewReady) FocusMessageBodyHost();
-            else FocusActiveMessagePanel();
-        }
+        if (!wasActive && ReferenceEquals(FocusedStripTab(), tab)) FocusWhatIsOnShow();
         _vm.CloseTab(tab);
         SelectActiveTabInStrip();
         if (!wasActive) PutLostFocusBack(tabClosed: true);
@@ -7786,10 +7781,14 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (lost) FocusWhatIsOnShow();
     }, DispatcherPriority.Background);
 
-    /// <summary>The message on show, or the list if there is none.</summary>
+    /// <summary>
+    /// The message on show, or the list if there is none. For focus that comes from outside the page, so with
+    /// TabInto, as when a menu gives it back. With <see cref="ReturnFocusToMessageBody"/> a screen reader stayed
+    /// silent in the message, or went on reading the command palette that had closed.
+    /// </summary>
     private void FocusWhatIsOnShow()
     {
-        if (_vm.IsMessageOpen && _webViewReady) ReturnFocusToMessageBody();
+        if (_vm.IsMessageOpen && _webViewReady) FocusMessageBodyHost();
         else FocusActiveMessagePanel();
     }
 
