@@ -1,7 +1,20 @@
 # QuickMail v0.8.86 Release Notes
 
+## Changed
+
+- On the tab strip, the message about Ctrl+Tab and Ctrl+W is spoken when you arrive, and not again at every arrow key. (#1489)
+
 ## Fixed
 
+- Closing a message's tab with Ctrl+W or its close button now puts you in the message that shows next, or on the closed message in the list if no message tab is left. It used to show no message and leave you in an empty page, where most keys did nothing. (#1489)
+- When you close the tab you are reading from the tab list (Ctrl+Shift+\`) and press Escape, you are now in the message that shows next, or in the message list. The keyboard used to do nothing there. (#1515)
+- In reading-pane mode, Ctrl+W closes the message you are reading. If you had opened it from the list while another message was open in a tab, Ctrl+W used to close that tab instead, and take away the message you were reading. Closing that tab from the tab list now leaves the message open too. (#1489)
+- If you arrow to another tab in the tab strip and go back to the message without pressing Enter, commands such as Ctrl+W act on the message you are reading. They used to act on the tab you had arrowed to. (#1523)
+- In reading-pane mode, after you close a tab's message with Escape, Ctrl+1 to Ctrl+8 can show it again. They used to do nothing. (#1489)
+- Ctrl+Alt+3 now goes to the message list when a message's tab is showing in Tab mode, and leaves the tab open. It used to do nothing. (#1517)
+- Close Other Tabs, chosen from the command palette while you are on the tab strip, now puts you in the message that is left. It used to leave you on the strip but not on a tab, and the arrow keys did nothing. (#1489)
+- Enter and Space on a tab's close button now close the tab. They used to show its message instead. (#1489)
+- If you close a tab or go back to the message list while a message is still loading, the message no longer opens over the list as an empty page. (#1489)
 - Paste Messages from the Message menu or the command palette goes to the folder you were in when you chose it. After you moved in the folder tree and then clicked in a message, it could move or copy the messages to the folder you had left in the tree. (#1511)
 - If another program is using the clipboard when you paste messages, QuickMail keeps the messages you cut or copied and asks you to try again. It used to say there was nothing to paste, and forget them. (#1511)
 - If another program is using the clipboard when QuickMail finishes copying messages, it says they can be pasted into a folder but not as files. It used to say nothing. (#1511)

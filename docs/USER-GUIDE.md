@@ -1405,15 +1405,15 @@ If an account has no Archive folder and you have not set one, QuickMail tells yo
 
 ### Tabs
 
-Set **Settings → Windowing → Message Open Mode** to **Tab** and each message you open gets its own tab, in a strip above the message list. The first tab is always the message list itself. **Escape** in a message tab goes back to the list and leaves the tab open; **Ctrl+W** closes it. A message's tab also closes when you delete, archive or move the message. If you do that from the tab strip in a grouped view, such as Conversations, focus stays in the strip, on the list's tab. If the message is removed some other way while you are reading its tab, such as by another program, the tab can stay until you go to another one.
+Set **Settings → Windowing → Message Open Mode** to **Tab** and each message you open gets its own tab, in a strip above the message list. The first tab is always the message list itself. **Escape** in a message tab goes back to the list and leaves the tab open; **Ctrl+W** closes it. When you close the tab you are reading, you go to the tab that takes its place. If no message tab is left, you go to that message in the list, if it is there. A message's tab also closes when you delete, archive or move the message. If you do that from the tab strip in a grouped view, such as Conversations, focus stays in the strip, on the list's tab. If the message is removed some other way while you are reading its tab, such as by another program, the tab can stay until you go to another one.
 
 | Shortcut | Action |
 |----------|--------|
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
 | `Ctrl+1` … `Ctrl+8` | Go to tab 1 to 8 |
 | `Ctrl+9` | Go to the last tab |
-| `Ctrl+W` | Close the tab (in reading-pane mode, close the reading pane) |
-| `Ctrl+Shift+T` | Move focus to the tab strip |
+| `Ctrl+W` | Close the tab. In reading-pane mode, close the message you are reading; if you opened it from the list, a tab behind it stays open |
+| `F6` / `Shift+F6` | Next / previous pane. The tab strip is one of them while it is showing |
 | ``Ctrl+Shift+` `` | Tab list: **Up** and **Down** to choose, **Enter** to go there, **Escape** to leave it |
 
 These number keys choose tabs whenever the tab strip is showing: always in Tab mode, and in the other modes while a message tab is open. See [Keyboard Shortcuts](#keyboard-shortcuts) for how to reach the panes then.
@@ -3305,7 +3305,6 @@ Every announcement is optional and controlled by the settings above. No custom s
 | `Ctrl+1` … `Ctrl+8` | Go to tab 1 to 8 (while the tab strip is showing) |
 | `Ctrl+9` | Go to the last tab (while the tab strip is showing) |
 | `Ctrl+W` | Close tab |
-| `Ctrl+Shift+T` | Focus tab strip |
 | `Ctrl+Shift+`` ` | Tab list |
 
 ### Compose Window

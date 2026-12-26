@@ -1386,7 +1386,6 @@
                         Visibility="{Binding ShowTabStrip, Converter={StaticResource BoolToVisibilityConverter}}">
                     <ListBox x:Name="TabStrip"
                              ItemsSource="{Binding OpenTabs}"
-                             SelectedItem="{Binding ActiveTab, Mode=TwoWay}"
                              SelectionMode="Single"
                              BorderThickness="0"
                              Background="Transparent"
@@ -1396,7 +1395,7 @@
                              AutomationProperties.Name="Open message tabs"
                              SelectionChanged="TabStrip_SelectionChanged"
                              PreviewKeyDown="TabStrip_PreviewKeyDown"
-                             PreviewMouseDown="TabStrip_PreviewMouseDown"
+                             PreviewMouseLeftButtonUp="TabStrip_PreviewMouseLeftButtonUp"
                              GotKeyboardFocus="TabStrip_GotKeyboardFocus"
                              LostKeyboardFocus="TabStrip_LostKeyboardFocus">
                         <ListBox.ItemsPanel>

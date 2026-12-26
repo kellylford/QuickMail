@@ -235,6 +235,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     // Version stamp for message body loads; latest selection wins.
     private int _messageLoadVersion;
+    private bool _isLoadingTab;   // the latest of those loads is a tab's, and is not done
 
     private bool _announceFlagStatus;
 
@@ -1750,6 +1751,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(IsMessageListAreaVisible))]
     private TabSessionViewModel? _activeTab;
 
+    // The list takes a message tab's place, by whatever way.
+    partial void OnActiveTabChanged(TabSessionViewModel? value)
+    {
+        if (value is not MessageTabViewModel) DropTabLoad();
+    }
+
     /// <summary>
     /// True when the message-list area (flat list plus conversation and sender/recipient trees)
     /// should occupy the content region. False only when a message tab is active in Tab mode and
@@ -1854,41 +1861,91 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var idx = OpenTabs.IndexOf(tab);
         if (idx < 0) return;
 
-        // Before the tab goes: the strip's selection is bound to ActiveTab, and removing the selected item clears it.
-        if (messageGone && ActiveTab == tab) ShowListInPlaceOfTab();
+        if (!messageGone)
+        {
+            var remaining = OpenTabs.OfType<MessageTabViewModel>().Count() - 1;
+            Announce($"Closed tab: {tab.Title}. {remaining} tab{(remaining == 1 ? "" : "s")} remaining.");
+        }
+
+        // What shows next is chosen before the tab goes. Chosen afterwards, no tab was active any more, nothing was
+        // shown, and focus stayed in the page that had closed (#1489, #1515).
+        if (ActiveTab == tab)
+        {
+            // The tab that takes this one's place, or the last one.
+            var next = idx + 1 < OpenTabs.Count ? OpenTabs[idx + 1] : idx > 0 ? OpenTabs[idx - 1] : null;
+            if (!messageGone && next is MessageTabViewModel) ActiveTab = next;
+            else
+            {
+                if (!messageGone) SelectRowOf(tab);
+                ShowListInPlaceOfTab();
+            }
+        }
 
         OpenTabs.Remove(tab);
         OnPropertyChanged(nameof(ShowTabStrip));
-        if (messageGone) return;
-
-        var remaining = OpenTabs.OfType<MessageTabViewModel>().Count();
-        Announce($"Closed tab: {tab.Title}. {remaining} tab{(remaining == 1 ? "" : "s")} remaining.");
-
-        if (ActiveTab == tab)
-        {
-            var msgListTab = OpenTabs.OfType<MessageListTabViewModel>().FirstOrDefault();
-            if (OpenTabs.Count == 0 || (msgListTab != null && OpenTabs.Count == 1))
-            {
-                // Only the message list tab (or nothing) remains.
-                ActiveTab     = msgListTab;
-                IsMessageOpen = false;
-                MessageDetail = null;
-            }
-            else
-            {
-                // Activate the tab at the same position, or the last one.
-                ActiveTab = OpenTabs[Math.Min(idx, OpenTabs.Count - 1)];
-            }
-        }
     }
+
+    /// <summary>
+    /// Closes a tab whose message is moving to a window of its own. The list shows behind it, not the next tab,
+    /// and focus is left for the window.
+    /// </summary>
+    public void CloseTabMovingToWindow(MessageTabViewModel tab)
+    {
+        IsLeavingTabWithoutFocus = true;
+        try
+        {
+            if (ActiveTab == tab) ShowListInPlaceOfTab();
+            CloseTab(tab);
+        }
+        finally { IsLeavingTabWithoutFocus = false; }
+    }
+
+    /// <summary>Selects a closing tab's message in the list, if it is there, for focus to land on. In reading-pane
+    /// mode another row can be selected while the tab is open.</summary>
+    private void SelectRowOf(TabSessionViewModel tab)
+    {
+        if (IsCalendarView || tab is not MessageTabViewModel { Summary: var closed }) return;
+        if (Messages.FirstOrDefault(m => IsSameMessage(m, closed)) is not { } row) return;
+        SelectedMessage = row;
+        ClosedTabsRow   = row;
+    }
+
+    /// <summary>The row of the tab that has just closed, until the window has gone to it. The flat list follows
+    /// <see cref="SelectedMessage"/>; a grouped view keeps its own selection and has to be told.</summary>
+    internal MailMessageSummary? ClosedTabsRow { get; set; }
 
     /// <summary>Raised to put focus on the list, grouped view or calendar that is showing. True after a move, which
     /// can finish long after it was asked for, when the user may be in a menu or the toolbar.</summary>
     public event Action<bool>? MessagePanelFocusRequested;
 
-    /// <summary>True while a tab is being left because its message was taken away. The command that took it puts
-    /// focus where it belongs, so the window's own focus move for a change of tab would be a second one.</summary>
+    /// <summary>True while a tab is being left because its message was taken away, or moved to a window. The command
+    /// that took it puts focus where it belongs, so the window's own focus move for a change of tab would be a
+    /// second one.</summary>
     internal bool IsLeavingTabWithoutFocus { get; private set; }
+
+    /// <summary>True while the active tab becomes inactive but stays open, so the change of tab shows nothing and
+    /// moves nothing: what takes its place is already on its way.</summary>
+    internal bool IsLeavingTabOpen { get; private set; }
+
+    /// <summary>
+    /// In reading-pane mode a message opened from the list shows where a tab's does. That tab stays open but is no
+    /// longer the active one, so Ctrl+W closes the message being read, closing the tab leaves that message alone,
+    /// and choosing the tab shows its message again.
+    /// </summary>
+    private void LeaveTabForMessageFromList(MailMessageSummary message)
+    {
+        if (ActiveTab is MessageTabViewModel tab && !IsSameMessage(tab.Summary, message)) LeaveTabOpen();
+    }
+
+    /// <summary>In reading-pane mode the active tab is the one whose message is on show, so none is once that message
+    /// has given way to another or been closed. Left active, the tab could not be chosen again.</summary>
+    internal void LeaveTabOpen()
+    {
+        if (MessageOpenMode != MessageOpenMode.ReadingPane || ActiveTab is not MessageTabViewModel) return;
+        IsLeavingTabOpen = true;
+        try { ActiveTab = null; }
+        finally { IsLeavingTabOpen = false; }
+    }
 
     /// <summary>No tab is active, or the message-list tab in Tab mode, and no message is on show.</summary>
     private void ShowListInPlaceOfTab()
@@ -1997,10 +2054,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         ActiveTab = OpenTabs[^1];
     }
 
-    public void MoveTabLeft()
+    /// <param name="tab">The tab the user is on in the strip, when that isn't the active one.</param>
+    public void MoveTabLeft(TabSessionViewModel? tab = null)
     {
-        if (ActiveTab is not MessageTabViewModel) return;
-        var idx = OpenTabs.IndexOf(ActiveTab);
+        tab ??= ActiveTab;
+        if (tab is not MessageTabViewModel) return;
+        var idx = OpenTabs.IndexOf(tab);
         // Don't move before the message list tab (always index 0 in Tab mode).
         var minIdx = OpenTabs.OfType<MessageListTabViewModel>().Any() ? 1 : 0;
         if (idx <= minIdx) return;
@@ -2008,10 +2067,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         Announce($"Tab moved to position {idx}.");
     }
 
-    public void MoveTabRight()
+    /// <inheritdoc cref="MoveTabLeft"/>
+    public void MoveTabRight(TabSessionViewModel? tab = null)
     {
-        if (ActiveTab is not MessageTabViewModel) return;
-        var idx = OpenTabs.IndexOf(ActiveTab);
+        tab ??= ActiveTab;
+        if (tab is not MessageTabViewModel) return;
+        var idx = OpenTabs.IndexOf(tab);
         if (idx < 0 || idx >= OpenTabs.Count - 1) return;
         OpenTabs.Move(idx, idx + 1);
         Announce($"Tab moved to position {idx + 2}.");
@@ -3133,8 +3194,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             // Clear all tabs — both message tabs and the sentinel — so the strip
             // is not visible in the new mode with blank, unrenderable tabs.
-            OpenTabs.Clear();
-            ActiveTab = null;
+            // Focus is left alone: the window puts it back once every setting is applied, if it was in the page.
+            IsLeavingTabWithoutFocus = true;
+            try
+            {
+                OpenTabs.Clear();
+                ActiveTab = null;
+            }
+            finally { IsLeavingTabWithoutFocus = false; }
             OnPropertyChanged(nameof(ShowTabStrip));
         }
         else
@@ -6781,6 +6848,23 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     public Task ShowTabMessageAsync(MessageTabViewModel tab) => LoadMessageAsync(tab.Summary, tab);
 
+    /// <summary>
+    /// Drops the message a tab is still loading, or it would open over the list: empty, as only a tab shows it, and
+    /// marked read. A message being opened from the list is no tab's, and goes on.
+    /// </summary>
+    private void DropTabLoad()
+    {
+        if (!_isLoadingTab) return;
+        _isLoadingTab = false;
+        Interlocked.Increment(ref _messageLoadVersion);
+        _messageLoadCts?.Cancel();
+        IsBusy = false;
+        // Deleting the message closes its tab too, and has said so here by now.
+        if (StatusText == LoadingMessageStatus) StatusText = string.Empty;
+    }
+
+    private const string LoadingMessageStatus = "Loading message…";
+
     private async Task LoadMessageAsync(MailMessageSummary summary, MessageTabViewModel? tab)
     {
         // An Outbox row has no server message behind it and no reading-pane form; Enter opens it in
@@ -6796,13 +6880,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
             SelectedAccount = Accounts.FirstOrDefault(a => a.Id == summary.AccountId) ?? SelectedAccount;
         if (SelectedAccount == null) return;
 
+        if (tab is null) LeaveTabForMessageFromList(summary);
         var opening = tab is null or { IsOpening: true };
 
         var loadVersion = Interlocked.Increment(ref _messageLoadVersion);
+        _isLoadingTab = tab != null;
         SelectedMessage = summary;
         MessageDetail   = null;
         IsMessageOpen   = false;
-        StatusText = "Loading message…";
+        StatusText = LoadingMessageStatus;
         IsBusy = true;
         try
         {
@@ -6911,7 +6997,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         finally
         {
             if (loadVersion == _messageLoadVersion)
+            {
+                _isLoadingTab = false;
                 IsBusy = false;
+            }
         }
     }
 
