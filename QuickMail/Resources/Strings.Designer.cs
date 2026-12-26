@@ -11065,6 +11065,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Space.
+        /// </summary>
+        public static string Gesture_SpaceKey {
+            get {
+                return ResourceManager.GetString("Gesture_SpaceKey", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Google sign-in completed but the signed-in address could not be determined..
         /// </summary>
         public static string GoogleOAuth_NoAddress {

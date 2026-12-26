@@ -2,7 +2,7 @@
 
 **Start here.** This is the one place to learn the state of QuickMail's localization and how to
 continue it, without earlier chat history. It supersedes the "Next" lists in older comments on
-#1313. Last updated 2026-12-22.
+#1313. Last updated 2026-12-26.
 
 Keep it current. At each milestone, update "State" and "Next steps" here, in the same PR as the
 work, and add a short dated comment on #1313.
@@ -68,10 +68,11 @@ this file and the code win.
   - Gmail's All Mail, Important and Starred (`SpecialFolderKind.AllMail`, `Important`, `Starred`;
     IMAP \All, \Important, \Flagged) follow the same rule (decided 2026-12-22, PR
     `l10n/gmail-folder-names`): keys `Folder_AllMailName`, `Folder_ImportantName` and
-    `Folder_StarredName`. They have no Dutch yet, so they stay English in Dutch until the
-    translator sends words for them; no Dutch is invented. The translator's "Alle e-mail" is
-    QuickMail's own All Mail view (`MainVm_AllMail`), a different thing, and is not reused. Tests
-    prove the wording with the pseudo-language (qps-ploc), which has a value for every key.
+    `Folder_StarredName`. The translator's Dutch arrived in batch 4 (2026-12-26): "Alle e-mail",
+    "Belangrijk" and "Met ster". The All Mail folder's Dutch is the same words as QuickMail's own
+    All Mail view (`MainVm_AllMail`), which the context line in the missing list pointed out; it is their
+    choice and was applied as sent. Tests prove the wording with the pseudo-language (qps-ploc),
+    which has a value for every key.
   - Worded only when the UI language has a translation (its value differs from the English).
     English shows the server's name exactly as before: "Sent Items" stays "Sent Items".
   - Only common English names, in any letter case: Drafts; Sent, Sent Items, Sent Mail, Sent
@@ -119,6 +120,19 @@ this file and the code win.
   - Where: `MailFolderModel.ShownName` (by kind), `FolderPaths.Shown`, `Build`, `Describe` and
     `StartupFolderMigration.ShownLabel`. The folder pickers give `Build` the account's folders for
     IMAP too. Tests: `SpecialFolderNamesTests`.
+- **Key names in shortcut text** (translator's answer, 2026-12-26): Escape, Enter, Delete and the
+  rest stay as they are; only Space is translated, "Spatie" (key `Gesture_SpaceKey`).
+  - Display only. `GestureHelper.FormatForDisplay` and `GestureHelper.ToDisplay` word the key
+    name for menus' InputGestureText and AcceleratorKey, tooltips, the command palette
+    (`CommandDefinition.GestureText` and `DefaultGestureText`), the Keyboard Shortcuts tab in
+    Settings (the list, its screen reader names, the restore question and announcements), the
+    key capture window, and the View Manager (`ViewManagerViewModel.EditHotkeyDisplay`).
+  - What is stored and parsed stays English: `GestureHelper.Format` and `TryParse`, config.ini's
+    hotkeys, saved views' hotkeys (`EditHotkey`) and log lines. The shortcut editors carry the
+    captured `Key` and `ModifierKeys`, never the shown text, so nothing shown is parsed back, and
+    the parser accepts only the English "Space". Tests: `LocalizedGestureTextTests`.
+  - Another key translated later only needs a resource and a case in
+    `GestureHelper.DisplayKeyName`.
 - **Previews.** Before Dutch ships, people try it through public portable previews:
   - Each one is a GitHub pre-release tagged `nl-preview-N`, never `v*`, so the release and
     winget workflows don't run.
@@ -150,16 +164,17 @@ Bring each to the maintainer as its own question, with a recommendation:
 5. **Dates, and day and month names,** follow the Windows regional format, not the UI language. A
    Dutch UI on English Windows shows English day and month names.
 
-## State on 2026-12-22
+## State on 2026-12-26
 
 - **Conversion:** every window and the shared code read their text from
-  `QuickMail/Resources/Strings.resx` (4,574 keys). `LocalizationTests.LocalizedXamlPaths` lists
+  `QuickMail/Resources/Strings.resx` (4,575 keys). `LocalizationTests.LocalizedXamlPaths` lists
   every `.xaml` file except `App.xaml` and `AccessibleStyles.xaml`. The last pieces were:
   - #1398: About, Report a Bug, the tutorial and the update windows.
   - #1403: shared dialogs, startup and crash text. Adds `UiLanguage.BeforeApply`.
   - #1404: calendar, sounds, built-in theme and scheme names, and mail-service errors.
   - #1407: message properties, saving, row speech, the outbox and toasts. Adds `SubjectText`.
-- **Dutch:** `Strings.nl.resx` has Dutch for every key but 57 (4,517 of 4,574).
+- **Dutch:** `Strings.nl.resx` has Dutch for every key (4,575 of 4,575). The missing list is
+  empty: `docs/localization/nl/missing/` holds only its README.
   - #1414 mapped the first gist onto the current keys.
   - The translator then filled in all 2,154 missing strings (#1288, 2026-12-21, #1432). The same
     PR applied their changes to existing Dutch, from `nl-changes-to-existing.md` in that gist and
@@ -169,36 +184,39 @@ Bring each to the maintainer as its own question, with a recommendation:
   "startmap" instead of "opstartmap" in 7 status messages, "rij" instead of "regel" for a row in
   two notes and one command of the Message List Fields window, and "Standaard_woord herstellen"
   (singular, like the English).
-- **Still needing Dutch** (57, listed in `docs/localization/nl/missing/`):
-  - 10 strings from main's 0.8.84 fixes, brought in by the sync: `MainWindow_RemovingDiscardedDrafts`,
-    `MainVm_EmptyTrashLineNone`, `MainVm_TrashAlreadyEmptyOne`, `MainVm_TrashAlreadyEmptyBoth`,
-    `MainVm_TrashAlreadyEmptyAll`, `Compose_NewMessageMenu`, `Compose_ExitStoppedTitle`,
-    `Compose_ExitStopped`, `MessageWindow_NewMessage` and `MessageWindow_NewMessageName`.
-  - `MainWindow_NoAppointments` ("No appointments"), from main's calendar fix (#1447), brought in
-    by the 2026-12-22 sync.
-  - `Folder_AllMailName`, `Folder_ImportantName` and `Folder_StarredName` (Gmail's All Mail,
-    Important and Starred folders), in `missing/04-folders.md`.
-  - 43 from the 2026-12-24 sync (main's #1462, #1463, #1465, #1472, #1479, #1483 and #1499), in
-    `missing/05-sync-1224.md`:
-    - 35 new keys: Mark as Read and Mark as Unread on the main window's Message menu and
-      shortcut menu and the message window's Message menu, their command and results, Empty
-      Trash results that name the accounts, the sentences that say Empty Trash always asks,
-      Add Account's "no password is needed" statuses, and the help text of Settings' "Confirm
-      before emptying trash".
-    - 8 whose Dutch was removed, each listed with its earlier Dutch as "Earlier proposal":
-      - 4 whose English changed: `MainWindow_Day` (Da_y) and `MainWindow_Month` (M_onth), new
-        access keys from #1463; `MainWindow_CreateRuleFromMessage2` (Create Ru_le from Message…,
-        the Message menu's new letter); and `Settings_RecommendedEmptyingTrashCannotBeUndone` (a
-        sentence added).
-      - 4 whose English did not change but whose control partner lost its Dutch, so the pairing
-        test removes them too: the radio buttons' names `MainWindow_DayViewName` and
-        `MainWindow_MonthViewName`, and the check box `Settings_ConfirmBeforeEmptyingTrash` and
-        `…Name`, which now has help text with no Dutch.
+- **Translator's fourth batch** (#1288, 2026-12-26, two comments; copy in
+  `replies/2026-12-26-1288-batch4-reply.md`), PR `l10n/translator-batch4`:
+  - Dutch for all 57 missing strings, from the `2512-*.nl.md` files in gist
+    <https://gist.github.com/rvdstarre/0936245b97c435d6ec7cd38f068ff958>, mapped with
+    `parse_missing.py` and `merge.py`. The parser flagged nothing.
+  - Their later corrections override those files: calendar Ma_and (`MainWindow_Month`) and
+    Bewer_ken (`MainWindow_Edit`), so Alt+M and Alt+B no longer clash with the Map and Bestand
+    menus (#1436); and on the Message menu, Bewerken als nieuw beri_cht
+    (`MainWindow_EditAsNewMessage`) and Openen in nieu_w venster (`MainWindow_OpenInNewWindow`),
+    freeing N and O for Markeren als geleze_n and Markeren als _ongelezen.
+  - 11 wording changes to existing Dutch for questions 4 to 6: "rij" for a row everywhere
+    (`MainWindow_CmdViewRowFieldsDesc`, `RowFieldsVm_Silent`,
+    `RowFieldsVm_NoteCountWithHasUnread`, `Settings_WhichFieldsMessageListRowsSpeak`,
+    `Settings_MoreSpaceAroundEachMessageRow`, `Settings_TighterRowsMoreMessagesVisibleAt`,
+    `Properties_Hint`, `Properties_RowsCopied_One` and `_Other`), "Startweergave"
+    (`MainVm_StartupViewGone`) and "Kon de geschiedenis van ontvangers niet wissen. {0}"
+    (`SettingsVm_ForgetPeopleFailed`). "Regel" stays for the Rules feature and a line of text.
+  - "planningweergave" instead of "agendaweergave" in `CalendarVm_OpenHint_One` and `_Other`.
+  - Space reads "Spatie" in shortcut text (new key `Gesture_SpaceKey`); see "Key names in
+    shortcut text" under "Decisions already made".
+  - Their answers to the 2026-12-22 note, all applied: Planning, Dag, Week and Maand are clear
+    (Q2); keep Escape, Enter and Delete, translate only Space (Q3); "rij" everywhere for a row
+    (Q4); "Startweergave" (Q5); Forget People should match (Q6); "Algemeen" and "Geavanceerd"
+    are fine (Q7); folders that keep their server names when two would read the same are right
+    (Q8). No question to the translator is open.
+  - They tested the Message menu with NVDA in an earlier build (21 items, each with its own
+    letter) and the new calendar letters in their own build. The calendar, message windows,
+    status messages and Gmail folders, and the newest wording, are not yet tested by them.
 - **Calendar view radio group** (#1447, synced 2026-12-22): Agenda, Day, Week and Month are
-  radio buttons named by their labels. `MainWindow_AgendaViewName` and the other three now hold
-  the label words ("Agenda" … in English; the translator's own "Planning" and "Week" in Dutch,
-  their labels without the underscore), no longer "Agenda view" and so on. Day and Month lost
-  their Dutch in the 2026-12-24 sync, when their English access keys changed.
+  radio buttons named by their labels. `MainWindow_AgendaViewName` and the other three hold the
+  label words ("Agenda" … in English; the translator's "Planning", "Dag", "Week" and "Maand" in
+  Dutch, their labels without the underscore). The Dutch letters are _Planning, _Dag, _Week and
+  Ma_and.
 - **Acceptance fixes after bld01** (PR `l10n/acceptance-fixes-1221`):
   - The Inbox is worded when shown: new key `Folder_InboxName`, Dutch "Postvak IN", the
     translator's own word. The backends still name it "Inbox" (`FolderPaths.InboxStoredName`),
@@ -207,8 +225,7 @@ Bring each to the maintainer as its own question, with a recommendation:
     365 Inbox keeps the name its mailbox gives it, like every other server folder name.
   - Drafts, Sent, Trash, Junk and Archive are worded the same way (PR
     `l10n/special-folder-names`); the rule is under "Decisions already made". Gmail's All Mail,
-    Important and Starred followed (PR `l10n/gmail-folder-names`), English in Dutch until the
-    translator sends words for them.
+    Important and Starred followed (PR `l10n/gmail-folder-names`); their Dutch came in batch 4.
   - A message with no subject is titled "(geen onderwerp)" in the message window, the main
     window's title, the subject field, the body's document title and Properties.
   - Save As names a message with no subject "No subject - …" in every language; the key
@@ -219,10 +236,11 @@ Bring each to the maintainer as its own question, with a recommendation:
     ("Algemeen", "Geavanceerd"), so the name contains the visible text (WCAG label in name).
     `DutchAcceptanceFixesTests.EveryTabsNameContainsItsVisibleText` checks every tab in both
     languages.
-- **Last test build:** `OneDrive\testing\quickmail\0.8.85\bld01\`, made from l10n/main at
-  40f8dc0e. Acceptance testing returned it with the bugs fixed above. Results are in
-  `bld01\acceptance\`.
-- **Version:** 0.8.85 on both branches.
+- **Last Dutch test build:** `OneDrive\testing\quickmail\0.8.85\bld03\`, made from l10n/main at
+  2723d10e; see "Next steps". bld01 was returned by acceptance testing with the bugs fixed above.
+  bld04 and bld05 in that folder are English release candidates from main, not Dutch builds.
+- **Version:** 0.8.85 on l10n/main. main has since shipped 0.8.85 and opened 0.8.86 (#1506),
+  which the next sync brings in.
 - **`main` sync:** l10n/main last took main at #1499 (sync of 2026-12-24, branch
   `l10n/sync-main-1224`).
 
@@ -380,7 +398,9 @@ rvdstarre.
     ellipsis check flags English ending "…)" against Dutch ending "…"; those are fine.
 - The translator's second batch (2026-12-21) was a separate gist,
   <https://gist.github.com/rvdstarre/0936245b97c435d6ec7cd38f068ff958>, with the `missing/`
-  file names plus `.nl.md`.
+  file names plus `.nl.md`. Batch 4 (2026-12-26) went into the same gist with `2512-` in front of
+  the names; download only the files for the batch being mapped
+  (`gh api gists/<id> --jq '.files["<name>"].content'`, checking `truncated`).
 - The underscore is already where the translator wants it, so don't move it.
 - Then follow steps 5 and 6 above.
 
@@ -415,9 +435,9 @@ Follow the maintainer's test-build standard, `TEST-BUILDS.md` in their projects 
 first.
 
 1. **Where it goes.** The version is `<Version>` in `QuickMail/QuickMail.csproj` on l10n/main
-   after the sync (0.8.85 on 2026-12-21). Builds from main share that version's folder:
-   `OneDrive\testing\quickmail\0.8.85\` already has bld01. Take the next free `bldNN`,
-   and fail rather than reuse a folder that exists.
+   (0.8.85 on 2026-12-26; main is 0.8.86, so a build made after the next sync goes under
+   `0.8.86\`). Builds from main share that version's folder, so list the folder first, take
+   the next free `bldNN`, and fail rather than reuse a folder that exists.
 2. **Scan for English first.** Sync main if it has moved. In the vmtest VM (load the vmtest
    skill), run the app with `--pseudoLocale` and a test profile, open each window, and run
    `scripts/find-english.ps1`. Fix any English left in code first.
@@ -455,33 +475,29 @@ first.
 
 ## Next steps, in order
 
-1. Test build 3 (0.8.85 bld03, from 2723d10e) went through acceptance testing on 2026-12-22. Its
-   findings were decided and filed (#1452 to #1455), and the Gmail names (#1456) merged. Build 4
-   waits for the translator's answers. Its guide must:
-   - say only Alt+M and Alt+B clash in Dutch (Alt+D chooses Dag);
+1. **Dutch test build 4.** Every string has Dutch and every question to the translator is
+   answered and applied (batch 4, under "State"). Ask the maintainer whether to make build 4 now
+   or after syncing main (0.8.86); don't decide it. Test build 3 (0.8.85 bld03, from 2723d10e)
+   went through acceptance testing on 2026-12-22; its findings were decided and filed (#1452 to
+   #1455), and the Gmail names (#1456) merged. Build 4 takes the next free folder (bld06 under
+   0.8.85 today, since bld04 and bld05 are English builds from main). Its guide must:
+   - say the calendar letters no longer clash in Dutch: Alt+A chooses Maand and Alt+K is
+     Bewerken, while Alt+M and Alt+B open the Map and Bestand menus (#1436);
+   - check the Message menu's letters, with Bewerken als nieuw beri_cht (C), Openen in nieu_w
+     venster (W), Markeren als geleze_n (N) and Markeren als _ongelezen (O);
    - have section 5 set messages to open in a window first (Settings, Vensters);
-   - list Gmail's All Mail, Important and Starred as English until their Dutch arrives.
+   - list Gmail's All Mail, Important and Starred as Alle e-mail, Belangrijk and Met ster;
+   - check that the new shortcut text reads Spatie, for example Ctrl+Spatie for Opmaak wissen in
+     the new message window's command palette and on the Settings tab Sneltoetsen;
+   - cover the "rij" wording, Startweergave and the Forget People error.
 2. When the translator sends more Dutch, map it (above), regenerate the missing list, and ask
    the maintainer whether to make a test build.
-3. A note was posted on #1288 on 2026-12-22 (comment 7962252971); a copy is in
-   `replies/2026-12-22-1288-batch4-note.md`. These questions are already asked; don't ask them
-   again. Wait for the reply and map whatever comes back. The note asked about:
-   - Dutch for the 14 strings listed under "State": 10 from main's 0.8.84 fixes, "No
-     appointments", and Gmail's All Mail, Important and Starred. Gmail's All Mail is not
-     QuickMail's own All Mail view ("Alle e-mail").
-   - A follow-up on 2026-12-24 (comment 8040040922, copy in
-     `replies/2026-12-24-1288-sync-note.md`) pointed to the 43 strings from the 2026-12-24 sync
-     in `missing/05-sync-1224.md`, 57 in all, and to the earlier Dutch shown for 8 of them.
-   - Folders that keep their server names when two would read the same.
-   - Longer Settings tab names that still contain the visible word ("Algemeen",
-     "Geavanceerd" for now).
-   - Translated key names in shortcut text. Build a display-only key-name formatter only if
-     the answer is yes.
-   - The calendar view names, now just their labels (Planning, Dag, Week, Maand).
-   - How far "rij" should replace "regel" for a row (`RowFieldsVm_Silent`,
-     `RowFieldsVm_NoteCountWithHasUnread`, Settings, "{0} regels gekopieerd").
-   - "Opstartweergave" or "Startweergave" in `MainVm_StartupViewGone`.
-   - Whether `SettingsVm_ForgetPeopleFailed` should match "Geschiedenis van ontvangers wissen".
+3. No question to the translator is open. The note of 2026-12-22 (comment 7962252971, copy in
+   `replies/2026-12-22-1288-batch4-note.md`) and the follow-up of 2026-12-24 (comment
+   8040040922, `replies/2026-12-24-1288-sync-note.md`) were answered on 2026-12-26 (copy in
+   `replies/2026-12-26-1288-batch4-reply.md`), and every answer is applied. Strings that main
+   adds in later syncs go on the missing list as before; tell the translator only when there are
+   some, and keep it short.
 4. Ask the open decisions above.
 5. Unfinished items from #1313 and #1288:
    - **About window:** credit "Robbert van der Starre" as the translator. It has no translator

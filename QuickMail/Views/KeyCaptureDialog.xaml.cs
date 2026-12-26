@@ -75,7 +75,8 @@ public partial class KeyCaptureDialog : Window
     {
         _inConfirmState = true;
 
-        var gesture = GestureHelper.Format(_capturedKey, _capturedModifiers);
+        // Shown and spoken only; the caller takes CapturedKey and CapturedModifiers, never this text.
+        var gesture = GestureHelper.FormatForDisplay(_capturedKey, _capturedModifiers);
         CapturedKeyText.Text = gesture;
         CapturedKeyText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty,
             Theming.ThemeKeys.TextPrimary);

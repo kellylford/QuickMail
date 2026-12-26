@@ -108,7 +108,7 @@
 
                     <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static res:Strings.ViewManager_KeyboardShortcut}"
                                Visibility="{Binding ShowReadOnly, Converter={StaticResource BoolToVis}}"/>
-                    <TextBlock Text="{Binding EditHotkey}"
+                    <TextBlock Text="{Binding EditHotkeyDisplay, Mode=OneWay}"
                                Margin="0,0,0,6"
                                Visibility="{Binding ShowReadOnly, Converter={StaticResource BoolToVis}}"/>
 
@@ -182,7 +182,7 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBox Grid.Column="0"
-                                 Text="{Binding EditHotkey, Mode=OneWay}"
+                                 Text="{Binding EditHotkeyDisplay, Mode=OneWay}"
                                  IsReadOnly="True" IsTabStop="False"
                                  Background="{DynamicResource Theme.SurfaceBackground}"
                                  AutomationProperties.Name="{x:Static res:Strings.ViewManager_AssignedShortcutName}"

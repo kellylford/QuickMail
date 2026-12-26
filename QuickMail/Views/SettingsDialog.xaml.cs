@@ -427,7 +427,8 @@ public partial class SettingsDialog : Window
         var changes = _vm.AssignShortcut(row, key, modifiers);
         UpdateActionButtons();
         LogService.Debug($"[Settings] Assigned '{gesture}' to '{row.Title}' — announcing");
-        AnnounceChange(StringsHelper.Format(Strings.Settings_ShortcutAssigned, gesture, row.Title), changes);
+        AnnounceChange(StringsHelper.Format(Strings.Settings_ShortcutAssigned,
+            GestureHelper.FormatForDisplay(key, modifiers), row.Title), changes);
     }
 
     // Says what changed, including what happened to any command that lost the key: the capture dialog

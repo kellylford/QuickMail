@@ -18364,4 +18364,8 @@
     <value>Starred</value>
     <comment>The name of a Gmail account's Starred folder ([Gmail]/Starred, the messages starred in Gmail), shown in place of the server's English name (Starred) in the folder tree, the folder pickers, the message list's location text and the window title. Only the name shown: the folder keeps its name on the server. Use the name Gmail itself gives this folder in your language.</comment>
   </data>
+  <data name="Gesture_SpaceKey" xml:space="preserve">
+    <value>Space</value>
+    <comment>The name of the Space bar as shown in a keyboard shortcut, such as Ctrl+Space: in menus, tooltips, the command palette, the Keyboard Shortcuts tab in Settings, the View Manager and the key capture window. Only the key name is translated; Ctrl, Shift and Alt are not. Saved shortcuts keep the English name.</comment>
+  </data>
 </root>
