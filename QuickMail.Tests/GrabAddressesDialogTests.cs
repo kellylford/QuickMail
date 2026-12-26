@@ -66,6 +66,104 @@ public class GrabAddressesDialogTests
         finally { dialog.Close(); }
     }
 
+    // ── What a screen reader is given ─────────────────────────────────────────
+
+    [StaFact]
+    public void EachAddressIsOneCheckBoxNamedWithTheAddress()
+    {
+        // The stock list put an element named after the item's class above each check box (#1516).
+        EnsureApplication();
+        var dialog = new GrabAddressesDialog(TwoAddresses, new StubContactService());
+        try
+        {
+            dialog.Show();
+            dialog.UpdateLayout();
+            DoEvents();
+
+            var list = UIElementAutomationPeer.CreatePeerForElement((UIElement)dialog.FindName("AddressList"));
+            Assert.Equal("Addresses from message", list.GetName());
+            Assert.Equal(AutomationControlType.List, list.GetAutomationControlType());
+            Assert.Equal(
+                [(AutomationControlType.CheckBox, "Alice Smith <alice@example.com>"),
+                 (AutomationControlType.CheckBox, "Bob Jones <bob@example.com>")],
+                list.GetChildren().Select(c => (c.GetAutomationControlType(), c.GetName())));
+        }
+        finally { dialog.Close(); }
+    }
+
+    [StaFact]
+    public void AnUnderscoreInAnAddressIsNotAnAccessKey()
+    {
+        EnsureApplication();
+        var dialog = new GrabAddressesDialog([("", "j_smith@example.com")], new StubContactService());
+        try
+        {
+            dialog.Show();
+            dialog.UpdateLayout();
+            DoEvents();
+
+            var box = ((FieldCheckList)dialog.FindName("AddressList")).RowCheckBoxes().Single();
+            var peer = UIElementAutomationPeer.CreatePeerForElement(box);
+            Assert.Equal("j_smith@example.com", peer.GetName());
+            Assert.Equal("j__smith@example.com", box.Content);
+            Assert.Equal(string.Empty, peer.GetAccessKey() ?? string.Empty);
+        }
+        finally { dialog.Close(); }
+    }
+
+    // ── Typing letters ────────────────────────────────────────────────────────
+
+    [StaTheory]
+    [InlineData("b", 1)]
+    [InlineData("s", 0)]  // no such address: it must not press _Save
+    public void ALetterMovesToAnAddressAndNeverReachesTheButtons(string letter, int expectedRow)
+    {
+        EnsureApplication();
+        var dialog = new GrabAddressesDialog(TwoAddresses, new StubContactService());
+        try
+        {
+            dialog.Show();
+            dialog.UpdateLayout();
+            DoEvents();
+
+            var list = (FieldCheckList)dialog.FindName("AddressList");
+            var box = list.RowCheckBoxes().First();
+            var typed = new TextCompositionEventArgs(InputManager.Current.PrimaryKeyboardDevice,
+                new TextComposition(InputManager.Current, box, letter))
+                { RoutedEvent = TextCompositionManager.PreviewTextInputEvent };
+            box.RaiseEvent(typed);
+            DoEvents();
+
+            Assert.True(typed.Handled);  // what WPF would otherwise look up as an access key
+            Assert.Equal(expectedRow, list.FocusedIndex());
+        }
+        finally { dialog.Close(); }
+    }
+
+    [StaTheory]
+    [InlineData(" ")]
+    [InlineData("\r")]
+    public void SpaceAndEnterStillReachTheCheckBoxAndSave(string text)
+    {
+        EnsureApplication();
+        var dialog = new GrabAddressesDialog(TwoAddresses, new StubContactService());
+        try
+        {
+            dialog.Show();
+            dialog.UpdateLayout();
+            DoEvents();
+
+            var box = ((FieldCheckList)dialog.FindName("AddressList")).RowCheckBoxes().First();
+            var typed = new TextCompositionEventArgs(InputManager.Current.PrimaryKeyboardDevice,
+                new TextComposition(InputManager.Current, box, text))
+                { RoutedEvent = TextCompositionManager.PreviewTextInputEvent };
+            box.RaiseEvent(typed);
+
+            Assert.False(typed.Handled);
+        }
+        finally { dialog.Close(); }
+    }
+
     // ── Tab navigation ────────────────────────────────────────────────────────
 
     [StaFact]

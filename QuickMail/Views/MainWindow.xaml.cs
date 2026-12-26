@@ -1848,14 +1848,14 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         _registry.Register(new CommandDefinition(
             id: "mail.copyMessages", category: "Mail", title: "Copy Messages",
             description: "Copy the selected messages, to paste into another folder",
-            execute: async () => await _vm.CopyMessagesToClipboardAsync(CurrentMessageTarget().Messages),
+            execute: async () => await _vm.CopyMessagesToClipboardAsync(CurrentMessageTarget().Messages, ReportIfReading()),
             defaultKey: Key.C, defaultModifiers: ModifierKeys.Control,
             isAvailable: () => IsMessageAreaFocused() && !IsTextEntryFocused() && _vm.CanActOnSelection()));
 
         _registry.Register(new CommandDefinition(
             id: "mail.cutMessages", category: "Mail", title: "Cut Messages",
             description: "Cut the selected messages; they move when you paste them into another folder",
-            execute: async () => await _vm.CutMessagesToClipboardAsync(CurrentMessageTarget().Messages),
+            execute: async () => await _vm.CutMessagesToClipboardAsync(CurrentMessageTarget().Messages, ReportIfReading()),
             defaultKey: Key.X, defaultModifiers: ModifierKeys.Control,
             isAvailable: () => IsMessageAreaFocused() && !IsTextEntryFocused() && _vm.CanActOnSelection()));
 
@@ -6627,9 +6627,17 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// A command chosen from the menu bar or the palette, opened while reading, runs before focus is back in
     /// the message, so its outcome waits for that: both returns are queued at Input priority.
     /// </summary>
-    private void SayWhereFocusIs(string text)
+    private void SayWhereFocusIs(string text) => SayWhereFocusIs(text, AnnouncementCategory.Result);
+
+    /// <summary>How a command says its outcome if the user is in the message, or was when they opened the menu or
+    /// palette it was chosen from. Null, for the ordinary announcement, anywhere else.</summary>
+    private Action<string, AnnouncementCategory>? ReportIfReading() =>
+        IsMessageBodyFocused || _menuEnteredFromBody || _paletteRestoresFocus ? SayWhereFocusIs : null;
+
+    private void SayWhereFocusIs(string text, AnnouncementCategory category)
     {
-        if (_menuEnteredFromBody || _paletteRestoresFocus)
+        // The same wait when the command has just closed the message focus was in: focus is about to go to the list.
+        if (_menuEnteredFromBody || _paletteRestoresFocus || (_messageBodyHasFocus && !_vm.IsMessageOpen))
             Dispatcher.InvokeAsync(Say, DispatcherPriority.Background);
         else
             Say();
@@ -6639,9 +6647,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             var core = IsMessageBodyFocused && _webViewReady ? MessageBody.CoreWebView2 : null;
             MessageBodyAnnouncer.SayAsync(
                     text,
-                    AccessibilityHelper.WouldAnnounce(AnnouncementCategory.Result),
+                    AccessibilityHelper.WouldAnnounce(category),
                     core is null ? null : core.ExecuteScriptAsync,
-                    said => AccessibilityHelper.Announce(this, said, interrupt: true, category: AnnouncementCategory.Result))
+                    said => AccessibilityHelper.Announce(this, said, interrupt: true, category: category))
                 .LogFaults("say command outcome");
         }
     }
@@ -9421,10 +9429,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         => await CopyMessageToFolderAsync(null);
 
     private async void MenuCopyMessages_Click(object sender, RoutedEventArgs e)
-        => await _vm.CopyMessagesToClipboardAsync(CurrentMessageTarget().Messages);
+        => await _vm.CopyMessagesToClipboardAsync(CurrentMessageTarget().Messages, ReportIfReading());
 
     private async void MenuCutMessages_Click(object sender, RoutedEventArgs e)
-        => await _vm.CutMessagesToClipboardAsync(CurrentMessageTarget().Messages);
+        => await _vm.CutMessagesToClipboardAsync(CurrentMessageTarget().Messages, ReportIfReading());
 
     private async void MenuPasteMessages_Click(object sender, RoutedEventArgs e)
         => await PasteMessagesAsync();
@@ -9501,6 +9509,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private async Task<bool> FileMessagesAsync(IReadOnlyList<MailMessageSummary> messages,
         MailFolderModel? destination, bool copy, string pickerTitle)
     {
+        var report = ReportIfReading();   // before the picker, which takes the menu's or palette's place
         if (destination == null)
         {
             if (!FoldersAreReady()) return false;
@@ -9512,13 +9521,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             destination = picker.SelectedFolder;
         }
 
-        if (copy) return await _vm.CopySelectedMessagesToFolderAsync(messages, destination);
+        if (copy) return await _vm.CopySelectedMessagesToFolderAsync(messages, destination, report);
 
         // Lands focus only if rows actually left: a partial move rebuilds the view as a full one does,
         // while a failed or refused move leaves it alone, and a landing armed for a rebuild that never
         // comes would pull the user back to this row on the next background sync.
         var moved = new List<MailMessageSummary>();
-        await _vm.MoveSelectedMessagesToFolderAsync(messages, destination, movedOut: moved);
+        await _vm.MoveSelectedMessagesToFolderAsync(messages, destination, movedOut: moved, report: report);
         return moved.Count > 0;
     }
 
@@ -9547,7 +9556,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private Task PasteMessagesAsync()
     {
         var (folder, inTree) = PasteDestination();
-        return _vm.PasteMessagesAsync(folder, moveFocus: !inTree);
+        return _vm.PasteMessagesAsync(folder, moveFocus: !inTree, ReportIfReading());
     }
 
     // ── Save / Save As / Print (#728) ────────────────────────────────────────

@@ -5,6 +5,9 @@
 - Paste Messages from the Message menu or the command palette goes to the folder you were in when you chose it. After you moved in the folder tree and then clicked in a message, it could move or copy the messages to the folder you had left in the tree. (#1511)
 - If another program is using the clipboard when you paste messages, QuickMail keeps the messages you cut or copied and asks you to try again. It used to say there was nothing to paste, and forget them. (#1511)
 - If another program is using the clipboard when QuickMail finishes copying messages, it says they can be pasted into a folder but not as files. It used to say nothing. (#1511)
+- When you cut one message and paste it while you are in a message or in the message list, QuickMail now says that it moved, and to which folder. Copy Messages and Cut Messages, chosen from the Message menu while you are in a message, are confirmed there too. (#1518)
+- In the message list, QuickMail says the result of every copy, cut and paste. When you copied one message and then another, it said "Message copied." for the first and nothing for the second. (#1526)
+- In Add to Address Book, screen readers no longer read a name from QuickMail's code before each address, and an address with an underscore in it is shown and read in full. (#1516)
 - When QuickMail can't check whether a mail server's certificate has been revoked, it now says so in plain words. Antivirus mail scanning, or a network that blocks the check, may be the cause, and the message says what to try. It used to show a technical error, or say only that you were offline. QuickMail still does not connect in this case. With more than one account, Send and Receive names the accounts that have this problem. The user guide has a new entry about it. (#1503)
 
 ## Reporting Issues

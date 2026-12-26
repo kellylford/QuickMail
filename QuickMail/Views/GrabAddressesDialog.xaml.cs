@@ -23,31 +23,9 @@ public partial class GrabAddressesDialog : Window
         AddressList.ItemsSource = _entries;
         Loaded += async (_, _) =>
         {
-            FocusFirstAddress();
+            AddressList.FocusRow(0);
             await LoadGroupsAsync();
         };
-    }
-
-    private void FocusFirstAddress()
-    {
-        if (_entries.Count > 0)
-        {
-            var container = AddressList.ItemContainerGenerator.ContainerFromIndex(0);
-            if (container is ContentPresenter presenter && FindFirstChild<CheckBox>(presenter) is CheckBox checkbox)
-                checkbox.Focus();
-        }
-    }
-
-    private static T? FindFirstChild<T>(DependencyObject parent) where T : DependencyObject
-    {
-        if (parent == null) return null;
-        for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
-        {
-            var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
-            if (child is T result) return result;
-            if (FindFirstChild<T>(child) is T descendant) return descendant;
-        }
-        return null;
     }
 
     private async System.Threading.Tasks.Task LoadGroupsAsync()
@@ -152,6 +130,9 @@ public partial class GrabAddressesDialog : Window
         public string Display => string.IsNullOrWhiteSpace(DisplayName)
             ? EmailAddress
             : $"{DisplayName} <{EmailAddress}>";
+
+        /// <summary>What typing letters in the list matches.</summary>
+        public override string ToString() => Display;
 
         public bool IsChecked
         {
