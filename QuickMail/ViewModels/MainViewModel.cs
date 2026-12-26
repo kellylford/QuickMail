@@ -1610,12 +1610,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// As <see cref="SetStatus"/>, but spoken by <paramref name="report"/> when the View gave one: it does when
-    /// the user is in a message, where an announcement from the window can be dropped (#329, #1518).
+    /// As <see cref="SetStatusEvenIfUnchanged"/>, but spoken by <paramref name="report"/> when the View gave one: it
+    /// does when the user is in a message, where an announcement from the window can be dropped (#329, #1518). Said
+    /// each time either way: copying one message and then another has the same words for both (#1526).
     /// </summary>
     private void SetStatusAndReport(string text, AnnouncementCategory category, Action<string, AnnouncementCategory>? report)
     {
-        if (report == null) { SetStatus(text, category); return; }
+        if (report == null) { SetStatusEvenIfUnchanged(text, category); return; }
         SetStatusSilently(text);
         report(text, category);
     }
@@ -12784,8 +12785,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             // It asks for a second try, which may meet the same thing.
             const string busy = "Another program is using the clipboard. Try pasting again.";
-            if (report == null) SetStatusEvenIfUnchanged(busy, AnnouncementCategory.Result);
-            else SetStatusAndReport(busy, AnnouncementCategory.Result, report);
+            SetStatusAndReport(busy, AnnouncementCategory.Result, report);
             return;
         }
         var clip = MessageClipboard;
