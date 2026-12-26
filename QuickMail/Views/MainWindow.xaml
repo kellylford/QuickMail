@@ -5,6 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:QuickMail.Views"
         xmlns:sc="clr-namespace:QuickMail.Helpers"
+        xmlns:ctl="clr-namespace:QuickMail.Controls"
         xmlns:models="clr-namespace:QuickMail.Models"
         xmlns:prim="clr-namespace:System.Windows.Controls.Primitives;assembly=PresentationFramework"
         mc:Ignorable="d"
@@ -570,160 +571,104 @@
                           Command="{Binding ExitCommand}"/>
             </MenuItem>
 
-            <!-- Message -->
-            <MenuItem Header="_Message" SubmenuOpened="MessageMenu_SubmenuOpened">
-                <MenuItem Header="_Reply"
+            <!-- Message. An item that would do nothing now is unavailable (#1478): dimmed, reported as
+                 unavailable, and still reached by the arrow keys. MessageMenu is worked out as the menu
+                 opens (MessageMenu_SubmenuOpened), and again if that changes while it is open. A new item here needs its own condition in it. -->
+            <MenuItem Header="_Message" SubmenuOpened="MessageMenu_SubmenuOpened" SubmenuClosed="MessageMenu_SubmenuClosed">
+                <ctl:AvailabilityMenuItem Header="_Reply"
                           Command="{Binding ReplyCommand}"
-                          sc:CommandShortcut.Id="mail.reply"/>
-                <MenuItem Header="Reply _All"
+                          sc:CommandShortcut.Id="mail.reply"
+                          IsUnavailable="{Binding MessageMenu.Reply}"/>
+                <ctl:AvailabilityMenuItem Header="Reply _All"
                           Command="{Binding ReplyAllCommand}"
-                          sc:CommandShortcut.Id="mail.replyAll"/>
-                <MenuItem Header="_Forward"
+                          sc:CommandShortcut.Id="mail.replyAll"
+                          IsUnavailable="{Binding MessageMenu.ReplyAll}"/>
+                <ctl:AvailabilityMenuItem Header="_Forward"
                           Command="{Binding ForwardCommand}"
-                          sc:CommandShortcut.Id="mail.forward"/>
+                          sc:CommandShortcut.Id="mail.forward"
+                          IsUnavailable="{Binding MessageMenu.Forward}"/>
                 <!-- #1151. "s" because Cut Messages already has "e" on this menu. -->
-                <MenuItem Header="Edit a_s New Message"
+                <ctl:AvailabilityMenuItem Header="Edit a_s New Message"
                           Command="{Binding EditAsNewMessageCommand}"
-                          sc:CommandShortcut.Id="mail.editAsNew"/>
+                          sc:CommandShortcut.Id="mail.editAsNew"
+                          IsUnavailable="{Binding MessageMenu.EditAsNew}"/>
                 <Separator/>
                 <!-- #1010: Ctrl+Enter had nowhere to be found but the palette. -->
-                <MenuItem sc:CommandShortcut.Id="mail.openInWindow" Header="Open _in New Window"
-                          Click="MenuOpenInWindow_Click"/>
-                <MenuItem sc:CommandShortcut.Id="mail.openInNewTab" Header="Open in New Ta_b"
-                          Click="MenuOpenInNewTab_Click"/>
+                <ctl:AvailabilityMenuItem sc:CommandShortcut.Id="mail.openInWindow" Header="Open _in New Window"
+                          Click="MenuOpenInWindow_Click"
+                          IsUnavailable="{Binding MessageMenu.OpenInWindow}"/>
+                <ctl:AvailabilityMenuItem sc:CommandShortcut.Id="mail.openInNewTab" Header="Open in New Ta_b"
+                          Click="MenuOpenInNewTab_Click"
+                          IsUnavailable="{Binding MessageMenu.OpenInTab}"/>
                 <Separator/>
-                <MenuItem Header="_Delete"
+                <ctl:AvailabilityMenuItem Header="_Delete"
                           Command="{Binding DeleteMessageCommand}"
-                          sc:CommandShortcut.Id="mail.delete"/>
-                <MenuItem Header="Move to Arc_hive"
+                          sc:CommandShortcut.Id="mail.delete"
+                          IsUnavailable="{Binding MessageMenu.Delete}"/>
+                <ctl:AvailabilityMenuItem Header="Move to Arc_hive"
                           Command="{Binding ArchiveMessageCommand}"
-                          sc:CommandShortcut.Id="mail.archive"/>
+                          sc:CommandShortcut.Id="mail.archive"
+                          IsUnavailable="{Binding MessageMenu.Archive}"/>
                 <!-- #1416. Click, not Command: what they act on is the window's to resolve, as for Move
                      to Folder below. -->
-                <MenuItem Header="Mar_k as Read"
+                <ctl:AvailabilityMenuItem Header="Mar_k as Read"
                           Click="MenuMarkRead_Click"
-                          sc:CommandShortcut.Id="mail.markRead">
-                    <MenuItem.Style>
-                        <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding HasMarkReadTarget}" Value="False">
-                                    <Setter Property="Foreground" Value="{DynamicResource Theme.TextDisabled}"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </MenuItem.Style>
-                </MenuItem>
-                <MenuItem Header="Mark as _Unread"
+                          sc:CommandShortcut.Id="mail.markRead"
+                          IsUnavailable="{Binding MessageMenu.MarkRead}"/>
+                <ctl:AvailabilityMenuItem Header="Mark as _Unread"
                           Click="MenuMarkUnread_Click"
-                          sc:CommandShortcut.Id="mail.markUnread">
-                    <MenuItem.Style>
-                        <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding HasMarkUnreadTarget}" Value="False">
-                                    <Setter Property="Foreground" Value="{DynamicResource Theme.TextDisabled}"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </MenuItem.Style>
-                </MenuItem>
-                <MenuItem Header="Empty _Trash"
+                          sc:CommandShortcut.Id="mail.markUnread"
+                          IsUnavailable="{Binding MessageMenu.MarkUnread}"/>
+                <ctl:AvailabilityMenuItem Header="Empty _Trash"
                           Command="{Binding EmptyTrashCommand}"
-                          sc:CommandShortcut.Id="mail.emptyTrash"/>
-                <MenuItem sc:CommandShortcut.Id="mail.sendReceive" Header="Se_nd and Receive"
-                          Command="{Binding SendAndReceiveCommand}"/>
+                          sc:CommandShortcut.Id="mail.emptyTrash"
+                          IsUnavailable="{Binding MessageMenu.EmptyTrash}"/>
+                <ctl:AvailabilityMenuItem sc:CommandShortcut.Id="mail.sendReceive" Header="Se_nd and Receive"
+                          Command="{Binding SendAndReceiveCommand}"
+                          IsUnavailable="{Binding MessageMenu.SendReceive}"/>
                 <!-- No gesture: the Outbox drains on its own when the connection returns (#637). -->
-                <MenuItem sc:CommandShortcut.Id="mail.sendOutboxNow" Header="Send _Outbox Now"
-                          Command="{Binding SendOutboxNowCommand}"/>
+                <ctl:AvailabilityMenuItem sc:CommandShortcut.Id="mail.sendOutboxNow" Header="Send _Outbox Now"
+                          Command="{Binding SendOutboxNowCommand}"
+                          IsUnavailable="{Binding MessageMenu.SendOutbox}"/>
                 <Separator/>
                 <!-- Click, not Command: the target depends on which group tree is selected, which
-                     only the window can resolve (see WatchTargetSubject). Dimmed rather than
-                     disabled, per the convention above, so it stays keyboard-navigable. -->
-                <MenuItem Header="_Watch Conversation"
+                     only the window can resolve (see WatchTargetSubject). -->
+                <ctl:AvailabilityMenuItem Header="_Watch Conversation"
                           IsCheckable="True"
                           IsChecked="{Binding IsWatchTargetWatched, Mode=OneWay}"
                           Click="MenuWatchConversation_Click"
-                          sc:CommandShortcut.Id="mail.toggleWatch">
-                    <MenuItem.Style>
-                        <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding HasWatchTarget}" Value="False">
-                                    <Setter Property="Foreground" Value="{DynamicResource Theme.TextDisabled}"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </MenuItem.Style>
-                </MenuItem>
+                          sc:CommandShortcut.Id="mail.toggleWatch"
+                          IsUnavailable="{Binding MessageMenu.Watch}"/>
                 <Separator/>
-                <!-- Keep IsEnabled off these three items so they remain keyboard-navigable
-                     per Windows convention (dimmed items are still focusable). Visual dimming
-                     is applied via DataTrigger; the Click handlers guard against invalid state. -->
-                <!-- HasMessageTarget, not HasSelectedMessage: these also file a selected conversation,
-                     whose header selection leaves SelectedMessage untouched (issue #566). It is
-                     recomputed in MessageMenu_SubmenuOpened, as HasWatchTarget above is. -->
-                <MenuItem sc:CommandShortcut.Id="mail.moveToFolder" sc:RecentFolderMenu.Kind="Move" Header="_Move to Folder…"
-                          Click="MenuMoveToFolder_Click">
-                    <MenuItem.Style>
-                        <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding HasMessageTarget}" Value="False">
-                                    <Setter Property="Foreground" Value="{DynamicResource Theme.TextDisabled}"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </MenuItem.Style>
-                </MenuItem>
-                <MenuItem sc:CommandShortcut.Id="mail.copyToFolder" sc:RecentFolderMenu.Kind="Copy" Header="_Copy to Folder…"
-                          Click="MenuCopyToFolder_Click">
-                    <MenuItem.Style>
-                        <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding HasMessageTarget}" Value="False">
-                                    <Setter Property="Foreground" Value="{DynamicResource Theme.TextDisabled}"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </MenuItem.Style>
-                </MenuItem>
+                <ctl:AvailabilityMenuItem sc:CommandShortcut.Id="mail.moveToFolder" sc:RecentFolderMenu.Kind="Move" Header="_Move to Folder…"
+                          Click="MenuMoveToFolder_Click"
+                          IsUnavailable="{Binding MessageMenu.FileInFolder}"/>
+                <ctl:AvailabilityMenuItem sc:CommandShortcut.Id="mail.copyToFolder" sc:RecentFolderMenu.Kind="Copy" Header="_Copy to Folder…"
+                          Click="MenuCopyToFolder_Click"
+                          IsUnavailable="{Binding MessageMenu.FileInFolder}"/>
                 <!-- Copy, cut and paste messages (#929). Click, not Command, for the reason Move and Copy to
                      Folder are: what they act on is the window's to resolve. -->
-                <MenuItem sc:CommandShortcut.Id="mail.copyMessages" Header="Cop_y Messages"
-                          Click="MenuCopyMessages_Click"/>
-                <MenuItem sc:CommandShortcut.Id="mail.cutMessages" Header="Cut Messag_es"
-                          Click="MenuCutMessages_Click"/>
-                <MenuItem sc:CommandShortcut.Id="mail.pasteMessages" Header="_Paste Messages"
-                          Click="MenuPasteMessages_Click"/>
+                <ctl:AvailabilityMenuItem sc:CommandShortcut.Id="mail.copyMessages" Header="Cop_y Messages"
+                          Click="MenuCopyMessages_Click"
+                          IsUnavailable="{Binding MessageMenu.CopyOrCut}"/>
+                <ctl:AvailabilityMenuItem sc:CommandShortcut.Id="mail.cutMessages" Header="Cut Messag_es"
+                          Click="MenuCutMessages_Click"
+                          IsUnavailable="{Binding MessageMenu.CopyOrCut}"/>
+                <ctl:AvailabilityMenuItem sc:CommandShortcut.Id="mail.pasteMessages" Header="_Paste Messages"
+                          Click="MenuPasteMessages_Click"
+                          IsUnavailable="{Binding MessageMenu.Paste}"/>
                 <Separator/>
-                <MenuItem Header="_Grab Addresses from Message"
+                <ctl:AvailabilityMenuItem Header="_Grab Addresses from Message"
                           Click="MenuGrabAddresses_Click"
-                          sc:CommandShortcut.Id="contacts.grabAddresses">
-                    <MenuItem.Style>
-                        <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsMessageOpen}" Value="False">
-                                    <Setter Property="Foreground" Value="{DynamicResource Theme.TextDisabled}"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </MenuItem.Style>
-                </MenuItem>
-                <!-- Until now only on the message list's context menu. Click, not Command, so it stays
-                     keyboard-navigable when it cannot act, and says why (a shared mailbox's message, #678)
-                     rather than doing nothing. "l" because Empty Trash has "t" and Mark as
+                          sc:CommandShortcut.Id="contacts.grabAddresses"
+                          IsUnavailable="{Binding MessageMenu.GrabAddresses}"/>
+                <!-- Not for a shared mailbox's message (#678). "l" because Empty Trash has "t" and Mark as
                      Unread has "u" on this menu. -->
-                <MenuItem Header="Create Ru_le from Message…"
+                <ctl:AvailabilityMenuItem Header="Create Ru_le from Message…"
                           Click="MenuCreateRule_Click"
                           sc:CommandShortcut.Id="mail.createRuleFromMessage"
-                          AutomationProperties.Name="Create Rule from Message">
-                    <MenuItem.Style>
-                        <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding HasMessageTarget}" Value="False">
-                                    <Setter Property="Foreground" Value="{DynamicResource Theme.TextDisabled}"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </MenuItem.Style>
-                </MenuItem>
+                          AutomationProperties.Name="Create Rule from Message"
+                          IsUnavailable="{Binding MessageMenu.CreateRule}"/>
             </MenuItem>
 
             <!-- Folder -->
@@ -1386,7 +1331,6 @@
                         Visibility="{Binding ShowTabStrip, Converter={StaticResource BoolToVisibilityConverter}}">
                     <ListBox x:Name="TabStrip"
                              ItemsSource="{Binding OpenTabs}"
-                             SelectedItem="{Binding ActiveTab, Mode=TwoWay}"
                              SelectionMode="Single"
                              BorderThickness="0"
                              Background="Transparent"
@@ -1396,7 +1340,7 @@
                              AutomationProperties.Name="Open message tabs"
                              SelectionChanged="TabStrip_SelectionChanged"
                              PreviewKeyDown="TabStrip_PreviewKeyDown"
-                             PreviewMouseDown="TabStrip_PreviewMouseDown"
+                             PreviewMouseLeftButtonUp="TabStrip_PreviewMouseLeftButtonUp"
                              GotKeyboardFocus="TabStrip_GotKeyboardFocus"
                              LostKeyboardFocus="TabStrip_LostKeyboardFocus">
                         <ListBox.ItemsPanel>

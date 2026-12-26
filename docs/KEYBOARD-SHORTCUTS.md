@@ -116,7 +116,7 @@ A menu item or button names its command with `sc:CommandShortcut.Id` (`Helpers/C
 | Alt+Enter | `view.showProperties` | View Properties |
 | Ctrl+Shift+H | `view.togglePlainText` | Toggle Plain Text View — re-renders the open message in place (reading pane and tab modes; the message window has its own command) |
 | Ctrl+Shift+U | `view.loadPictures` | Load Pictures — shows the open message's pictures from the web, for as long as that message is open (#508) |
-| Ctrl+W | `mail.closeMessage` | Close Message — closes the reading pane. Available only while a message is open in Reading Pane mode. Shares Ctrl+W with `tabs.close`, which is available whenever a message tab is active. The two can both be available, in Reading Pane mode with a message tab opened by Open in New Tab; then Close Tab wins, because it is registered first (see the note below the table) |
+| Ctrl+W | `mail.closeMessage` | Close Message — closes the reading pane. Available only while a message is open in Reading Pane mode. Shares Ctrl+W with `tabs.close`: the one that closes the message being read runs (see the note below the table) |
 | Ctrl+Tab | `tabs.next` | Next Tab |
 | Ctrl+Shift+Tab | `tabs.previous` | Previous Tab |
 | Ctrl+W | `tabs.close` | Close Tab |
@@ -191,7 +191,9 @@ and they do not all exclude each other today:
   while no message is selected.
 - Ctrl+W: `tabs.close` (a message tab is active) is registered before `mail.closeMessage` (a message
   open in Reading Pane mode). Activating a message tab opens its message in the reading pane, so in
-  Reading Pane mode with a tab opened by Open in New Tab both are available, and Close Tab wins.
+  Reading Pane mode with a tab opened by Open in New Tab both are available, and Close Tab wins. A
+  message opened from the list in place of the tab's makes that tab inactive, so Ctrl+W then closes the
+  message and leaves the tab open. On the tab strip, Ctrl+W closes the tab the user is on.
 
 Alt+Up and Alt+Down appear twice above on purpose. `mail.previousUnread` / `mail.nextUnread` are
 scoped to the message area and `account.moveUp` / `account.moveDown` to the Accounts list and the

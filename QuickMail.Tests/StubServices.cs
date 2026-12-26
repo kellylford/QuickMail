@@ -45,10 +45,12 @@ sealed class StubImapMailService : IMailService
     public System.Collections.Concurrent.ConcurrentQueue<string> MovedTo { get; } = new();
     /// <summary>When set, a move waits for it, as a slow server would.</summary>
     public TaskCompletionSource? HoldMoves { get; set; }
+    /// <summary>When set, a move to the Trash finishes only when this does.</summary>
+    public TaskCompletionSource? HoldTrash { get; set; }
     public Task MoveToTrashBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
     {
         foreach (var id in messageIds) Trashed.Enqueue(id);
-        return Task.CompletedTask;
+        return HoldTrash?.Task ?? Task.CompletedTask;
     }
     public Task PermanentlyDeleteBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default) => Task.CompletedTask;
     public Task NoOpAsync(Guid accountId, CancellationToken ct = default) => Task.CompletedTask;
@@ -363,7 +365,13 @@ class StubLocalStoreService : ILocalStoreService
     /// <summary>When set, <see cref="LoadDetailAsync"/> returns this seeded detail (tests use it to
     /// stand in for a cached invite email); otherwise it returns null like the real cache-miss path.</summary>
     public MailMessageDetail? SeededDetail { get; set; }
-    public virtual Task<MailMessageDetail?> LoadDetailAsync(Guid accountId, string folderName, string messageId) => Task.FromResult(SeededDetail);
+    /// <summary>When set, loading a message waits for it, as a slow disk or server would.</summary>
+    public TaskCompletionSource? HoldDetails { get; set; }
+    public virtual async Task<MailMessageDetail?> LoadDetailAsync(Guid accountId, string folderName, string messageId)
+    {
+        if (HoldDetails is { } hold) await hold.Task;
+        return SeededDetail;
+    }
 
     /// <summary>Raw POP3 message bytes (#128), kept so a test can assert what was stored.</summary>
     public Dictionary<(Guid AccountId, string Folder, string MessageId), byte[]?> MimeBytes { get; } = new();

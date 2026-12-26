@@ -235,6 +235,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     // Version stamp for message body loads; latest selection wins.
     private int _messageLoadVersion;
+    private bool _isLoadingTab;   // the latest of those loads is a tab's, and is not done
 
     private bool _announceFlagStatus;
 
@@ -294,7 +295,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _cachedFolders.TryGetValue(accountId, out var live);
         var (merged, structural) = MergeFolderList(live, folders);
         folders = merged;
-        _cachedFolders[accountId] = folders;
+        HoldFolderList(accountId, folders);
         _searchFolderNames = null;   // folder: looks names up here (#717); a new list may rename or add some
         // Whether the account is connected is not decided here (#1137): a list from the local store
         // (POP3) proves nothing about the server. Callers report what their result says through
@@ -307,6 +308,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         PersistCachedFolders(accountId, folders);
         return structural;
+    }
+
+    // An account's folders arriving, from the server or, as the app starts, from the store. An open Message menu
+    // hears of it: Move to Folder and Archive are unavailable without them (#1478).
+    private void HoldFolderList(Guid accountId, List<MailFolderModel> folders)
+    {
+        _cachedFolders[accountId] = folders;
+        _messageMenuChanged?.Invoke();
     }
 
     private void PersistCachedFolders(Guid accountId, List<MailFolderModel> folders)
@@ -1610,6 +1619,17 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
+    /// As <see cref="SetStatus"/>, but spoken by <paramref name="report"/> when the View gave one: it does when
+    /// the user is in a message, where an announcement from the window can be dropped (#329, #1518).
+    /// </summary>
+    private void SetStatusAndReport(string text, AnnouncementCategory category, Action<string, AnnouncementCategory>? report)
+    {
+        if (report == null) { SetStatus(text, category); return; }
+        SetStatusSilently(text);
+        report(text, category);
+    }
+
+    /// <summary>
     /// Status-bar text for an outcome the View has already spoken through its own channel — the
     /// link menu writes into a live region inside the message document, because a host-window
     /// announcement is dropped while focus is in the WebView2 (issue #329). Speaking it here as
@@ -1750,6 +1770,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(IsMessageListAreaVisible))]
     private TabSessionViewModel? _activeTab;
 
+    // The list takes a message tab's place, by whatever way.
+    partial void OnActiveTabChanged(TabSessionViewModel? value)
+    {
+        if (value is not MessageTabViewModel) DropTabLoad();
+    }
+
     /// <summary>
     /// True when the message-list area (flat list plus conversation and sender/recipient trees)
     /// should occupy the content region. False only when a message tab is active in Tab mode and
@@ -1854,41 +1880,91 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var idx = OpenTabs.IndexOf(tab);
         if (idx < 0) return;
 
-        // Before the tab goes: the strip's selection is bound to ActiveTab, and removing the selected item clears it.
-        if (messageGone && ActiveTab == tab) ShowListInPlaceOfTab();
+        if (!messageGone)
+        {
+            var remaining = OpenTabs.OfType<MessageTabViewModel>().Count() - 1;
+            Announce($"Closed tab: {tab.Title}. {remaining} tab{(remaining == 1 ? "" : "s")} remaining.");
+        }
+
+        // What shows next is chosen before the tab goes. Chosen afterwards, no tab was active any more, nothing was
+        // shown, and focus stayed in the page that had closed (#1489, #1515).
+        if (ActiveTab == tab)
+        {
+            // The tab that takes this one's place, or the last one.
+            var next = idx + 1 < OpenTabs.Count ? OpenTabs[idx + 1] : idx > 0 ? OpenTabs[idx - 1] : null;
+            if (!messageGone && next is MessageTabViewModel) ActiveTab = next;
+            else
+            {
+                if (!messageGone) SelectRowOf(tab);
+                ShowListInPlaceOfTab();
+            }
+        }
 
         OpenTabs.Remove(tab);
         OnPropertyChanged(nameof(ShowTabStrip));
-        if (messageGone) return;
-
-        var remaining = OpenTabs.OfType<MessageTabViewModel>().Count();
-        Announce($"Closed tab: {tab.Title}. {remaining} tab{(remaining == 1 ? "" : "s")} remaining.");
-
-        if (ActiveTab == tab)
-        {
-            var msgListTab = OpenTabs.OfType<MessageListTabViewModel>().FirstOrDefault();
-            if (OpenTabs.Count == 0 || (msgListTab != null && OpenTabs.Count == 1))
-            {
-                // Only the message list tab (or nothing) remains.
-                ActiveTab     = msgListTab;
-                IsMessageOpen = false;
-                MessageDetail = null;
-            }
-            else
-            {
-                // Activate the tab at the same position, or the last one.
-                ActiveTab = OpenTabs[Math.Min(idx, OpenTabs.Count - 1)];
-            }
-        }
     }
+
+    /// <summary>
+    /// Closes a tab whose message is moving to a window of its own. The list shows behind it, not the next tab,
+    /// and focus is left for the window.
+    /// </summary>
+    public void CloseTabMovingToWindow(MessageTabViewModel tab)
+    {
+        IsLeavingTabWithoutFocus = true;
+        try
+        {
+            if (ActiveTab == tab) ShowListInPlaceOfTab();
+            CloseTab(tab);
+        }
+        finally { IsLeavingTabWithoutFocus = false; }
+    }
+
+    /// <summary>Selects a closing tab's message in the list, if it is there, for focus to land on. In reading-pane
+    /// mode another row can be selected while the tab is open.</summary>
+    private void SelectRowOf(TabSessionViewModel tab)
+    {
+        if (IsCalendarView || tab is not MessageTabViewModel { Summary: var closed }) return;
+        if (Messages.FirstOrDefault(m => IsSameMessage(m, closed)) is not { } row) return;
+        SelectedMessage = row;
+        ClosedTabsRow   = row;
+    }
+
+    /// <summary>The row of the tab that has just closed, until the window has gone to it. The flat list follows
+    /// <see cref="SelectedMessage"/>; a grouped view keeps its own selection and has to be told.</summary>
+    internal MailMessageSummary? ClosedTabsRow { get; set; }
 
     /// <summary>Raised to put focus on the list, grouped view or calendar that is showing. True after a move, which
     /// can finish long after it was asked for, when the user may be in a menu or the toolbar.</summary>
     public event Action<bool>? MessagePanelFocusRequested;
 
-    /// <summary>True while a tab is being left because its message was taken away. The command that took it puts
-    /// focus where it belongs, so the window's own focus move for a change of tab would be a second one.</summary>
+    /// <summary>True while a tab is being left because its message was taken away, or moved to a window. The command
+    /// that took it puts focus where it belongs, so the window's own focus move for a change of tab would be a
+    /// second one.</summary>
     internal bool IsLeavingTabWithoutFocus { get; private set; }
+
+    /// <summary>True while the active tab becomes inactive but stays open, so the change of tab shows nothing and
+    /// moves nothing: what takes its place is already on its way.</summary>
+    internal bool IsLeavingTabOpen { get; private set; }
+
+    /// <summary>
+    /// In reading-pane mode a message opened from the list shows where a tab's does. That tab stays open but is no
+    /// longer the active one, so Ctrl+W closes the message being read, closing the tab leaves that message alone,
+    /// and choosing the tab shows its message again.
+    /// </summary>
+    private void LeaveTabForMessageFromList(MailMessageSummary message)
+    {
+        if (ActiveTab is MessageTabViewModel tab && !IsSameMessage(tab.Summary, message)) LeaveTabOpen();
+    }
+
+    /// <summary>In reading-pane mode the active tab is the one whose message is on show, so none is once that message
+    /// has given way to another or been closed. Left active, the tab could not be chosen again.</summary>
+    internal void LeaveTabOpen()
+    {
+        if (MessageOpenMode != MessageOpenMode.ReadingPane || ActiveTab is not MessageTabViewModel) return;
+        IsLeavingTabOpen = true;
+        try { ActiveTab = null; }
+        finally { IsLeavingTabOpen = false; }
+    }
 
     /// <summary>No tab is active, or the message-list tab in Tab mode, and no message is on show.</summary>
     private void ShowListInPlaceOfTab()
@@ -1997,10 +2073,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         ActiveTab = OpenTabs[^1];
     }
 
-    public void MoveTabLeft()
+    /// <param name="tab">The tab the user is on in the strip, when that isn't the active one.</param>
+    public void MoveTabLeft(TabSessionViewModel? tab = null)
     {
-        if (ActiveTab is not MessageTabViewModel) return;
-        var idx = OpenTabs.IndexOf(ActiveTab);
+        tab ??= ActiveTab;
+        if (tab is not MessageTabViewModel) return;
+        var idx = OpenTabs.IndexOf(tab);
         // Don't move before the message list tab (always index 0 in Tab mode).
         var minIdx = OpenTabs.OfType<MessageListTabViewModel>().Any() ? 1 : 0;
         if (idx <= minIdx) return;
@@ -2008,10 +2086,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         Announce($"Tab moved to position {idx}.");
     }
 
-    public void MoveTabRight()
+    /// <inheritdoc cref="MoveTabLeft"/>
+    public void MoveTabRight(TabSessionViewModel? tab = null)
     {
-        if (ActiveTab is not MessageTabViewModel) return;
-        var idx = OpenTabs.IndexOf(ActiveTab);
+        tab ??= ActiveTab;
+        if (tab is not MessageTabViewModel) return;
+        var idx = OpenTabs.IndexOf(tab);
         if (idx < 0 || idx >= OpenTabs.Count - 1) return;
         OpenTabs.Move(idx, idx + 1);
         Announce($"Tab moved to position {idx + 2}.");
@@ -3133,8 +3213,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             // Clear all tabs — both message tabs and the sentinel — so the strip
             // is not visible in the new mode with blank, unrenderable tabs.
-            OpenTabs.Clear();
-            ActiveTab = null;
+            // Focus is left alone: the window puts it back once every setting is applied, if it was in the page.
+            IsLeavingTabWithoutFocus = true;
+            try
+            {
+                OpenTabs.Clear();
+                ActiveTab = null;
+            }
+            finally { IsLeavingTabWithoutFocus = false; }
             OnPropertyChanged(nameof(ShowTabStrip));
         }
         else
@@ -3237,7 +3323,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Not HasWatchableSubject either: a message whose subject is blank or only "Re:" is a
             // target, and Ctrl+Shift+W on it has to reach ToggleWatchConversationFor to be told why
             // nothing was watched. An unavailable command's key is dropped without a word. The menu
-            // item still dims for it (HasWatchTarget).
+            // item is still unavailable for it (HasWatchTarget).
             // Deliberately reads the target without storing it: availability is asked on every key
             // press that matches, and must not mutate VM state or raise change notifications.
             isAvailable: () => _watchService != null && ResolveWatchTarget() is not null));
@@ -3675,7 +3761,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             await _localStore.PurgeFoldersForUnknownAccountsAsync(knownAccountIds);
             foreach (var (accountId, folders) in await _localStore.LoadFoldersAsync())
                 if (folders.Count > 0)
-                    _cachedFolders[accountId] = folders;   // NOT SetCachedFolders — nothing has connected yet
+                    HoldFolderList(accountId, folders);   // NOT SetCachedFolders — nothing has connected yet
         }
         catch (Exception ex)
         {
@@ -6781,6 +6867,23 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     public Task ShowTabMessageAsync(MessageTabViewModel tab) => LoadMessageAsync(tab.Summary, tab);
 
+    /// <summary>
+    /// Drops the message a tab is still loading, or it would open over the list: empty, as only a tab shows it, and
+    /// marked read. A message being opened from the list is no tab's, and goes on.
+    /// </summary>
+    private void DropTabLoad()
+    {
+        if (!_isLoadingTab) return;
+        _isLoadingTab = false;
+        Interlocked.Increment(ref _messageLoadVersion);
+        _messageLoadCts?.Cancel();
+        IsBusy = false;
+        // Deleting the message closes its tab too, and has said so here by now.
+        if (StatusText == LoadingMessageStatus) StatusText = string.Empty;
+    }
+
+    private const string LoadingMessageStatus = "Loading message…";
+
     private async Task LoadMessageAsync(MailMessageSummary summary, MessageTabViewModel? tab)
     {
         // An Outbox row has no server message behind it and no reading-pane form; Enter opens it in
@@ -6796,13 +6899,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
             SelectedAccount = Accounts.FirstOrDefault(a => a.Id == summary.AccountId) ?? SelectedAccount;
         if (SelectedAccount == null) return;
 
+        if (tab is null) LeaveTabForMessageFromList(summary);
         var opening = tab is null or { IsOpening: true };
 
         var loadVersion = Interlocked.Increment(ref _messageLoadVersion);
+        _isLoadingTab = tab != null;
         SelectedMessage = summary;
         MessageDetail   = null;
         IsMessageOpen   = false;
-        StatusText = "Loading message…";
+        StatusText = LoadingMessageStatus;
         IsBusy = true;
         try
         {
@@ -6911,7 +7016,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         finally
         {
             if (loadVersion == _messageLoadVersion)
+            {
+                _isLoadingTab = false;
                 IsBusy = false;
+            }
         }
     }
 
@@ -7705,37 +7813,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public bool CanActOnSelection() => CurrentMessageTarget().Messages.Count > 0;
 
     /// <summary>
-    /// Backs the Message menu's dimming — a property, because the menu binds to it. Recomputed as
-    /// the menu opens (<see cref="RefreshMessageTarget"/>), because a header selection changes it
+    /// Backs the File menu's dimming — a property, because the menu binds to it. (The Message menu has
+    /// <see cref="MessageMenu"/>.) Recomputed as the menu opens (<see cref="RefreshMessageTarget"/>), because a header selection changes it
     /// without changing <see cref="SelectedMessage"/>.
     /// </summary>
     [ObservableProperty]
     private bool _hasMessageTarget;
 
-    /// <summary>
-    /// Backs the dimming of the Message menu's Mark as Unread, which acts on the message being read even when
-    /// nothing is selected in the list (#1416). Recomputed as the menu opens.
-    /// </summary>
-    [ObservableProperty]
-    private bool _hasMarkUnreadTarget;
-
-    /// <summary>As <see cref="HasMarkUnreadTarget"/>, for Mark as Read, which from the folder tree can also mark
-    /// the whole folder.</summary>
-    [ObservableProperty]
-    private bool _hasMarkReadTarget;
-
-    private void RefreshReadStateTargets(MessageTarget target)
-    {
-        HasMarkUnreadTarget = target.Messages.Count > 0;
-        HasMarkReadTarget   = target.ForMarkAsRead(LoadedMessages).Count > 0;
-    }
-
-    /// <summary>Recomputes what the menus dim: <see cref="HasMessageTarget"/> and the two marks'.</summary>
+    /// <summary>Recomputes what the File menu and the message context menu dim.</summary>
     public void RefreshMessageTarget()
     {
         var target = CurrentMessageTarget();
         HasMessageTarget = target.Messages.Count > 0;
-        RefreshReadStateTargets(target);
         // A header selection changes the target without changing SelectedMessage, and with it the
         // account a new rule would be for (#678).
         CreateRuleFromMessageCommand.NotifyCanExecuteChanged();
@@ -7876,8 +7965,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             {
                 // The only way Watch fails for a conversation that is not already watched: the
                 // subject normalizes to empty. An empty key would match every blank-subject message
-                // in every account, so it is refused rather than silently stored. The menu item dims
-                // here (HasWatchTarget); the key, the palette and a message window's key reach this
+                // in every account, so it is refused rather than silently stored. The menu item is
+                // unavailable here (HasWatchTarget); the key, the palette and a message window's key reach this
                 // line and are told why, once, as a result.
                 SetStatusAndAnnounce("Cannot watch a conversation with no subject.");
                 return;
@@ -8504,7 +8593,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void SetReadState(IReadOnlyList<MailMessageSummary> messages, bool isRead, Action<string>? report)
     {
         var state = isRead ? "read" : "unread";
-        var targets = messages.Where(m => !IsOutboxRow(m) && !OpenedMessageService.IsOpenedMessage(m)).ToList();
+        var targets = ReadStateTargets(messages);
         if (targets.Count == 0)
         {
             Say(messages.Count == 0 ? "No message is selected."
@@ -8547,20 +8636,39 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private (List<MailMessageSummary> Rows, List<MailMessageSummary> Changing) ApplyReadState(
         IReadOnlyList<MailMessageSummary> targets, bool isRead)
     {
-        var asked = targets.Select(MessageDeduplicator.PerFolderKeyFor).ToHashSet(StringComparer.Ordinal);
-        // Messages as well: a server pass of All Mail or a saved view adds its rows to that alone.
-        var rows = _rawMessages.Union(Messages, ReferenceEqualityComparer.Instance).Cast<MailMessageSummary>()
-            .Where(m => asked.Contains(MessageDeduplicator.PerFolderKeyFor(m))).ToList();
-
-        var changing = rows.Concat(targets)
-            .DistinctBy(MessageDeduplicator.PerFolderKeyFor)
-            .Where(m => m.IsRead != isRead
-                        || (_marksNotSent.TryGetValue(MessageDeduplicator.PerFolderKeyFor(m), out var failed) && failed == isRead))
-            .ToList();
+        var rows = ReadStateRows(targets).ToList();
+        var changing = ReadStateChanges(rows, targets, isRead).ToList();
         foreach (var m in rows.Concat(targets))
             m.IsRead = isRead;
         return (rows, changing);
     }
+
+    /// <summary>Whether marking these would change anything: a message that has the state already, one in the
+    /// Outbox and an opened email file are left alone (see <see cref="SetReadState"/>).</summary>
+    private bool WouldChangeReadState(IReadOnlyList<MailMessageSummary> messages, bool isRead) =>
+        ReadStateTargets(messages) is { Count: > 0 } targets
+        && ReadStateChanges(ReadStateRows(targets), targets, isRead).Any();
+
+    private static List<MailMessageSummary> ReadStateTargets(IReadOnlyList<MailMessageSummary> messages) =>
+        messages.Where(m => !IsOutboxRow(m) && !OpenedMessageService.IsOpenedMessage(m)).ToList();
+
+    // The rows ApplyReadState returns. Worked out as they are asked for, as the changes below are: the Message
+    // menu only wants to know whether there is one, and a list can be long.
+    private IEnumerable<MailMessageSummary> ReadStateRows(IReadOnlyList<MailMessageSummary> targets)
+    {
+        var asked = targets.Select(MessageDeduplicator.PerFolderKeyFor).ToHashSet(StringComparer.Ordinal);
+        // Messages as well: a server pass of All Mail or a saved view adds its rows to that alone.
+        return _rawMessages.Union(Messages, ReferenceEqualityComparer.Instance).Cast<MailMessageSummary>()
+            .Where(m => asked.Contains(MessageDeduplicator.PerFolderKeyFor(m)));
+    }
+
+    // The messages ApplyReadState returns, before anything is set.
+    private IEnumerable<MailMessageSummary> ReadStateChanges(
+        IEnumerable<MailMessageSummary> rows, IReadOnlyList<MailMessageSummary> targets, bool isRead) =>
+        rows.Concat(targets)
+            .DistinctBy(MessageDeduplicator.PerFolderKeyFor)
+            .Where(m => m.IsRead != isRead
+                        || (_marksNotSent.TryGetValue(MessageDeduplicator.PerFolderKeyFor(m), out var failed) && failed == isRead));
 
     /// <summary>Marks a message read because it has just been opened, here or in its own window. Says nothing.</summary>
     internal void MarkOpened(MailMessageSummary summary)
@@ -10707,21 +10815,27 @@ public partial class MainViewModel : ObservableObject, IDisposable
             ? null : EmptyTrashAsksForAnotherAccount;
     }
 
+    /// <summary>Whose Trash Empty Trash would empty from where the user is, and whether that is the folder tree.
+    /// None when it can't be told. A search is refused before this is asked.</summary>
+    private (List<AccountModel> Accounts, bool InTree) AccountsToEmpty()
+    {
+        var (inTree, treeNode) = FolderTreePlaceRequested?.Invoke() ?? default;
+        // In the tree with nothing selected there is no account to act on. Never the open folder's:
+        // that is not where the user is.
+        var scope = inTree ? (treeNode is null ? null : EmptyTrashScopeForNode(treeNode, SavedViews, Accounts))
+            : EmptyTrashScope(SelectedFolder, SelectedAccount?.Id, SavedViews, Accounts);
+        return (scope is null ? [] : Accounts.Where(a => scope.Contains(a.Id)).ToList(), inTree);
+    }
+
     private async Task EmptyTrashOnceAsync()
     {
         // Read once, before anything is waited for: this is where the user was when they asked.
-        var (inTree, treeNode) = FolderTreePlaceRequested?.Invoke() ?? default;
         // Search results never empty anything, whatever the search covered: a search within All Inboxes
         // shows a few messages, and emptying every account's Trash from them was a surprise (#1289).
         var searching = IsSearchFiltering;
-        var scope = searching ? null
-            // In the tree with nothing selected there is no account to act on. Never the open folder's:
-            // that is not where the user is.
-            : inTree ? (treeNode is null ? null : EmptyTrashScopeForNode(treeNode, SavedViews, Accounts))
-            : EmptyTrashScope(SelectedFolder, SelectedAccount?.Id, SavedViews, Accounts);
-        var accountsToEmpty = scope is null ? [] : Accounts.Where(a => scope.Contains(a.Id)).ToList();
+        var (accountsToEmpty, inTree) = AccountsToEmpty();
         // A scope whose accounts are all gone (a saved view of a removed account) is refused the same way.
-        if (accountsToEmpty.Count == 0)
+        if (searching || accountsToEmpty.Count == 0)
         {
             // Search results, a contact's mail, the Outbox: none of them is an account's mail or all
             // of it, so which Trash is meant can't be told. Said in a box, as Delete Folder's refusals
@@ -12031,21 +12145,24 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// account are copied across and their originals put in their own account's Trash (#929). If the
     /// move stops partway, the messages that did move still leave the list, and the user is told how
     /// many went.
+    /// <paramref name="fromAnotherList"/> says that none of them is in the list on screen (a paste), so the
+    /// outcome is always spoken, by <paramref name="report"/> if there is one.
     /// </summary>
     public async Task<bool> MoveSelectedMessagesToFolderAsync(
         IReadOnlyList<MailMessageSummary> messages, MailFolderModel destination, bool moveFocus = true,
-        List<MailMessageSummary>? movedOut = null)
+        List<MailMessageSummary>? movedOut = null, bool fromAnotherList = false,
+        Action<string, AnnouncementCategory>? report = null)
     {
         if (messages.Count == 0) return false;
 
         if (AlreadyIn(messages, destination))
         {
-            SetStatusAndAnnounce(messages.Count == 1
+            SetStatusAndReport(messages.Count == 1
                 ? $"That message is already in {destination.DisplayName}."
-                : $"Those messages are already in {destination.DisplayName}.");
+                : $"Those messages are already in {destination.DisplayName}.", AnnouncementCategory.Result, report ?? Announce);
             return false;
         }
-        if (!CanTakeMessagesInto(messages, destination, move: true)) return false;
+        if (!CanTakeMessagesInto(messages, destination, move: true, report)) return false;
 
         var label  = messages.Count == 1 ? "message" : $"{messages.Count} messages";
         // A single move is silent, as a single delete is (#667): it would talk over the message being read.
@@ -12068,7 +12185,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 RememberMessageDestination(destination, copy: false);
                 _sounds?.Play(SoundEvent.MessageMoved);
                 var text = $"{moved.Count} {(moved.Count == 1 ? "message" : "messages")} moved to {DestinationLabel(messages, destination)}.";
-                if (Messages.Count == 0)
+                if (fromAnotherList)
+                    // A paste of messages cut in another folder: no row leaves this list and no next one is read
+                    // (#1518). Said at once, because the paste's own sync writes its count to the status bar next.
+                    SetStatusAndReport(text, AnnouncementCategory.MessageAction, report ?? Announce);
+                else if (Messages.Count == 0)
                     // As delete says it: no next row is being read, so there is nothing to interrupt, and "empty"
                     // is a state the user cannot otherwise get from a list that shows nothing.
                     SetStatus($"{text} Folder is now empty.", AnnouncementCategory.MessageAction);
@@ -12096,7 +12217,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (moved.Count > 0 || notRemoved.Count > 0) RefreshDestinationCounts(messages, destination);
             if (moved.Count == 0 && notRemoved.Count == 0)
             {
-                SetStatus($"Failed to move: {ex.Message}", AnnouncementCategory.Result);
+                SetStatusAndReport($"Failed to move: {ex.Message}", AnnouncementCategory.Result, report);
             }
             else
             {
@@ -12107,8 +12228,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     ? $" {notRemoved.Count} more {(notRemoved.Count == 1 ? "was" : "were")} copied there, but " +
                       $"{(notRemoved.Count == 1 ? "its original" : "their originals")} could not be removed: {ex.Message}"
                     : $" The rest could not be moved: {ex.Message}";
-                RemoveFiledRows(moved, moveFocus, () => SetStatus(
-                    $"Moved {moved.Count} of {messages.Count} messages to {where}.{rest}", AnnouncementCategory.Result));
+                RemoveFiledRows(moved, moveFocus, () => SetStatusAndReport(
+                    $"Moved {moved.Count} of {messages.Count} messages to {where}.{rest}", AnnouncementCategory.Result, report));
             }
         }
         finally
@@ -12125,18 +12246,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// Within one account this is the server's COPY; from another account each original is copied
     /// across (#929).
     /// </summary>
-    public async Task<bool> CopySelectedMessagesToFolderAsync(IReadOnlyList<MailMessageSummary> messages, MailFolderModel destination)
+    public async Task<bool> CopySelectedMessagesToFolderAsync(
+        IReadOnlyList<MailMessageSummary> messages, MailFolderModel destination,
+        Action<string, AnnouncementCategory>? report = null)
     {
         if (messages.Count == 0) return false;
 
         if (AlreadyIn(messages, destination))
         {
-            SetStatusAndAnnounce(messages.Count == 1
+            SetStatusAndReport(messages.Count == 1
                 ? $"That message is already in {destination.DisplayName}."
-                : $"Those messages are already in {destination.DisplayName}.");
+                : $"Those messages are already in {destination.DisplayName}.", AnnouncementCategory.Result, report ?? Announce);
             return false;
         }
-        if (!CanTakeMessagesInto(messages, destination, move: false)) return false;
+        if (!CanTakeMessagesInto(messages, destination, move: false, report)) return false;
 
         var label  = messages.Count == 1 ? "message" : $"{messages.Count} messages";
         StatusText = $"Copying {label}…";
@@ -12154,7 +12277,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
             RememberMessageDestination(destination, copy: true);
 
-            SetStatusAndAnnounce($"{messages.Count} {(messages.Count == 1 ? "message" : "messages")} copied to {DestinationLabel(messages, destination)}.");
+            SetStatusAndReport($"{messages.Count} {(messages.Count == 1 ? "message" : "messages")} copied to {DestinationLabel(messages, destination)}.",
+                AnnouncementCategory.Result, report ?? Announce);
             return true;
         }
         catch (Exception ex)
@@ -12163,11 +12287,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _sounds?.Play(SoundEvent.ActionFailed);
             // A Result, as a failed move is, so the failure is heard: setting the status text alone
             // spoke it only to someone with background status announcements on.
-            SetStatus(copied.Count == 0
+            SetStatusAndReport(copied.Count == 0
                 ? $"Failed to copy: {ex.Message}"
                 : $"Copied {copied.Count} of {messages.Count} messages to {DestinationLabel(messages, destination)}. " +
                   $"The rest could not be copied: {ex.Message}",
-                AnnouncementCategory.Result);
+                AnnouncementCategory.Result, report);
         }
         finally { IsBusy = false; }
         return false;
@@ -12187,12 +12311,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// destination's account cannot take messages from elsewhere (Microsoft 365 for now: Graph files a
     /// message created from its original as a draft).
     /// </summary>
-    private bool CanTakeMessagesInto(IReadOnlyList<MailMessageSummary> messages, MailFolderModel destination, bool move)
+    private bool CanTakeMessagesInto(IReadOnlyList<MailMessageSummary> messages, MailFolderModel destination, bool move,
+        Action<string, AnnouncementCategory>? report)
     {
         if (messages.All(m => m.AccountId == destination.AccountId) || _imap.CanAppendMessages(destination.AccountId))
             return true;
-        SetStatus($"Messages from another account cannot be {(move ? "moved" : "copied")} into " +
-                  $"{DestinationLabel(messages, destination)} yet.", AnnouncementCategory.Result);
+        SetStatusAndReport($"Messages from another account cannot be {(move ? "moved" : "copied")} into " +
+                           $"{DestinationLabel(messages, destination)} yet.", AnnouncementCategory.Result, report);
         _sounds?.Play(SoundEvent.ActionFailed);
         return false;
     }
@@ -12518,7 +12643,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private int _clipboardGeneration;
 
     /// <summary>True while a paste runs, so a held or repeated Ctrl+V cannot start a second one.</summary>
-    private bool _pasteInProgress;
+    [ObservableProperty]
+    private bool _isPasteInProgress;
 
     /// <summary>Cancels a copy's download of originals when a newer copy replaces it.</summary>
     private CancellationTokenSource? _messageStagingCts;
@@ -12534,22 +12660,27 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// clipboard as .eml files, so they paste into Explorer (saving them) or into a message being
     /// written (attaching them), as Outlook does.
     /// </summary>
-    public Task CopyMessagesToClipboardAsync(IReadOnlyList<MailMessageSummary> messages)
-        => PutMessagesOnClipboardAsync(messages, cut: false);
+    /// <param name="messages">What the command acts on.</param>
+    /// <param name="report">Speaks the outcome when the user is in a message; see <see cref="SetStatusAndReport"/>.</param>
+    public Task CopyMessagesToClipboardAsync(IReadOnlyList<MailMessageSummary> messages, Action<string, AnnouncementCategory>? report = null)
+        => PutMessagesOnClipboardAsync(messages, cut: false, report);
 
     /// <summary>
     /// Cuts messages: nothing moves yet. They move when pasted into a folder, as files do in
     /// Explorer, so a cut that is never pasted leaves everything where it was. Like a copy, they go on
     /// the Windows clipboard as .eml files; pasting those elsewhere never removes anything.
     /// </summary>
-    public Task CutMessagesToClipboardAsync(IReadOnlyList<MailMessageSummary> messages)
-        => PutMessagesOnClipboardAsync(messages, cut: true);
+    /// <inheritdoc cref="CopyMessagesToClipboardAsync"/>
+    public Task CutMessagesToClipboardAsync(IReadOnlyList<MailMessageSummary> messages, Action<string, AnnouncementCategory>? report = null)
+        => PutMessagesOnClipboardAsync(messages, cut: true, report);
 
-    private async Task PutMessagesOnClipboardAsync(IReadOnlyList<MailMessageSummary> messages, bool cut)
+    private async Task PutMessagesOnClipboardAsync(
+        IReadOnlyList<MailMessageSummary> messages, bool cut, Action<string, AnnouncementCategory>? report)
     {
         if (messages.Count == 0)
         {
-            // Reached from the Message menu with nothing selected; the keys are not available then.
+            // Reached from a list's context menu with nothing selected. The keys are not available then, nor is
+            // the Message menu's item.
             SetStatus(cut ? "Select messages to cut first." : "Select messages to copy first.", AnnouncementCategory.Result);
             return;
         }
@@ -12564,7 +12695,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         if (_clipboard == null)
         {
-            SetStatus(done, AnnouncementCategory.Result);
+            SetStatusAndReport(done, AnnouncementCategory.Result, report);
             return;
         }
 
@@ -12576,20 +12707,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             MessageClipboard.Clear();
             _messageClipboardToken = null;
-            SetStatus($"Could not {(cut ? "cut" : "copy")} the {(messages.Count == 1 ? "message" : "messages")}: " +
-                      "the clipboard is in use by another program. Try again.", AnnouncementCategory.Result);
+            SetStatusAndReport($"Could not {(cut ? "cut" : "copy")} the {(messages.Count == 1 ? "message" : "messages")}: " +
+                               "the clipboard is in use by another program. Try again.", AnnouncementCategory.Result, report);
             return;
         }
         _messageClipboardToken = token;
 
         if (_clipboardStaging == null)
         {
-            SetStatus(done, AnnouncementCategory.Result);
+            SetStatusAndReport(done, AnnouncementCategory.Result, report);
             return;
         }
         if (messages.Count > MaxMessagesCopiedAsFiles)
         {
-            SetStatus($"{done} Too many to copy as files too; you can paste them into a folder.", AnnouncementCategory.Result);
+            SetStatusAndReport($"{done} Too many to copy as files too; you can paste them into a folder.", AnnouncementCategory.Result, report);
             return;
         }
 
@@ -12605,10 +12736,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (cts.IsCancellationRequested || generation != _clipboardGeneration) return;
             var read = _clipboard.TryGetMarker(out var marker);
             if (read && marker != token) return;
-            SetStatus(read && _clipboard.SetFiles(paths, token)
+            SetStatusAndReport(read && _clipboard.SetFiles(paths, token)
                 ? done
                 : $"{done} They can be pasted into a folder, but not as files: the clipboard is in use by another program.",
-                AnnouncementCategory.Result);
+                AnnouncementCategory.Result, report);
         }
         catch (OperationCanceledException) { /* replaced by a newer copy, or shutting down */ }
         catch (Exception) when (generation != _clipboardGeneration)
@@ -12621,7 +12752,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // The copy still pastes into folders; only the files for other programs are missing.
             LogService.Log("CopyMessages/Stage", ex);
             var reason = ex is MessageOriginalUnavailableException ? ex.Message : "the original could not be downloaded.";
-            SetStatus($"{done} They can be pasted into a folder, but not as files: {reason}", AnnouncementCategory.Result);
+            SetStatusAndReport($"{done} They can be pasted into a folder, but not as files: {reason}", AnnouncementCategory.Result, report);
         }
         finally
         {
@@ -12732,6 +12863,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             MessageClipboard.Clear();
         return true;
     }
+
     /// <summary>
     /// Pastes the copied or cut messages into <paramref name="destination"/>: a copy runs Copy to
     /// Folder, a cut runs Move to Folder and is then cleared, so a second paste does not try to move
@@ -12739,22 +12871,27 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <paramref name="moveFocus"/> is false for a paste into the folder tree: focus stays on the folder the
     /// user pasted into rather than jumping back to the message list.
     /// </summary>
-    public async Task PasteMessagesAsync(MailFolderModel? destination, bool moveFocus = true)
+    /// <param name="report">Speaks the outcome when the user is in a message; see <see cref="SetStatusAndReport"/>.</param>
+    public async Task PasteMessagesAsync(
+        MailFolderModel? destination, bool moveFocus = true, Action<string, AnnouncementCategory>? report = null)
     {
         // A held or doubled Ctrl+V: the first paste is still downloading and adding messages one at a
         // time, and the cut is cleared only when it finishes, so a second would copy them all again.
-        if (_pasteInProgress) return;
-        _pasteInProgress = true;
-        try { await PasteMessagesCoreAsync(destination, moveFocus); }
-        finally { _pasteInProgress = false; }
+        if (IsPasteInProgress) return;
+        IsPasteInProgress = true;
+        try { await PasteMessagesCoreAsync(destination, moveFocus, report); }
+        finally { IsPasteInProgress = false; }
     }
 
-    private async Task PasteMessagesCoreAsync(MailFolderModel? destination, bool moveFocus)
+    private async Task PasteMessagesCoreAsync(
+        MailFolderModel? destination, bool moveFocus, Action<string, AnnouncementCategory>? report)
     {
         if (!ForgetCopyIfReplaced())
         {
             // It asks for a second try, which may meet the same thing.
-            SetStatusEvenIfUnchanged("Another program is using the clipboard. Try pasting again.", AnnouncementCategory.Result);
+            const string busy = "Another program is using the clipboard. Try pasting again.";
+            if (report == null) SetStatusEvenIfUnchanged(busy, AnnouncementCategory.Result);
+            else SetStatusAndReport(busy, AnnouncementCategory.Result, report);
             return;
         }
         var clip = MessageClipboard;
@@ -12762,18 +12899,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
         switch (plan)
         {
             case MessagePasteKind.Nothing:
-                SetStatus("Nothing to paste. Copy or cut messages first.", AnnouncementCategory.Result);
+                SetStatusAndReport("Nothing to paste. Copy or cut messages first.", AnnouncementCategory.Result, report);
                 return;
             case MessagePasteKind.NoDestination:
                 // All Inboxes, a saved view, a header in the folder tree: none of them is one folder
                 // the messages could go into.
-                SetStatus("Choose a folder to paste into.", AnnouncementCategory.Result);
+                SetStatusAndReport("Choose a folder to paste into.", AnnouncementCategory.Result, report);
                 return;
             case MessagePasteKind.SameFolder:
-                SetStatus(clip.Messages.Count == 1
+                SetStatusAndReport(clip.Messages.Count == 1
                     ? $"That message is already in {destination!.DisplayName}."
                     : $"Those messages are already in {destination!.DisplayName}.",
-                    AnnouncementCategory.Result);
+                    AnnouncementCategory.Result, report);
                 return;
         }
 
@@ -12790,12 +12927,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // racing the move would fail and report a failure nobody caused.
             CancelMessageStaging();
             _clipboardGeneration++;            var moved = new List<MailMessageSummary>();
-            var ok = await MoveSelectedMessagesToFolderAsync(toPaste, target, moveFocus, moved);
+            var ok = await MoveSelectedMessagesToFolderAsync(toPaste, target, moveFocus, moved,
+                fromAnotherList: !toPaste.Any(Messages.Contains), report);
             clip.Remove(moved);
             if (!ok) return;
             clip.Clear();
         }
-        else if (!await CopySelectedMessagesToFolderAsync(toPaste, target))
+        else if (!await CopySelectedMessagesToFolderAsync(toPaste, target, report))
         {
             return;
         }

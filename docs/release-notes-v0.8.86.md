@@ -1,11 +1,34 @@
 # QuickMail v0.8.86 Release Notes
 
+## Changed
+
+- Manage Views, Group Manager, Manage Flags, Pick Flag, Connection Diagnostics, the tab list and the sound gallery open with an item in their list already selected, usually the first. So does the Groups tab of the Address Book. (#1470)
+- In Group Manager, Enter in the New group name box creates a group. It renames the selected group only after you press F2 or choose Rename. Rename with nothing typed puts the group's name in the box for you to edit, and Escape cancels the edit. (#1470)
+
 ## Fixed
 
+- Closing a message's tab with Ctrl+W or its close button now puts you in the message that shows next, or on the closed message in the list if no message tab is left. It used to show no message and leave you in an empty page, where most keys did nothing. (#1489)
+- When you close the tab you are reading from the tab list (Ctrl+Shift+\`) and press Escape, you are now in the message that shows next, or in the message list. The keyboard used to do nothing there. (#1515)
+- In reading-pane mode, Ctrl+W closes the message you are reading. If you had opened it from the list while another message was open in a tab, Ctrl+W used to close that tab instead, and take away the message you were reading. Closing that tab from the tab list now leaves the message open too. (#1489)
+- If you arrow to another tab in the tab strip and go back to the message without pressing Enter, commands such as Ctrl+W act on the message you are reading. They used to act on the tab you had arrowed to. (#1523)
+- In reading-pane mode, after you close a tab's message with Escape, Ctrl+1 to Ctrl+8 can show it again. They used to do nothing. (#1489)
+- Ctrl+Alt+3 now goes to the message list when a message's tab is showing in Tab mode, and leaves the tab open. It used to do nothing. (#1517)
+- Close Other Tabs, chosen from the command palette while you are on the tab strip, now puts you in the message that is left. It used to leave you on the strip but not on a tab, and the arrow keys did nothing. (#1489)
+- Enter and Space on a tab's close button now close the tab. They used to show its message instead. (#1489)
+- If you close a tab or go back to the message list while a message is still loading, the message no longer opens over the list as an empty page. (#1489)
 - Paste Messages from the Message menu or the command palette goes to the folder you were in when you chose it. After you moved in the folder tree and then clicked in a message, it could move or copy the messages to the folder you had left in the tree. (#1511)
 - If another program is using the clipboard when you paste messages, QuickMail keeps the messages you cut or copied and asks you to try again. It used to say there was nothing to paste, and forget them. (#1511)
 - If another program is using the clipboard when QuickMail finishes copying messages, it says they can be pasted into a folder but not as files. It used to say nothing. (#1511)
+- In the Address Book, New Group (Ctrl+Shift+N) always goes to the box for the group's name when you use it on another tab. So does Rename Group in the command palette. If you had already been to the Groups tab, it could leave you outside the box. The letters you typed then acted as commands, and one of them asked to delete a group. (#1508)
+- In the lists of groups in the Address Book and Group Manager, F2, Delete, Alt+R and Alt+D act on the group you are on. After Ctrl+Up or Ctrl+Down, they could act on the selected group, which could be a different one. (#1470)
+- In Group Manager, you are on the next group after you delete one, and back on the group after you rename it. (#1470)
+- If the groups in the Address Book reload while you are in another window, you are still on your group when you come back. The arrow keys could stop working. (#1470)
+- If you type a group name that is already in use in the Address Book, the box stays open so you can change it. (#1470)
+- In the tab list, each row is read as the title of its tab. (#1470)
+- When you cut one message and paste it while you are in a message or in the message list, QuickMail now says that it moved, and to which folder. Copy Messages and Cut Messages, chosen from the Message menu while you are in a message, are confirmed there too. (#1518)
+- In Add to Address Book, screen readers read each address once, and an address with an underscore in it is shown and read in full. A name from QuickMail's code could be read before the address. (#1516)
 - When QuickMail can't check whether a mail server's certificate has been revoked, it now says so in plain words. Antivirus mail scanning, or a network that blocks the check, may be the cause, and the message says what to try. It used to show a technical error, or say only that you were offline. QuickMail still does not connect in this case. With more than one account, Send and Receive names the accounts that have this problem. The user guide has a new entry about it. (#1503)
+- When you click in an open message and then use a menu or the toolbar, or back out of a menu with Escape, you go back to the message, unless the command takes you somewhere else. You could end up in the folder tree or the message list instead, and the next command could act on something other than the open message. (#1473)
 
 ## Reporting Issues
 

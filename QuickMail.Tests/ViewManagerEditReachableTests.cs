@@ -602,6 +602,7 @@ public sealed class ViewManagerTabOrderTests
         try
         {
             var reason = ViewManagerWindow.FocusReason.StateChanged;
+            vm.SelectedView = null;                                                             // it opens on the first
             Assert.Same(Named<ListBox>(window, "ViewsList"), window.FocusTarget(reason));       // views, none selected
 
             vm.SelectedView = views[0];
@@ -960,7 +961,10 @@ public sealed class ViewManagerTabOrderTests
             Settle(window);
             var list = Named<ListBox>(window, "ViewsList");
             var create = Named<Button>(window, "CreateNewViewButton");
-            Assert.True(create.IsVisible);   // nothing selected yet
+            Assert.False(create.IsVisible);   // the first view is selected
+            vm.SelectedView = null;
+            Settle(window);
+            Assert.True(create.IsVisible);
 
             TabOrderWalker.StartAt(window, create, "CreateNewViewButton");
             Assert.True(create.MoveFocus(new TraversalRequest(FocusNavigationDirection.Previous)));
