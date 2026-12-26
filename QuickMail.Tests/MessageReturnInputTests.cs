@@ -80,17 +80,20 @@ public class MessageReturnInputTests
     {
         Run(app =>
         {
-            // Selected without opening it: the message stays open, and focus is what says where the user is.
-            app.FocusMessageRow(app.Messages[2]);
-            app.WaitUntil(() => app.FocusedMessage == app.Messages[2], "setup: the row did not take focus");
+            // To another row by key, which selects it, as coming back goes to the selected row.
+            app.FocusMessageRow(app.Messages[1]);
+            OsInput.PressKey(OsInput.VK_DOWN);
+            app.WaitUntil(() => app.FocusedMessage is { } at && at != app.Messages[1] && app.SelectedMessages.Contains(at),
+                          () => "setup: Down did not select a row; focus is on " + app.FocusedDescription);
             app.Settle();
+            var row = app.FocusedMessage;
 
             OpenAndClose(app, command);
 
-            app.WaitUntil(() => app.FocusedMessage == app.Messages[2],
+            app.WaitUntil(() => app.FocusedMessage == row,
                           () => "focus is not on the row; it is on " + app.FocusedDescription);
             app.Settle();
-            Assert.Equal(app.Messages[2], app.FocusedMessage);
+            Assert.Equal(row, app.FocusedMessage);
         });
     }
 
