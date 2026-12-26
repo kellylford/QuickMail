@@ -1000,7 +1000,8 @@ public partial class SettingsViewModel : ObservableObject
 
         private void UpdateCustomGesture()
         {
-            CustomGesture = GestureHelper.Format(_customKey, _customModifiers);
+            // Shown in the list and spoken; ToBinding writes the stored, English form.
+            CustomGesture = GestureHelper.FormatForDisplay(_customKey, _customModifiers);
         }
 
         /// <summary>True when this key is what runs the command now: the user's key, or the default when there is no override.</summary>

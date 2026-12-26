@@ -515,11 +515,11 @@
     <comment>Translates: _Message</comment>
   </data>
   <data name="MainWindow_EditAsNewMessage" xml:space="preserve">
-    <value>Bewerke_n als nieuw bericht</value>
+    <value>Bewerken als nieuw beri_cht</value>
     <comment>Translates: Edit a_s New Message</comment>
   </data>
   <data name="MainWindow_OpenInNewWindow" xml:space="preserve">
-    <value>_Openen in nieuw venster</value>
+    <value>Openen in nieu_w venster</value>
     <comment>Translates: Open _in New Window</comment>
   </data>
   <data name="MainWindow_OpenInNewTab" xml:space="preserve">
@@ -1095,7 +1095,7 @@
     <comment>Translates: Message List Fields…</comment>
   </data>
   <data name="MainWindow_CmdViewRowFieldsDesc" xml:space="preserve">
-    <value>Kiezen welke velden de regels in de berichtenlijst uitspreken, en in welke volgorde.</value>
+    <value>Kiezen welke velden QuickMail bij elke rij in de berichtenlijst voorleest, en in welke volgorde.</value>
     <comment>Translates: Choose which fields message list rows speak, and in what order.</comment>
   </data>
   <data name="MainWindow_CmdMailDelete" xml:space="preserve">
@@ -2611,7 +2611,7 @@
     <comment>Translates: Startup folder '{0}' was not found — showing All Mail.</comment>
   </data>
   <data name="MainVm_StartupViewGone" xml:space="preserve">
-    <value>Opstartweergave '{0}' bestaat niet meer. Alle e-mail wordt getoond.</value>
+    <value>Startweergave '{0}' bestaat niet meer. Alle e-mail wordt getoond.</value>
     <comment>Translates: The startup view '{0}' no longer exists — showing All Mail.</comment>
   </data>
   <data name="MainVm_StartupFolderUnavailable" xml:space="preserve">
@@ -3699,7 +3699,7 @@
     <comment>Translates: Turn off to stop delete, archive and move announcements from interrupting the next message.</comment>
   </data>
   <data name="Settings_WhichFieldsMessageListRowsSpeak" xml:space="preserve">
-    <value>Welke velden een regel in de berichtenlijst voorleest, en in welke volgorde, stel je in via Beeld → Velden in berichtenlijst.</value>
+    <value>Via Beeld → Velden in berichtenlijst kies je welke velden QuickMail per rij voorleest en in welke volgorde.</value>
     <comment>Translates: Which fields message list rows speak, and in what order, is set in View → Message List Fields.</comment>
   </data>
   <data name="Settings_MinutesBefore" xml:space="preserve">
@@ -3903,7 +3903,7 @@
     <comment>Translates: Comfortable</comment>
   </data>
   <data name="Settings_MoreSpaceAroundEachMessageRow" xml:space="preserve">
-    <value>Meer ruimte rond elke regel, zodat je makkelijker kunt meekijken.</value>
+    <value>Meer ruimte rond elke rij, zodat de berichtenlijst makkelijker te overzien is.</value>
     <comment>Translates: More space around each message row — easier visual scanning.</comment>
   </data>
   <data name="Settings_Compact" xml:space="preserve">
@@ -3915,7 +3915,7 @@
     <comment>Translates: Compact</comment>
   </data>
   <data name="Settings_TighterRowsMoreMessagesVisibleAt" xml:space="preserve">
-    <value>Smallere regels, zodat je meer berichten tegelijk ziet.</value>
+    <value>Minder ruimte per rij, zodat er meer berichten tegelijk in beeld passen.</value>
     <comment>Translates: Tighter rows — more messages visible at once.</comment>
   </data>
   <data name="Settings_OverridesTheColorsAndFontsChosen" xml:space="preserve">
@@ -4063,7 +4063,7 @@
     <comment>Translates: Forget People I've Sent To</comment>
   </data>
   <data name="SettingsVm_ForgetPeopleFailed" xml:space="preserve">
-    <value>Kon de mensen aan wie je stuurde niet vergeten. {0}</value>
+    <value>Kon de geschiedenis van ontvangers niet wissen. {0}</value>
     <comment>Translates: Couldn't forget the people you've sent to. {0}</comment>
   </data>
   <data name="SettingsVm_NoRecentFolders" xml:space="preserve">
@@ -6879,15 +6879,15 @@
     <comment>Translates: Value</comment>
   </data>
   <data name="Properties_Hint" xml:space="preserve">
-    <value>Druk op Enter of Ctrl+C om de geselecteerde regel te kopiëren.</value>
+    <value>Druk op Enter of Ctrl+C om de geselecteerde rij te kopiëren.</value>
     <comment>Translates: Press Enter or Ctrl+C to copy the selected row.</comment>
   </data>
   <data name="Properties_RowsCopied_One" xml:space="preserve">
-    <value>{0} regels gekopieerd</value>
+    <value>{0} rij gekopieerd</value>
     <comment>Translates: {0} rows copied</comment>
   </data>
   <data name="Properties_RowsCopied_Other" xml:space="preserve">
-    <value>{0} regels gekopieerd</value>
+    <value>{0} rijen gekopieerd</value>
     <comment>Translates: {0} rows copied</comment>
   </data>
   <data name="PropertiesVm_Copied" xml:space="preserve">
@@ -7307,7 +7307,7 @@
     <comment>Translates: Space</comment>
   </data>
   <data name="RowFieldsVm_Silent" xml:space="preserve">
-    <value>Er staan geen velden aan. Deze regel zou niets zeggen.</value>
+    <value>Er zijn geen velden ingeschakeld. Voor deze rij wordt niets voorgelezen.</value>
     <comment>Translates: No fields turned on — this row would be silent.</comment>
   </data>
   <data name="RowFieldsVm_NoteHasUnread" xml:space="preserve">
@@ -7315,7 +7315,7 @@
     <comment>Translates: Unread count or Unread of total is also on and already says there is unread mail. Turn this off to hear only the count.</comment>
   </data>
   <data name="RowFieldsVm_NoteCountWithHasUnread" xml:space="preserve">
-    <value>Heeft ongelezen staat ook aan, dus een regel met ongelezen e-mail zegt dat twee keer. Zet Heeft ongelezen uit om dit los te gebruiken.</value>
+    <value>'Heeft ongelezen' staat ook aan. Daardoor hoor je bij een rij met ongelezen e-mail twee keer dat er ongelezen berichten zijn. Zet 'Heeft ongelezen' uit om dit veld los te gebruiken.</value>
     <comment>Translates: Has unread is also on, so a row with unread mail says so twice. Turn Has unread off to use this on its own.</comment>
   </data>
   <data name="RowFieldsVm_NoteUnreadCount" xml:space="preserve">
@@ -10351,11 +10351,11 @@
     <comment>Translates: no date</comment>
   </data>
   <data name="CalendarVm_OpenHint_One" xml:space="preserve">
-    <value>Agenda. {0} komende afspraak. Blader met Pijl-omhoog en Pijl-omlaag. Druk op Enter om de geselecteerde afspraak te openen. Gebruik N voor een nieuwe afspraak, E om te bewerken en Delete om te verwijderen. Gebruik A voor de agendaweergave, D voor de dagweergave en W voor de weekweergave. Ga naar de vorige of volgende dag of week met Control plus Pijl-links of Control plus Pijl-rechts. Druk op Escape om terug te gaan naar de mappenlijst.</value>
+    <value>Agenda. {0} komende afspraak. Blader met Pijl-omhoog en Pijl-omlaag. Druk op Enter om de geselecteerde afspraak te openen. Gebruik N voor een nieuwe afspraak, E om te bewerken en Delete om te verwijderen. Gebruik A voor de planningweergave, D voor de dagweergave en W voor de weekweergave. Ga naar de vorige of volgende dag of week met Control plus Pijl-links of Control plus Pijl-rechts. Druk op Escape om terug te gaan naar de mappenlijst.</value>
     <comment>Translates: Calendar. {0} upcoming event. Use Up and Down arrows to browse. Press Enter to open. Press N for a new appointment, E to edit, Delete to remove. Press A for agenda, D for day, W for week; Control plus Left or Right to move between days or weeks. Press Escape to return to the folder list.</comment>
   </data>
   <data name="CalendarVm_OpenHint_Other" xml:space="preserve">
-    <value>Agenda. {0} komende afspraken. Blader met Pijl-omhoog en Pijl-omlaag. Druk op Enter om de geselecteerde afspraak te openen. Gebruik N voor een nieuwe afspraak, E om te bewerken en Delete om te verwijderen. Gebruik A voor de agendaweergave, D voor de dagweergave en W voor de weekweergave. Ga naar de vorige of volgende dag of week met Control plus Pijl-links of Control plus Pijl-rechts. Druk op Escape om terug te gaan naar de mappenlijst.</value>
+    <value>Agenda. {0} komende afspraken. Blader met Pijl-omhoog en Pijl-omlaag. Druk op Enter om de geselecteerde afspraak te openen. Gebruik N voor een nieuwe afspraak, E om te bewerken en Delete om te verwijderen. Gebruik A voor de planningweergave, D voor de dagweergave en W voor de weekweergave. Ga naar de vorige of volgende dag of week met Control plus Pijl-links of Control plus Pijl-rechts. Druk op Escape om terug te gaan naar de mappenlijst.</value>
     <comment>Translates: Calendar. {0} upcoming events. Use Up and Down arrows to browse. Press Enter to open. Press N for a new appointment, E to edit, Delete to remove. Press A for agenda, D for day, W for week; Control plus Left or Right to move between days or weeks. Press Escape to return to the folder list.</comment>
   </data>
   <data name="CalendarVm_PeriodCount_One" xml:space="preserve">
@@ -13335,7 +13335,7 @@
     <comment>Translates: Add a desktop shortcut for QuickMail?</comment>
   </data>
   <data name="MainWindow_Edit" xml:space="preserve">
-    <value>_Bewerken</value>
+    <value>Bewer_ken</value>
     <comment>Translates: _Edit</comment>
   </data>
   <data name="MainWindow_EditAppointmentName" xml:space="preserve">
@@ -18077,5 +18077,237 @@
   <data name="App_UnexpectedErrorLogged" xml:space="preserve">
     <value>Er is een onverwachte fout opgetreden. De details staan in het logboek.</value>
     <comment>Translates: An unexpected error occurred. The details are in the log.</comment>
+  </data>
+  <data name="AddAccount_DnsProviderSignsInWithGoogle" xml:space="preserve">
+    <value>Volgens de DNS-gegevens wordt de e-mail voor {0} afgeleverd bij {1}. Je meldt je voor dit e-mailadres aan via Google. Je hoeft hier geen wachtwoord in te vullen. Open Geavanceerde instellingen als je liever zelf servers invult.</value>
+    <comment>Translates: {0} delivers its mail to {1}, according to its DNS records. This address signs in with Google, so no password is needed. Open Advanced settings if you would rather enter your own servers.</comment>
+  </data>
+  <data name="AddAccount_DnsProviderSignsInWithMicrosoft" xml:space="preserve">
+    <value>Volgens de DNS-gegevens wordt de e-mail voor {0} afgeleverd bij {1}. Je meldt je voor dit e-mailadres aan via Microsoft. Je hoeft hier geen wachtwoord in te vullen. Open Geavanceerde instellingen als je liever zelf servers invult.</value>
+    <comment>Translates: {0} delivers its mail to {1}, according to its DNS records. This address signs in with Microsoft, so no password is needed. Open Advanced settings if you would rather enter your own servers.</comment>
+  </data>
+  <data name="AddAccount_SettingsFoundSignsInWithGoogle" xml:space="preserve">
+    <value>Instellingen gevonden voor {0}: {1} en {2}. Je meldt je voor dit e-mailadres aan via Google. Je hoeft hier geen wachtwoord in te vullen.</value>
+    <comment>Translates: Settings found for {0}: {1} and {2}. This address signs in with Google, so no password is needed.</comment>
+  </data>
+  <data name="AddAccount_SettingsFoundSignsInWithMicrosoft" xml:space="preserve">
+    <value>Instellingen gevonden voor {0}: {1} en {2}. Je meldt je voor dit e-mailadres aan via Microsoft. Je hoeft hier geen wachtwoord in te vullen.</value>
+    <comment>Translates: Settings found for {0}: {1} and {2}. This address signs in with Microsoft, so no password is needed.</comment>
+  </data>
+  <data name="Compose_ExitStopped" xml:space="preserve">
+    <value>Dit bericht kon niet worden opgeslagen, dus QuickMail is nog open.</value>
+    <comment>Translates: This message could not be saved, so QuickMail is still open.</comment>
+  </data>
+  <data name="Compose_ExitStoppedTitle" xml:space="preserve">
+    <value>Afsluiten</value>
+    <comment>Translates: Exit</comment>
+  </data>
+  <data name="Compose_NewMessageMenu" xml:space="preserve">
+    <value>_Nieuw bericht</value>
+    <comment>Translates: _New Message</comment>
+  </data>
+  <data name="Folder_AllMailName" xml:space="preserve">
+    <value>Alle e-mail</value>
+    <comment>Translates: All Mail</comment>
+  </data>
+  <data name="Folder_ImportantName" xml:space="preserve">
+    <value>Belangrijk</value>
+    <comment>Translates: Important</comment>
+  </data>
+  <data name="Folder_StarredName" xml:space="preserve">
+    <value>Met ster</value>
+    <comment>Translates: Starred</comment>
+  </data>
+  <data name="MainVm_DeletedFromTrashFor_One" xml:space="preserve">
+    <value>{0} bericht uit de prullenbak verwijderd voor {1}.</value>
+    <comment>Translates: {0} message deleted from trash for {1}.</comment>
+  </data>
+  <data name="MainVm_DeletedFromTrashFor_Other" xml:space="preserve">
+    <value>{0} berichten uit de prullenbak verwijderd voor {1}.</value>
+    <comment>Translates: {0} messages deleted from trash for {1}.</comment>
+  </data>
+  <data name="MainVm_EmptiedTrash" xml:space="preserve">
+    <value>Prullenbak geleegd.</value>
+    <comment>Translates: Emptied trash.</comment>
+  </data>
+  <data name="MainVm_EmptyTrashAsksForAnotherAccount" xml:space="preserve">
+    <value>QuickMail vraagt altijd om bevestiging als de mappenlijst en de geopende map bij verschillende accounts horen.</value>
+    <comment>Translates: QuickMail always asks when the folder tree and the folder you have open are for different accounts.</comment>
+  </data>
+  <data name="MainVm_EmptyTrashAsksWithNoFolder" xml:space="preserve">
+    <value>QuickMail vraagt altijd om bevestiging als er geen map open is.</value>
+    <comment>Translates: QuickMail always asks when no folder is open.</comment>
+  </data>
+  <data name="MainVm_EmptyTrashFailedFor" xml:space="preserve">
+    <value>Het legen van de prullenbak voor {0} is mislukt: {1}.</value>
+    <comment>Translates: Empty trash failed for {0}: {1}.</comment>
+  </data>
+  <data name="MainVm_EmptyTrashLineNone" xml:space="preserve">
+    <value>{0}: geen berichten</value>
+    <comment>Translates: {0}: no messages</comment>
+  </data>
+  <data name="MainVm_EmptyTrashReasonTrashChanged" xml:space="preserve">
+    <value>de huidige prullenbak is niet dezelfde map als die waarvoor je om bevestiging werd gevraagd</value>
+    <comment>Translates: its Trash folder is not the one you were asked about</comment>
+  </data>
+  <data name="MainVm_EmptyTrashReasonTrashUnknown" xml:space="preserve">
+    <value>de server gaf niet door welke map de prullenbak is</value>
+    <comment>Translates: the server did not say which folder is its Trash</comment>
+  </data>
+  <data name="MainVm_EmptyTrashTimedOutFor" xml:space="preserve">
+    <value>Prullenbak legen duurde te lang voor {0}.</value>
+    <comment>Translates: Empty trash timed out for {0}.</comment>
+  </data>
+  <data name="MainVm_MarkedUnread_One" xml:space="preserve">
+    <value>Bericht gemarkeerd als ongelezen.</value>
+    <comment>Translates: Marked message as unread.</comment>
+  </data>
+  <data name="MainVm_MarkedUnread_Other" xml:space="preserve">
+    <value>{0} berichten gemarkeerd als ongelezen.</value>
+    <comment>Translates: Marked {0} messages as unread.</comment>
+  </data>
+  <data name="MainVm_MessageAlreadyRead" xml:space="preserve">
+    <value>Het bericht is al gelezen.</value>
+    <comment>Translates: The message is already read.</comment>
+  </data>
+  <data name="MainVm_MessageAlreadyUnread" xml:space="preserve">
+    <value>Het bericht is al ongelezen.</value>
+    <comment>Translates: The message is already unread.</comment>
+  </data>
+  <data name="MainVm_MessageNotADraft" xml:space="preserve">
+    <value>Dat bericht is geen concept.</value>
+    <comment>Translates: That message is not a draft.</comment>
+  </data>
+  <data name="MainVm_MessageNotInOutbox" xml:space="preserve">
+    <value>Dat bericht staat niet in Postvak UIT.</value>
+    <comment>Translates: That message is not in the Outbox.</comment>
+  </data>
+  <data name="MainVm_MessagesAlreadyRead" xml:space="preserve">
+    <value>De berichten zijn al gelezen.</value>
+    <comment>Translates: The messages are already read.</comment>
+  </data>
+  <data name="MainVm_MessagesAlreadyUnread" xml:space="preserve">
+    <value>De berichten zijn al ongelezen.</value>
+    <comment>Translates: The messages are already unread.</comment>
+  </data>
+  <data name="MainVm_OutboxCannotBeMarkedRead" xml:space="preserve">
+    <value>Berichten in Postvak UIT kun je niet als gelezen markeren.</value>
+    <comment>Translates: Messages in the Outbox cannot be marked as read.</comment>
+  </data>
+  <data name="MainVm_OutboxCannotBeMarkedUnread" xml:space="preserve">
+    <value>Berichten in Postvak UIT kun je niet als ongelezen markeren.</value>
+    <comment>Translates: Messages in the Outbox cannot be marked as unread.</comment>
+  </data>
+  <data name="MainVm_TrashAlreadyEmptyAll" xml:space="preserve">
+    <value>De prullenbak van alle {0} accounts is al leeg.</value>
+    <comment>Translates: The Trash of all {0} accounts is already empty.</comment>
+  </data>
+  <data name="MainVm_TrashAlreadyEmptyBoth" xml:space="preserve">
+    <value>De prullenbak van beide accounts is al leeg.</value>
+    <comment>Translates: The Trash of both accounts is already empty.</comment>
+  </data>
+  <data name="MainVm_TrashAlreadyEmptyFor" xml:space="preserve">
+    <value>Prullenbak was al leeg voor {0}.</value>
+    <comment>Translates: Trash was already empty for {0}.</comment>
+  </data>
+  <data name="MainVm_TrashAlreadyEmptyOne" xml:space="preserve">
+    <value>De prullenbak van {0} is al leeg.</value>
+    <comment>Translates: The Trash of {0} is already empty.</comment>
+  </data>
+  <data name="MainVm_TrashEmptiedFor" xml:space="preserve">
+    <value>Prullenbak geleegd voor {0}.</value>
+    <comment>Translates: Trash emptied for {0}.</comment>
+  </data>
+  <data name="MainWindow_CmdMailMarkUnread" xml:space="preserve">
+    <value>Markeren als ongelezen</value>
+    <comment>Translates: Mark as Unread</comment>
+  </data>
+  <data name="MainWindow_CreateRuleFromMessage2" xml:space="preserve">
+    <value>Re_gel maken op basis van bericht…</value>
+    <comment>Translates: Create Ru_le from Message…</comment>
+  </data>
+  <data name="MainWindow_CreateRuleFromMessage2Name" xml:space="preserve">
+    <value>Regel maken op basis van bericht</value>
+    <comment>Translates: Create Rule from Message</comment>
+  </data>
+  <data name="MainWindow_Day" xml:space="preserve">
+    <value>_Dag</value>
+    <comment>Translates: Da_y</comment>
+  </data>
+  <data name="MainWindow_DayViewName" xml:space="preserve">
+    <value>Dag</value>
+    <comment>Translates: Day</comment>
+  </data>
+  <data name="MainWindow_MarkAsRead" xml:space="preserve">
+    <value>Markeren als geleze_n</value>
+    <comment>Translates: Mar_k as Read</comment>
+  </data>
+  <data name="MainWindow_MarkAsReadName" xml:space="preserve">
+    <value>Markeren als gelezen</value>
+    <comment>Translates: Mark as Read</comment>
+  </data>
+  <data name="MainWindow_MarkAsUnread" xml:space="preserve">
+    <value>Markeren als _ongelezen</value>
+    <comment>Translates: Mark as _Unread</comment>
+  </data>
+  <data name="MainWindow_MarkAsUnreadContext" xml:space="preserve">
+    <value>Markeren als _ongelezen</value>
+    <comment>Translates: Mark as Unr_ead</comment>
+  </data>
+  <data name="MainWindow_MarkAsUnreadName" xml:space="preserve">
+    <value>Markeren als ongelezen</value>
+    <comment>Translates: Mark as Unread</comment>
+  </data>
+  <data name="MainWindow_Month" xml:space="preserve">
+    <value>Ma_and</value>
+    <comment>Translates: M_onth</comment>
+  </data>
+  <data name="MainWindow_MonthViewName" xml:space="preserve">
+    <value>Maand</value>
+    <comment>Translates: Month</comment>
+  </data>
+  <data name="MainWindow_NoAppointments" xml:space="preserve">
+    <value>Geen afspraken</value>
+    <comment>Translates: No appointments</comment>
+  </data>
+  <data name="MainWindow_RemovingDiscardedDrafts" xml:space="preserve">
+    <value>Weggegooide concepten verwijderen</value>
+    <comment>Translates: Removing discarded drafts</comment>
+  </data>
+  <data name="MessageWindow_MarkAsUnread" xml:space="preserve">
+    <value>Markeren als _ongelezen</value>
+    <comment>Translates: Mark as _Unread</comment>
+  </data>
+  <data name="MessageWindow_MarkAsUnreadName" xml:space="preserve">
+    <value>Markeren als ongelezen</value>
+    <comment>Translates: Mark as Unread</comment>
+  </data>
+  <data name="MessageWindow_NewMessage" xml:space="preserve">
+    <value>_Nieuw bericht</value>
+    <comment>Translates: _New Message</comment>
+  </data>
+  <data name="MessageWindow_NewMessageName" xml:space="preserve">
+    <value>Nieuw bericht</value>
+    <comment>Translates: New Message</comment>
+  </data>
+  <data name="Settings_ConfirmBeforeEmptyingTrash" xml:space="preserve">
+    <value>Bevestiging vragen voor het legen van de pr_ullenbak</value>
+    <comment>Translates: Confirm before emptying _trash</comment>
+  </data>
+  <data name="Settings_ConfirmBeforeEmptyingTrashHelp" xml:space="preserve">
+    <value>Met meer dan één account vraagt QuickMail altijd om bevestiging als er geen map open is of als de mappenlijst en de geopende map bij verschillende accounts horen.</value>
+    <comment>Translates: With more than one account, QuickMail still asks if no folder is open, or if the folder tree and the folder you have open are for different accounts.</comment>
+  </data>
+  <data name="Settings_ConfirmBeforeEmptyingTrashName" xml:space="preserve">
+    <value>Bevestiging vragen voor het legen van de prullenbak</value>
+    <comment>Translates: Confirm before emptying trash</comment>
+  </data>
+  <data name="Settings_RecommendedEmptyingTrashCannotBeUndone" xml:space="preserve">
+    <value>Aanbevolen: het legen van de prullenbak kun je niet ongedaan maken. Met meer dan één account vraagt QuickMail altijd om bevestiging als er geen map open is of als de mappenlijst en de geopende map bij verschillende accounts horen.</value>
+    <comment>Translates: Recommended: emptying trash cannot be undone. With more than one account, QuickMail still asks if no folder is open, or if the folder tree and the folder you have open are for different accounts.</comment>
+  </data>
+  <data name="Gesture_SpaceKey" xml:space="preserve">
+    <value>Spatie</value>
+    <comment>Translates: Space</comment>
   </data>
 </root>

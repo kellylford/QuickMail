@@ -391,43 +391,40 @@ public class SpecialFolderNamesTests : IDisposable
 
     // ── Gmail's All Mail, Important and Starred ───────────────────────────────────────────────────
     //
-    // Worded by the same rule, but Dutch has no words for them yet: the translator hasn't been asked.
-    // The pseudo-language (qps-ploc, every string wrapped in ⟦ ⟧, built with the app) stands in for a
-    // language that has them.
+    // Worded by the same rule. The Dutch is the translator's, from batch 4 (#1288, 2026-12-26). The
+    // pseudo-language (qps-ploc, every string wrapped in ⟦ ⟧, built with the app) is checked too.
 
     private static T Pseudo<T>(Func<T> body) => InUi("qps-ploc", body);
 
-    public static TheoryData<SpecialFolderKind, string, string> GmailNames => new()
+    public static TheoryData<SpecialFolderKind, string, string, string> GmailNames => new()
     {
-        { SpecialFolderKind.AllMail,   "All Mail",  "⟦All Mail⟧" },
-        { SpecialFolderKind.Important, "Important", "⟦Important⟧" },
-        { SpecialFolderKind.Starred,   "Starred",   "⟦Starred⟧" },
-        { SpecialFolderKind.AllMail,   "all mail",  "⟦All Mail⟧" },   // any letter case
+        { SpecialFolderKind.AllMail,   "All Mail",  "⟦All Mail⟧",  "Alle e-mail" },
+        { SpecialFolderKind.Important, "Important", "⟦Important⟧", "Belangrijk" },
+        { SpecialFolderKind.Starred,   "Starred",   "⟦Starred⟧",   "Met ster" },
+        { SpecialFolderKind.AllMail,   "all mail",  "⟦All Mail⟧",  "Alle e-mail" },   // any letter case
     };
 
     [Fact]
-    public void GmailsFoldersHaveNoDutchYet()
+    public void GmailsFoldersHaveTheTranslatorsDutch()
     {
         Assert.Equal(["All Mail", "Important", "Starred"], English(() => new[]
             { Strings.Folder_AllMailName, Strings.Folder_ImportantName, Strings.Folder_StarredName }));
-        // Never invented: they stay English in Dutch until the translator sends the words.
-        Assert.Equal(["All Mail", "Important", "Starred"], Dutch(() => new[]
+        Assert.Equal(["Alle e-mail", "Belangrijk", "Met ster"], Dutch(() => new[]
             { Strings.Folder_AllMailName, Strings.Folder_ImportantName, Strings.Folder_StarredName }));
-        // The pseudo-language is built and has them, so the tests below prove the wording.
         Assert.Equal("⟦All Mail⟧", Pseudo(() => Strings.Folder_AllMailName));
     }
 
     [Theory]
     [MemberData(nameof(GmailNames))]
-    public void AGmailFolderIsWordedWhenTheLanguageHasTheWord(SpecialFolderKind kind, string name, string worded)
+    public void AGmailFolderIsWordedWhenTheLanguageHasTheWord(SpecialFolderKind kind, string name, string worded, string dutch)
     {
         var folder = Imap("[Gmail]/" + name, name, kind);
         Assert.Equal(worded, Pseudo(() => folder.ShownName));
         Assert.Equal("[Gmail]/" + worded, Pseudo(() => FolderPaths.Build(folder, new Dictionary<string, MailFolderModel>())));
-        // English and Dutch (no word yet) show the server's name.
+        Assert.Equal(dutch, Dutch(() => folder.ShownName));
+        Assert.Equal("[Gmail]/" + dutch, Dutch(() => FolderPaths.Build(folder, new Dictionary<string, MailFolderModel>())));
+        // English shows the server's name.
         Assert.Equal(name, English(() => folder.ShownName));
-        Assert.Equal(name, Dutch(() => folder.ShownName));
-        Assert.Equal("[Gmail]/" + name, Dutch(() => FolderPaths.Build(folder, new Dictionary<string, MailFolderModel>())));
         // Stored names never change.
         Assert.Equal(name, folder.DisplayName);
         Assert.Equal("[Gmail]/" + name, folder.FullName);
@@ -436,8 +433,7 @@ public class SpecialFolderNamesTests : IDisposable
     [Fact]
     public void AGmailAccountInDutchWordsWhatItHasWordsFor()
     {
-        // As Gmail lists its folders. The Inbox and Sent Mail read in Dutch; All Mail, Important and
-        // Starred keep Gmail's names until the translator sends Dutch for them.
+        // As Gmail lists its folders. Every one of them reads in Dutch.
         var account = Guid.NewGuid();
         MailFolderModel F(string path, string name, SpecialFolderKind kind) => new()
         {
@@ -452,9 +448,9 @@ public class SpecialFolderNamesTests : IDisposable
             F("[Gmail]/Starred", "Starred", SpecialFolderKind.Starred),
         };
         Dutch(() => { FolderPaths.DecideSpecialNames(folders); return 0; });
-        Assert.Equal(["Postvak IN", "All Mail", "Important", "Verzonden items", "Starred"],
+        Assert.Equal(["Postvak IN", "Alle e-mail", "Belangrijk", "Verzonden items", "Met ster"],
             Dutch(() => folders.Select(f => f.ShownName).ToArray()));
-        Assert.Equal("Starred", Dutch(() => FolderPaths.Shown("[Gmail]/Starred", "Starred", folders)));
+        Assert.Equal("Met ster", Dutch(() => FolderPaths.Shown("[Gmail]/Starred", "Starred", folders)));
 
         Pseudo(() => { FolderPaths.DecideSpecialNames(folders); return 0; });
         Assert.Equal(["⟦Inbox⟧", "⟦All Mail⟧", "⟦Important⟧", "⟦Sent⟧", "⟦Starred⟧"],

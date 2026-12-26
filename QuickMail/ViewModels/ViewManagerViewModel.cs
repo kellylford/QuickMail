@@ -92,8 +92,13 @@ public partial class ViewManagerViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     private string _editName = string.Empty;
 
+    /// <summary>The view's shortcut in its stored, English form ("Ctrl+Space"), as saved.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EditHotkeyDisplay))]
     private string _editHotkey = string.Empty;
+
+    /// <summary>The view's shortcut as shown ("Ctrl+Spatie" in Dutch). Display only; never saved.</summary>
+    public string EditHotkeyDisplay => GestureHelper.ToDisplay(EditHotkey);
 
     // EditIsDefault (and SavedView.IsDefault behind it) was removed in #516. A startup folder is a
     // folder, set from the folder tree or Settings > Startup — not a flag on a saved view the user

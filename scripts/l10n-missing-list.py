@@ -283,7 +283,8 @@ def main():
         head += [f"{n} strings. Write the Dutch after the arrow and keep the key in backticks.", ""]
         (OUT / fname).write_text("\n".join(head + body).rstrip() + "\n", encoding="utf-8", newline="\n")
 
-    listing = "\n".join(f"- [{t}]({f}): {n}" for f, t, n, _, _ in results)
+    listing = ("\n".join(f"- [{t}]({f}): {n}" for f, t, n, _, _ in results)
+               or "None right now: every string has Dutch.")
     readme = f"""# Strings that still need Dutch
 
 These files list every QuickMail string that has no Dutch yet, one per line, grouped by window or
