@@ -70,7 +70,7 @@ this file and the code win.
     `l10n/gmail-folder-names`): keys `Folder_AllMailName`, `Folder_ImportantName` and
     `Folder_StarredName`. The translator's Dutch arrived in batch 4 (2026-12-26): "Alle e-mail",
     "Belangrijk" and "Met ster". The All Mail folder's Dutch is the same words as QuickMail's own
-    All Mail view (`MainVm_AllMail`), which the note to the translator pointed out; it is their
+    All Mail view (`MainVm_AllMail`), which the context line in the missing list pointed out; it is their
     choice and was applied as sent. Tests prove the wording with the pseudo-language (qps-ploc),
     which has a value for every key.
   - Worded only when the UI language has a translation (its value differs from the English).
@@ -435,9 +435,9 @@ Follow the maintainer's test-build standard, `TEST-BUILDS.md` in their projects 
 first.
 
 1. **Where it goes.** The version is `<Version>` in `QuickMail/QuickMail.csproj` on l10n/main
-   after the sync (0.8.85 on 2026-12-21). Builds from main share that version's folder:
-   `OneDrive\testing\quickmail\0.8.85\` already has bld01. Take the next free `bldNN`,
-   and fail rather than reuse a folder that exists.
+   (0.8.85 on 2026-12-26; main is 0.8.86, so a build made after the next sync goes under
+   `0.8.86\`). Builds from main share that version's folder, so list the folder first, take
+   the next free `bldNN`, and fail rather than reuse a folder that exists.
 2. **Scan for English first.** Sync main if it has moved. In the vmtest VM (load the vmtest
    skill), run the app with `--pseudoLocale` and a test profile, open each window, and run
    `scripts/find-english.ps1`. Fix any English left in code first.

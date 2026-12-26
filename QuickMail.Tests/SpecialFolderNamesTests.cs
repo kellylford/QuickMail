@@ -425,6 +425,7 @@ public class SpecialFolderNamesTests : IDisposable
         Assert.Equal("[Gmail]/" + dutch, Dutch(() => FolderPaths.Build(folder, new Dictionary<string, MailFolderModel>())));
         // English shows the server's name.
         Assert.Equal(name, English(() => folder.ShownName));
+        Assert.Equal("[Gmail]/" + name, English(() => FolderPaths.Build(folder, new Dictionary<string, MailFolderModel>())));
         // Stored names never change.
         Assert.Equal(name, folder.DisplayName);
         Assert.Equal("[Gmail]/" + name, folder.FullName);
