@@ -12682,7 +12682,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             // Reached from a list's context menu with nothing selected. The keys are not available then, nor is
             // the Message menu's item.
-            SetStatus(cut ? "Select messages to cut first." : "Select messages to copy first.", AnnouncementCategory.Result);
+            SetStatusAndReport(cut ? "Select messages to cut first." : "Select messages to copy first.", AnnouncementCategory.Result, report);
             return;
         }
 

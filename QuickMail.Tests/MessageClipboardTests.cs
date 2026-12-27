@@ -250,6 +250,20 @@ public class MessageClipboardTests
             f.Announced.Announced.Where(a => a.Text == said));
     }
 
+    [Theory]
+    [InlineData(false, "Select messages to copy first.")]
+    [InlineData(true, "Select messages to cut first.")]
+    public async Task WithNothingSelectedTheReasonIsSaidEachTime(bool cut, string said)
+    {
+        var f = await Fixture.CreateAsync();
+
+        for (var i = 0; i < 2; i++)
+            await (cut ? f.Vm.CutMessagesToClipboardAsync([]) : f.Vm.CopyMessagesToClipboardAsync([]));
+
+        Assert.Equal([(said, AnnouncementCategory.Result), (said, AnnouncementCategory.Result)],
+            f.Announced.Announced.Where(a => a.Text == said));
+    }
+
     [Fact]
     public async Task PastingNothingTwiceIsSaidEachTime()
     {
