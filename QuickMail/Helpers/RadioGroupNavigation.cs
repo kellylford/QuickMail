@@ -25,9 +25,11 @@ namespace QuickMail.Helpers;
 /// </para>
 ///
 /// <para>
-/// Only arrow keys select. Focus entering the group from the keyboard, by any route, lands on the
-/// button that is already checked without changing it, so tabbing through a settings page never
-/// silently rewrites a setting; see <see cref="OnContainerPreviewGotKeyboardFocus"/>.
+/// Only arrow keys select. Focus entering the group by Tab, Shift+Tab, Ctrl+Tab to its tab page or
+/// the access key of its group box lands on the button that is already checked without changing
+/// it, so tabbing through a settings page never silently rewrites a setting; see
+/// <see cref="OnContainerChecked"/> and <see cref="OnContainerPreviewGotKeyboardFocus"/>. A
+/// button's own access key focuses and chooses that button.
 /// </para>
 ///
 /// <para>
@@ -61,11 +63,13 @@ public static class RadioGroupNavigation
         container.PreviewKeyDown -= OnContainerPreviewKeyDown;
         container.RemoveHandler(ToggleButton.CheckedEvent, CheckedHandler);
         container.PreviewGotKeyboardFocus -= OnContainerPreviewGotKeyboardFocus;
+        container.IsEnabledChanged -= OnContainerIsEnabledChanged;
         if (e.NewValue is true)
         {
             container.PreviewKeyDown += OnContainerPreviewKeyDown;
             container.AddHandler(ToggleButton.CheckedEvent, CheckedHandler);
             container.PreviewGotKeyboardFocus += OnContainerPreviewGotKeyboardFocus;
+            container.IsEnabledChanged += OnContainerIsEnabledChanged;
 
             // One stop for Ctrl+Tab traversal too, as TabNavigation="Once" makes it one for Tab.
             // WPF reads ControlTabNavigation instead of TabNavigation for any traversal made while
@@ -79,35 +83,36 @@ public static class RadioGroupNavigation
     }
 
     /// <summary>
-    /// Whether the focus change now happening came from the keyboard. Only keyboard entry is sent
-    /// to the checked button; a click on another button must still focus and choose that button.
-    /// Tests pin it, since only real keystrokes set the input manager's most recent device; nothing
-    /// in the app assigns it.
+    /// Whether the focus change now happening is Tab or Shift+Tab traversal: the keyboard was the
+    /// last input and Tab is down. Only that is sent to the checked button. A click, a button's own
+    /// access key and a screen reader's UI Automation SetFocus on a particular button all go to that
+    /// button, as they do in a native radio group. Tests pin it, since only real keystrokes set the
+    /// input manager's most recent device and the key state; nothing in the app assigns it.
     /// </summary>
-    internal static Func<bool> FocusFromKeyboard { get; set; } =
-        () => InputManager.Current.MostRecentInputDevice is KeyboardDevice;
+    internal static Func<bool> TabNavigationInProgress { get; set; } =
+        () => InputManager.Current.MostRecentInputDevice is KeyboardDevice && Keyboard.IsKeyDown(Key.Tab);
 
     /// <summary>
-    /// Focus entering the group from outside it goes to the checked button, as it does in a native
-    /// radio group (issue #1531). This is the one rule for every way in: Tab and Shift+Tab, Ctrl+Tab
-    /// to the tab the group is on, the access key of the group box around it, and a Tab entry WPF
-    /// remembered from before the choice changed.
+    /// Tab or Shift+Tab entering the group from outside it goes to the checked button, as it does in
+    /// a native radio group (issue #1531), even where WPF's remembered entry is stale.
     ///
     /// <para>
-    /// Before this, where the group was entered depended on WPF's remembered entry alone. Measured
-    /// with real keys in Settings: Ctrl+Tab to the Windowing tab put focus on "Reading pane, not
+    /// Where a group is entered normally comes from the entry WPF remembers for a
+    /// <c>TabNavigation="Once"</c> container, which <see cref="OnContainerChecked"/> and
+    /// <see cref="OnContainerIsEnabledChanged"/> keep on the checked button for Tab, for Ctrl+Tab to
+    /// the group's tab page, and for the access key of the group box around it. Measured with real
+    /// keys in Settings before that: Ctrl+Tab to the Windowing tab put focus on "Reading pane, not
     /// checked" while Window was the saved choice; Tab came back there afterwards, and one Down
-    /// Arrow silently changed the choice. Ctrl+Tab is put right by the remembered Ctrl+Tab entry
-    /// (see <see cref="OnSelectionFollowsFocusChanged"/>), not here: TabControl gives focus to the
-    /// tab itself when the move into the page is refused, so a refusal here would leave focus on the
-    /// tab. This rule catches every other entry WPF would make at an unchecked button.
+    /// Arrow silently changed the choice. This rule is the backstop for Tab when the remembered entry
+    /// is not the checked button anyway. It is not used for Ctrl+Tab: TabControl gives focus to the
+    /// tab itself when the move into the page is refused.
     /// </para>
     ///
     /// <para>
     /// The change is cancelled before it happens and focus is put on the checked button instead, so
     /// the button focus was heading for never gets a focus event and nothing is said about it. With
     /// nothing checked, focus goes where WPF sends it. Moving between buttons inside the group
-    /// (arrows) is not entering it and is left alone, as is focus from the mouse.
+    /// (arrows) is not entering it and is left alone.
     /// </para>
     /// </summary>
     private static void OnContainerPreviewGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
@@ -115,7 +120,7 @@ public static class RadioGroupNavigation
         if (e.Handled || sender is not DependencyObject container) return;
         if (e.NewFocus is not RadioButton target || target.IsChecked == true) return;
         if (e.OldFocus is DependencyObject old && IsInside(container, old)) return;   // moving within the group
-        if (!FocusFromKeyboard()) return;
+        if (!TabNavigationInProgress()) return;
 
         var checkedButton = FindCheckedButton(container, target.GroupName);
         if (checkedButton is null || ReferenceEquals(checkedButton, target)) return;
@@ -125,21 +130,19 @@ public static class RadioGroupNavigation
     }
 
     /// <summary>
-    /// Keeps focus with the choice when a button is chosen while another button of the group has
-    /// focus. That happens when a button's own access key chooses it as focus enters the group: the
-    /// access key first focuses the button, which <see cref="OnContainerPreviewGotKeyboardFocus"/>
-    /// sends to the button that was checked, and then checks the button it belongs to.
+    /// A group enabled again is entered at its checked button. While the group was disabled its
+    /// choice could change without the entry being remembered (a disabled button is no place to
+    /// enter), so the entry is set again here once its buttons can take focus.
     /// </summary>
-    private static void FollowTheChoice(DependencyObject container, RadioButton chosen)
+    private static void OnContainerIsEnabledChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        if (Keyboard.FocusedElement is RadioButton focused
-            && !ReferenceEquals(focused, chosen)
-            && focused.GroupName == chosen.GroupName
-            && IsInside(container, focused)
-            && chosen.Visibility == Visibility.Visible)
-        {
-            chosen.Focus();
-        }
+        if (e.NewValue is not true || sender is not DependencyObject container) return;
+        // WPF raises this before it passes IsEnabled on to the buttons, so they still read as
+        // disabled here; the walk does not ask.
+        var buttons = new List<RadioButton>();
+        CollectRadioButtons(container, groupName: null, buttons, enabledOnly: false);
+        var checkedButton = buttons.Find(rb => rb.IsChecked == true);
+        if (checkedButton is not null) RememberAsTabEntry(container, checkedButton);
     }
 
     // Up the logical tree, like the rest of this class (it exists before the group is rendered),
@@ -167,7 +170,7 @@ public static class RadioGroupNavigation
     private static readonly RoutedEventHandler CheckedHandler = OnContainerChecked;
 
     /// <summary>
-    /// Keeps Tab arriving at the checked button. A group container is
+    /// Keeps Tab, Ctrl+Tab and the group box's access key arriving at the checked button. A group container is
     /// <c>TabNavigation="Once"</c>, and WPF enters such a container at the element that last had
     /// focus inside it, not at the checked button. Those are the same while arrowing (arrows check
     /// what they focus), but not when the checked button changes some other way — through a
@@ -180,7 +183,6 @@ public static class RadioGroupNavigation
         if (sender is DependencyObject container && e.OriginalSource is RadioButton { IsEnabled: true } rb)
         {
             RememberAsTabEntry(container, rb);
-            FollowTheChoice(container, rb);
         }
     }
 
@@ -271,7 +273,8 @@ public static class RadioGroupNavigation
 
     // Walks the logical tree, not the visual tree: logical children exist as soon as the XAML is
     // parsed, while visual children of a templated control only appear once it has been rendered.
-    private static void CollectRadioButtons(DependencyObject parent, string groupName, List<RadioButton> found)
+    private static void CollectRadioButtons(
+        DependencyObject parent, string? groupName, List<RadioButton> found, bool enabledOnly = true)
     {
         foreach (var child in LogicalTreeHelper.GetChildren(parent))
         {
@@ -279,12 +282,12 @@ public static class RadioGroupNavigation
             {
                 // Visibility rather than IsVisible: IsVisible is false for anything not yet
                 // rendered, which would make the group empty in a window that has not been shown.
-                if (rb.GroupName == groupName && rb.IsEnabled && rb.Visibility == Visibility.Visible)
+                if ((groupName is null || rb.GroupName == groupName) && (rb.IsEnabled || !enabledOnly) && rb.Visibility == Visibility.Visible)
                     found.Add(rb);
                 continue;   // a radio button never nests another one
             }
             if (child is DependencyObject node)
-                CollectRadioButtons(node, groupName, found);
+                CollectRadioButtons(node, groupName, found, enabledOnly);
         }
     }
 }

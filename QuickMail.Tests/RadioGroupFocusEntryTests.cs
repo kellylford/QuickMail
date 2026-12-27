@@ -254,13 +254,20 @@ public class RadioGroupFocusEntryTests
             Assert.True(InputTestWindow.PumpUntil(() => windowButton.IsKeyboardFocused), $"Alt+M: focus on {Focused()}");
 
             // A button's own access key from outside the group chooses that button, and focus goes
-            // with it: Alt+P is "Reading _pane", Alt+W is "_Window".
+            // with it: Alt+P is "Reading _pane", Alt+W is "_Window". Focus goes straight there, never
+            // by way of the old choice, which a screen reader would speak first.
             Keyboard.Focus(tab);
             Assert.True(InputTestWindow.PumpUntil(() => tab.IsKeyboardFocused), "setup: the tab never got focus");
             var readingPane = Button(buttons, "Reading pane");
+            var focusedOnTheWay = new List<string>();
+            KeyboardFocusChangedEventHandler record = (_, e) =>
+                focusedOnTheWay.Add(e.NewFocus is FrameworkElement fe ? TabOrderWalker.Describe(fe) : "nothing");
+            window.AddHandler(Keyboard.GotKeyboardFocusEvent, record, handledEventsToo: true);
             OsInput.PressAltKey(0x50);   // P
             Assert.True(InputTestWindow.PumpUntil(() => readingPane.IsKeyboardFocused && vm.MessageOpenMode == "readingPane"),
                 $"Alt+P: mode {vm.MessageOpenMode}, focus on {Focused()}");
+            window.RemoveHandler(Keyboard.GotKeyboardFocusEvent, record);
+            Assert.Single(focusedOnTheWay);
             OsInput.PressAltKey(0x57);   // W
             Assert.True(InputTestWindow.PumpUntil(() => windowButton.IsKeyboardFocused && vm.MessageOpenMode == "window"),
                 $"Alt+W: mode {vm.MessageOpenMode}, focus on {Focused()}");

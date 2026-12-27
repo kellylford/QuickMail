@@ -216,10 +216,10 @@ public class RadioGroupNavigationTests
 
     /// <summary>Raises the preview of focus moving from <paramref name="from"/> to <paramref name="to"/>;
     /// true if the group took the move over.</summary>
-    private static bool EnterFocus(IInputElement? from, RadioButton to, bool fromKeyboard = true)
+    private static bool EnterFocus(IInputElement? from, RadioButton to, bool byTab = true)
     {
-        var previous = RadioGroupNavigation.FocusFromKeyboard;
-        RadioGroupNavigation.FocusFromKeyboard = () => fromKeyboard;
+        var previous = RadioGroupNavigation.TabNavigationInProgress;
+        RadioGroupNavigation.TabNavigationInProgress = () => byTab;
         try
         {
             var args = new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, from, to)
@@ -229,7 +229,7 @@ public class RadioGroupNavigationTests
             to.RaiseEvent(args);
             return args.Handled;
         }
-        finally { RadioGroupNavigation.FocusFromKeyboard = previous; }
+        finally { RadioGroupNavigation.TabNavigationInProgress = previous; }
     }
 
     [StaFact]
@@ -238,7 +238,7 @@ public class RadioGroupNavigationTests
         var (_, buttons, outside) = BuildEntryGroup(checkedIndex: 2);
 
         Assert.True(EnterFocus(outside, buttons[0]));
-        Assert.True(EnterFocus(null, buttons[1]));       // from nowhere, as Ctrl+Tab's move can be
+        Assert.True(EnterFocus(null, buttons[1]));       // from nowhere
         Assert.True(buttons[2].IsChecked);               // entering never changes the choice
         Assert.False(buttons[0].IsChecked);
     }
@@ -261,12 +261,13 @@ public class RadioGroupNavigationTests
     }
 
     [StaFact]
-    public void FocusFromTheMouseIsLeftAlone()
+    public void FocusNotMovedByTabIsLeftAlone()
     {
-        // A click on another button must focus and choose that button.
+        // A click, a button's own access key and a screen reader's UI Automation SetFocus each
+        // focus the button they name, as in a native radio group.
         var (_, buttons, outside) = BuildEntryGroup(checkedIndex: 2);
 
-        Assert.False(EnterFocus(outside, buttons[0], fromKeyboard: false));
+        Assert.False(EnterFocus(outside, buttons[0], byTab: false));
     }
 
     [StaFact]
@@ -289,13 +290,16 @@ public class RadioGroupNavigationTests
     [StaFact]
     public void AGroupEnabledAfterItsChoiceChangedIsStillEnteredAtTheCheckedButton()
     {
-        // Row Fields and the Flag Manager disable the group, change the check, then enable it, so
-        // no remembered entry can be trusted; the rule at entry does not need one.
-        var (_, buttons, outside) = BuildEntryGroup(checkedIndex: 0);
-        foreach (var b in buttons) b.IsEnabled = false;
+        // Row Fields and the Flag Manager disable the group, change the check, then enable it.
+        // The check made while disabled is not remembered, so enabling the group remembers it, for
+        // Tab, Ctrl+Tab and the group box's access key; the rule at entry backs Tab up.
+        var (panel, buttons, outside) = BuildEntryGroup(checkedIndex: 0);
+        panel.IsEnabled = false;
         buttons[2].IsChecked = true;
-        foreach (var b in buttons) b.IsEnabled = true;
+        panel.IsEnabled = true;
 
+        Assert.Same(buttons[2], RadioGroupNavigation.GetTabOnceActiveElementMethod!.Invoke(null, [panel]));
+        Assert.Same(buttons[2], RadioGroupNavigation.GetControlTabOnceActiveElementMethod!.Invoke(null, [panel]));
         Assert.True(EnterFocus(outside, buttons[0]));
     }
 
