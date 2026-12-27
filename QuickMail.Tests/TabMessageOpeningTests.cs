@@ -22,6 +22,6 @@ public class TabMessageOpeningTests
     // What happened in a tab list that has closed no longer counts.
     [InlineData(true, false, true, true, false)]
     public void AMessageIsStillToOpenWhileItsTabIsLoadingOrBehindTheTabList(
-        bool tabChangeFinished, bool tabListIsOpen, bool tabChangedInList, bool tabChosenInList, bool expected) =>
-        Assert.Equal(expected, TabMessageOpening.IsStillToCome(tabChangeFinished, tabListIsOpen, tabChangedInList, tabChosenInList));
+        bool tabChangeFinished, bool tabListIsOpen, bool shownBehindList, bool tabChosenInList, bool expected) =>
+        Assert.Equal(expected, TabMessageOpening.IsStillToCome(tabChangeFinished, tabListIsOpen, shownBehindList, tabChosenInList));
 }

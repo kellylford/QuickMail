@@ -525,6 +525,64 @@ public class TabCloseInputTests
         });
     }
 
+    /// <summary>A message that arrives while the tab list is open can't take focus. Closing the list opens it, once,
+    /// with nothing changed in the list. Left to Windows, the page had the keyboard but had never been opened, and
+    /// JAWS stayed at its last line.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AMessageThatArrivesBehindTheTabListIsOpenedWhenTheListCloses(bool goneToTheFolderTree)
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            var open = OpenThree(app, MessageOpenMode.Tab, 1);
+            var loading = app.HoldTheLoadOf(open[2]);
+            app.ClickInTheMessageBody();
+            OsInput.PressCtrlKey('W');
+            app.WaitUntil(() => app.Tabs.Contains("*" + open[2].Subject, StringComparison.Ordinal), () => "the tab did not close; the tabs are " + app.Tabs);
+            app.Settle();
+            Assert.False(app.IsMessageOpen, "setup: the message did not wait.");
+            if (goneToTheFolderTree)
+            {
+                app.FocusFolder(app.Inbox);
+                app.Settle();
+            }
+            OsInput.PressKeyWith(OsInput.VK_OEM_3, ctrl: true, shift: true);
+            app.WaitUntil(() => app.IsTabListFocused, () => "setup: the tab list did not open; focus is on " + app.FocusedDescription);
+            app.Settle();
+
+            var opened = 0;
+            app.On(() => AccessibilityHelper.AnnouncementObserver = (text, _) =>
+            {
+                if (text == MessageBodyFocus.Label(open[2].Subject)) opened++;
+            });
+            try
+            {
+                var rendered = app.BodiesRendered;
+                loading.SetResult();
+                app.WaitUntil(() => app.BodiesRendered > rendered, "the message was not shown");
+                app.Settle();
+                Assert.True(app.IsTabListFocused, "the message took focus out of the tab list; it is on " + app.FocusedDescription);
+                Assert.Equal(0, app.On(() => opened));
+                OsInput.PressKey(OsInput.VK_ESCAPE);
+
+                if (!goneToTheFolderTree)
+                    app.WaitUntil(() => app.On(() => opened) > 0, () => "the message was not opened; focus is on " + app.FocusedDescription);
+                app.Settle();
+                Assert.Equal(goneToTheFolderTree ? 0 : 1, app.On(() => opened));
+            }
+            finally
+            {
+                app.On(() => AccessibilityHelper.AnnouncementObserver = null);
+            }
+            if (goneToTheFolderTree)
+                Assert.True(app.IsIn("the folder tree"), "focus was taken from the folder tree; it is on " + app.FocusedDescription);
+            else
+                CheckReading(app, open[2]);
+        });
+    }
+
     /// <summary>A menu open when the message arrives keeps focus, and gives it back to a list row the message now covers.</summary>
     [StaFact(Skip = InputTests.SkipReason,
              SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
