@@ -4,6 +4,7 @@
 
 - Manage Views, Group Manager, Manage Flags, Pick Flag, Connection Diagnostics, the tab list and the sound gallery open with an item in their list already selected, usually the first. So does the Groups tab of the Address Book. (#1470)
 - In Group Manager, Enter in the New group name box creates a group. It renames the selected group only after you press F2 or choose Rename. Rename with nothing typed puts the group's name in the box for you to edit, and Escape cancels the edit. (#1470)
+- On the tab strip, the message about Ctrl+Tab and Ctrl+W is spoken when you arrive, and not again at every arrow key. (#1489)
 
 ## Fixed
 
