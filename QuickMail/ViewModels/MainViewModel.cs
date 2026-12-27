@@ -12577,7 +12577,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (messages.Count == 0)
         {
             // Reached from the Message menu with nothing selected; the keys are not available then.
-            SetStatus(cut ? "Select messages to cut first." : "Select messages to copy first.", AnnouncementCategory.Result);
+            SetStatusAndReport(cut ? "Select messages to cut first." : "Select messages to copy first.", AnnouncementCategory.Result, report);
             return;
         }
 
