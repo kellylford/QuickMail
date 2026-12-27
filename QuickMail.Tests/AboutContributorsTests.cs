@@ -1,4 +1,5 @@
 using System.IO;
+using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using QuickMail.Helpers;
@@ -74,8 +75,8 @@ public class AboutContributorsTests
 
 /// <summary>
 /// What screen readers get from the About dialog: the Contributors heading and each name as a
-/// text element in the UI Automation control view, after the license link. Builds the dialog
-/// without showing it, but it is still a window, so it runs in WpfTests (the VM and CI only).
+/// text element in the UI Automation control view. It shows the dialog off screen, so it runs in
+/// WpfTests (the VM and CI only).
 /// </summary>
 [Collection("WpfTests")]
 public class AboutContributorsAutomationTests
@@ -84,9 +85,17 @@ public class AboutContributorsAutomationTests
     public void TheHeadingAndEveryNameAreTextElementsInOrder()
     {
         WpfTestHost.EnsureApplication();
-        var dialog = new AboutDialog();
+        // Shown, off screen and not activated: an unshown window has no visual tree under its
+        // automation peer, so there would be nothing to walk.
+        var dialog = new AboutDialog
+        {
+            ShowActivated = false,
+            WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000,
+        };
         try
         {
+            dialog.Show();
+            dialog.UpdateLayout();
             var peer = UIElementAutomationPeer.CreatePeerForElement(dialog);
             var texts = new List<AutomationPeer>();
             Collect(peer, texts);
