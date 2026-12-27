@@ -8223,7 +8223,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         // Back from a menu or another window, the tab the user is on is the selected one again.
         if (FocusedStripTab() is { } tab) SelectInStrip(() => TabStrip.SelectedItem = tab);
-        if (IsInTabStrip(e.OldFocus)) return;   // the keys are said on arrival, not at every arrow key
+        // The keys are said on arrival, not at every arrow key. Focus from something no longer in the window comes
+        // from a tab that was closed here.
+        if (IsInTabStrip(e.OldFocus) || e.OldFocus is System.Windows.Media.Visual old && PresentationSource.FromVisual(old) is null) return;
         AccessibilityHelper.Announce(
             this,
             "Ctrl+Tab for next tab, Ctrl+Shift+Tab for previous, Ctrl+W to close.",
