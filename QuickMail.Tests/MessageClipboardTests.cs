@@ -238,7 +238,7 @@ public class MessageClipboardTests
     [Theory]
     [InlineData(false, "Message copied.")]
     [InlineData(true, "Message cut.")]
-    public async Task OneMessageAfterAnother_IsSaidEachTime(bool cut, string said)
+    public async Task OneMessageAfterAnotherIsSaidEachTime(bool cut, string said)
     {
         // The words are the same for both, and only a change of the status text used to be spoken (#1526).
         var f = await Fixture.CreateAsync();
@@ -251,7 +251,7 @@ public class MessageClipboardTests
     }
 
     [Fact]
-    public async Task PastingNothingTwice_IsSaidEachTime()
+    public async Task PastingNothingTwiceIsSaidEachTime()
     {
         var f = await Fixture.CreateAsync();
         const string said = "Nothing to paste. Copy or cut messages first.";
