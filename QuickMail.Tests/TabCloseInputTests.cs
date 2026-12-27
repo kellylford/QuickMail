@@ -389,6 +389,12 @@ public class TabCloseInputTests
                 app.FocusTheActiveTab();
                 app.Settle();
                 Assert.Equal(2, app.On(() => hints));
+
+                // The tab on show closes, and the strip has focus for a moment on the way to the next message.
+                OsInput.PressCtrlKey('W');
+                app.WaitUntil(() => !app.Tabs.Contains(open[2].Subject, StringComparison.Ordinal), () => "Ctrl+W did not close the tab: " + app.Tabs);
+                app.Settle();
+                Assert.Equal(2, app.On(() => hints));
             }
             finally
             {
