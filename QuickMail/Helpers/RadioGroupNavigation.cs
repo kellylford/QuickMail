@@ -66,6 +66,15 @@ public static class RadioGroupNavigation
             container.PreviewKeyDown += OnContainerPreviewKeyDown;
             container.AddHandler(ToggleButton.CheckedEvent, CheckedHandler);
             container.PreviewGotKeyboardFocus += OnContainerPreviewGotKeyboardFocus;
+
+            // One stop for Ctrl+Tab traversal too, as TabNavigation="Once" makes it one for Tab.
+            // WPF reads ControlTabNavigation instead of TabNavigation for any traversal made while
+            // Ctrl is held, and TabControl's Ctrl+Tab moves focus into the new page with
+            // MoveFocus(First) while Ctrl is still down; with ControlTabNavigation left at Continue
+            // that walked into the group at its first button (issue #1531). A group that sets its own
+            // value keeps it.
+            if (container.ReadLocalValue(KeyboardNavigation.ControlTabNavigationProperty) == DependencyProperty.UnsetValue)
+                KeyboardNavigation.SetControlTabNavigation(container, KeyboardNavigationMode.Once);
         }
     }
 
@@ -85,11 +94,13 @@ public static class RadioGroupNavigation
     /// remembered from before the choice changed.
     ///
     /// <para>
-    /// Before this, where the group was entered depended on WPF's remembered entry, which only
-    /// <see cref="OnContainerChecked"/> kept, and only for some routes. Measured with real keys in
-    /// Settings: Ctrl+Tab to the Windowing tab moves focus into the new page with
-    /// <c>MoveFocus(First)</c>, which put focus on "Reading pane, not checked" while Window was the
-    /// saved choice; Tab came back there afterwards, and one Down Arrow silently changed the choice.
+    /// Before this, where the group was entered depended on WPF's remembered entry alone. Measured
+    /// with real keys in Settings: Ctrl+Tab to the Windowing tab put focus on "Reading pane, not
+    /// checked" while Window was the saved choice; Tab came back there afterwards, and one Down
+    /// Arrow silently changed the choice. Ctrl+Tab is put right by the remembered Ctrl+Tab entry
+    /// (see <see cref="OnSelectionFollowsFocusChanged"/>), not here: TabControl gives focus to the
+    /// tab itself when the move into the page is refused, so a refusal here would leave focus on the
+    /// tab. This rule catches every other entry WPF would make at an unchecked button.
     /// </para>
     ///
     /// <para>
@@ -188,8 +199,23 @@ public static class RadioGroupNavigation
             "GetTabOnceActiveElement", BindingFlags.NonPublic | BindingFlags.Static,
             [typeof(DependencyObject)]);
 
+    // The same for traversal made while Ctrl is held (Ctrl+Tab to a group's tab page), which WPF
+    // records separately; see OnSelectionFollowsFocusChanged.
+    internal static readonly MethodInfo? SetControlTabOnceActiveElementMethod =
+        typeof(KeyboardNavigation).GetMethod(
+            "SetControlTabOnceActiveElement", BindingFlags.NonPublic | BindingFlags.Static,
+            [typeof(DependencyObject), typeof(DependencyObject)]);
+
+    internal static readonly MethodInfo? GetControlTabOnceActiveElementMethod =
+        typeof(KeyboardNavigation).GetMethod(
+            "GetControlTabOnceActiveElement", BindingFlags.NonPublic | BindingFlags.Static,
+            [typeof(DependencyObject)]);
+
     internal static void RememberAsTabEntry(DependencyObject container, DependencyObject element)
-        => SetTabOnceActiveElementMethod?.Invoke(null, [container, element]);
+    {
+        SetTabOnceActiveElementMethod?.Invoke(null, [container, element]);
+        SetControlTabOnceActiveElementMethod?.Invoke(null, [container, element]);
+    }
 
     /// <summary>
     /// Reads the modifier state for a key event. Shipped behaviour asks the event's own keyboard

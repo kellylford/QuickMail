@@ -307,4 +307,28 @@ public class RadioGroupNavigationTests
 
         Assert.False(EnterFocus(outside, buttons[0]));
     }
+
+    [StaFact]
+    public void TheGroupIsOneStopForCtrlTabTraversalAndRemembersTheCheckedButtonForIt()
+    {
+        // TabControl's Ctrl+Tab moves focus into the page while Ctrl is held, and WPF then reads
+        // ControlTabNavigation and the Ctrl+Tab entry rather than the Tab ones.
+        var (panel, buttons, _) = BuildEntryGroup(checkedIndex: 0);
+        Assert.Equal(KeyboardNavigationMode.Once, KeyboardNavigation.GetControlTabNavigation(panel));
+
+        buttons[2].IsChecked = true;
+
+        Assert.Same(buttons[2], RadioGroupNavigation.GetControlTabOnceActiveElementMethod!.Invoke(null, [panel]));
+        Assert.Same(buttons[2], RadioGroupNavigation.GetTabOnceActiveElementMethod!.Invoke(null, [panel]));
+    }
+
+    [StaFact]
+    public void AGroupThatSetsItsOwnCtrlTabNavigationKeepsIt()
+    {
+        var panel = new StackPanel();
+        KeyboardNavigation.SetControlTabNavigation(panel, KeyboardNavigationMode.Contained);
+        RadioGroupNavigation.SetSelectionFollowsFocus(panel, true);
+
+        Assert.Equal(KeyboardNavigationMode.Contained, KeyboardNavigation.GetControlTabNavigation(panel));
+    }
 }
