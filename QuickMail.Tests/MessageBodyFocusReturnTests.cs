@@ -172,6 +172,27 @@ public class MessageBodyFocusReturnTests
         }
     }
 
+    /// <summary>Another message on show after the tab list is being opened, not gone back to. Reported both ways,
+    /// JAWS had nothing to read on from.</summary>
+    [Fact]
+    public void AMessageTheTabListPutOnShowIsOpenedNotReturnedTo()
+    {
+        var code = View("MainWindow.xaml.cs");
+        var back = Method(code, "private void ReturnFocusToMessageBody(");
+        Assert.Contains("_tabListIsOpen && !ReferenceEquals(_vm.ActiveTab, _tabBeforeTheTabList)", back, StringComparison.Ordinal);
+        Assert.Contains("ReturnFocus(opensFromTheTabList ||", back, StringComparison.Ordinal);
+        Assert.Contains("_tabBeforeTheTabList = _vm.ActiveTab;", Method(code, "private void OpenTabList("), StringComparison.Ordinal);
+    }
+
+    /// <summary>Closing the tab the arrow keys went to puts focus in the message first, where NVDA ignores the
+    /// window's announcement (#329).</summary>
+    [Fact]
+    public void ATabThatFocusLeavesBeforeItClosesIsReportedWhereFocusIs()
+    {
+        var close = Method(View("MainWindow.xaml.cs"), "private void CloseTabAndKeepFocus(");
+        Assert.Contains("_vm.CloseTab(tab, focusLeavesFirst ? SayWhereFocusIs : null);", close, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void DeactivationRecordsWhichMessageWasOpen()
     {

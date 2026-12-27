@@ -5623,7 +5623,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// Not <see cref="FocusMessageBodyHost"/>, which is for a message that opens: it goes to the top.</summary>
     private void ReturnFocusToMessageBody()
     {
-        if (_vm.IsMessageOpen) MessageBody.ReturnFocus(_openFocus.IsRunning(_messageBodyRenderVersion));
+        if (!_vm.IsMessageOpen) return;
+        // A tab closed or chosen in the tab list puts another message here, which OpenTabList or the tab's own
+        // loading opens. With the page reporting the return as well, focus moved in it twice over, and JAWS had
+        // nothing to read on from.
+        var opensFromTheTabList = _tabListIsOpen && !ReferenceEquals(_vm.ActiveTab, _tabBeforeTheTabList);
+        MessageBody.ReturnFocus(opensFromTheTabList || _openFocus.IsRunning(_messageBodyRenderVersion));
     }
 
     /// <summary>Set from Move to Main Window, when the message is already on show, until the message has focus.</summary>
@@ -7439,8 +7444,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Closing the active tab moves focus with the change of tab. Any other tab would take focus with it, if it
         // is on that tab in the strip, so focus leaves first.
         var wasActive = ReferenceEquals(tab, _vm.ActiveTab);
-        if (!wasActive && ReferenceEquals(FocusedStripTab(), tab)) FocusWhatIsOnShow();
-        _vm.CloseTab(tab);
+        var focusLeavesFirst = !wasActive && ReferenceEquals(FocusedStripTab(), tab);
+        if (focusLeavesFirst) FocusWhatIsOnShow();
+        // Focus is in the message by then, where NVDA ignores what the window says (#329).
+        _vm.CloseTab(tab, focusLeavesFirst ? SayWhereFocusIs : null);
         SelectActiveTabInStrip();
         if (!wasActive) PutLostFocusBack(tabClosed: true);
     }
@@ -7710,6 +7717,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <summary>Set while the tab list is up: a tab closed from it changes what shows here, but not focus.</summary>
     private bool _tabListIsOpen;
 
+    /// <summary>The active tab when the tab list opened.</summary>
+    private TabSessionViewModel? _tabBeforeTheTabList;
+
     private void OpenTabList()
     {
         var tabListWindow = new TabListWindow(_vm);
@@ -7719,10 +7729,14 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         tabListWindow.Left = Left + (ActualWidth  - tabListWindow.Width)  / 2;
         tabListWindow.Top  = Top  + (ActualHeight - 400) / 3;
 
-        var before = _vm.ActiveTab;
+        var before = _tabBeforeTheTabList = _vm.ActiveTab;
         _tabListIsOpen = true;
         try { SafeModal.ShowDialog(tabListWindow); }
-        finally { _tabListIsOpen = false; }
+        finally
+        {
+            _tabListIsOpen = false;
+            _tabBeforeTheTabList = null;
+        }
 
         // If the user chose a tab, or closed the active one, show what is active now and give it focus.
         if (ReferenceEquals(before, _vm.ActiveTab))
