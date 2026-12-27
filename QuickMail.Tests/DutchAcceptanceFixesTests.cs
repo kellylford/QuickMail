@@ -335,6 +335,71 @@ public class DutchAcceptanceFixesTests : IDisposable
         Assert.True(failures.Count == 0, "Tab names without their visible text: " + string.Join(" | ", failures));
     }
 
+    private static readonly Regex GroupElement = new(@"<(?:GroupBox|Expander|HeaderedContentControl)\b[^>]*>", RegexOptions.Singleline);
+
+    /// <summary>
+    /// Groups whose English name doesn't contain the English header. English wording isn't changed
+    /// here; each entry waits on a decision about the English text. Keyed by language and header key.
+    /// </summary>
+    private static readonly HashSet<string> GroupLabelInNameAllowlist = new(StringComparer.Ordinal)
+    {
+        "en-US:ServerRule_Advanced",                    // "Advanced conditions & actions" / "Advanced conditions and actions"
+        "en-US:Settings_Sync",                          // "Sync" / "Synchronization settings"
+        "en-US:Settings_MailActions",                   // "Mail Actions" / "Mail action settings"
+        "en-US:Settings_Notifications",                 // "Notifications" / "Notification settings"
+        "en-US:Settings_ScreenReaderAnnouncements",     // "Screen Reader Announcements" / "Screen reader announcement settings"
+        "en-US:Settings_Updates",                       // "Updates" / "Update settings"
+        "en-US:Settings_AccountTypes",                  // "Account Types" / "Account type settings"
+        "en-US:Settings_DiagnosticsDebug",              // "Diagnostics (debug)" / "Diagnostics settings"
+    };
+
+    /// <summary>
+    /// A group's screen reader name contains its visible header (without the access-key underscore
+    /// or a trailing colon) as a whole word, in every language (WCAG 2.5.3 label in name).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Languages))]
+    public void EveryGroupsNameContainsItsVisibleHeader(string language)
+    {
+        var views = Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", "Views");
+        var culture = CultureInfo.GetCultureInfo(language);
+        var checkedGroups = 0;
+        var failures = new List<string>();
+        var seenAllowed = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var file in Directory.EnumerateFiles(views, "*.xaml", SearchOption.AllDirectories))
+        {
+            foreach (Match group in GroupElement.Matches(File.ReadAllText(file)))
+            {
+                var header = HeaderKey.Match(group.Value);
+                var name = NameKey.Match(group.Value);
+                if (!header.Success || !name.Success) continue;
+                checkedGroups++;
+                var entry = $"{language}:{header.Groups[1].Value}";
+                var allowed = GroupLabelInNameAllowlist.Contains(entry);
+                if (allowed) seenAllowed.Add(entry);
+                var visible = Strings.ResourceManager.GetString(header.Groups[1].Value, culture)!
+                    .Replace("_", "", StringComparison.Ordinal).Trim().TrimEnd(':').TrimEnd();
+                var spoken = Strings.ResourceManager.GetString(name.Groups[1].Value, culture)!;
+                var contains = Regex.IsMatch(spoken, @"(?<!\w)" + Regex.Escape(visible) + @"(?!\w)", RegexOptions.IgnoreCase);
+                if (allowed && contains)
+                    failures.Add($"{entry} now passes; remove it from GroupLabelInNameAllowlist");
+                else if (!allowed && !contains)
+                    failures.Add($"{Path.GetFileName(file)}: {header.Groups[1].Value} \"{visible}\" / {name.Groups[1].Value} \"{spoken}\"");
+            }
+        }
+        foreach (var entry in GroupLabelInNameAllowlist)
+            if (entry.StartsWith(language + ":", StringComparison.Ordinal) && !seenAllowed.Contains(entry))
+                failures.Add($"{entry} matches no group; remove it from GroupLabelInNameAllowlist");
+        Assert.True(checkedGroups >= 20, $"Only {checkedGroups} groups found; the scan may not be reading the XAML.");
+        Assert.True(failures.Count == 0, "Group names without their visible header: " + string.Join(" | ", failures));
+    }
+
+    [Fact]
+    public void TheDutchMessageOpenModeGroupIsNamedByItsLabel()
+    {
+        Assert.Equal("Berichten openen in", Dutch(() => Strings.Settings_MessageOpenModeSettingsName));
+    }
+
     [Fact]
     public void TheDutchGeneralAndAdvancedTabsAreNamedByTheirVisibleWord()
     {

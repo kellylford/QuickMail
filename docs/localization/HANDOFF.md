@@ -138,8 +138,13 @@ this file and the code win.
     winget workflows don't run.
   - Not marked latest, and contains only the signed portable exes. There's no installer,
     because its `-test` version would update itself to English.
-  - **nl-preview-1 waits until much more of the app is in Dutch.** Publishing any preview waits
-    for the maintainer's "go".
+  - **nl-preview-1 is next** (decided 2026-12-27): every string has Dutch, and the translator
+    should see the result before being asked for more. Publishing any preview waits for the
+    maintainer's "go". Merging into main comes after the preview's feedback.
+- **Ship over polish** (decided 2026-12-27). A Dutch build or preview is held only for something
+  that stops a Dutch user from using the app: a crash, lost data, a dead end, a broken keyboard
+  path. A label or name that is wrong or could be better, where the Dutch is acceptable, is
+  filed as an issue and fixed at its root later. The open decisions below don't hold a preview.
 - **When to build.** Don't decide when the next Dutch test build is worth making. After each
   mapped batch of Dutch, ask the maintainer.
 - **The translator.** Respect their time; don't pressure them or ask for much.
@@ -236,8 +241,20 @@ Bring each to the maintainer as its own question, with a recommendation:
     ("Algemeen", "Geavanceerd"), so the name contains the visible text (WCAG label in name).
     `DutchAcceptanceFixesTests.EveryTabsNameContainsItsVisibleText` checks every tab in both
     languages.
-- **Last Dutch test build:** `OneDrive\testing\quickmail\0.8.85\bld03\`, made from l10n/main at
-  2723d10e; see "Next steps". bld01 was returned by acceptance testing with the bugs fixed above.
+- **Acceptance fixes after build 4** (PR #1538):
+  - The maintainer decided a Dutch group's name is its visible label alone, without the
+    access-key underscore: `Settings_MessageOpenModeSettingsName` "Berichten openen in",
+    `Settings_DiagnosticsSettingsName` "Diagnose (foutopsporing)" and `ServerRule_AdvancedName`
+    "Geavanceerde voorwaarden & acties". The last keeps the "&" of its visible label, although the
+    English note asks for "and" written out; the "&" versus "and" question is part of #1540.
+  - `EveryGroupsNameContainsItsVisibleHeader` checks every GroupBox, Expander and
+    HeaderedContentControl in both languages. Eight English names don't contain their header
+    ("Sync" / "Synchronization settings" and others, #1540); they are on the test's
+    `GroupLabelInNameAllowlist`, which fails when an entry starts passing or matches no group.
+  - Other findings of build 4's acceptance run were filed, not fixed: #1531 to #1537, and the
+    calendar navigation row on #1453.
+- **Last Dutch test build:** Dutch test build 4, `OneDrive\testing\quickmail\0.8.85\bld07\`
+  (bld06 is the same exes with a guide that had a wrong step), made from l10n/main at 5705fee7.
   bld04 and bld05 in that folder are English release candidates from main, not Dutch builds.
 - **Version:** 0.8.85 on l10n/main. main has since shipped 0.8.85 and opened 0.8.86 (#1506),
   which the next sync brings in.
@@ -471,25 +488,18 @@ first.
 3. Create the pre-release `nl-preview-N` on the l10n/main commit that was built, attach the two
    portable exes renamed `QuickMail-nl-preview-N-<arch>.exe`, and mark it a pre-release, not
    latest.
-4. Post the translator questions (`docs/localization/nl/translator-questions.md`) on #1288.
+4. Once the maintainer approves its text, post a short thank-you note on #1288 linking the
+   preview. Ask the translator for nothing in it; their feedback is welcome, not requested.
 
 ## Next steps, in order
 
-1. **Dutch test build 4.** Every string has Dutch and every question to the translator is
-   answered and applied (batch 4, under "State"). Ask the maintainer whether to make build 4 now
-   or after syncing main (0.8.86); don't decide it. Test build 3 (0.8.85 bld03, from 2723d10e)
-   went through acceptance testing on 2026-12-22; its findings were decided and filed (#1452 to
-   #1455), and the Gmail names (#1456) merged. Build 4 takes the next free folder (bld06 under
-   0.8.85 today, since bld04 and bld05 are English builds from main). Its guide must:
-   - say the calendar letters no longer clash in Dutch: Alt+A chooses Maand and Alt+K is
-     Bewerken, while Alt+M and Alt+B open the Map and Bestand menus (#1436);
-   - check the Message menu's letters, with Bewerken als nieuw beri_cht (C), Openen in nieu_w
-     venster (W), Markeren als geleze_n (N) and Markeren als _ongelezen (O);
-   - have section 5 set messages to open in a window first (Settings, Vensters);
-   - list Gmail's All Mail, Important and Starred as Alle e-mail, Belangrijk and Met ster;
-   - check that the new shortcut text reads Spatie, for example Ctrl+Spatie for Opmaak wissen in
-     the new message window's command palette and on the Settings tab Sneltoetsen;
-   - cover the "rij" wording, Startweergave and the Forget People error.
+1. **The nl-preview-1 candidate.** Dutch test build 4 (0.8.85 bld07) went through acceptance
+   testing on 2026-12-27: no blocker; its findings were filed or fixed (see "Acceptance fixes
+   after build 4"). Next: a build from l10n/main with #1538, in the next free folder, whose guide
+   carries build 4's corrections (Empty Trash is Alt+R, R or Ctrl+Shift+E; Ctrl+Spatie is in the
+   new message window's palette, not the Sneltoetsen tab; one copied row reads "Gekopieerd:",
+   two read "2 rijen gekopieerd"; JAWS reads no menu access letters, so press them). Acceptance
+   testing looks for blockers only. Then rewrite the preview notes and ask for "go" (below).
 2. When the translator sends more Dutch, map it (above), regenerate the missing list, and ask
    the maintainer whether to make a test build.
 3. No question to the translator is open. The note of 2026-12-22 (comment 7962252971, copy in
