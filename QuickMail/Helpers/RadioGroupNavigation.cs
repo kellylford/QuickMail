@@ -96,7 +96,7 @@ public static class RadioGroupNavigation
         () => InputManager.Current.MostRecentInputDevice is KeyboardDevice && Keyboard.IsKeyDown(Key.Tab);
 
     /// <summary>
-    /// Tab or Shift+Tab entering the group from outside it goes to the checked button, as it does in
+    /// Tab, Shift+Tab or Ctrl+Tab entering the group from outside it goes to the checked button, as it does in
     /// a native radio group (issue #1531), should WPF's remembered entry ever be stale.
     ///
     /// <para>
