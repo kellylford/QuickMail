@@ -191,4 +191,86 @@ public class RadioGroupNavigationTests
         }
         finally { ModifiersWhenPressed = ModifierKeys.None; }
     }
+
+    // ── Issue #1531: where focus enters the group ───────────────────────────────────────────
+    // RadioGroupFocusEntryTests walks real Tab, Shift+Tab and access-key entry in Settings; these
+    // pin the record itself, without a window.
+
+    private static object? TabEntry(DependencyObject container) =>
+        RadioGroupNavigation.GetTabOnceActiveElementMethod!.Invoke(null, [container]);
+
+    private static void RaiseLoaded(FrameworkElement panel) =>
+        panel.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent, panel));
+
+    /// <summary>A group whose checked button is set before the behaviour is attached, the way a
+    /// window's saved state is in place before its group is loaded.</summary>
+    private static (StackPanel panel, RadioButton[] buttons) BuildLoadedState(int? checkedIndex)
+    {
+        var panel = new StackPanel();
+        var buttons = new RadioButton[3];
+        for (var i = 0; i < buttons.Length; i++)
+        {
+            buttons[i] = new RadioButton { GroupName = "Mode", Content = $"Option {i}", IsChecked = i == checkedIndex };
+            panel.Children.Add(buttons[i]);
+        }
+        RadioGroupNavigation.SetSelectionFollowsFocus(panel, true);
+        return (panel, buttons);
+    }
+
+    [StaFact]
+    public void CheckedAtLoad_IsWhereTheGroupIsEntered()
+    {
+        var (panel, buttons) = BuildLoadedState(checkedIndex: 2);
+        Assert.Null(TabEntry(panel));       // nothing has recorded it yet: the bug
+
+        RaiseLoaded(panel);
+
+        Assert.Same(buttons[2], TabEntry(panel));
+        Assert.True(buttons[2].IsChecked);  // loading never changes the choice
+        Assert.False(buttons[0].IsChecked);
+    }
+
+    [StaFact]
+    public void CheckedLater_MovesWhereTheGroupIsEntered()
+    {
+        var (panel, buttons) = BuildLoadedState(checkedIndex: 2);
+        RaiseLoaded(panel);
+
+        buttons[1].IsChecked = true;
+
+        Assert.Same(buttons[1], TabEntry(panel));
+    }
+
+    [StaFact]
+    public void NothingChecked_LoadedLeavesTheEntryToWpf()
+    {
+        var (panel, _) = BuildLoadedState(checkedIndex: null);
+
+        RaiseLoaded(panel);
+
+        Assert.Null(TabEntry(panel));
+    }
+
+    [StaFact]
+    public void CheckedButDisabled_IsNotWhereTheGroupIsEntered()
+    {
+        // A disabled button cannot take focus; WPF's own choice is better than a dead entry.
+        var (panel, buttons) = BuildLoadedState(checkedIndex: 1);
+        buttons[1].IsEnabled = false;
+
+        RaiseLoaded(panel);
+
+        Assert.Null(TabEntry(panel));
+    }
+
+    [StaFact]
+    public void WithoutTheBehaviour_LoadedRecordsNothing()
+    {
+        var (panel, _) = BuildLoadedState(checkedIndex: 2);
+        RadioGroupNavigation.SetSelectionFollowsFocus(panel, false);
+
+        RaiseLoaded(panel);
+
+        Assert.Null(TabEntry(panel));
+    }
 }

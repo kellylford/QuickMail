@@ -60,11 +60,63 @@ public static class RadioGroupNavigation
 
         container.PreviewKeyDown -= OnContainerPreviewKeyDown;
         container.RemoveHandler(ToggleButton.CheckedEvent, CheckedHandler);
+        container.RemoveHandler(FrameworkElement.LoadedEvent, LoadedHandler);
         if (e.NewValue is true)
         {
             container.PreviewKeyDown += OnContainerPreviewKeyDown;
             container.AddHandler(ToggleButton.CheckedEvent, CheckedHandler);
+            container.AddHandler(FrameworkElement.LoadedEvent, LoadedHandler);
         }
+    }
+
+    private static readonly RoutedEventHandler LoadedHandler = OnContainerLoaded;
+
+    /// <summary>
+    /// Records the button that is already checked when the group comes on screen, so focus entering
+    /// the group (Tab, Shift+Tab, or the access key of the group box around it) lands on it rather
+    /// than on the first button (issue #1531). <see cref="OnContainerChecked"/> alone only sees a
+    /// button checked after the handler was attached and while the group was in a tree that kept the
+    /// record; the state a window opens with was never recorded, so a saved choice was entered at the
+    /// first button, and one Down Arrow there silently changed it.
+    ///
+    /// Loaded, rather than once when the property is set: when the property is set the group has no
+    /// buttons yet (XAML sets a container's attributes before adding its children), and Loaded is
+    /// raised again each time the group is reconnected, such as when its tab is selected again.
+    /// The routed event is handled only when it is the container's own (Loaded is raised on every
+    /// element of a newly loaded tree, but it does not bubble, so OriginalSource is the container).
+    /// </summary>
+    private static void OnContainerLoaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is DependencyObject container && ReferenceEquals(e.OriginalSource, sender))
+            RememberCheckedAsTabEntry(container);
+    }
+
+    /// <summary>
+    /// Points the group's Tab entry at its checked button. With nothing checked the entry is left
+    /// alone, so focus goes where WPF would send it: the first button, or the one last focused.
+    /// </summary>
+    internal static void RememberCheckedAsTabEntry(DependencyObject container)
+    {
+        var checkedButton = FindCheckedButton(container);
+        if (checkedButton is not null)
+            RememberAsTabEntry(container, checkedButton);
+    }
+
+    private static RadioButton? FindCheckedButton(DependencyObject parent)
+    {
+        foreach (var child in LogicalTreeHelper.GetChildren(parent))
+        {
+            if (child is RadioButton rb)
+            {
+                // Same test as the arrow walk: a disabled or collapsed button cannot take focus.
+                if (rb.IsChecked == true && rb.IsEnabled && rb.Visibility == Visibility.Visible)
+                    return rb;
+                continue;
+            }
+            if (child is DependencyObject node && FindCheckedButton(node) is { } found)
+                return found;
+        }
+        return null;
     }
 
     private static readonly RoutedEventHandler CheckedHandler = OnContainerChecked;
