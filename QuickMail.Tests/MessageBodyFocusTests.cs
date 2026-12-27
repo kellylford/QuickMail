@@ -305,8 +305,8 @@ public class MessageBodyFocusTests
     /// <summary>Focus that the open or F6 script left on the first line goes on to the body: on one line it could cut
     /// Ctrl+A short.</summary>
     [StaTheory]
-    [InlineData("<p>First.</p><p>Second.</p>")]
-    [InlineData("First.\nSecond.")]
+    [InlineData("<body tabindex='0'><p>First.</p><p>Second.</p></body>")]
+    [InlineData("<body tabindex='0'>First.\nSecond.</body>")]
     public void ReturnScriptGoesOnFromTheFirstTextToTheBody(string html)
     {
         string? before = null, active = null;
