@@ -10353,7 +10353,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             {
                 Activate();
                 if (returnTo is null) returnFocus?.Invoke();
-                else MessageList.Focus();   // the message window has closed
+                else PutLostFocusBack();   // the message window has closed
             }
 
             // Refresh the rules status text now that the window has closed.

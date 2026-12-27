@@ -261,20 +261,66 @@ public class MessageBodyFocusTests
     [StaFact]
     public void ReturnScriptLeavesTheBodyAndComesBack()
     {
-        string? seen = null, active = null;
+        string? step = null, seen = null, active = null;
 
         WithWebView2("<body tabindex='0'><p>First.</p><p>Second. <a href='https://example.com/'>Link</a></p></body>", async core =>
         {
             await core.ExecuteScriptAsync("window.seen=[];document.body.focus();document.addEventListener('focus',e=>seen.push(e.target.tagName),true);");
-            await core.ExecuteScriptAsync(MessageBodyFocus.ReturnScript);
+            step = await core.ExecuteScriptAsync(MessageBodyFocus.ReturnScript + ";document.activeElement.textContent");
             await Task.Delay(300);
             active = await core.ExecuteScriptAsync("document.activeElement.tagName");
             seen = await core.ExecuteScriptAsync("seen.join()");
         });
 
+        Assert.Equal("\"First.\"", step);
         Assert.Equal("\"BODY\"", active);
         // The events are held back where the test window is never the foreground.
         Assert.True(seen is "\"P,BODY\"" or "\"\"", "the page reported " + seen);
+    }
+
+    /// <summary>
+    /// A message of pictures only has no text to go to, and focusing a body that has focus reports nothing, so focus is
+    /// taken off it first.
+    /// </summary>
+    [StaFact]
+    public void ReturnScriptLeavesTheBodyOfAPictureOnlyMessageAndComesBack()
+    {
+        string? calls = null, active = null;
+
+        WithWebView2("<body tabindex='0'><img alt='Winter sale' width='10' height='10'></body>", async core =>
+        {
+            await core.ExecuteScriptAsync(
+                "window.calls=[];const b=document.body,f=b.focus,l=b.blur;b.focus();" +
+                "b.focus=function(o){calls.push('focus');f.call(b,o);};b.blur=function(){calls.push('blur');l.call(b);};");
+            await core.ExecuteScriptAsync(MessageBodyFocus.ReturnScript);
+            await Task.Delay(300);
+            active = await core.ExecuteScriptAsync("document.activeElement.tagName");
+            calls = await core.ExecuteScriptAsync("calls.slice(-2).join()");
+        });
+
+        Assert.Equal("\"BODY\"", active);
+        Assert.Equal("\"blur,focus\"", calls);
+    }
+
+    /// <summary>Focus that the open or F6 script left on the first line goes on to the body: on one line it could cut
+    /// Ctrl+A short.</summary>
+    [StaTheory]
+    [InlineData("<p>First.</p><p>Second.</p>")]
+    [InlineData("First.\nSecond.")]
+    public void ReturnScriptGoesOnFromTheFirstTextToTheBody(string html)
+    {
+        string? before = null, active = null;
+
+        WithWebView2(html, async core =>
+        {
+            before = await core.ExecuteScriptAsync(MessageBodyFocus.FocusScript + ";document.activeElement.textContent");
+            await core.ExecuteScriptAsync(MessageBodyFocus.ReturnScript);
+            await Task.Delay(300);
+            active = await core.ExecuteScriptAsync("document.activeElement.tagName");
+        });
+
+        Assert.Equal("\"First.\"", before);
+        Assert.Equal("\"BODY\"", active);
     }
 
     /// <summary>A link that has focus keeps it, with nothing reported in between, so Tab goes on from it.</summary>
