@@ -3,6 +3,7 @@
 ## Changed
 
 - On the tab strip, the message about Ctrl+Tab and Ctrl+W is spoken when you arrive, and not again at every arrow key. (#1489)
+- **Help → About QuickMail** now lists everyone who has contributed to QuickMail, under a Contributors heading. (#1543)
 
 ## Fixed
 
@@ -21,6 +22,10 @@
 - If another program is using the clipboard when you paste messages, QuickMail keeps the messages you cut or copied and asks you to try again. It used to say there was nothing to paste, and forget them. (#1511)
 - If another program is using the clipboard when QuickMail finishes copying messages, it says they can be pasted into a folder but not as files. It used to say nothing. (#1511)
 - When QuickMail can't check whether a mail server's certificate has been revoked, it now says so in plain words. Antivirus mail scanning, or a network that blocks the check, may be the cause, and the message says what to try. It used to show a technical error, or say only that you were offline. QuickMail still does not connect in this case. With more than one account, Send and Receive names the accounts that have this problem. The user guide has a new entry about it. (#1503)
+
+## Thank You to Contributors
+
+Thanks to everyone who has contributed to QuickMail: André Polykanine, douglawlor, Muntazir Fadhel, serrebidev, Timothy Spaulding and valiant8086 for their code, and Robbert van der Starre for the Dutch translation (#1288). Thank you, too, to everyone who reports bugs and suggests features.
 
 ## Reporting Issues
 
