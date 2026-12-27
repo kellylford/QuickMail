@@ -365,6 +365,7 @@ public class DutchAcceptanceFixesTests : IDisposable
         var culture = CultureInfo.GetCultureInfo(language);
         var checkedGroups = 0;
         var failures = new List<string>();
+        var seenAllowed = new HashSet<string>(StringComparer.Ordinal);
         foreach (var file in Directory.EnumerateFiles(views, "*.xaml", SearchOption.AllDirectories))
         {
             foreach (Match group in GroupElement.Matches(File.ReadAllText(file)))
@@ -373,14 +374,22 @@ public class DutchAcceptanceFixesTests : IDisposable
                 var name = NameKey.Match(group.Value);
                 if (!header.Success || !name.Success) continue;
                 checkedGroups++;
-                if (GroupLabelInNameAllowlist.Contains($"{language}:{header.Groups[1].Value}")) continue;
+                var entry = $"{language}:{header.Groups[1].Value}";
+                var allowed = GroupLabelInNameAllowlist.Contains(entry);
+                if (allowed) seenAllowed.Add(entry);
                 var visible = Strings.ResourceManager.GetString(header.Groups[1].Value, culture)!
                     .Replace("_", "", StringComparison.Ordinal).Trim().TrimEnd(':').TrimEnd();
                 var spoken = Strings.ResourceManager.GetString(name.Groups[1].Value, culture)!;
-                if (!Regex.IsMatch(spoken, @"(?<!\w)" + Regex.Escape(visible) + @"(?!\w)", RegexOptions.IgnoreCase))
+                var contains = Regex.IsMatch(spoken, @"(?<!\w)" + Regex.Escape(visible) + @"(?!\w)", RegexOptions.IgnoreCase);
+                if (allowed && contains)
+                    failures.Add($"{entry} now passes; remove it from GroupLabelInNameAllowlist");
+                else if (!allowed && !contains)
                     failures.Add($"{Path.GetFileName(file)}: {header.Groups[1].Value} \"{visible}\" / {name.Groups[1].Value} \"{spoken}\"");
             }
         }
+        foreach (var entry in GroupLabelInNameAllowlist)
+            if (entry.StartsWith(language + ":", StringComparison.Ordinal) && !seenAllowed.Contains(entry))
+                failures.Add($"{entry} matches no group; remove it from GroupLabelInNameAllowlist");
         Assert.True(checkedGroups >= 20, $"Only {checkedGroups} groups found; the scan may not be reading the XAML.");
         Assert.True(failures.Count == 0, "Group names without their visible header: " + string.Join(" | ", failures));
     }
