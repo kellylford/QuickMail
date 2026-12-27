@@ -180,6 +180,8 @@ public class MessageBodyFocusReturnTests
         var code = View("MainWindow.xaml.cs");
         Assert.Contains("ReturnFocus(IsMessageStillToOpen ||", Method(code, "private void ReturnFocusToMessageBody("), StringComparison.Ordinal);
         Assert.Contains("_tabBeforeTheTabList = _vm.ActiveTab;", Method(code, "private void OpenTabList("), StringComparison.Ordinal);
+        // One that loaded behind the list, with nothing changed there, was kept from taking focus.
+        Assert.Contains("else PutLostFocusBack();", Method(code, "private void OpenTabList("), StringComparison.Ordinal);
         // A failed load ends the wait too, or every later return to a message would be silent.
         Assert.Contains("finally { if (version == _tabChangedVersion) _tabShownVersion = version; }",
             Method(code, "private async Task OnActiveTabChangedAsync("), StringComparison.Ordinal);

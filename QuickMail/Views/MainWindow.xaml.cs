@@ -7851,6 +7851,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         {
             // With no tab active, the list closed itself after its last tab, behind a message opened from the list.
             if (tabListWindow.DialogResult == true && before != null) _ = OnActiveTabChangedAsync();
+            // The tab's message can have finished loading behind the list, which kept it from taking focus.
+            else PutLostFocusBack();
         }
         // Still loading, it takes focus itself when it is done. Already shown, it is not loaded a second time.
         else if (_tabShownVersion != _tabChangedVersion) FindPaneToLeaveOnceFocusIsBack();
