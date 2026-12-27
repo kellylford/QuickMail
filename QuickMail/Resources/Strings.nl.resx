@@ -15451,7 +15451,7 @@
     <comment>Translates: Advanced conditions &amp; actions</comment>
   </data>
   <data name="ServerRule_AdvancedName" xml:space="preserve">
-    <value>Geavanceerde voorwaarden en acties</value>
+    <value>Geavanceerde voorwaarden &amp; acties</value>
     <comment>Translates: Advanced conditions and actions</comment>
   </data>
   <data name="ServerRule_ConflictAccountLimits" xml:space="preserve">
@@ -16107,7 +16107,7 @@
     <comment>Translates: Diagnostics (debug)</comment>
   </data>
   <data name="Settings_DiagnosticsSettingsName" xml:space="preserve">
-    <value>Instellingen voor diagnose</value>
+    <value>Diagnose (foutopsporing)</value>
     <comment>Translates: Diagnostics settings</comment>
   </data>
   <data name="Settings_DownloadAndInstallUpdatesAutomatically" xml:space="preserve">
@@ -16271,7 +16271,7 @@
     <comment>Translates: _Message Open Mode</comment>
   </data>
   <data name="Settings_MessageOpenModeSettingsName" xml:space="preserve">
-    <value>Instellingen voor berichten openen</value>
+    <value>Berichten openen in</value>
     <comment>Translates: Message open mode settings</comment>
   </data>
   <data name="Settings_MessageThenTimestampEasierToScanHelp" xml:space="preserve">

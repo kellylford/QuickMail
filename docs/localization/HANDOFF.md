@@ -236,6 +236,14 @@ Bring each to the maintainer as its own question, with a recommendation:
     ("Algemeen", "Geavanceerd"), so the name contains the visible text (WCAG label in name).
     `DutchAcceptanceFixesTests.EveryTabsNameContainsItsVisibleText` checks every tab in both
     languages.
+  - Groups got the same fix after acceptance testing of build 4 (PR `l10n/group-label-in-name`).
+    The maintainer decided a Dutch group's name is its visible label alone, without the access-key
+    underscore: `Settings_MessageOpenModeSettingsName` "Berichten openen in",
+    `Settings_DiagnosticsSettingsName` "Diagnose (foutopsporing)" and `ServerRule_AdvancedName`
+    "Geavanceerde voorwaarden & acties". `EveryGroupsNameContainsItsVisibleHeader` checks every
+    GroupBox, Expander and HeaderedContentControl in both languages. Eight English names don't
+    contain their header ("Sync" / "Synchronization settings" and others); they are on the test's
+    `GroupLabelInNameAllowlist`, waiting on a decision about the English wording.
 - **Last Dutch test build:** `OneDrive\testing\quickmail\0.8.85\bld03\`, made from l10n/main at
   2723d10e; see "Next steps". bld01 was returned by acceptance testing with the bugs fixed above.
   bld04 and bld05 in that folder are English release candidates from main, not Dutch builds.
