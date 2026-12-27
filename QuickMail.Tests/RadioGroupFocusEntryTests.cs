@@ -18,6 +18,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Windows.Automation.Peers;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Automation;
@@ -271,6 +272,19 @@ public class RadioGroupFocusEntryTests
             OsInput.PressAltKey(0x57);   // W
             Assert.True(InputTestWindow.PumpUntil(() => windowButton.IsKeyboardFocused && vm.MessageOpenMode == "window"),
                 $"Alt+W: mode {vm.MessageOpenMode}, focus on {Focused()}");
+
+            // A screen reader's UI Automation SetFocus on "Tab" focuses it without choosing it, as in
+            // a native group. Leaving the group from there must not make "Tab" its entry: Alt+M comes
+            // back to Window.
+            var tabButton = Button(buttons, "Tab");
+            UIElementAutomationPeer.CreatePeerForElement(tabButton).SetFocus();
+            Assert.True(InputTestWindow.PumpUntil(() => tabButton.IsKeyboardFocused), $"UIA SetFocus: focus on {Focused()}");
+            Assert.Equal("window", vm.MessageOpenMode);
+            Keyboard.Focus(tab);
+            Assert.True(InputTestWindow.PumpUntil(() => tab.IsKeyboardFocused), "setup: the tab never got focus");
+            OsInput.PressAltKey(VK_M);
+            Assert.True(InputTestWindow.PumpUntil(() => windowButton.IsKeyboardFocused),
+                $"Alt+M after a UIA SetFocus on Tab: focus on {Focused()}");
 
             // Down from the saved choice chooses the next button (wrapping), so focus was really there.
             OsInput.PressKey(VK_DOWN);

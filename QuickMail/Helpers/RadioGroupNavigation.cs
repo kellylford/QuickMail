@@ -64,12 +64,14 @@ public static class RadioGroupNavigation
         container.RemoveHandler(ToggleButton.CheckedEvent, CheckedHandler);
         container.PreviewGotKeyboardFocus -= OnContainerPreviewGotKeyboardFocus;
         container.IsEnabledChanged -= OnContainerIsEnabledChanged;
+        container.RemoveHandler(Keyboard.LostKeyboardFocusEvent, LostFocusHandler);
         if (e.NewValue is true)
         {
             container.PreviewKeyDown += OnContainerPreviewKeyDown;
             container.AddHandler(ToggleButton.CheckedEvent, CheckedHandler);
             container.PreviewGotKeyboardFocus += OnContainerPreviewGotKeyboardFocus;
             container.IsEnabledChanged += OnContainerIsEnabledChanged;
+            container.AddHandler(Keyboard.LostKeyboardFocusEvent, LostFocusHandler, handledEventsToo: true);
 
             // One stop for Ctrl+Tab traversal too, as TabNavigation="Once" makes it one for Tab.
             // WPF reads ControlTabNavigation instead of TabNavigation for any traversal made while
@@ -83,8 +85,9 @@ public static class RadioGroupNavigation
     }
 
     /// <summary>
-    /// Whether the focus change now happening is Tab or Shift+Tab traversal: the keyboard was the
-    /// last input and Tab is down. Only that is sent to the checked button. A click, a button's own
+    /// Whether the focus change now happening is Tab traversal (Tab, Shift+Tab, and Ctrl+Tab, which
+    /// holds Tab too): the keyboard was the last input and Tab is down. Only that is sent to the
+    /// checked button. A click, a button's own
     /// access key and a screen reader's UI Automation SetFocus on a particular button all go to that
     /// button, as they do in a native radio group. Tests pin it, since only real keystrokes set the
     /// input manager's most recent device and the key state; nothing in the app assigns it.
@@ -94,18 +97,19 @@ public static class RadioGroupNavigation
 
     /// <summary>
     /// Tab or Shift+Tab entering the group from outside it goes to the checked button, as it does in
-    /// a native radio group (issue #1531), even where WPF's remembered entry is stale.
+    /// a native radio group (issue #1531), should WPF's remembered entry ever be stale.
     ///
     /// <para>
     /// Where a group is entered normally comes from the entry WPF remembers for a
     /// <c>TabNavigation="Once"</c> container, which <see cref="OnContainerChecked"/> and
-    /// <see cref="OnContainerIsEnabledChanged"/> keep on the checked button for Tab, for Ctrl+Tab to
+    /// <see cref="OnContainerIsEnabledChanged"/> and <see cref="OnContainerLostKeyboardFocus"/> keep on
+    /// the checked button for Tab, for Ctrl+Tab to
     /// the group's tab page, and for the access key of the group box around it. Measured with real
     /// keys in Settings before that: Ctrl+Tab to the Windowing tab put focus on "Reading pane, not
     /// checked" while Window was the saved choice; Tab came back there afterwards, and one Down
-    /// Arrow silently changed the choice. This rule is the backstop for Tab when the remembered entry
-    /// is not the checked button anyway. It is not used for Ctrl+Tab: TabControl gives focus to the
-    /// tab itself when the move into the page is refused.
+    /// Arrow silently changed the choice. This rule is only a backstop for when the remembered entry
+    /// is not the checked button anyway. It also runs during Ctrl+Tab, where it is the lesser evil:
+    /// TabControl gives focus to the tab itself when the move into the page is refused.
     /// </para>
     ///
     /// <para>
@@ -142,6 +146,22 @@ public static class RadioGroupNavigation
         var buttons = new List<RadioButton>();
         CollectRadioButtons(container, groupName: null, buttons, enabledOnly: false);
         var checkedButton = buttons.Find(rb => rb.IsChecked == true);
+        if (checkedButton is not null) RememberAsTabEntry(container, checkedButton);
+    }
+
+    private static readonly KeyboardFocusChangedEventHandler LostFocusHandler = OnContainerLostKeyboardFocus;
+
+    /// <summary>
+    /// Focus leaving the group leaves its remembered entry on the checked button. WPF records the
+    /// entry as whichever button last had focus, and focus can rest on an unchecked button without
+    /// choosing it: a screen reader's UI Automation SetFocus, or a mouse press dragged off before
+    /// release. Left there, the group box's access key and Ctrl+Tab would come back to that button.
+    /// </summary>
+    private static void OnContainerLostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (sender is not DependencyObject container || e.OldFocus is not RadioButton left) return;
+        if (e.NewFocus is DependencyObject now && IsInside(container, now)) return;   // still in the group
+        var checkedButton = FindCheckedButton(container, left.GroupName);
         if (checkedButton is not null) RememberAsTabEntry(container, checkedButton);
     }
 

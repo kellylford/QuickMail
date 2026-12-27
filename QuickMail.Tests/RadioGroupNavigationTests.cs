@@ -304,6 +304,39 @@ public class RadioGroupNavigationTests
     }
 
     [StaFact]
+    public void FocusLeavingFromAnUncheckedButtonLeavesTheEntryOnTheCheckedOne()
+    {
+        // A screen reader's UI Automation SetFocus, or a mouse press dragged off, can rest focus on
+        // an unchecked button, and WPF then remembers that button as where the group is entered.
+        var (panel, buttons, outside) = BuildEntryGroup(checkedIndex: 2);
+        RadioGroupNavigation.RememberAsTabEntry(panel, buttons[0]);   // as WPF does when focus lands there
+
+        var args = new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, buttons[0], outside)
+        {
+            RoutedEvent = Keyboard.LostKeyboardFocusEvent,
+        };
+        buttons[0].RaiseEvent(args);
+
+        Assert.Same(buttons[2], RadioGroupNavigation.GetTabOnceActiveElementMethod!.Invoke(null, [panel]));
+        Assert.Same(buttons[2], RadioGroupNavigation.GetControlTabOnceActiveElementMethod!.Invoke(null, [panel]));
+    }
+
+    [StaFact]
+    public void FocusMovingBetweenButtonsLeavesTheEntryAlone()
+    {
+        var (panel, buttons, _) = BuildEntryGroup(checkedIndex: 2);
+        RadioGroupNavigation.RememberAsTabEntry(panel, buttons[0]);
+
+        var args = new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, buttons[0], buttons[1])
+        {
+            RoutedEvent = Keyboard.LostKeyboardFocusEvent,
+        };
+        buttons[0].RaiseEvent(args);
+
+        Assert.Same(buttons[0], RadioGroupNavigation.GetTabOnceActiveElementMethod!.Invoke(null, [panel]));
+    }
+
+    [StaFact]
     public void WithoutTheBehaviourFocusEntryIsLeftAlone()
     {
         var (panel, buttons, outside) = BuildEntryGroup(checkedIndex: 2);
