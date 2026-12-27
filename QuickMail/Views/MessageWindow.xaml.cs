@@ -1245,7 +1245,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
 
         // From inside the message body the palette is modeless, as the main window's is: opened modally
         // from there it crashed a screen reader (#676), the modal loop + WebView2 combination CLAUDE.md
-        // describes. Focus goes back into the body, the way Tab and F6 enter it, once a chosen command,
+        // describes. Focus goes back to where it was in the body, once a chosen command,
         // queued before the palette closes, has run, unless that command put focus somewhere of its own.
         _paletteOpenedFromBody = true;
         palette.Closed += (_, _) => Dispatcher.InvokeAsync(() =>

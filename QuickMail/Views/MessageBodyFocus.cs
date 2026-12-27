@@ -77,7 +77,7 @@ public static class MessageBodyFocus
         "const outline=el.style.outline;" +
         "if(added){el.setAttribute('tabindex','-1');el.style.outline='none';}" +
         "el.focus({preventScroll:true});" +
-        "if(document.activeElement===el)return document.hasFocus();" +
+        "if(document.activeElement===el){if(added)el.__qmStep=1;return document.hasFocus();}" +
         "if(added){el.removeAttribute('tabindex');el.style.outline=outline;}" +
         "if(wrapped){el.parentNode.insertBefore(el.firstChild,el);el.remove();break;}" +
         "}" +
@@ -97,13 +97,18 @@ public static class MessageBodyFocus
     /// were still silent. Taking focus off the body and putting it back, in place of the step to the first text,
     /// is heard too, but JAWS then went to the top of the message from a line of text.</para>
     ///
+    /// <para>With no text to go to (a message of pictures only), focus is taken off the body and put back: there is
+    /// no line of text to lose. Text that <see cref="FocusScript"/> made focusable itself, and left focus on, is only a
+    /// step on the way, so focus goes on from it to the body, where Ctrl+A takes the whole message.</para>
+    ///
     /// <para>If focus has gone to something else in the page during the pause, it stays there.</para>
     /// </summary>
     public const string ReturnScript =
         "(()=>{" +
         "const b=document.body,a=document.activeElement;" +
-        "if(!b||(a&&a!==b))return;" +
-        FocusScript + ";" +
+        "const step=a&&a!==b&&a.__qmStep===1;" +
+        "if(!b||(a&&a!==b&&!step))return;" +
+        "if(!step){" + FocusScript + ";if(document.activeElement===b)b.blur();}" +
         "const first=document.activeElement;" +
         "setTimeout(()=>{if(document.activeElement===first)b.focus({preventScroll:true});},50);" +
         "})()";

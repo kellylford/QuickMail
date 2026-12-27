@@ -49,6 +49,29 @@ public class MessageReturnInputTests
         });
     }
 
+    /// <summary>Focus must end on the whole message: on its first line, Ctrl+A could be cut short.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void LeavingAMenuFocusEndsOnTheWholeMessage()
+    {
+        Run(app =>
+        {
+            OsInput.PressAltKey('M');
+            app.WaitUntil(() => !app.BodyHasFocus, () => "setup: Alt+M left focus in the message; it is on " + app.FocusedDescription);
+            app.Settle();
+            for (var i = 0; i < 3 && !app.BodyHasFocus; i++)
+            {
+                OsInput.PressKey(OsInput.VK_ESCAPE);
+                app.Settle();
+            }
+
+            app.WaitUntil(() => app.BodyHasFocus, () => "focus is not in the message; it is on " + app.FocusedDescription);
+            app.WaitUntil(() => app.InThePage("seen.length>0&&document.activeElement===document.body") == "true",
+                          () => "the page reported " + app.InThePage("seen.join()") + " and focus is on " +
+                                app.InThePage("document.activeElement.tagName"));
+        });
+    }
+
     /// <summary>Each of these gave focus to the message list, with the message still open.</summary>
     [StaTheory(Skip = InputTests.SkipReason,
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
