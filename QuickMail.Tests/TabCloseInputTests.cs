@@ -1,5 +1,6 @@
 using System.Linq;
 using QuickMail.Models;
+using QuickMail.Views;
 using Xunit;
 using AppUnderMouse = QuickMail.Tests.MouseClickInputTests.AppUnderMouse;
 
@@ -352,6 +353,47 @@ public class TabCloseInputTests
             app.Settle();
             Assert.True(app.HasTabOf(open[2]));
             CheckReading(app, open[2]);
+        });
+    }
+
+    /// <summary>The strip's keys are said on arrival, and not again at each arrow key.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void TheStripsKeysAreSaidOnArrivalOnly()
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            var open = OpenThree(app, MessageOpenMode.Tab, 2);
+            var hints = 0;
+            app.On(() => AccessibilityHelper.AnnouncementObserver = (text, _) =>
+            {
+                if (text.StartsWith("Ctrl+Tab for next tab", StringComparison.Ordinal)) hints++;
+            });
+            try
+            {
+                app.FocusTheActiveTab();
+                app.Settle();
+                Assert.Equal(1, app.On(() => hints));
+
+                // Each tab's close button is a stop too, so three presses are at least two tabs' stops.
+                for (var i = 0; i < 3; i++)
+                {
+                    OsInput.PressKey(OsInput.VK_LEFT);
+                    app.Settle();
+                }
+                Assert.True(app.IsIn("the tab strip"), "setup: the arrow keys left the strip; focus is on " + app.FocusedDescription);
+                Assert.NotEqual(open[2].Subject, app.FocusedTab);
+                Assert.Equal(1, app.On(() => hints));
+
+                app.FocusAHeaderField();
+                app.FocusTheActiveTab();
+                app.Settle();
+                Assert.Equal(2, app.On(() => hints));
+            }
+            finally
+            {
+                app.On(() => AccessibilityHelper.AnnouncementObserver = null);
+            }
         });
     }
 
