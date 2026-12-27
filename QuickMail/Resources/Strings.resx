@@ -17512,6 +17512,10 @@
     <value>QuickMail</value>
     <comment>About window: the product name, shown as the heading. Do not translate.</comment>
   </data>
+  <data name="About_TranslationCredit" xml:space="preserve">
+    <value>Translation: Robbert van der Starre</value>
+    <comment>About window: credits the translator, by the full name they asked for. The name is not translated.</comment>
+  </data>
   <data name="About_Version" xml:space="preserve">
     <value>Version {0}</value>
     <comment>About window: the line under the heading. {0} is the version number, such as 0.8.84.</comment>

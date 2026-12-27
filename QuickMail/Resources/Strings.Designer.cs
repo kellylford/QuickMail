@@ -112,6 +112,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Translation: Robbert van der Starre.
+        /// </summary>
+        public static string About_TranslationCredit {
+            get {
+                return ResourceManager.GetString("About_TranslationCredit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Version {0}.
         /// </summary>
         public static string About_Version {

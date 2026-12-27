@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:res="clr-namespace:QuickMail.Resources"
         Title="{x:Static res:Strings.About_Title}"
-        Height="200" Width="380"
+        SizeToContent="Height" Width="380"
         MinHeight="180" MinWidth="300"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
@@ -29,6 +29,9 @@
                        FontWeight="Bold"
                        Margin="0,0,0,6"/>
             <TextBlock x:Name="VersionText"
+                       Margin="0,0,0,6"/>
+            <TextBlock Text="{x:Static res:Strings.About_TranslationCredit}"
+                       TextWrapping="Wrap"
                        Margin="0,0,0,12"/>
             <TextBlock>
                 <Hyperlink x:Name="LicenseLink"

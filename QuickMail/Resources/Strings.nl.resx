@@ -8582,6 +8582,10 @@
     <value>Over QuickMail</value>
     <comment>Translates: About QuickMail</comment>
   </data>
+  <data name="About_TranslationCredit" xml:space="preserve">
+    <value>Vertaling: Robbert van der Starre</value>
+    <comment>Translates: Translation: Robbert van der Starre</comment>
+  </data>
   <data name="About_Version" xml:space="preserve">
     <value>Versie {0}</value>
     <comment>Translates: Version {0}</comment>

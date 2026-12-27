@@ -394,6 +394,19 @@ public class DutchAcceptanceFixesTests : IDisposable
         Assert.True(failures.Count == 0, "Group names without their visible header: " + string.Join(" | ", failures));
     }
 
+    /// <summary>
+    /// The About window credits the translator by the full name they asked for on #1288, in every
+    /// language, and the window shows the line.
+    /// </summary>
+    [Fact]
+    public void AboutCreditsTheTranslatorByFullName()
+    {
+        Assert.Equal("Translation: Robbert van der Starre", English(() => Strings.About_TranslationCredit));
+        Assert.Equal("Vertaling: Robbert van der Starre", Dutch(() => Strings.About_TranslationCredit));
+        var xaml = File.ReadAllText(Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", "Views", "AboutDialog.xaml"));
+        Assert.Contains("res:Strings.About_TranslationCredit", xaml, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void TheDutchMessageOpenModeGroupIsNamedByItsLabel()
     {

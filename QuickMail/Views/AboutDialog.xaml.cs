@@ -5,7 +5,7 @@ using QuickMail.Resources;
 namespace QuickMail.Views;
 
 /// <summary>
-/// Displays the application name, version number, and a link to the license.
+/// Displays the application name, version number, the translator credit, and a link to the license.
 /// </summary>
 public partial class AboutDialog : Window
 {
