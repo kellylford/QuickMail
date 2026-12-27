@@ -747,7 +747,7 @@ public class ComposeOpenCallSiteTests
     [Theory]
     [InlineData("MainWindow.xaml.cs")]
     [InlineData("MessageWindow.xaml.cs")]
-    public void AfterADialog_FocusReturnsToWhereItWasInTheBody(string file)
+    public void AfterADialogFocusReturnsToWhereItWasInTheBody(string file)
     {
         var park = MethodBodyOf(file, "Action?", "MoveFocusOutOfMessageBody");
         Assert.Contains("return ReturnFocusToMessageBody;", park, StringComparison.Ordinal);
