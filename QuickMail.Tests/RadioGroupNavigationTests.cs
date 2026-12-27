@@ -218,7 +218,7 @@ public class RadioGroupNavigationTests
     }
 
     [StaFact]
-    public void CheckedAtLoad_IsWhereTheGroupIsEntered()
+    public void TheButtonCheckedAtLoadIsWhereTheGroupIsEntered()
     {
         var (panel, buttons) = BuildLoadedState(checkedIndex: 2);
         Assert.Null(TabEntry(panel));       // nothing has recorded it yet: the bug
@@ -231,7 +231,7 @@ public class RadioGroupNavigationTests
     }
 
     [StaFact]
-    public void CheckedLater_MovesWhereTheGroupIsEntered()
+    public void CheckingAnotherButtonMovesWhereTheGroupIsEntered()
     {
         var (panel, buttons) = BuildLoadedState(checkedIndex: 2);
         RaiseLoaded(panel);
@@ -242,7 +242,7 @@ public class RadioGroupNavigationTests
     }
 
     [StaFact]
-    public void NothingChecked_LoadedLeavesTheEntryToWpf()
+    public void WithNothingCheckedLoadingLeavesTheEntryToWpf()
     {
         var (panel, _) = BuildLoadedState(checkedIndex: null);
 
@@ -252,7 +252,7 @@ public class RadioGroupNavigationTests
     }
 
     [StaFact]
-    public void CheckedButDisabled_IsNotWhereTheGroupIsEntered()
+    public void ACheckedButDisabledButtonIsNotWhereTheGroupIsEntered()
     {
         // A disabled button cannot take focus; WPF's own choice is better than a dead entry.
         var (panel, buttons) = BuildLoadedState(checkedIndex: 1);
@@ -264,7 +264,7 @@ public class RadioGroupNavigationTests
     }
 
     [StaFact]
-    public void WithoutTheBehaviour_LoadedRecordsNothing()
+    public void WithoutTheBehaviourLoadingRecordsNothing()
     {
         var (panel, _) = BuildLoadedState(checkedIndex: 2);
         RadioGroupNavigation.SetSelectionFollowsFocus(panel, false);

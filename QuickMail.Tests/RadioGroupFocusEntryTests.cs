@@ -60,7 +60,7 @@ public class RadioGroupFocusEntryTests
         buttons.Single(b => AutomationProperties.GetName(b) == name);
 
     [StaFact]
-    public void CheckedAtLoad_TabIn_LandsOnTheCheckedButton()
+    public void TabIntoAGroupCheckedAtLoadLandsOnTheCheckedButton()
     {
         var (window, tab, _, buttons) = OpenWindowing("window");
         try
@@ -74,7 +74,7 @@ public class RadioGroupFocusEntryTests
     }
 
     [StaFact]
-    public void CheckedAtLoad_ShiftTabIn_LandsOnTheCheckedButton()
+    public void ShiftTabIntoAGroupCheckedAtLoadLandsOnTheCheckedButton()
     {
         var (window, _, _, buttons) = OpenWindowing("window");
         try
@@ -89,7 +89,7 @@ public class RadioGroupFocusEntryTests
     }
 
     [StaFact]
-    public void CheckedAtLoad_AccessKeyIn_LandsOnTheCheckedButton()
+    public void AccessKeyIntoAGroupCheckedAtLoadLandsOnTheCheckedButton()
     {
         var (window, tab, box, buttons) = OpenWindowing("window");
         try
@@ -103,7 +103,7 @@ public class RadioGroupFocusEntryTests
     }
 
     [StaFact]
-    public void CheckedAtLoad_SecondButton_TabIn_LandsOnIt()
+    public void TabIntoAGroupWithTheMiddleButtonCheckedLandsOnIt()
     {
         // Not just the last button: the middle one too.
         var (window, tab, _, buttons) = OpenWindowing("tab");
@@ -116,7 +116,7 @@ public class RadioGroupFocusEntryTests
     }
 
     [StaFact]
-    public void CheckedChangedLater_TabIn_LandsOnTheNewChoice()
+    public void TabIntoAGroupAfterTheChoiceChangedLandsOnTheNewChoice()
     {
         var (window, tab, _, buttons) = OpenWindowing("window");
         try
@@ -132,7 +132,7 @@ public class RadioGroupFocusEntryTests
     }
 
     [StaFact]
-    public void TabAwayAndBackToTheTab_StillLandsOnTheCheckedButton()
+    public void SelectingTheTabAgainStillEntersAtTheCheckedButton()
     {
         // Loaded is raised again each time the tab is selected; the entry must survive it.
         var (window, tab, _, buttons) = OpenWindowing("window");
@@ -155,7 +155,7 @@ public class RadioGroupFocusEntryTests
     // ── A plain group in a plain window: nothing checked ───────────────────────────────────
 
     [StaFact]
-    public void NothingChecked_TabIn_LandsOnTheFirstButton_AsBefore()
+    public void TabIntoAGroupWithNothingCheckedLandsOnTheFirstButtonAsBefore()
     {
         WpfTestHost.EnsureApplication();
         var before = new TextBox { Name = "Before" };
@@ -180,6 +180,82 @@ public class RadioGroupFocusEntryTests
             Assert.All(buttons, b => Assert.False(b.IsChecked));   // entering never chooses
         }
         finally { window.Close(); }
+    }
+
+    // ── Real keys: the path the acceptance run took ─────────────────────────────────────────
+
+    /// <summary>
+    /// The way a person reaches the group: Settings opens, Ctrl+Tab to Windowing, then Shift+Tab to
+    /// the tab and Tab back in, Shift+Tab in from Save, and Alt+M. Every route must arrive at the
+    /// saved choice, and a Down Arrow from there must choose the next button (Window wraps to
+    /// Reading pane), which proves where focus really was.
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void RealKeysEnterTheGroupAtTheSavedChoiceByEveryRoute()
+    {
+        const ushort VK_TAB = 0x09, VK_DOWN = 0x28, VK_M = 0x4D;
+        WpfTestHost.EnsureApplication();
+        var previousModifiers = RadioGroupNavigation.ModifiersOf;
+        RadioGroupNavigation.ModifiersOf = e => e.KeyboardDevice.Modifiers;   // real keys: the real read
+        var vm = new SettingsViewModel(new StubConfigService(), new StubCommandRegistry()) { MessageOpenMode = "window" };
+        var window = new SettingsDialog(vm) { ShowInTaskbar = false };
+        try
+        {
+            window.Show();
+            InputTestWindow.TakeForeground(window, "settings");
+            var tab = FindAll<TabItem>(window).Single(t => AutomationProperties.GetName(t) == "Windowing settings");
+            var box = FindAll<GroupBox>(window).Single(g => AutomationProperties.GetName(g) == "Message open mode settings");
+            var buttons = FindAll<RadioButton>(box).Where(b => b.GroupName == "MessageOpenMode").ToArray();
+            var windowButton = Button(buttons, "Window");
+            var save = window.FindName("SaveButton") as Button;
+            Assert.NotNull(save);
+
+            string Focused() => Keyboard.FocusedElement is FrameworkElement fe ? TabOrderWalker.Describe(fe) : "nothing";
+
+            for (var i = 0; i < 8 && !tab.IsSelected; i++)
+            {
+                OsInput.PressKeyWith(VK_TAB, ctrl: true, shift: false);
+                InputTestWindow.PumpUntil(() => false, 300);
+            }
+            Assert.True(tab.IsSelected, "setup: Ctrl+Tab never reached the Windowing tab");
+            InputTestWindow.PumpUntil(() => false, 300);
+            var afterCtrlTab = Focused();
+
+            // Shift+Tab to the tab, then Tab into the group.
+            OsInput.PressKey(VK_TAB, shift: true);
+            Assert.True(InputTestWindow.PumpUntil(() => tab.IsKeyboardFocused),
+                $"Shift+Tab after Ctrl+Tab (which left focus on {afterCtrlTab}) went to {Focused()}, not the tab");
+            OsInput.PressKey(VK_TAB);
+            Assert.True(InputTestWindow.PumpUntil(() => windowButton.IsKeyboardFocused),
+                $"Tab into the group: focus on {Focused()} (Ctrl+Tab had left it on {afterCtrlTab})");
+
+            // Shift+Tab in from Save.
+            Keyboard.Focus(save);
+            Assert.True(InputTestWindow.PumpUntil(() => save!.IsKeyboardFocused), "setup: Save never got focus");
+            for (var i = 0; i < 6 && buttons.All(b => !b.IsKeyboardFocused); i++)
+            {
+                OsInput.PressKey(VK_TAB, shift: true);
+                InputTestWindow.PumpUntil(() => false, 200);
+            }
+            Assert.True(windowButton.IsKeyboardFocused, $"Shift+Tab into the group: focus on {Focused()}");
+
+            // Alt+M from the tab.
+            Keyboard.Focus(tab);
+            Assert.True(InputTestWindow.PumpUntil(() => tab.IsKeyboardFocused), "setup: the tab never got focus");
+            OsInput.PressAltKey(VK_M);
+            Assert.True(InputTestWindow.PumpUntil(() => windowButton.IsKeyboardFocused), $"Alt+M: focus on {Focused()}");
+
+            // Down from the saved choice chooses the next button (wrapping), so focus was really there.
+            OsInput.PressKey(VK_DOWN);
+            Assert.True(InputTestWindow.PumpUntil(() => vm.MessageOpenMode == "readingPane"),
+                $"Down from Window: mode is {vm.MessageOpenMode}, focus on {Focused()}");
+        }
+        finally
+        {
+            RadioGroupNavigation.ModifiersOf = previousModifiers;
+            window.Close();
+        }
     }
 
     // ── Helpers ─────────────────────────────────────────────────────────────────────────────
