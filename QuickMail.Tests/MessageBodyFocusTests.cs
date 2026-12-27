@@ -302,6 +302,27 @@ public class MessageBodyFocusTests
         Assert.Equal("\"blur,focus\"", calls);
     }
 
+    /// <summary>Two returns close together, from a window that is active again and a menu, say, report the page once.</summary>
+    [StaFact]
+    public void ASecondReturnDuringTheFirstDoesNothing()
+    {
+        string? calls = null;
+
+        WithWebView2("<body tabindex='0'><img alt='Winter sale' width='10' height='10'></body>", async core =>
+        {
+            await core.ExecuteScriptAsync(
+                "window.calls=[];const b=document.body,l=b.blur;b.focus();b.blur=function(){calls.push('blur');l.call(b);};");
+            await core.ExecuteScriptAsync(MessageBodyFocus.ReturnScript + ";" + MessageBodyFocus.ReturnScript);
+            await Task.Delay(300);
+            await core.ExecuteScriptAsync(MessageBodyFocus.ReturnScript);
+            await Task.Delay(300);
+            calls = await core.ExecuteScriptAsync("calls.join()");
+        });
+
+        // Once for the pair, and once for the later one.
+        Assert.Equal("\"blur,blur\"", calls);
+    }
+
     /// <summary>Focus that the open or F6 script left on the first line goes on to the body: on one line it could cut
     /// Ctrl+A short.</summary>
     [StaTheory]

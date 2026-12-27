@@ -101,16 +101,18 @@ public static class MessageBodyFocus
     /// no line of text to lose. Text that <see cref="FocusScript"/> made focusable itself, and left focus on, is only a
     /// step on the way, so focus goes on from it to the body, where Ctrl+A takes the whole message.</para>
     ///
-    /// <para>If focus has gone to something else in the page during the pause, it stays there.</para>
+    /// <para>If focus has gone to something else in the page during the pause, it stays there. A second return in
+    /// that time does nothing, so the message is not reported twice.</para>
     /// </summary>
     public const string ReturnScript =
         "(()=>{" +
         "const b=document.body,a=document.activeElement;" +
         "const step=a&&a!==b&&a.__qmStep===1;" +
-        "if(!b||(a&&a!==b&&!step))return;" +
+        "if(!b||b.__qmReturning||(a&&a!==b&&!step))return;" +
+        "b.__qmReturning=1;" +
         "if(!step){" + FocusScript + ";if(document.activeElement===b)b.blur();}" +
         "const first=document.activeElement;" +
-        "setTimeout(()=>{if(document.activeElement===first)b.focus({preventScroll:true});},50);" +
+        "setTimeout(()=>{b.__qmReturning=0;if(document.activeElement===first)b.focus({preventScroll:true});},50);" +
         "})()";
 
     /// <summary>

@@ -956,7 +956,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         if (!_menuEnteredFromBody || !IsActive) return;
         _menuEnteredFromBody = false;
         var focused = Keyboard.FocusedElement;
-        if (focused is null || ReferenceEquals(focused, this))
+        if (focused is null || ReferenceEquals(focused, this) || ReferenceEquals(focused, MessageBody))
             ReturnFocusToMessageBody();
     }
 
@@ -1002,6 +1002,8 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         if (MessageBody.IsEnteringFromEnd) return;
         // Focus going back to where the user was in the page (#1408).
         if (MessageBody.IsReturningFocus) return;
+        // A menu or the palette entered from the page has closed, and its own return is queued (see MainWindow).
+        if (_menuEnteredFromBody || _paletteOpenedFromBody) return;
 
         _ = TryFocusDocumentAsync();
     }

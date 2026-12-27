@@ -50,12 +50,16 @@ public class MessageReturnInputTests
     }
 
     /// <summary>Focus must end on the whole message: on its first line, Ctrl+A could be cut short.</summary>
-    [StaFact(Skip = InputTests.SkipReason,
-             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
-    public void LeavingAMenuFocusEndsOnTheWholeMessage()
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("<p>First.</p><p>Second.</p>")]
+    [InlineData("<p><a href='https://example.com/'>View in browser</a></p><p>Second.</p>")]
+    [InlineData("<p tabindex='0'>First.</p><p>Second.</p>")]
+    public void LeavingAMenuFocusEndsOnTheWholeMessage(string html)
     {
         Run(app =>
         {
+            app.InThePage("document.body.innerHTML=\"" + html + "\";document.body.focus();window.seen=[];");
             OsInput.PressAltKey('M');
             app.WaitUntil(() => !app.BodyHasFocus, () => "setup: Alt+M left focus in the message; it is on " + app.FocusedDescription);
             app.Settle();

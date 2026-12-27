@@ -1870,11 +1870,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         return false;
     }
 
-    public void CloseTab(TabSessionViewModel tab) => CloseTab(tab, messageGone: false);
+    /// <param name="say">How to say that it closed, when focus is in the message. Null for the ordinary announcement.</param>
+    public void CloseTab(TabSessionViewModel tab, Action<string>? say = null) => CloseTab(tab, messageGone: false, say);
 
     /// <param name="messageGone">The message left its folder, so the tab closes with it: silently, as the command
     /// says its own outcome, and back to the list, where the command puts focus, not on to the next tab.</param>
-    private void CloseTab(TabSessionViewModel tab, bool messageGone)
+    private void CloseTab(TabSessionViewModel tab, bool messageGone, Action<string>? say = null)
     {
         if (tab is MessageListTabViewModel) return; // permanent tab, never closed by user
 
@@ -1884,7 +1885,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (!messageGone)
         {
             var remaining = OpenTabs.OfType<MessageTabViewModel>().Count() - 1;
-            Announce($"Closed tab: {tab.Title}. {remaining} tab{(remaining == 1 ? "" : "s")} remaining.");
+            var closed = $"Closed tab: {tab.Title}. {remaining} tab{(remaining == 1 ? "" : "s")} remaining.";
+            if (say is null) Announce(closed);
+            else say(closed);
         }
 
         // What shows next is chosen before the tab goes. Chosen afterwards, no tab was active any more, nothing was

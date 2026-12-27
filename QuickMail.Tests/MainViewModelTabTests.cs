@@ -157,6 +157,27 @@ public class MainViewModelTabTests
         Assert.DoesNotContain(first, vm.OpenTabs);
     }
 
+    /// <summary>With focus in the message the window's own announcement is not heard, so the caller says it, and
+    /// only the caller.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ClosingATabIsSaidOnceTheCallersWayIfItHasOne(bool callerSays)
+    {
+        var vm = ReadingPaneMode();
+        vm.OpenMessageTab(Msg("1"));
+        vm.OpenMessageTab(Msg("2"));
+        var first = vm.OpenTabs[0];
+        var announced = new System.Collections.Generic.List<string>();
+        var said = new System.Collections.Generic.List<string>();
+        vm.AnnouncementRequested += (_, args) => announced.Add(args.Text);
+
+        vm.CloseTab(first, callerSays ? said.Add : null);
+
+        Assert.Equal($"Closed tab: {first.Title}. 1 tab remaining.", Assert.Single(callerSays ? said : announced));
+        Assert.Empty(callerSays ? announced : said);
+    }
+
     [Fact]
     public void CloseTab_ActivatesTheTabThatTookItsPosition()
     {
