@@ -38,9 +38,10 @@
                 </Hyperlink>
             </TextBlock>
             <TextBlock Text="Contributors"
+                       AutomationProperties.HeadingLevel="Level2"
                        FontWeight="Bold"
                        Margin="0,16,0,4"/>
-            <!-- One TextBlock per name, added in code from AppContributors.Names. -->
+            <!-- One TextBlock per name, added in code from AppContributors.All. -->
             <StackPanel x:Name="ContributorsPanel"/>
         </StackPanel>
 

@@ -15,8 +15,8 @@ public partial class AboutDialog : Window
         VersionText.Text = $"Version {Helpers.AppVersion.Full}";
         // Plain TextBlocks rather than an ItemsControl: a TextBlock generated inside a template
         // is left out of the UI Automation control view, and a screen reader then skips it.
-        foreach (var name in Helpers.AppContributors.Names)
-            ContributorsPanel.Children.Add(new TextBlock { Text = name, TextWrapping = TextWrapping.Wrap });
+        foreach (var contributor in Helpers.AppContributors.All)
+            ContributorsPanel.Children.Add(new TextBlock { Text = contributor.DisplayText, TextWrapping = TextWrapping.Wrap });
         Loaded += (_, _) => LicenseLink.Focus();
     }
 
