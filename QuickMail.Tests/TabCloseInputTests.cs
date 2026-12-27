@@ -583,6 +583,47 @@ public class TabCloseInputTests
         });
     }
 
+    /// <summary>The list closed before the message arrived: it opens when it does, once.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void AMessageThatArrivesAfterTheTabListClosesIsOpened()
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            var open = OpenThree(app, MessageOpenMode.Tab, 1);
+            var loading = app.HoldTheLoadOf(open[2]);
+            app.ClickInTheMessageBody();
+            OsInput.PressCtrlKey('W');
+            app.WaitUntil(() => app.Tabs.Contains("*" + open[2].Subject, StringComparison.Ordinal), () => "the tab did not close; the tabs are " + app.Tabs);
+            app.Settle();
+            OsInput.PressKeyWith(OsInput.VK_OEM_3, ctrl: true, shift: true);
+            app.WaitUntil(() => app.IsTabListFocused, () => "setup: the tab list did not open; focus is on " + app.FocusedDescription);
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_ESCAPE);
+            app.WaitUntil(() => !app.HasOwnedWindow, "the tab list did not close");
+            app.Settle();
+            Assert.False(app.IsMessageOpen, "setup: the message did not wait.");
+
+            var opened = 0;
+            app.On(() => AccessibilityHelper.AnnouncementObserver = (text, _) =>
+            {
+                if (text == MessageBodyFocus.Label(open[2].Subject)) opened++;
+            });
+            try
+            {
+                loading.SetResult();
+                app.WaitUntil(() => app.On(() => opened) > 0, () => "the message was not opened; focus is on " + app.FocusedDescription, seconds: 15);
+                app.Settle();
+                Assert.Equal(1, app.On(() => opened));
+            }
+            finally
+            {
+                app.On(() => AccessibilityHelper.AnnouncementObserver = null);
+            }
+            CheckReading(app, open[2]);
+        });
+    }
+
     /// <summary>A menu open when the message arrives keeps focus, and gives it back to a list row the message now covers.</summary>
     [StaFact(Skip = InputTests.SkipReason,
              SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]

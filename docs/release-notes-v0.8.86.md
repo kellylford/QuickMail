@@ -5,6 +5,7 @@
 - Manage Views, Group Manager, Manage Flags, Pick Flag, Connection Diagnostics, the tab list and the sound gallery open with an item in their list already selected, usually the first. So does the Groups tab of the Address Book. (#1470)
 - In Group Manager, Enter in the New group name box creates a group. It renames the selected group only after you press F2 or choose Rename. Rename with nothing typed puts the group's name in the box for you to edit, and Escape cancels the edit. (#1470)
 - On the tab strip, the message about Ctrl+Tab and Ctrl+W is spoken when you arrive, and not again at every arrow key. (#1489)
+- **Help → About QuickMail** now lists everyone who has contributed to QuickMail, under a Contributors heading. (#1543)
 
 ## Fixed
 
@@ -33,6 +34,10 @@
 - In Add to Address Book, screen readers no longer read a name from QuickMail's code before each address, and an address with an underscore in it is shown and read in full. (#1516)
 - When QuickMail can't check whether a mail server's certificate has been revoked, it now says so in plain words. Antivirus mail scanning, or a network that blocks the check, may be the cause, and the message says what to try. It used to show a technical error, or say only that you were offline. QuickMail still does not connect in this case. With more than one account, Send and Receive names the accounts that have this problem. The user guide has a new entry about it. (#1503)
 - When you click in an open message and then use a menu or the toolbar, or back out of a menu with Escape, you go back to the message, unless the command takes you somewhere else. You could end up in the folder tree or the message list instead, and the next command could act on something other than the open message. (#1473)
+
+## Thank You to Contributors
+
+Thanks to everyone who has contributed to QuickMail: André Polykanine, douglawlor, Muntazir Fadhel, serrebidev, Timothy Spaulding and valiant8086 for their code, and Robbert van der Starre for the Dutch translation (#1288). Thank you, too, to everyone who reports bugs and suggests features.
 
 ## Reporting Issues
 
