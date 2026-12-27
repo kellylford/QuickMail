@@ -4,7 +4,10 @@
 // Arrow there silently changed the saved choice to Tab.
 //
 // RadioGroupNavigation recorded the button to enter at only when a button was checked after its
-// handler was attached; the checked state a window opens with was never recorded.
+// handler was attached. Measured with real keys (RealKeysEnterTheGroupAtTheSavedChoiceByEveryRoute,
+// on CI without the fix): Ctrl+Tab to Windowing put focus on Reading pane, and Tab came back there.
+// The logical-focus tests below passed without the fix too; only the real-keys test and the
+// windowless record test failed. They stay as guards on the other routes.
 //
 // The Settings tests show the real dialog and walk WPF's real Tab traversal with TabOrderWalker
 // (logical focus, so they do not depend on owning the foreground). The access key is driven at the
@@ -221,6 +224,10 @@ public class RadioGroupFocusEntryTests
             Assert.True(tab.IsSelected, "setup: Ctrl+Tab never reached the Windowing tab");
             InputTestWindow.PumpUntil(() => false, 300);
             var afterCtrlTab = Focused();
+            // Ctrl+Tab moves focus into the new tab's content. If that lands in the group, it must be
+            // on the saved choice: landing on Reading pane is how the bug began.
+            Assert.True(buttons.All(b => !b.IsKeyboardFocused) || windowButton.IsKeyboardFocused,
+                $"Ctrl+Tab to Windowing put focus on {afterCtrlTab}");
 
             // Shift+Tab to the tab, then Tab into the group.
             OsInput.PressKey(VK_TAB, shift: true);

@@ -73,17 +73,18 @@ public static class RadioGroupNavigation
 
     /// <summary>
     /// Records the button that is already checked when the group comes on screen, so focus entering
-    /// the group (Tab, Shift+Tab, or the access key of the group box around it) lands on it rather
-    /// than on the first button (issue #1531). <see cref="OnContainerChecked"/> alone only sees a
-    /// button checked after the handler was attached and while the group was in a tree that kept the
-    /// record; the state a window opens with was never recorded, so a saved choice was entered at the
-    /// first button, and one Down Arrow there silently changed it.
+    /// the group (Tab, Shift+Tab, Ctrl+Tab to its tab, or the access key of the group box around
+    /// it) lands on it rather than on the first button (issue #1531). With only
+    /// <see cref="OnContainerChecked"/>, the state a window opened with was not where focus
+    /// entered: measured with real keys in Settings, Ctrl+Tab to the Windowing tab put focus on the
+    /// first button while the third was checked, and Tab came back there after that, so one Down
+    /// Arrow silently changed a saved choice.
     ///
     /// Loaded, rather than once when the property is set: when the property is set the group has no
     /// buttons yet (XAML sets a container's attributes before adding its children), and Loaded is
     /// raised again each time the group is reconnected, such as when its tab is selected again.
-    /// The routed event is handled only when it is the container's own (Loaded is raised on every
-    /// element of a newly loaded tree, but it does not bubble, so OriginalSource is the container).
+    /// Loaded is a direct event, so only the container's own reaches this handler; the source check
+    /// just says so.
     /// </summary>
     private static void OnContainerLoaded(object sender, RoutedEventArgs e)
     {
