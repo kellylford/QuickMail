@@ -172,16 +172,17 @@ public class MessageBodyFocusReturnTests
         }
     }
 
-    /// <summary>Another message on show after the tab list is being opened, not gone back to. Reported both ways,
-    /// JAWS had nothing to read on from.</summary>
+    /// <summary>A message a change of tab is still to open is not gone back to as well. Reported both ways, JAWS had
+    /// nothing to read on from. What counts is in <see cref="TabMessageOpeningTests"/>.</summary>
     [Fact]
-    public void AMessageTheTabListPutOnShowIsOpenedNotReturnedTo()
+    public void AMessageATabIsStillToOpenIsNotReturnedTo()
     {
         var code = View("MainWindow.xaml.cs");
-        var back = Method(code, "private void ReturnFocusToMessageBody(");
-        Assert.Contains("_tabListIsOpen && !ReferenceEquals(_vm.ActiveTab, _tabBeforeTheTabList)", back, StringComparison.Ordinal);
-        Assert.Contains("ReturnFocus(opensFromTheTabList ||", back, StringComparison.Ordinal);
+        Assert.Contains("ReturnFocus(IsMessageStillToOpen ||", Method(code, "private void ReturnFocusToMessageBody("), StringComparison.Ordinal);
         Assert.Contains("_tabBeforeTheTabList = _vm.ActiveTab;", Method(code, "private void OpenTabList("), StringComparison.Ordinal);
+        // A failed load ends the wait too, or every later return to a message would be silent.
+        Assert.Contains("finally { if (version == _tabChangedVersion) _tabShownVersion = version; }",
+            Method(code, "private async Task OnActiveTabChangedAsync("), StringComparison.Ordinal);
     }
 
     /// <summary>Closing the tab the arrow keys went to puts focus in the message first, where NVDA ignores the
@@ -190,7 +191,7 @@ public class MessageBodyFocusReturnTests
     public void ATabThatFocusLeavesBeforeItClosesIsReportedWhereFocusIs()
     {
         var close = Method(View("MainWindow.xaml.cs"), "private void CloseTabAndKeepFocus(");
-        Assert.Contains("_vm.CloseTab(tab, focusLeavesFirst ? SayWhereFocusIs : null);", close, StringComparison.Ordinal);
+        Assert.Contains("_vm.CloseTab(tab, wasActive || IsMessageStillToOpen ? null : SayWhereFocusIs);", close, StringComparison.Ordinal);
     }
 
     [Fact]
