@@ -5721,8 +5721,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private bool IsMessageStillToOpen => TabMessageOpening.IsStillToCome(
         tabChangeFinished: _tabShownVersion == _tabChangedVersion,
         tabListIsOpen: _tabList != null,
-        tabChangedInList: !ReferenceEquals(_vm.ActiveTab, _tabBeforeTheTabList),
-        tabChosenInList: _tabBeforeTheTabList != null && _tabList?.DialogResult == true);
+        shownBehindList: _tabShownVersion != _shownBeforeTheTabList,
+        tabChosenInList: _vm.ActiveTab != null && _tabList?.DialogResult == true);
 
     /// <summary>Set from Move to Main Window, when the message is already on show, until the message has focus.</summary>
     private bool _focusGoesToMovedMessage;
@@ -7825,8 +7825,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <summary>Set while the tab list is up: a tab closed from it changes what shows here, but not focus.</summary>
     private TabListWindow? _tabList;
 
-    /// <summary>The active tab when the tab list opened.</summary>
-    private TabSessionViewModel? _tabBeforeTheTabList;
+    /// <summary>The <see cref="_tabShownVersion"/> when the tab list opened. A tab shown since then, whether it was
+    /// changed in the list or still loading when the list opened, has not been given focus.</summary>
+    private int _shownBeforeTheTabList;
 
     private void OpenTabList()
     {
@@ -7837,26 +7838,27 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         tabListWindow.Left = Left + (ActualWidth  - tabListWindow.Width)  / 2;
         tabListWindow.Top  = Top  + (ActualHeight - 400) / 3;
 
-        var before = _tabBeforeTheTabList = _vm.ActiveTab;
+        var before = _vm.ActiveTab;
+        _shownBeforeTheTabList = _tabShownVersion;
         _tabList = tabListWindow;
         try { SafeModal.ShowDialog(tabListWindow); }
         finally
         {
             _tabList = null;
-            _tabBeforeTheTabList = null;
         }
 
         // If the user chose a tab, or closed the active one, show what is active now and give it focus.
-        if (ReferenceEquals(before, _vm.ActiveTab))
-        {
-            // With no tab active, the list closed itself after its last tab, behind a message opened from the list.
-            if (tabListWindow.DialogResult == true && before != null) _ = OnActiveTabChangedAsync();
-            // The tab's message can have finished loading behind the list, which kept it from taking focus.
-            else PutLostFocusBack();
-        }
+        var sameTab = ReferenceEquals(before, _vm.ActiveTab);
+        // With no tab active, the list closed itself after its last tab, behind a message opened from the list.
+        if (sameTab && before != null && tabListWindow.DialogResult == true) _ = OnActiveTabChangedAsync();
         // Still loading, it takes focus itself when it is done. Already shown, it is not loaded a second time.
-        else if (_tabShownVersion != _tabChangedVersion) FindPaneToLeaveOnceFocusIsBack();
-        else
+        else if (_tabShownVersion != _tabChangedVersion)
+        {
+            if (!sameTab) FindPaneToLeaveOnceFocusIsBack();
+        }
+        // The same tab's message can have finished loading behind the list. It is opened now, unless the user had
+        // gone to another pane by then.
+        else if (!sameTab || (_tabShownVersion != _shownBeforeTheTabList && MayMoveFocus()))
         {
             if (_vm.ActiveTab is MessageTabViewModel && _vm.IsMessageOpen && _webViewReady)
                 _ = FocusMessageBodyAsync(_messageBodyRenderVersion, _vm.MessageDetail?.Subject, pageHasFocus: IsMessageBodyFocused);
