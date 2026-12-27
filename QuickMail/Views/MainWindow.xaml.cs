@@ -2502,7 +2502,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (!IsActive) return;              // a dialog opened from the menu; OnActivated finishes this
         _menuEnteredFromBody = false;
         var focused = Keyboard.FocusedElement;
-        if (_vm.IsMessageOpen && (focused is null || ReferenceEquals(focused, this)))
+        if (_vm.IsMessageOpen && (focused is null || ReferenceEquals(focused, this) || ReferenceEquals(focused, MessageBody)))
             ReturnFocusToMessageBody();
     }
 
@@ -5271,6 +5271,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (_openFocus.IsRunning(_messageBodyRenderVersion)) return;
         // Focus going back to where the user was in the page (#1237, #1408).
         if (MessageBody.IsReturningFocus) return;
+        // A menu or the palette entered from the page has closed. Its own return is queued and goes back to where the
+        // user was. This would leave focus on the first text, a link in many newsletters.
+        if (_menuEnteredFromBody || _paletteRestoresFocus) return;
         // Shift+Tab from the account list: the page is already on its last link (see MessageBodyWebView).
         if (MessageBody.IsEnteringFromEnd) return;
 
