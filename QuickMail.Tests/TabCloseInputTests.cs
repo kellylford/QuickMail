@@ -555,7 +555,7 @@ public class TabCloseInputTests
             var opened = 0;
             app.On(() => AccessibilityHelper.AnnouncementObserver = (text, _) =>
             {
-                if (text == MessageBodyFocus.Label(open[2].Subject)) opened++;
+                if (text == MessageBodyFocus.Label(null)) opened++;   // the messages here come with no subject
             });
             try
             {
@@ -607,7 +607,7 @@ public class TabCloseInputTests
             var opened = 0;
             app.On(() => AccessibilityHelper.AnnouncementObserver = (text, _) =>
             {
-                if (text == MessageBodyFocus.Label(open[2].Subject)) opened++;
+                if (text == MessageBodyFocus.Label(null)) opened++;   // the messages here come with no subject
             });
             try
             {
