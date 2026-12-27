@@ -6,14 +6,14 @@
 // RadioGroupNavigation recorded the button to enter at only when a button was checked after its
 // handler was attached. Measured with real keys (RealKeysEnterTheGroupAtTheSavedChoiceByEveryRoute,
 // on CI without the fix): Ctrl+Tab to Windowing put focus on Reading pane, and Tab came back there.
-// The logical-focus tests below passed without the fix too; only the real-keys test and the
-// windowless record test failed. They stay as guards on the other routes.
+// The logical-focus tests below passed without the fix too (a window that is not active gets no
+// keyboard focus, so nothing enters the group the way a person does); only the real-keys test
+// shows the bug. They stay as guards on WPF's own traversal.
 //
 // The Settings tests show the real dialog and walk WPF's real Tab traversal with TabOrderWalker
 // (logical focus, so they do not depend on owning the foreground). The access key is driven at the
 // group box's own OnAccessKey, as ViewManagerEditReachableTests explains: AccessKeyManager.ProcessKey
-// finds no target for a window shown on a test thread. Real keys, under NVDA and JAWS, were run in
-// the test VM.
+// finds no target for a window shown on a test thread.
 
 using System;
 using System.Collections.Generic;
@@ -252,6 +252,18 @@ public class RadioGroupFocusEntryTests
             Assert.True(InputTestWindow.PumpUntil(() => tab.IsKeyboardFocused), "setup: the tab never got focus");
             OsInput.PressAltKey(VK_M);
             Assert.True(InputTestWindow.PumpUntil(() => windowButton.IsKeyboardFocused), $"Alt+M: focus on {Focused()}");
+
+            // A button's own access key from outside the group chooses that button, and focus goes
+            // with it: Alt+P is "Reading _pane", Alt+W is "_Window".
+            Keyboard.Focus(tab);
+            Assert.True(InputTestWindow.PumpUntil(() => tab.IsKeyboardFocused), "setup: the tab never got focus");
+            var readingPane = Button(buttons, "Reading pane");
+            OsInput.PressAltKey(0x50);   // P
+            Assert.True(InputTestWindow.PumpUntil(() => readingPane.IsKeyboardFocused && vm.MessageOpenMode == "readingPane"),
+                $"Alt+P: mode {vm.MessageOpenMode}, focus on {Focused()}");
+            OsInput.PressAltKey(0x57);   // W
+            Assert.True(InputTestWindow.PumpUntil(() => windowButton.IsKeyboardFocused && vm.MessageOpenMode == "window"),
+                $"Alt+W: mode {vm.MessageOpenMode}, focus on {Focused()}");
 
             // Down from the saved choice chooses the next button (wrapping), so focus was really there.
             OsInput.PressKey(VK_DOWN);
