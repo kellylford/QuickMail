@@ -15,6 +15,7 @@ internal static class OsInput
 {
     public const ushort VK_SHIFT = 0x10;
     public const ushort VK_RETURN = 0x0D;
+    public const ushort VK_TAB = 0x09;
     public const ushort VK_F10 = 0x79;
 
     private const uint INPUT_MOUSE = 0;

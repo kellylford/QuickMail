@@ -742,19 +742,15 @@ public class ComposeOpenCallSiteTests
         Assert.DoesNotContain("ShowDialog", fromBody, StringComparison.Ordinal);
     }
 
-    /// <summary>
-    /// After a parked dialog, focus goes back into the body the way Tab enters it (TabInto). Measured in the
-    /// VM with NVDA (#1123 review), that brought NVDA back to the line the reader was on; plain WPF or
-    /// Win32 focus left it on the window that had closed, reading "blank".
-    /// </summary>
+    /// <summary>After a parked dialog, the user goes back to where they were in the body, as when the window is
+    /// activated again (#1408).</summary>
     [Theory]
     [InlineData("MainWindow.xaml.cs")]
     [InlineData("MessageWindow.xaml.cs")]
-    public void AfterADialog_FocusReturnsTheWayTabEntersTheBody(string file)
+    public void AfterADialog_FocusReturnsToWhereItWasInTheBody(string file)
     {
         var park = MethodBodyOf(file, "Action?", "MoveFocusOutOfMessageBody");
-        Assert.Contains("return FocusMessageBodyHost;", park, StringComparison.Ordinal);
-        Assert.Contains("TabInto", MethodBody(file, "FocusMessageBodyHost"), StringComparison.Ordinal);
+        Assert.Contains("return ReturnFocusToMessageBody;", park, StringComparison.Ordinal);
     }
 
     /// <summary>Message boxes park too: the owned overload runs its box through Run.</summary>

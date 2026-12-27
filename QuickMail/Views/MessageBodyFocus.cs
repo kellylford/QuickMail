@@ -87,6 +87,28 @@ public static class MessageBodyFocus
         "})()";
 
     /// <summary>
+    /// Run when focus goes back to a page the user was reading; see <see cref="MessageBodyWebView.ReturnFocus"/>.
+    /// With focus on the body, as it is after a message opens, it goes to the first text and back to the body, the
+    /// two steps that start reading on open. A link or other element that has focus keeps it, and Tab goes on from
+    /// there: the browser reports that one itself.
+    ///
+    /// <para>Measured in a VM with NVDA and JAWS (#1408). Focus that only comes back to the body is silent with
+    /// both, whichever way the host is given it. The two steps need the pause: without one, about half the returns
+    /// were still silent. Taking focus off the body and putting it back, in place of the step to the first text,
+    /// is heard too, but JAWS then went to the top of the message from a line of text.</para>
+    ///
+    /// <para>If focus has gone to something else in the page during the pause, it stays there.</para>
+    /// </summary>
+    public const string ReturnScript =
+        "(()=>{" +
+        "const b=document.body,a=document.activeElement;" +
+        "if(!b||(a&&a!==b))return;" +
+        FocusScript + ";" +
+        "const first=document.activeElement;" +
+        "setTimeout(()=>{if(document.activeElement===first)b.focus({preventScroll:true});},50);" +
+        "})()";
+
+    /// <summary>
     /// A function expression, true when Shift+Tab should leave the message for the window's last header
     /// field rather than move within it (#1245): when there is no Tab stop before the point the browser's
     /// Shift+Tab starts from. Otherwise the browser's own Shift+Tab moves to the previous link, so
