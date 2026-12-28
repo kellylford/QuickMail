@@ -83,7 +83,7 @@ public class OrdinaryMovesSpeechTests
             Escape: nothing
             Enter on a second message: Hint: Press Escape to return to message list. | Result: Message body | Result: Opened tab: Untitled. 2 tabs open. | Status: Message loaded.
             Ctrl+Tab: Hint: Press Escape to return to message list. | Result: Message body | Result: Tab 1 of 2: Untitled. | Status: Message loaded.
-            Ctrl+W: Hint: Press Escape to return to message list. | Result: Message body | Status: Message loaded.
+            Ctrl+W: Hint: Press Escape to return to message list. | Result: Closed tab: Untitled. 1 tab remaining. | Result: Message body | Status: Message loaded.
             """);
     });
 
