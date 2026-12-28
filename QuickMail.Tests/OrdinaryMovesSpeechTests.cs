@@ -13,7 +13,7 @@ namespace QuickMail.Tests;
 /// removes an announcement removes it here.
 ///
 /// <para>
-/// The messages here come with no subject, so the message's label is "Message body" alone. Several things said for one
+/// The messages here load with no subject, so the label is "Message body" alone and a tab is "Untitled". Several things said for one
 /// key are listed alphabetically, because status text waits for a pause and the rest doesn't.
 /// </para>
 /// </summary>
@@ -79,10 +79,10 @@ public class OrdinaryMovesSpeechTests
 
         moves.Check(
             """
-            Enter on a message: Hint: Press Escape to return to message list. | Result: Message body | Result: Opened tab: Message 2. 1 tab open. | Status: Message loaded.
+            Enter on a message: Hint: Press Escape to return to message list. | Result: Message body | Result: Opened tab: Untitled. 1 tab open. | Status: Message loaded.
             Escape: nothing
-            Enter on a second message: Hint: Press Escape to return to message list. | Result: Message body | Result: Opened tab: Message 3. 2 tabs open. | Status: Message loaded.
-            Ctrl+Tab: Hint: Press Escape to return to message list. | Result: Message body | Result: Tab 1 of 2: Message 2. | Status: Message loaded.
+            Enter on a second message: Hint: Press Escape to return to message list. | Result: Message body | Result: Opened tab: Untitled. 2 tabs open. | Status: Message loaded.
+            Ctrl+Tab: Hint: Press Escape to return to message list. | Result: Message body | Result: Tab 1 of 2: Untitled. | Status: Message loaded.
             Ctrl+W: Hint: Press Escape to return to message list. | Result: Message body | Status: Message loaded.
             """);
     });
@@ -167,8 +167,12 @@ public class OrdinaryMovesSpeechTests
             Assert.True(_app.BodyHasFocus, $"{move}: focus is not in the message; it is on {_app.FocusedDescription}");
         });
 
-        public void Check(string expected) =>
-            Assert.Equal(expected.ReplaceLineEndings("\n"), string.Join("\n", _said));
+        /// <summary>The failure shows everything that was said, so one run is enough to see each difference.</summary>
+        public void Check(string expected)
+        {
+            var actual = string.Join("\n", _said);
+            Assert.True(expected.ReplaceLineEndings("\n") == actual, "QuickMail said:\n" + actual);
+        }
 
         public void Dispose() => _recorder.Dispose();
     }

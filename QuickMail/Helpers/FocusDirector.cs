@@ -266,7 +266,8 @@ public sealed class FocusDirector
     /// </summary>
     private bool IsBackIn(Pane target) =>
         _lastEntry is { } entry && entry.Asked == target && _intent.IsCurrent(entry.Ticket)
-        && _surface.IsActive && (_surface.Where == entry.Went || _expected == entry.Went);
+        && _surface.IsActive && _surface.IsAvailable(entry.Went)
+        && (_surface.Where == entry.Went || _expected == entry.Went);
 
     private void KeepPending()
     {
