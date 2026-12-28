@@ -30,7 +30,7 @@ internal sealed class KeptBrowser : IDisposable
     private bool _disposed;
 
     /// <summary>The browser process held open, or null while there is none.</summary>
-    internal uint? ProcessId => _controller?.CoreWebView2.BrowserProcessId;
+    internal uint? ProcessId { get; private set; }
 
     /// <summary>
     /// Starts the browser unless it is running or starting. Safe to call before every message window:
@@ -46,29 +46,34 @@ internal sealed class KeptBrowser : IDisposable
 
     private async Task CreateAsync(CoreWebView2Environment environment)
     {
+        CoreWebView2Controller? controller = null;
         try
         {
-            var controller = await environment.CreateCoreWebView2ControllerAsync(MessageOnlyParent);
+            controller = await environment.CreateCoreWebView2ControllerAsync(MessageOnlyParent);
             if (_disposed)   // closed, or the reading pane took over, while it was starting
             {
-                controller.Close();
+                Close(controller);
                 return;
             }
             controller.IsVisible = false;
             var core = controller.CoreWebView2;
-            core.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
+            var started = controller;
             core.ProcessFailed += (_, e) =>
             {
                 if (e.ProcessFailedKind != CoreWebView2ProcessFailedKind.BrowserProcessExited) return;
                 LogService.Log($"KeptBrowser: the browser process ended ({e.Reason})");
                 // WebView2 has closed the controller already; the next message window starts another.
-                if (ReferenceEquals(_controller, controller)) _controller = null;
+                if (!ReferenceEquals(_controller, started)) return;
+                _controller = null;
+                ProcessId = null;
             };
+            ProcessId = core.BrowserProcessId;
             _controller = controller;
         }
         catch (Exception ex)
         {
             LogService.Log("KeptBrowser: could not start", ex);
+            Close(controller);
         }
     }
 
@@ -77,6 +82,12 @@ internal sealed class KeptBrowser : IDisposable
         _disposed = true;
         var controller = _controller;
         _controller = null;
+        ProcessId = null;
+        Close(controller);
+    }
+
+    private static void Close(CoreWebView2Controller? controller)
+    {
         try { controller?.Close(); }
         catch (Exception ex) { LogService.Log("KeptBrowser: could not close", ex); }
     }

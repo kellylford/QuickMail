@@ -1,13 +1,19 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.Wpf;
 using QuickMail.Helpers;
+using QuickMail.Models;
+using QuickMail.ViewModels;
+using QuickMail.Views;
 using Xunit;
 
 namespace QuickMail.Tests;
@@ -20,7 +26,10 @@ namespace QuickMail.Tests;
 public class KeptBrowserTests
 {
     /// <summary>The first WebView2 of a test run loads the runtime cold; see EmbeddedPictureWebViewTests.</summary>
-    private static readonly TimeSpan Limit = TimeSpan.FromSeconds(150);
+    private static readonly TimeSpan Startup = TimeSpan.FromSeconds(120);
+
+    /// <summary>How long a test's own steps may take together.</summary>
+    private static readonly TimeSpan Body = TimeSpan.FromSeconds(150);
 
     /// <summary>How long a browser process may take to end once nothing holds it.</summary>
     private static readonly TimeSpan ProcessEnd = TimeSpan.FromSeconds(30);
@@ -58,14 +67,17 @@ public class KeptBrowserTests
     {
         // A second WebView2 names the process the kept one is starting in.
         var controller = await env.CreateCoreWebView2ControllerAsync(new WindowInteropHelper(window).Handle);
-        var process = controller.CoreWebView2.BrowserProcessId;
-        var kept = new KeptBrowser();
-        var starting = kept.StartAsync(env);
-        kept.Dispose();
-        await starting;
-        Assert.Null(kept.ProcessId);
-
-        controller.Close();
+        uint process;
+        try
+        {
+            process = controller.CoreWebView2.BrowserProcessId;
+            var kept = new KeptBrowser();
+            var starting = kept.StartAsync(env);
+            kept.Dispose();
+            await starting;
+            Assert.Null(kept.ProcessId);
+        }
+        finally { controller.Close(); }
 
         Assert.True(await EndsAsync(process, ProcessEnd), "The browser process outlived the kept browser.");
     });
@@ -78,16 +90,135 @@ public class KeptBrowserTests
         var first = kept.ProcessId;
         Assert.NotNull(first);
 
-        using (var browser = Process.GetProcessById((int)first!.Value)) browser.Kill();
-        var until = DateTime.UtcNow + ProcessEnd;
-        while (kept.ProcessId != null && DateTime.UtcNow < until) await Task.Delay(50);
-        Assert.Null(kept.ProcessId);
+        await CrashAsync(env, first!.Value);
+        await UntilAsync(() => kept.ProcessId == null, "The crash was never noticed.");
 
         await kept.StartAsync(env);
 
         Assert.NotNull(kept.ProcessId);
         Assert.NotEqual(first, kept.ProcessId);
     });
+
+    /// <summary>
+    /// The same through the main window: its message windows share a process, the reading pane takes it
+    /// over when it starts, and closing the main window ends it. The panes are shown in a plain window,
+    /// as in MainWindowTabRingTests, because showing MainWindow runs its start-up.
+    /// </summary>
+    [StaFact]
+    public void TheMainWindowKeepsTheProcessUntilTheReadingPaneHasIt() => WithEnvironment(async (env, host) =>
+    {
+        var main = BuildMainWindow();
+        try
+        {
+            SetField(main, "_webViewEnvironment", env);
+
+            var first = await OpenMessageWindowAsync(main);
+            Assert.False(await EndsAsync(first, TimeSpan.FromSeconds(5)), "The browser process ended with the first message window.");
+            Assert.Equal(first, await OpenMessageWindowAsync(main));
+
+            NameScope.SetNameScope(host, NameScope.GetNameScope(main));
+            var panes = (UIElement)main.Content;
+            main.Content = null;
+            host.Content = panes;
+            await InitReadingPaneAsync(main);
+
+            Assert.Null(GetField(main, "_keptBrowser"));
+            var pane = Assert.IsType<WebView2>(main.FindName("MessageBody"), exactMatch: false);
+            Assert.Equal(first, pane.CoreWebView2.BrowserProcessId);
+            Assert.Equal(first, await OpenMessageWindowAsync(main));
+            Assert.Null(GetField(main, "_keptBrowser"));
+
+            // Once the pane's browser has crashed it holds nothing open, so message windows need the kept one.
+            await CrashAsync(env, first);
+            await UntilAsync(() => GetField(main, "_readingPaneHoldsBrowser") is false, "The crash was never noticed.");
+            var second = await OpenMessageWindowAsync(main);
+            Assert.NotEqual(first, second);
+            Assert.False(await EndsAsync(second, TimeSpan.FromSeconds(5)), "The new browser process ended with its message window.");
+
+            main.Close();
+            Assert.True(await EndsAsync(second, ProcessEnd), "The browser process outlived the main window.");
+        }
+        finally { main.Close(); }
+    });
+
+    private static MainWindow BuildMainWindow()
+    {
+        WpfTestHost.EnsureStyles("AccessibleStyles", "ThemedControls");
+        var imap     = new StubImapMailService();
+        var accounts = new StubAccountService();
+        var creds    = new StubCredentialService();
+        var store    = new StubLocalStoreService();
+        var config   = new StubConfigService();
+        var registry = new StubCommandRegistry();
+        var vm = new MainViewModel(imap, accounts, creds, store, new StubOAuthService(),
+            new StubSyncService(), config, registry, new StubViewService(), new StubRuleService(),
+            new StubSmtpService(), rowLayoutService: new StubRowLayoutService());
+        return new MainWindow(vm, new StubSmtpService(), accounts, creds, imap,
+            new StubOAuthService(), registry, new StubContactService(), config, store,
+            new StubViewService(), new StubRuleService(), new StubTemplateService(),
+            new StubFeatureGate());
+    }
+
+    /// <summary>Opens a message in its own window as the main window does, closes it, and returns its browser process.</summary>
+    private static async Task<uint> OpenMessageWindowAsync(MainWindow main)
+    {
+        var message = new MailMessageSummary { Subject = "Hello", MessageId = "<1@example.com>" };
+        Method(main, "OpenMessageInNewWindow").Invoke(main, [message, null, null]);
+        var open = Assert.IsType<List<MessageWindow>>(GetField(main, "_openMessageWindows"), exactMatch: false);
+        var window = Assert.Single(open);
+        try
+        {
+            var body = Assert.IsType<WebView2>(window.FindName("MessageBody"), exactMatch: false);
+            await UntilAsync(() => body.CoreWebView2 != null, "The message window's browser never started.");
+            return body.CoreWebView2!.BrowserProcessId;
+        }
+        finally { window.Close(); }
+    }
+
+    private static Task InitReadingPaneAsync(MainWindow main) =>
+        (Task)Method(main, "InitReadingPaneWebViewAsync").Invoke(main, null)!;
+
+    private static MethodInfo Method(MainWindow main, string name)
+    {
+        var method = main.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(method);
+        return method!;
+    }
+
+    private static FieldInfo Field(string name)
+    {
+        var field = typeof(MainWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(field);
+        return field!;
+    }
+
+    private static object? GetField(MainWindow main, string name) => Field(name).GetValue(main);
+
+    private static void SetField(MainWindow main, string name, object? value) => Field(name).SetValue(main, value);
+
+    /// <summary>Kills the browser process and waits until WebView2 has let go of its data folder, so another can start.</summary>
+    private static async Task CrashAsync(CoreWebView2Environment env, uint processId)
+    {
+        var released = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnExited(object? sender, CoreWebView2BrowserProcessExitedEventArgs e)
+        {
+            if (e.BrowserProcessId == processId) released.TrySetResult();
+        }
+        env.BrowserProcessExited += OnExited;
+        try
+        {
+            using (var browser = Process.GetProcessById((int)processId)) browser.Kill();
+            await released.Task.WaitAsync(ProcessEnd);
+        }
+        finally { env.BrowserProcessExited -= OnExited; }
+    }
+
+    private static async Task UntilAsync(Func<bool> condition, string otherwise)
+    {
+        var until = DateTime.UtcNow + ProcessEnd;
+        while (!condition() && DateTime.UtcNow < until) await Task.Delay(50);
+        Assert.True(condition(), otherwise);
+    }
 
     private static async Task<uint> OpenAndCloseAsync(CoreWebView2Environment env, Window window)
     {
@@ -124,15 +255,14 @@ public class KeptBrowserTests
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
         try
         {
-            var task = RunAsync();
-            var frame = new DispatcherFrame();
-            task.ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
-            var timer = new DispatcherTimer(Limit, DispatcherPriority.Normal, (_, _) => frame.Continue = false, Dispatcher.CurrentDispatcher);
-            timer.Start();
-            Dispatcher.PushFrame(frame);
-            timer.Stop();
-            Assert.True(task.IsCompleted, $"The test did not finish within {Limit.TotalSeconds:0} s.");
-            task.GetAwaiter().GetResult();
+            CoreWebView2Environment? env = null;
+            Run(async () =>
+            {
+                env = await CoreWebView2Environment.CreateAsync(null, dir);
+                // Loads the runtime, so that a slow first start is reported as that.
+                await OpenAndCloseAsync(env, window);
+            }, Startup, "WebView2 did not start");
+            Run(() => act(env!, window), Body, "The test did not finish");
         }
         finally
         {
@@ -140,7 +270,18 @@ public class KeptBrowserTests
             window.Close();
             try { Directory.Delete(dir, recursive: true); } catch { /* WebView2 may still hold its data folder */ }
         }
+    }
 
-        async Task RunAsync() => await act(await CoreWebView2Environment.CreateAsync(null, dir), window);
+    private static void Run(Func<Task> operation, TimeSpan limit, string otherwise)
+    {
+        var task = operation();
+        var frame = new DispatcherFrame();
+        task.ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
+        var timer = new DispatcherTimer(limit, DispatcherPriority.Normal, (_, _) => frame.Continue = false, Dispatcher.CurrentDispatcher);
+        timer.Start();
+        Dispatcher.PushFrame(frame);
+        timer.Stop();
+        Assert.True(task.IsCompleted, $"{otherwise} within {limit.TotalSeconds:0} s.");
+        task.GetAwaiter().GetResult();
     }
 }
