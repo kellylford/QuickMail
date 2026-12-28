@@ -1853,6 +1853,7 @@ public class MouseClickInputTests
 
             _thread = new Thread(() =>
             {
+                TestThreadLog.HelperThreadStarting("real-mouse app thread");
                 dispatcher = Dispatcher.CurrentDispatcher;
                 try { Build(); }
                 catch (Exception ex) { failure = ex; }
@@ -2420,6 +2421,7 @@ public class MouseClickInputTests
             Window? other = null;
             var thread = new Thread(() =>
             {
+                TestThreadLog.HelperThreadStarting("other window");
                 other = new Window { Title = "Other", Width = 200, Height = 120, Topmost = true };
                 other.Closed += (_, _) => Dispatcher.CurrentDispatcher.InvokeShutdown();
                 other.Show();

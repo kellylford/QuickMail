@@ -53,7 +53,7 @@ internal static class Program
 
     private static int Main(string[] args)
     {
-        string? marker = null, output = null, dump = null;
+        string? marker = null, output = null, dump = null, crashDump = null, cdb = null, symbols = null;
         for (var i = 0; i + 1 < args.Length; i += 2)
         {
             switch (args[i])
@@ -63,12 +63,19 @@ internal static class Program
                 case "--dump": dump = args[i + 1]; break;
                 case "--first": FirstAt = TimeSpan.FromSeconds(double.Parse(args[i + 1], CultureInfo.InvariantCulture)); break;
                 case "--second": SecondAt = TimeSpan.FromSeconds(double.Parse(args[i + 1], CultureInfo.InvariantCulture)); break;
+                case "--crash-dump": crashDump = args[i + 1]; break;
+                case "--cdb": cdb = args[i + 1]; break;
+                case "--symbols": symbols = args[i + 1]; break;
                 default: Console.Error.WriteLine($"Unknown argument {args[i]}"); return 2;
             }
         }
+        // The other mode: no process to watch, just a crash dump to turn into text (#1560).
+        if (crashDump is not null && output is not null)
+            return CrashSummary.Run(crashDump, output, cdb, symbols ?? Path.Combine(Path.GetTempPath(), "quickmail-symbols"));
         if (marker is null || output is null)
         {
             Console.Error.WriteLine("Usage: ThreadSnapshot --marker <file> --out <report> [--dump <file>] [--first s] [--second s]");
+            Console.Error.WriteLine("       ThreadSnapshot --crash-dump <file> --out <report> [--cdb <cdb.exe>] [--symbols <cache folder>]");
             return 2;
         }
 
