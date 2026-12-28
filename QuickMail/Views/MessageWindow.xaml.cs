@@ -809,7 +809,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         // Prototype for #1481; see FirstOpenPrototype.
         var firstInProcess = MessageBody.TakeFirstOpenInProcess();
         var emptyPage = firstInProcess
-            ? MessageBody.FocusEmptyPageAsync(() => version == _renderVersion, () => MessageBodyHoldsFocus)
+            ? MessageBody.FocusEmptyPageAsync(detail.Subject, () => version == _renderVersion, () => MessageBodyHoldsFocus)
             : Task.FromResult(true);
         // The builder prepends the calendar invite event card when this message is an invitation.
         var html = await BuildMessageDocumentAsync(detail, plainText, version);

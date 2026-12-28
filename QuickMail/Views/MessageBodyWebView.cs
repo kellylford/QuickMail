@@ -106,9 +106,11 @@ public class MessageBodyWebView : WebView2
 
     /// <summary>Variant D: focus reaches the browser while its page is empty, and the message follows. False when
     /// the user has moved focus away since: the message then shows without taking it.</summary>
-    internal async Task<bool> FocusEmptyPageAsync(Func<bool> isCurrent, Func<bool> holdsFocus)
+    internal async Task<bool> FocusEmptyPageAsync(string? title, Func<bool> isCurrent, Func<bool> holdsFocus)
     {
         if (Helpers.FirstOpenPrototype.FocusEmptyPageFor is not { } wait) return true;
+        if (Helpers.FirstOpenPrototype.EmptyPageTakesTitle && CoreWebView2 is { } core)
+            await core.ExecuteScriptAsync("document.title=" + System.Text.Json.JsonSerializer.Serialize(title ?? string.Empty));
         var focused = await Dispatcher.InvokeAsync(() =>
         {
             if (!isCurrent()) return false;

@@ -17,6 +17,7 @@ namespace QuickMail.Helpers;
 /// first, and the message is put in the page that much later. A screen reader decides how to read a browser window
 /// when focus first reaches it, and may keep that answer for half a second.</item>
 /// <item>E&lt;ms&gt;: D with a blank title on the empty page.</item>
+/// <item>F&lt;ms&gt;: D with the message's own title on the empty page.</item>
 /// <item>K: at startup, before the reading pane's browser exists, a browser in a message-only window takes focus
 /// within its own process. That window is never the active one and shares no input queue with QuickMail's.</item>
 /// </list>
@@ -31,7 +32,9 @@ internal static class FirstOpenPrototype
     internal static TimeSpan? RepeatAfter => DelayOf('A');
     internal static bool WarmAtStart => Value == "B";
     internal static bool PauseBetweenSteps => Value == "C";
-    internal static TimeSpan? FocusEmptyPageFor => DelayOf('D') ?? DelayOf('E');
+    internal static TimeSpan? FocusEmptyPageFor => DelayOf('D') ?? DelayOf('E') ?? DelayOf('F');
+    /// <summary>F: as D, and the empty page takes the title the message's own page will have.</summary>
+    internal static bool EmptyPageTakesTitle => Value.StartsWith('F');
     /// <summary>E: as D, with a title of one no-break space, so the page is not named after its address.</summary>
     internal static string EmptyPage => Value.StartsWith('E')
         ? "<html><head><title>&nbsp;</title></head><body></body></html>"

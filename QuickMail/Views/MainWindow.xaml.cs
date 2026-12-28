@@ -5110,7 +5110,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         _webPictures.OnShowing(detail);
         var firstInProcess = MessageBody.TakeFirstOpenInProcess();
         var emptyPage = firstInProcess && mayTakeFocus?.Invoke() != false
-            ? MessageBody.FocusEmptyPageAsync(() => renderVersion == _messageBodyRenderVersion && _vm.IsMessageOpen,
+            ? MessageBody.FocusEmptyPageAsync(detail.Subject, () => renderVersion == _messageBodyRenderVersion && _vm.IsMessageOpen,
                                                () => MessageBodyHoldsFocus) : Task.FromResult(true);
         // The builder prepends the calendar invite event card when this message is an invitation.
         var html = await BuildMessageDocumentAsync(detail, themeCss, plainText, renderVersion);
