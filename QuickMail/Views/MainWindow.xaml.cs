@@ -5691,12 +5691,14 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <summary>Puts the user back in the message, where they were; see <see cref="MessageBodyWebView.ReturnFocus"/>.
     /// Not <see cref="FocusMessageBodyHost"/>, which is for a message that opens: it goes to the top.</summary>
     /// <param name="entry">The director's entry, for the page to name when it is done.</param>
-    private void ReturnFocusToMessageBody(string? entry = null)
+    private void ReturnFocusToMessageBody(string? entry)
     {
         if (!_vm.IsMessageOpen) return;
         MessageBody.ReturnFocus(IsMessageStillToOpen || _openFocus.IsRunning(_messageBodyRenderVersion), entry,
             () => FinishReturnToThePage(null));
     }
+
+    private void ReturnFocusToMessageBody() => ReturnFocusToMessageBody(null);
 
     /// <summary>See <see cref="TabMessageOpening"/>.</summary>
     private bool IsMessageStillToOpen => TabMessageOpening.IsStillToCome(
@@ -9848,7 +9850,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (!(_vm.IsMessageOpen && IsMessageBodyFocused)) return null;
         DateField.Focus();
-        return () => ReturnFocusToMessageBody();
+        return ReturnFocusToMessageBody;
     }
 
     // Every entry point defers to a fresh dispatcher turn before any dialog opens. A shortcut pressed
