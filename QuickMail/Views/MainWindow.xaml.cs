@@ -138,6 +138,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // Keeps message windows in one browser process while the reading pane has none (#1481).
     private KeptBrowser? _keptBrowser;
 
+    // True while the reading pane's WebView2 holds that process open. Not _webViewReady, which stays
+    // true after the process has crashed and the WebView2 with it.
+    private bool _readingPaneHoldsBrowser;
+
     /// <summary>Pairs the reading pane's navigations with the links the user activated (#728 review).</summary>
     private readonly LinkActivationGate _linkGate = new();
 
@@ -2169,8 +2173,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             await FocusHiddenBrowserAsync(firstEnvironment);   // prototype for #1481
         if (_vm.MessageOpenMode != MessageOpenMode.Window)
             await InitReadingPaneWebViewAsync();
-        else
-            KeepBrowserForMessageWindows();
 
         // ui-probe (#180): no update check, no background sync, no startup dialogs —
         // the probe boots offline against the fixture cache, drives to its surface,
@@ -4932,13 +4934,18 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 LogService.Debug("Message body: refused a download started from the message.");
             };
             MessageBody.CoreWebView2.ProcessFailed += (_, args) =>
+            {
+                if (args.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
+                    _readingPaneHoldsBrowser = false;
                 LogService.Log($"[ERROR] WebView2 ProcessFailed kind={args.ProcessFailedKind} exit={args.ExitCode} reason={args.Reason}");
+            };
+            _readingPaneHoldsBrowser = true;
         }
         catch (Exception ex)
         {
             LogService.Log("WebView2 reading pane init failed", ex);
         }
-        if (_webViewReady)
+        if (_readingPaneHoldsBrowser)
         {
             // The reading pane's own WebView2 keeps the browser process running from here on.
             _keptBrowser?.Dispose();
@@ -4952,10 +4959,14 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// Keeps the browser process message windows share running between them, unless the reading pane's
     /// WebView2 already does; see <see cref="KeptBrowser"/> (#1481). Not awaited: a message window
     /// opens the same way whether or not it has started.
+    ///
+    /// Called when a message window opens, not when QuickMail starts. Measured with NVDA: in a browser
+    /// that had been running since start-up, the first message was silent 10 times of 10; in one that
+    /// started with the message window, 1 of 7.
     /// </summary>
     private void KeepBrowserForMessageWindows()
     {
-        if (_webViewReady || _closedForGood || _webViewEnvironment is not { } environment) return;
+        if (_readingPaneHoldsBrowser || _closedForGood || _webViewEnvironment is not { } environment) return;
         _ = (_keptBrowser ??= new KeptBrowser()).StartAsync(environment);
     }
 
@@ -8022,7 +8033,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // which causes screen readers to keep browse mode active for the message window's
         // WebView2 even after the user alt-tabs back to the main window. As an independent
         // window, the AT cleanly exits browse mode when focus leaves the message window.
-        KeepBrowserForMessageWindows();   // again here, in case its process has ended since
         var win = new MessageWindow(winVm, _imap, _localStore, _webViewEnvironment, _themeService, _configService);
         // Ctrl+Shift+W in the message window routes here so the watch list keeps one writer and the
         // main window's rows (and the watched folder, if it is open) update with it.
@@ -8265,6 +8275,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         win.Top  = basis.Y + 40 + offset;
 
         win.Show();
+        KeepBrowserForMessageWindows();   // after Show, which starts the window's own browser
         // An email file opened from File Explorer (#939) opens while another program has the foreground.
         if (opened != null) WindowForeground.BringToFront(win);
     }
