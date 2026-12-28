@@ -2165,6 +2165,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // HWND in the main window lets screen readers enter browse mode for it —
         // causing Down arrow to read message content instead of navigating the list.
         // Lazy initialization fires when the user switches away from Window mode.
+        if (FirstOpenPrototype.FocusHiddenBrowserAtStart && _webViewEnvironment is { } firstEnvironment)
+            await FocusHiddenBrowserAsync(firstEnvironment);   // prototype for #1481
         if (_vm.MessageOpenMode != MessageOpenMode.Window)
             await InitReadingPaneWebViewAsync();
         else
@@ -5144,6 +5146,38 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     }
 
     // ---- PROTOTYPE for #1481, not for merging; see FirstOpenPrototype. ----
+
+    /// <summary>Variant K: focus inside the browser process, in a window that is never active, so that a screen
+    /// reader attaches to the process before the user goes there. The controller closes once the app's own
+    /// WebView2 holds the process.</summary>
+    private static async Task FocusHiddenBrowserAsync(CoreWebView2Environment environment)
+    {
+        try
+        {
+            var controller = await environment.CreateCoreWebView2ControllerAsync(new IntPtr(-3));   // HWND_MESSAGE
+            controller.Bounds = new System.Drawing.Rectangle(0, 0, 10, 10);
+            controller.IsVisible = FirstOpenPrototype.HiddenBrowserIsVisible;
+            var got = false;
+            controller.GotFocus += (_, _) => got = true;
+            var before = HostedWindowFocus.FocusedWindow();
+            controller.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
+            await Task.Delay(150);
+            LogService.Log($"[1481] K: browser {controller.CoreWebView2.BrowserProcessId} gotFocus={got} " +
+                           $"our focus 0x{before:X} then 0x{HostedWindowFocus.FocusedWindow():X}");
+            _ = CloseLaterAsync(controller);
+        }
+        catch (Exception ex)
+        {
+            LogService.Log("FocusHiddenBrowserAsync", ex);
+        }
+
+        static async Task CloseLaterAsync(CoreWebView2Controller controller)
+        {
+            await Task.Delay(5000);
+            try { controller.Close(); }
+            catch (Exception ex) { LogService.Log("FocusHiddenBrowserAsync close", ex); }
+        }
+    }
 
     /// <summary>Variant B: shows another browser window of the same process for a moment, without focus.</summary>
     private async Task WarmBrowserAsync(CoreWebView2Environment environment)

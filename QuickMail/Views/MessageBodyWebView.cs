@@ -101,7 +101,7 @@ public class MessageBodyWebView : WebView2
     {
         if (Helpers.FirstOpenPrototype.FocusEmptyPageFor is not null && CoreWebView2 is { } core
             && core.BrowserProcessId != s_openedInProcess)
-            core.NavigateToString("<html><body></body></html>");
+            core.NavigateToString(Helpers.FirstOpenPrototype.EmptyPage);
     }
 
     /// <summary>Variant D: focus reaches the browser while its page is empty, and the message follows. False when
