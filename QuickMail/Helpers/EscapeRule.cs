@@ -22,12 +22,14 @@ public static class EscapeRule
 {
     /// <param name="where">The pane with focus.</param>
     /// <param name="messageOpen">A message is on show. False once it has closed, so a second Escape does nothing.</param>
-    /// <param name="fillsTab">Tab mode, and the message is the active tab.</param>
+    /// <param name="fillsTab">Tab mode, and a message's tab is the active one, its message on show or still loading.</param>
     public static EscapeAction Decide(Pane where, bool messageOpen, bool fillsTab) => where switch
     {
         Pane.Search => EscapeAction.ClearSearch,
         Pane.Header or Pane.Body when messageOpen =>
             fillsTab ? EscapeAction.ShowListKeepTab : EscapeAction.CloseMessage,
+        // The tab's message is still loading: the list is covered and there is nothing in the tab to have focus.
+        Pane.Nowhere when fillsTab && !messageOpen => EscapeAction.ShowListKeepTab,
         _ => EscapeAction.NotOurs,
     };
 }

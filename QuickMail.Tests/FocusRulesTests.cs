@@ -129,9 +129,22 @@ public class FocusRulesTests
     public void WithNoMessageOpenEscapeOnlyClearsTheSearch()
     {
         foreach (var where in Enum.GetValues<Pane>())
-            foreach (var fillsTab in new[] { false, true })
-                Assert.Equal(where == Pane.Search ? EscapeAction.ClearSearch : EscapeAction.NotOurs,
-                             EscapeRule.Decide(where, messageOpen: false, fillsTab));
+            Assert.Equal(where == Pane.Search ? EscapeAction.ClearSearch : EscapeAction.NotOurs,
+                         EscapeRule.Decide(where, messageOpen: false, fillsTab: false));
+    }
+
+    /// <summary>The list is covered while a tab's message loads, and nothing may have focus: Escape is the way back.</summary>
+    [Fact]
+    public void WhileATabsMessageLoadsEscapeFromNowhereShowsTheList()
+    {
+        foreach (var where in Enum.GetValues<Pane>())
+            Assert.Equal(where switch
+                         {
+                             Pane.Search => EscapeAction.ClearSearch,
+                             Pane.Nowhere => EscapeAction.ShowListKeepTab,
+                             _ => EscapeAction.NotOurs,
+                         },
+                         EscapeRule.Decide(where, messageOpen: false, fillsTab: true));
     }
 
     // ── The user's own moves ────────────────────────────────────────────────

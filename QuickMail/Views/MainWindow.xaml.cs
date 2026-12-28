@@ -1220,19 +1220,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     private void SearchBox_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape)
-        {
-            var cleared = _vm.ClearSearchAndDescribe();
-            // "Search cleared. N messages." is the whole result: drop the status bar's count the
-            // reload just queued, and any "N messages found" still waiting out the typing debounce,
-            // which is for the search being cleared (#1326). After the clear, as Search Server and
-            // Advanced Search do, so the reload's own count is caught too.
-            CancelPendingListAnnouncements();
-            ReturnFocusToMessageList();
-            AccessibilityHelper.Announce(this, cleared, interrupt: true, category: AnnouncementCategory.Result);
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Down)
+        // Escape never gets here: the window's handler runs first, and clears the search (LeaveMessage).
+        if (e.Key == Key.Down)
         {
             // Into the results; the search stays open, so Escape can clear it later.
             ReturnFocusToMessageList();
@@ -1737,9 +1726,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // from, the way Escape leaves any other search. Registered rather than hardcoded so it
         // reaches the palette and can be rebound. It is unavailable while the search box has
         // focus, so Escape there still clears the text search first; and the Escape cases
-        // earlier in OnWindowKeyDown (open message, calendar) run before the registry, so
-        // Escape keeps its existing meanings and only falls through to this one when nothing
-        // else claims it.
+        // earlier in OnWindowKeyDown (the calendar, and LeaveMessage from the message or the search)
+        // run before the registry. From the list, the folders and the other panes Escape comes
+        // here, with a message open or not (#1555).
         _registry.Register(new CommandDefinition(
             id: "view.closeContactMail", category: "View", title: "Close Contact Mail Results",
             execute: () => CloseContactMailResultsAsync().LogFaults("close contact mail results"),
@@ -2858,16 +2847,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     // alone is what lets it reach Chromium to dismiss the menu.
                     return;
 
-                case Key.Escape when _vm.MessageOpenMode == MessageOpenMode.Tab
-                                     && _vm.ActiveTab is MessageTabViewModel:
-                    // In Tab mode the open message fills the pane. Escape returns to the
-                    // message-list tab (revealing the list) while leaving the message tab
-                    // open in the strip — it does not close the tab (that is Ctrl+W).
-                    _vm.ActivateMessageListTab();
-                    e.Handled = true;
-                    return;
-                case Key.Escape when _vm.IsMessageOpen:
-                    CloseReadingPane();
+                // Not an Escape that cancels what an input method is composing, which the search box still needs.
+                case Key.Escape when e.Key != Key.ImeProcessed && LeaveMessage():
                     e.Handled = true;
                     return;
             }
@@ -4814,7 +4795,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 if (msg == "escape")
                 {
                     if (_linkMenu?.TryCancelPending() != true)
-                        Dispatcher.InvokeAsync(CloseReadingPane, DispatcherPriority.Input);
+                        Dispatcher.InvokeAsync(() => LeaveMessage(), DispatcherPriority.Input);
                 }
                 else if (msg == "f6")
                     Dispatcher.InvokeAsync(() => GoToNextPane(forward: true), DispatcherPriority.Input);

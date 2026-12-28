@@ -213,6 +213,42 @@ public partial class MainWindow : IFocusSurface
         Dispatcher.InvokeAsync(_focus.RowReady, DispatcherPriority.Input);
     }
 
+    // ── Escape ──────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Escape, pressed in the window or in the message's page: one step back from where focus is, by
+    /// <see cref="EscapeRule"/>. False when it has nothing to do here, so the key goes on to the commands on Escape.
+    /// </summary>
+    private bool LeaveMessage()
+    {
+        var fillsTab = _vm.MessageOpenMode == MessageOpenMode.Tab && _vm.ActiveTab is MessageTabViewModel;
+        switch (EscapeRule.Decide(FocusedPane, _vm.IsMessageOpen, fillsTab))
+        {
+            case EscapeAction.CloseMessage:
+                CloseReadingPane();
+                return true;
+            case EscapeAction.ShowListKeepTab:
+                GoToMessageList("Escape");
+                return true;
+            case EscapeAction.ClearSearch:
+                ClearMessageSearch();
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private void ClearMessageSearch()
+    {
+        var cleared = _vm.ClearSearchAndDescribe();
+        // "Search cleared. N messages." is the whole result: drop the status bar's count the reload just queued, and
+        // any "N messages found" still waiting out the typing debounce, which is for the search being cleared (#1326).
+        // After the clear, as Search Server and Advanced Search do, so the reload's own count is caught too.
+        CancelPendingListAnnouncements();
+        ReturnFocusToMessageList();
+        AccessibilityHelper.Announce(this, cleared, interrupt: true, category: AnnouncementCategory.Result);
+    }
+
     // ── The user's own moves ────────────────────────────────────────────────
 
     /// <summary>
