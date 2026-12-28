@@ -280,6 +280,9 @@ public partial class MainWindow : IFocusSurface
         }
     }
 
+    /// <summary>For tests: runs once a page's browser is ready, before the page is built.</summary>
+    internal Func<Task>? MessagePageStarting { get; set; }
+
     /// <summary>
     /// Shows a message in the reading pane, and reports its page to the director, which decides whether focus goes into it.
     /// </summary>
@@ -303,6 +306,11 @@ public partial class MainWindow : IFocusSurface
                 _focus.RenderFailed(renderVersion);
                 SayWhyNoMessage("The message can't be shown. QuickMail could not start its browser.");
                 return false;
+            }
+            if (MessagePageStarting is { } starting)
+            {
+                await starting();
+                if (IsOver()) return true;
             }
 
             var opened = System.Diagnostics.Stopwatch.StartNew();

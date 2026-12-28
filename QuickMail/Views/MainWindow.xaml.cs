@@ -127,6 +127,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <summary>For tests: runs as the browser starts. One that throws is a start that fails.</summary>
     internal Func<Task>? ReadingPaneStarting { get; set; }
 
+    /// <summary>How long the browser has to start before that counts as a failure. Settable for tests.</summary>
+    internal TimeSpan ReadingPaneStartLimit { get; set; } = TimeSpan.FromSeconds(30);
+
     // The last link-menu failure this window put in the status bar, so a later success clears
     // only that and not whatever else has since been reported there.
     private string? _linkMenuStatusText;
