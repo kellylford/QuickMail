@@ -45,13 +45,16 @@ public sealed class FocusDirector
     private readonly HashSet<int> _overlays = [];
     /// <summary>True during the call to <see cref="IFocusSurface.Enter"/> itself.</summary>
     private bool _calling;
-    /// <summary>The window reported during that call that the entry failed.</summary>
-    private bool _failedInCall;
+
+    /// <summary>A page, by its render, and the message in it, by the first render of that.</summary>
+    private readonly record struct Page(int Render, int Message);
 
     /// <summary>The latest page to start rendering, the page on show, and the page focus last went into.</summary>
-    private int? _page;
-    private int? _pageShown;
-    private int? _pageEntered;
+    private Page? _page;
+    private Page? _pageShown;
+    private Page? _pageEntered;
+    /// <summary>The latest message asked for whose page has not started: it is on its way, whatever became of the request.</summary>
+    private int? _opening;
     /// <summary>The page on show took the place of one that had focus, and has not been entered yet.</summary>
     private bool _pageReplaced;
 
@@ -95,45 +98,38 @@ public sealed class FocusDirector
     {
         var request = new FocusRequest(++_lastId, target, kind, reason, waitsFor);
         Log($"asked, waits for {waitsFor}", request);
+        if (waitsFor == FocusWait.Render) _opening = request.Id;
         Accept(request);
         return request;
     }
 
     /// <summary>
     /// Whether <paramref name="request"/> may still move focus. False once it has finished, been replaced, or been
-    /// left behind by the user. For slow work that comes before an entry; the entry's own steps check
+    /// left behind by the user. A message goes on loading all the same. An entry's own steps check
     /// <see cref="IsStillEntering"/>.
     /// </summary>
     public bool IsStillWanted(FocusRequest request) => _current?.Id == request.Id || _behind?.Id == request.Id;
 
     /// <summary>
     /// Withdraws a request that can't be met any more, such as a message that did not load. The Return behind it runs,
-    /// and with none, focus that is nowhere goes to a stand-in. Also for a menu that did not open after all.
+    /// and with none, focus that is nowhere goes to a stand-in. Also for a menu that did not open after all. A message
+    /// that did not load is reported even when its request has finished: another may be waiting for it.
     /// </summary>
     public void Cancel(FocusRequest request)
     {
         _overlays.Remove(request.Id);
-        if (_behind is { } behind && behind.Id == request.Id)
-        {
-            _behind = null;
-            Finish(behind, FocusOutcome.Cancelled);
-        }
+        if (_opening == request.Id) _opening = null;
+        if (_behind?.Id == request.Id) EndBehind(FocusOutcome.Cancelled);
         else if (_current?.Id == request.Id) End(FocusOutcome.Cancelled);
         RunOrRepair("a request was withdrawn");
-    }
-
-    /// <summary>The row to land on has been made.</summary>
-    public void RowReady()
-    {
-        Happened(FocusWait.Row);
-        RunIfReady();
     }
 
     // ── Menus and the palette ───────────────────────────────────────────────
 
     /// <summary>
-    /// A menu or the palette is opening. Nothing moves focus until it has closed, so every one must end in
-    /// <see cref="OverlayClosed"/>, or in <see cref="Cancel"/> if it did not open. The result names it, and is its Return.
+    /// A menu or the palette is opening. Not the toolbar: it is a pane. Nothing moves focus until it has closed, so every
+    /// one must end in <see cref="OverlayClosed"/>, or in <see cref="Cancel"/> if it did not open. One that doesn't is
+    /// given up at the next key pressed in a pane. The result names it, and is its Return.
     /// </summary>
     /// <param name="returnTo">Where the user was, which for one opened from another is where they were before both.</param>
     /// <param name="reason">For the log.</param>
@@ -150,15 +146,12 @@ public sealed class FocusDirector
     }
 
     /// <summary>
-    /// <paramref name="overlay"/> has closed. Once no other is open, what was held runs. A second call does nothing.
+    /// <paramref name="overlay"/>, which <see cref="OverlayOpened"/> returned, has closed. Once no other is open, what was
+    /// held runs. A second call does nothing.
     /// </summary>
-    /// <param name="overlay">What <see cref="OverlayOpened"/> returned.</param>
-    /// <param name="commandMovedFocus">The command chosen put focus somewhere itself, without a request: nothing held runs.</param>
-    public void OverlayClosed(FocusRequest overlay, bool commandMovedFocus = false)
+    public void OverlayClosed(FocusRequest overlay)
     {
-        if (!_overlays.Remove(overlay.Id)) return;
-        if (commandMovedFocus) EndAll();
-        RunIfReady();
+        if (_overlays.Remove(overlay.Id)) RunIfReady();
     }
 
     // ── The message's page ──────────────────────────────────────────────────
@@ -167,15 +160,20 @@ public sealed class FocusDirector
     /// A page has started to render, for whatever reason. It must end in <see cref="RenderReady"/>,
     /// <see cref="RenderFailed"/>, <see cref="PageClosed"/>, or another call to this with a newer version.
     /// </summary>
-    /// <param name="request">The request that opens it. Null when nothing asked for focus: a change of theme, say.</param>
     /// <param name="renderVersion">Tells pages apart. Never used twice.</param>
-    public void RenderStarted(FocusRequest? request, int renderVersion)
+    /// <param name="sameMessage">
+    /// The message in the latest page is rendered again, for a change of theme or its pictures. That is not an open: focus
+    /// goes back to it as it was, and one still being fetched goes on waiting. Otherwise the page goes to any Move that
+    /// waits for one, whichever key asked.
+    /// </param>
+    public void RenderStarted(int renderVersion, bool sameMessage)
     {
-        _page = renderVersion;
+        _page = new Page(renderVersion, sameMessage && _page is { } latest ? latest.Message : renderVersion);
         _pageReplaced = false;
         _landed = null;
-        // The page an open was waiting for can be rendered again, with other colors, before it is ready.
-        if (_current is { WaitsFor: FocusWait.Render } open && (open.Id == request?.Id || open.RenderVersion is not null))
+        if (!sameMessage) _opening = null;
+        // An open whose page is rendered again before it is ready waits for the new one.
+        if (_current is { WaitsFor: FocusWait.Render } open && (!sameMessage || open.RenderVersion is not null))
             _current = open with { RenderVersion = renderVersion };
         // The page being entered is going. Its request goes on to this one.
         if (_entering == Pane.Body)
@@ -191,45 +189,35 @@ public sealed class FocusDirector
     /// </summary>
     public void RenderReady(int renderVersion)
     {
-        if (_page != renderVersion) return;
-        _pageShown = renderVersion;
-        _pageReplaced = _pageEntered != renderVersion && _entering != Pane.Body && _surface.Where == Pane.Body;
-        if (_current?.RenderVersion == renderVersion) Happened(FocusWait.Render);
+        if (_page?.Render != renderVersion) return;
+        _pageShown = _page;
+        _pageReplaced = _pageEntered != _page && _entering != Pane.Body && _surface.Where == Pane.Body;
+        if (_current?.RenderVersion == renderVersion) _current = _current with { WaitsFor = FocusWait.None };
         RunIfReady();
     }
 
     /// <summary>The page of this render will not be shown: building or loading it failed.</summary>
     public void RenderFailed(int renderVersion)
     {
-        if (_page != renderVersion) return;
+        if (_page?.Render != renderVersion) return;
         _page = _pageShown;   // what was on show before it still is
-        if (_current is { } request && request.RenderVersion == renderVersion)
-        {
-            if (_entering is not null)
-            {
-                EntryFailed(request);
-                return;
-            }
-            End(FocusOutcome.Cancelled);
-        }
+        if (_entering == Pane.Body) EntryFailed(_current!);
+        else if (_current?.RenderVersion == renderVersion) End(FocusOutcome.Cancelled);
         RunOrRepair("a page did not load");
     }
 
     /// <summary>
     /// The message has closed, with its page or before it had one. Called once the message is no longer available, and
-    /// before asking for the list. An open that was on its way ends.
+    /// before asking for the list, which the window always does. An open or an entry that was on its way ends.
     /// </summary>
     public void PageClosed()
     {
         _page = _pageShown = _pageEntered = null;
+        _opening = null;
         _pageReplaced = false;
-        if (_current is { Kind: FocusRequestKind.Move, Target: Pane.Body }) End(FocusOutcome.Cancelled);
-        else if (_entering == Pane.Body)
-        {
-            EntryFailed(_current!);
-            return;
-        }
-        RunOrRepair("the message closed");
+        if (_entering == Pane.Body || _current is { Kind: FocusRequestKind.Move, Target: Pane.Body })
+            End(FocusOutcome.Cancelled);
+        RunIfReady();
     }
 
     // ── An entry that takes more than one turn ──────────────────────────────
@@ -247,15 +235,13 @@ public sealed class FocusDirector
         if (IsStillEntering(entry)) Landed();
     }
 
-    /// <summary>The pane did not take focus: it goes to a stand-in. Ignored for an entry that was interrupted.</summary>
+    /// <summary>
+    /// The pane did not take focus: it goes to a stand-in. Ignored for an entry that was interrupted. During the call to
+    /// <see cref="IFocusSurface.Enter"/> itself, return <see cref="FocusEntry.Refused"/> instead.
+    /// </summary>
     public void EntryFailed(FocusRequest entry)
     {
         if (!IsStillEntering(entry)) return;
-        if (_calling)
-        {
-            _failedInCall = true;   // the next pane is tried once the call returns
-            return;
-        }
         var after = _entering;
         _entering = null;
         EnterFirstOf(_current!, PanesFor(_current!).SkipWhile(p => p != after).Skip(1));
@@ -274,18 +260,20 @@ public sealed class FocusDirector
     {
         _userActed = true;
         _landed = null;
-        if (_overlays.Count > 0) return;
-        _pageReplaced = false;
         var where = _surface.Where;
+        if (_overlays.Count > 0 && where == Pane.Nowhere) return;
+        _overlays.Clear();   // one still here has closed without a word, or focus would not be in a pane
+        _pageReplaced = false;
         _keyMayMoveFocus = where == Pane.Nowhere || where == _entering;
         if (!_keyMayMoveFocus) EndAll();
     }
 
     /// <summary>
-    /// The user clicked in this window or its message. Clicks in an open menu are not reported, so any that was open is
+    /// The user has moved in a way the director can't see for itself: a click in this window or its message, or a command
+    /// that put focus somewhere without a request. Clicks in an open menu are not reported, so any that was open is
     /// closing.
     /// </summary>
-    public void UserClicked()
+    public void UserMoved()
     {
         _userActed = true;
         _landed = null;
@@ -302,10 +290,7 @@ public sealed class FocusDirector
     {
         _userActed = true;
         WindowDeactivated();
-        if (_current is not { Kind: FocusRequestKind.Move } move) return;
-        _current = _behind;
-        _behind = null;
-        Finish(move, FocusOutcome.Superseded);
+        if (HasPendingMove) End(FocusOutcome.Superseded);
     }
 
     /// <summary>
@@ -326,7 +311,8 @@ public sealed class FocusDirector
     public void WindowActivated()
     {
         if (!_surface.IsActive) return;   // another window has become active since
-        Happened(FocusWait.Activation);
+        if (_current?.WaitsFor == FocusWait.Activation) _current = _current with { WaitsFor = FocusWait.None };
+        if (_behind?.WaitsFor == FocusWait.Activation) _behind = _behind with { WaitsFor = FocusWait.None };
         RunIfReady();
     }
 
@@ -355,74 +341,52 @@ public sealed class FocusDirector
 
     private void Accept(FocusRequest request)
     {
-        var isMove = request.Kind == FocusRequestKind.Move;
-        if (_current is not { } current)
+        if (NotNeeded(request) is { } outcome)
         {
-            if (!isMove && request.WaitsFor == FocusWait.None && IsBackIn(request.Target))
-            {
-                Finish(request, FocusOutcome.Merged);
-                return;
-            }
-            _current = request;
-            RunIfReady();
+            Finish(request, outcome);
             return;
         }
-
-        if (request.WaitsFor == FocusWait.None)
+        if (_current is { } stronger && stronger.Kind > request.Kind)
         {
-            // On its way there already. If the user has now asked for it too, it is as strong as that.
-            if (request.Target == _entering)
-            {
-                if (request.Kind > current.Kind) _current = current with { Kind = request.Kind };
-                Finish(request, FocusOutcome.Merged);
-                return;
-            }
-            // Something that can't be done does not stop a message being opened, or an entry.
-            if (isMove && (IsEntering || current.Kind == FocusRequestKind.Move) && !_surface.IsAvailable(request.Target))
-            {
-                Finish(request, FocusOutcome.Unavailable);
-                return;
-            }
-        }
-
-        if (request.Kind < current.Kind)
-        {
-            if (request.Kind == FocusRequestKind.Return) PutBehind(request);
-            else Finish(request, FocusOutcome.Superseded);
-            return;
-        }
-        if (!isMove && StandsFor(current, request))
-        {
-            Finish(request, FocusOutcome.Merged);
+            EndBehind(FocusOutcome.Superseded);
+            _behind = request;
             return;
         }
 
         Interrupt();
-        current = _current!;
+        var replaced = _current;
         _current = request;
-        if (isMove && current.Kind == FocusRequestKind.Return) _behind = current;
-        else Finish(current, FocusOutcome.Superseded);
+        if (replaced is { Kind: FocusRequestKind.Return } && request.Kind == FocusRequestKind.Move) _behind = replaced;
+        else if (replaced is not null) Finish(replaced, FocusOutcome.Superseded);
         RunIfReady();
     }
 
-    private void PutBehind(FocusRequest request)
+    /// <summary>How a request ends as soon as it is made, when what there is already covers it. Null when it goes on.</summary>
+    private FocusOutcome? NotNeeded(FocusRequest request)
     {
-        if (_behind is { } behind && StandsFor(behind, request))
-        {
-            Finish(request, FocusOutcome.Merged);
-            return;
-        }
-        EndBehind(FocusOutcome.Superseded);
-        _behind = request;
+        var isMove = request.Kind == FocusRequestKind.Move;
+        var atOnce = request.WaitsFor == FocusWait.None;
+        if (_current is not { } current)
+            return !isMove && atOnce && IsBackIn(request.Target) ? FocusOutcome.Merged : null;
+
+        // On its way there already.
+        if (atOnce && request.Target == _entering) return FocusOutcome.Merged;
+        // Something that can't be done does not stop a message being opened, or an entry.
+        if (atOnce && isMove && (IsEntering || current.Kind == FocusRequestKind.Move)
+            && !_surface.IsAvailable(request.Target) && !IsOnItsWay(request.Target)) return FocusOutcome.Unavailable;
+        // Only a Return waits behind something stronger.
+        if (request.Kind == FocusRequestKind.Repair && current.Kind > request.Kind) return FocusOutcome.Superseded;
+        return !isMove && (StandsFor(current) || StandsFor(_behind)) ? FocusOutcome.Merged : null;
+
+        bool StandsFor(FocusRequest? waiting) => waiting?.Kind == request.Kind && waiting.Target == request.Target;
     }
 
     /// <summary>
-    /// Whether a waiting request does what <paramref name="other"/> asks for, no sooner than it may. Being active is
-    /// something every request waits for, so waiting for activation adds nothing.
+    /// The message can't take focus yet, but its page is on its way: a request for it waits, and does not go to a
+    /// stand-in. A message window that is left during its first load and come back to has nothing else to show.
     /// </summary>
-    private static bool StandsFor(FocusRequest waiting, FocusRequest other) =>
-        waiting.Kind == other.Kind && waiting.Target == other.Target
-        && (waiting.WaitsFor == other.WaitsFor || other.WaitsFor is FocusWait.None or FocusWait.Activation);
+    private bool IsOnItsWay(Pane pane) =>
+        pane == Pane.Body && (_opening is not null || _page != _pageShown) && !_surface.IsAvailable(pane);
 
     /// <summary>
     /// Focus has just been put back for <paramref name="target"/>, and nothing has happened since: a second Return
@@ -433,12 +397,6 @@ public sealed class FocusDirector
         && _surface.IsActive && _surface.IsAvailable(landed.Went) && _surface.Where == landed.Went;
 
     // ── Running it ──────────────────────────────────────────────────────────
-
-    private void Happened(FocusWait what)
-    {
-        if (_current?.WaitsFor == what) _current = _current with { WaitsFor = FocusWait.None };
-        if (_behind?.WaitsFor == what) _behind = _behind with { WaitsFor = FocusWait.None };
-    }
 
     private void RunIfReady()
     {
@@ -452,9 +410,12 @@ public sealed class FocusDirector
                 return;
             }
             if (_current is not { WaitsFor: FocusWait.None } request) return;
-            if (!_surface.IsActive || _overlays.Count > 0)
+            var heldBy = !_surface.IsActive ? "the window is not active"
+                : _overlays.Count > 0 ? "a menu or the palette is open"
+                : IsOnItsWay(request.Target) ? "the message is loading" : null;
+            if (heldBy is not null)
             {
-                Log(_surface.IsActive ? "held, a menu or the palette is open" : "held, the window is not active", request);
+                Log($"held, {heldBy}", request);
                 return;
             }
             if (IsThereAlready(request)) End(FocusOutcome.AlreadyThere);
@@ -470,15 +431,16 @@ public sealed class FocusDirector
 
     /// <summary>
     /// A Repair has nothing to do once focus is somewhere. Going to the message from the message would send some
-    /// screen readers back to its top, unless its page is one that focus has not really been in. Other panes are entered
-    /// again, which is how Ctrl+0 goes to the first button.
+    /// screen readers back to its top, unless its page is one that focus has not really been in. A Move enters any other
+    /// pane again, which is how Ctrl+0 goes to the first button. A Return does not, because Windows may have put focus
+    /// back in the right field already. The message is the exception: its page has to report its focus again (#1408).
     /// </summary>
     private bool IsThereAlready(FocusRequest request) => request.Kind switch
     {
         FocusRequestKind.Repair => _surface.Where != Pane.Nowhere,
-        FocusRequestKind.Move   => request is { Target: Pane.Body, RenderVersion: null } && _surface.Where == Pane.Body
+        FocusRequestKind.Return => request.Target != Pane.Body && _surface.Where == request.Target,
+        _                       => request is { Target: Pane.Body, RenderVersion: null } && _surface.Where == Pane.Body
                                    && _page == _pageEntered,
-        _                       => false,
     };
 
     private static IEnumerable<Pane> PanesFor(FocusRequest request) =>
@@ -495,8 +457,9 @@ public sealed class FocusDirector
                 && (_behind is not null || _surface.Where != Pane.Nowhere)) break;
             if (!_surface.IsAvailable(pane)) continue;
 
-            // A page focus has not been in yet is entered as a new one, whoever asks.
-            if (pane == Pane.Body && _page != _pageEntered) request = request with { RenderVersion = _page };
+            // A message focus has not been in yet is entered as a new one, whoever asks.
+            if (pane == Pane.Body && _page?.Message != _pageEntered?.Message)
+                request = request with { RenderVersion = _page?.Render };
             request = request with { Attempt = request.Attempt + 1 };
             _current = request;
             _entering = pane;
@@ -504,7 +467,6 @@ public sealed class FocusDirector
             var entry = CallEnter(pane, request);
             // It was replaced, interrupted or reported from inside the call.
             if (!IsStillEntering(request)) return;
-            request = _current;   // a Move merged into it makes it one
             if (entry == FocusEntry.Landed) Landed();
             if (entry != FocusEntry.Refused) return;
             _entering = null;
@@ -515,11 +477,9 @@ public sealed class FocusDirector
     private FocusEntry CallEnter(Pane pane, FocusRequest request)
     {
         _calling = true;
-        _failedInCall = false;
         try
         {
-            var entry = _surface.Enter(pane, request);
-            return _failedInCall ? FocusEntry.Refused : entry;
+            return _surface.Enter(pane, request);
         }
         catch
         {

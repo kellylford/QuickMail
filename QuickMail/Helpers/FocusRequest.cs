@@ -18,10 +18,11 @@ public enum FocusWait
     /// Nothing of its own. Every request also waits for the window to be active and for menus and the palette to close.
     /// </summary>
     None,
-    /// <summary>The message's page has loaded: <see cref="FocusDirector.RenderReady"/>.</summary>
+    /// <summary>
+    /// The message's page has loaded: <see cref="FocusDirector.RenderReady"/>. Only for opening a message. A request for
+    /// one that is loading already waits by itself.
+    /// </summary>
     Render,
-    /// <summary>The row to land on exists: <see cref="FocusDirector.RowReady"/>.</summary>
-    Row,
     /// <summary>
     /// The window is active and a click that made it so has been counted: <see cref="FocusDirector.WindowActivated"/>.
     /// </summary>
@@ -65,7 +66,9 @@ public enum FocusOutcome
 /// <param name="Kind">Why.</param>
 /// <param name="Reason">For the log. No mail content.</param>
 /// <param name="WaitsFor">What has to happen first.</param>
-/// <param name="RenderVersion">The page to enter from its start, which focus has not been in yet. Null for one it has.</param>
+/// <param name="RenderVersion">
+/// The page to enter from its start, because focus has not been in its message yet. Null for a message it has been in.
+/// </param>
 /// <param name="Attempt">Tells an entry from an earlier one of the same request that was interrupted.</param>
 public sealed record FocusRequest(
     int Id, Pane Target, FocusRequestKind Kind, string Reason, FocusWait WaitsFor,

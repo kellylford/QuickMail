@@ -66,9 +66,15 @@ public abstract class FocusDirectorHarness
     protected FocusRequest Open(int render = 1)
     {
         var open = Director.Request(Pane.Body, Move, "open", FocusWait.Render);
-        Director.RenderStarted(open, render);
+        StartPage(render);
         return open;
     }
+
+    /// <summary>The page of a message that was asked for starts to load.</summary>
+    protected void StartPage(int render) => Director.RenderStarted(render, sameMessage: false);
+
+    /// <summary>The latest page is rendered again, for a change of theme or its pictures.</summary>
+    protected void StartPageAgain(int render) => Director.RenderStarted(render, sameMessage: true);
 
     /// <summary>A menu or the palette opens, and has focus.</summary>
     protected FocusRequest OpenOverlay(Pane returnTo, string reason = "menu")
