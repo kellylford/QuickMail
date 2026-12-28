@@ -178,14 +178,23 @@ internal static class ListRowFocus
     /// Puts focus on the list's selected row now, selecting the first row if none is. An empty list
     /// takes focus itself.
     /// </summary>
-    public static void FocusSelectedRow(ListBox list)
+    public static void FocusSelectedRow(ListBox list) => FocusSelectedRow(list, WhileFocusStays(list), waitEnded: null);
+
+    /// <summary>
+    /// <see cref="FocusSelectedRow(ListBox)"/> for a caller that decides whether the row is still wanted, and has to know
+    /// when focus has settled.
+    /// </summary>
+    /// <param name="waitEnded">Called once, on a later turn, when the wait for a row has ended, with focus on it or not.</param>
+    /// <returns>True when the row is waited for, with focus on the list itself meanwhile.</returns>
+    internal static bool FocusSelectedRow(ListBox list, Func<bool> stillWanted, Action? waitEnded)
     {
-        if (list.Items.Count == 0) { list.Focus(); return; }
+        if (list.Items.Count == 0) { list.Focus(); return false; }
         if (list.SelectedIndex < 0) list.SelectedIndex = 0;
-        if (list.SelectedItem is not { } item) return;
-        FocusRow(list, item, WhileFocusStays(list));
+        if (list.SelectedItem is not { } item) return false;
+        var waits = FocusRow(list, item, stillWanted, waitEnded);
         // No row yet (the list is being rebuilt): the list itself meanwhile, so the key is not lost.
         if (!list.IsKeyboardFocusWithin) list.Focus();
+        return waits;
     }
 
     /// <summary>
@@ -250,19 +259,21 @@ internal static class ListRowFocus
     /// goes to the list, as it does when the item is gone at the call. A row that exists but will not
     /// take focus (the window is behind a modal box, say) is not waited for.
     /// </summary>
-    internal static void FocusRow(ListBox list, object item, Func<bool> stillWanted)
+    /// <param name="waitEnded">Called once when a wait for the row has ended, whatever came of it.</param>
+    /// <returns>True when the row is waited for.</returns>
+    internal static bool FocusRow(ListBox list, object item, Func<bool> stillWanted, Action? waitEnded = null)
     {
         if (list.ItemContainerGenerator.ContainerFromItem(item) is ListBoxItem row)
         {
             row.Focus();
-            return;
+            return false;
         }
         if (!list.Items.Contains(item))
         {
             // The item has left the list. Focus on the list raises the entry redirect only if focus
             // came from outside it, and that finds the selected row or nothing, so no loop.
             if (!list.IsKeyboardFocusWithin) list.Focus();
-            return;
+            return false;
         }
 
         list.ScrollIntoView(item);
@@ -271,15 +282,16 @@ internal static class ListRowFocus
         if (list.ItemContainerGenerator.ContainerFromItem(item) is ListBoxItem made)
         {
             made.Focus();
-            return;
+            return false;
         }
 
         // In the list but with no row, even after scrolling to it: the list is being rebuilt (a reload
         // replaces its items), or is not on screen. Wait for its next pass only.
-        WaitForOnePass(list, item, stillWanted);
+        WaitForOnePass(list, item, stillWanted, waitEnded);
+        return true;
     }
 
-    private static void WaitForOnePass(ListBox list, object item, Func<bool> stillWanted)
+    private static void WaitForOnePass(ListBox list, object item, Func<bool> stillWanted, Action? waitEnded)
     {
         var generator = list.ItemContainerGenerator;
         // The timer drops the subscription, but a busy UI thread can run its tick late, or run a pass
@@ -295,26 +307,32 @@ internal static class ListRowFocus
             timer.Tick -= OnTick;
         }
 
-        void OnTick(object? s, EventArgs e) => Stop();
+        void OnTick(object? s, EventArgs e)
+        {
+            Stop();
+            waitEnded?.Invoke();
+        }
 
+        // Always queued to its end: a pass runs in the middle of the list's layout.
         void OnStatusChanged(object? s, EventArgs e)
         {
-            if (!InTime() || !stillWanted()) { Stop(); return; }
-            if (generator.Status != GeneratorStatus.ContainersGenerated) return;
+            var goesOn = InTime() && stillWanted();
+            if (goesOn && generator.Status != GeneratorStatus.ContainersGenerated) return;
             Stop();
             list.Dispatcher.InvokeAsync(() =>
             {
-                if (!InTime() || !stillWanted()) return;
-                if (generator.ContainerFromItem(item) is ListBoxItem late) { late.Focus(); return; }
-                // The item left the list while it was rebuilt (a reload replaced it): the list
-                // itself, as the synchronous path does, so focus is not left where the user was not.
-                if (!list.Items.Contains(item))
-                {
-                    if (!list.IsKeyboardFocusWithin) list.Focus();
-                    return;
-                }
-                // Still listed, but this pass did not make its row: the wait ends, and focus stays.
+                if (goesOn && InTime() && stillWanted()) TakeTheRow();
+                waitEnded?.Invoke();
             }, DispatcherPriority.Input);
+        }
+
+        void TakeTheRow()
+        {
+            if (generator.ContainerFromItem(item) is ListBoxItem late) late.Focus();
+            // The item left the list while it was rebuilt (a reload replaced it): the list itself, as the
+            // synchronous path does, so focus is not left where the user was not. Still listed, but with no
+            // row made by this pass: the wait ends, and focus stays.
+            else if (!list.Items.Contains(item) && !list.IsKeyboardFocusWithin) list.Focus();
         }
 
         generator.StatusChanged += OnStatusChanged;

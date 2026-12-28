@@ -2065,18 +2065,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
         Announce($"Tab {idx + 1} of {messageTabs.Count}: {ActiveTab.Title}.");
     }
 
-    public void ActivateTabByIndex(int oneBasedIndex)
-    {
-        if (oneBasedIndex < 1 || oneBasedIndex > OpenTabs.Count) return;
-        ActiveTab = OpenTabs[oneBasedIndex - 1];
-    }
-
-    public void ActivateLastTab()
-    {
-        if (OpenTabs.Count == 0) return;
-        ActiveTab = OpenTabs[^1];
-    }
-
     /// <param name="tab">The tab the user is on in the strip, when that isn't the active one.</param>
     public void MoveTabLeft(TabSessionViewModel? tab = null)
     {

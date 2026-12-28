@@ -67,7 +67,8 @@ public enum FocusOutcome
 /// <param name="Reason">For the log. No mail content.</param>
 /// <param name="WaitsFor">What has to happen first.</param>
 /// <param name="RenderVersion">
-/// The page to enter from its start, because focus has not been in its message yet. Null for a message it has been in.
+/// The page to enter from its start, because focus has not been in its message yet, or because the page is on its way in
+/// place of the one on show. Null for a page of a message focus has been in.
 /// </param>
 /// <param name="Attempt">Tells an entry from an earlier one of the same request that was interrupted.</param>
 public sealed record FocusRequest(

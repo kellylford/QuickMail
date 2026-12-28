@@ -34,12 +34,23 @@ public partial class MainWindow : IFocusSurface
         {
             if (IsFocusInAMenu) return Pane.Nowhere;
             // Before anything can be called nowhere: WPF reports nothing focused while the page has focus (#672).
-            if (IsMessageBodyFocused
-                || (Keyboard.FocusedElement is null && _vm.IsMessageOpen && HostedWindowFocus.IsWithin(MessageBody)))
-                return Pane.Body;
-            return PaneOf(Keyboard.FocusedElement);
+            return IsFocusInThePage ? Pane.Body : PaneOf(Keyboard.FocusedElement);
         }
     }
+
+    /// <summary>
+    /// Whether focus is in the message's page. Windows can have given it back to the page while WPF still names the window
+    /// itself.
+    /// </summary>
+    private bool IsFocusInThePage =>
+        IsMessageBodyFocused
+        || (_vm.IsMessageOpen && Keyboard.FocusedElement is null or Window && HostedWindowFocus.IsWithin(MessageBody));
+
+    /// <summary>
+    /// Where a key the page relayed was pressed: in the message, even when nothing here says it has focus. When a key
+    /// before it has already taken focus to a pane, it goes on from there, as two F6 presses in a row do.
+    /// </summary>
+    private Pane PaneOfARelayedKey => FocusedPane is Pane.Nowhere && _vm.IsMessageOpen ? Pane.Body : FocusedPane;
 
     /// <summary>
     /// The pane an element is in, whether or not it still has focus. Nowhere for one in a menu, whatever the menu was
@@ -120,9 +131,7 @@ public partial class MainWindow : IFocusSurface
     {
         if (!_focus.IsStillEntering(entry)) return;
         var now = FocusedPane;
-        // Windows can have given the page focus back while WPF still names the window.
-        var isThere = now == pane || (pane == Pane.Body && now == Pane.Nowhere && !IsFocusInAMenu && HostedWindowFocus.IsWithin(MessageBody));
-        if (isThere) _focus.EntryLanded(entry);
+        if (now == pane) _focus.EntryLanded(entry);
         else if (IsActive && now == Pane.Nowhere && Keyboard.FocusedElement is null or Window) _focus.EntryFailed(entry);
         else _focus.UserMoved();
     }
@@ -133,9 +142,10 @@ public partial class MainWindow : IFocusSurface
         if (!FolderList.IsKeyboardFocusWithin) return FocusEntry.Refused;
         Dispatcher.InvokeAsync(() =>
         {
-            // Another pane's key, pressed right after this one, has the last word.
+            // Another pane's key, pressed right after this one, has the last word. Focus() in a window that has been left
+            // would bring it back to the front.
             if (!_focus.IsStillEntering(entry)) return;
-            FocusFolderRow();
+            if (IsActive) FocusFolderRow();
             FinishEntry(entry, Pane.Folders);
         }, DispatcherPriority.Input);
         return FocusEntry.Arriving;
@@ -193,17 +203,7 @@ public partial class MainWindow : IFocusSurface
     /// <summary>Whatever fills the message list's place: the calendar, a grouped tree or the list.</summary>
     private FocusEntry EnterMessageListArea(FocusRequest entry)
     {
-        if (!MessageListHasItsRow())
-        {
-            _waitsForRow = entry;
-            return FocusEntry.Arriving;
-        }
-        FocusMessageListArea();
-        return LandedIf(MessageListArea.IsKeyboardFocusWithin);
-    }
-
-    private void FocusMessageListArea()
-    {
+        var waitsForItsRow = false;
         if (_vm.IsCalendarView)
         {
             if (_vm.CalendarVm?.IsMonthView == true) FocusCalendarList();
@@ -214,7 +214,12 @@ public partial class MainWindow : IFocusSurface
             tree.UpdateLayout();   // it may only just have come into view, with no row for its selection yet
             tree.Focus();
         }
-        else ListRowFocus.FocusSelectedRow(MessageList);
+        // While the list is being rebuilt it has no row to go to. It has focus itself until then, so the next key goes on
+        // from it.
+        else waitsForItsRow = ListRowFocus.FocusSelectedRow(MessageList,
+            () => IsActive && _focus.IsStillEntering(entry), () => FinishEntry(entry, Pane.List));
+        if (!MessageListArea.IsKeyboardFocusWithin) return FocusEntry.Refused;
+        return waitsForItsRow ? FocusEntry.Arriving : FocusEntry.Landed;
     }
 
     private System.Windows.Controls.TreeView? ActiveGroupedTree =>
@@ -243,9 +248,10 @@ public partial class MainWindow : IFocusSurface
     }
 
     /// <summary>F6 and Shift+F6. From a menu they go on from where the user was before it.</summary>
-    private void GoToNextPane(bool forward)
+    /// <param name="pressedIn">Where the key was pressed, for one the page relays. Null for where focus is.</param>
+    private void GoToNextPane(bool forward, Pane? pressedIn = null)
     {
-        var from = IsFocusInAMenu ? _paneBeforeBar ?? Pane.Nowhere : FocusedPane;
+        var from = pressedIn ?? (IsFocusInAMenu ? _paneBeforeBar ?? Pane.Nowhere : FocusedPane);
         GoToPane(FocusRing.Next(from, IsPaneAvailable, forward), forward ? "F6" : "Shift+F6");
     }
 
@@ -287,44 +293,6 @@ public partial class MainWindow : IFocusSurface
 
     /// <summary>Set while a tab is changed by something that asks for focus itself, so the change of tab doesn't.</summary>
     private bool _focusIsAskedForSeparately;
-
-    /// <summary>
-    /// Whether the row to land on exists, making it if it can be made now. While the list is being rebuilt it can't,
-    /// and the entry goes on when the list next makes its rows.
-    /// </summary>
-    private bool MessageListHasItsRow()
-    {
-        if (_vm.IsCalendarView || !_vm.IsMessagesView || MessageList.Items.Count == 0) return true;
-        var item = MessageList.SelectedItem ?? MessageList.Items[0];
-        var generator = MessageList.ItemContainerGenerator;
-        if (generator.ContainerFromItem(item) is not null) return true;
-        MessageList.ScrollIntoView(item);
-        MessageList.UpdateLayout();
-        if (generator.ContainerFromItem(item) is not null) return true;
-
-        generator.StatusChanged -= OnMessageRowsMade;
-        generator.StatusChanged += OnMessageRowsMade;
-        return false;
-    }
-
-    /// <summary>The entry into the list that waits for its row.</summary>
-    private FocusRequest? _waitsForRow;
-
-    private void OnMessageRowsMade(object? sender, EventArgs e)
-    {
-        var generator = MessageList.ItemContainerGenerator;
-        if (generator.Status != GeneratorStatus.ContainersGenerated) return;
-        generator.StatusChanged -= OnMessageRowsMade;
-        // Queued: the list is in the middle of its layout.
-        Dispatcher.InvokeAsync(() =>
-        {
-            if (_waitsForRow is not { } entry) return;
-            _waitsForRow = null;
-            if (!_focus.IsStillEntering(entry)) return;
-            FocusMessageListArea();
-            FinishEntry(entry, Pane.List);
-        }, DispatcherPriority.Input);
-    }
 
     // ── Menus and the palette ───────────────────────────────────────────────
 
@@ -431,7 +399,7 @@ public partial class MainWindow : IFocusSurface
         var pane = FocusedPane;
         var isPlaced = newFocus is not (null or Window) && (pane == Pane.Nowhere || pane != overlay.Target);
         // A Move the command asked for was held until now, and goes ahead.
-        if (!IsActive || (isPlaced && !_focus.HasPendingMove)) _focus.UserMoved();
+        if (!IsActive || (isPlaced && !_focus.HasMoveSince(overlay))) _focus.UserMoved();
         _focus.OverlayClosed(overlay);
     }
 
@@ -471,10 +439,11 @@ public partial class MainWindow : IFocusSurface
     /// Escape, pressed in the window or in the message's page: one step back from where focus is, by
     /// <see cref="EscapeRule"/>. False when it has nothing to do here, so the key goes on to the commands on Escape.
     /// </summary>
-    private bool LeaveMessage()
+    /// <param name="pressedIn">As for <see cref="GoToNextPane"/>.</param>
+    private bool LeaveMessage(Pane? pressedIn = null)
     {
         var fillsTab = _vm.MessageOpenMode == MessageOpenMode.Tab && _vm.ActiveTab is MessageTabViewModel;
-        switch (EscapeRule.Decide(FocusedPane, _vm.IsMessageOpen, fillsTab))
+        switch (EscapeRule.Decide(pressedIn ?? FocusedPane, _vm.IsMessageOpen, fillsTab))
         {
             case EscapeAction.CloseMessage:
                 CloseReadingPane();

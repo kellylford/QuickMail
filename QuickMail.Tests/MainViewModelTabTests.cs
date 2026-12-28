@@ -325,7 +325,6 @@ public class MainViewModelTabTests
     [Theory]
     [InlineData(MessageOpenMode.Tab, "close")]
     [InlineData(MessageOpenMode.Tab, "to the list")]
-    [InlineData(MessageOpenMode.Tab, "by number")]
     [InlineData(MessageOpenMode.Tab, "to a window")]
     [InlineData(MessageOpenMode.ReadingPane, "close")]
     [InlineData(MessageOpenMode.ReadingPane, "to a window")]
@@ -347,7 +346,6 @@ public class MainViewModelTabTests
         {
             case "close": vm.CloseTab(tab); break;
             case "to the list": vm.ActivateMessageListTab(); break;
-            case "by number": vm.ActivateTabByIndex(1); break;
             default: vm.CloseTabMovingToWindow(tab); break;
         }
 
@@ -534,71 +532,6 @@ public class MainViewModelTabTests
         vm.ActiveTab = vm.OpenTabs[0];
 
         vm.ActivatePrevTab();
-
-        Assert.Same(vm.OpenTabs[2], vm.ActiveTab);
-    }
-
-    [Fact]
-    public void ActivateTabByIndex_IsOneBased()
-    {
-        var vm = ReadingPaneMode();
-        vm.OpenMessageTab(Msg("1"));
-        vm.OpenMessageTab(Msg("2"));
-
-        vm.ActivateTabByIndex(1);
-
-        Assert.Same(vm.OpenTabs[0], vm.ActiveTab);
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
-    [InlineData(3)]
-    [InlineData(int.MaxValue)]
-    public void ActivateTabByIndex_OutOfBounds_IsANoOp(int index)
-    {
-        var vm = ReadingPaneMode();
-        vm.OpenMessageTab(Msg("1"));
-        vm.OpenMessageTab(Msg("2"));
-        var before = vm.ActiveTab;
-
-        vm.ActivateTabByIndex(index);
-
-        Assert.Same(before, vm.ActiveTab);
-    }
-
-    [Fact]
-    public void ActivateLastTab_WithNoTabs_IsANoOp()
-    {
-        var vm = ReadingPaneMode();
-
-        vm.ActivateLastTab();
-
-        Assert.Null(vm.ActiveTab);
-    }
-
-    [Fact]
-    public void ActivateLastTab_WithOneTab_ActivatesIt()
-    {
-        var vm = ReadingPaneMode();
-        vm.OpenMessageTab(Msg("1"));
-        vm.ActiveTab = null;
-
-        vm.ActivateLastTab();
-
-        Assert.Same(vm.OpenTabs[0], vm.ActiveTab);
-    }
-
-    [Fact]
-    public void ActivateLastTab_WithSeveralTabs_ActivatesTheRightmost()
-    {
-        var vm = ReadingPaneMode();
-        vm.OpenMessageTab(Msg("1"));
-        vm.OpenMessageTab(Msg("2"));
-        vm.OpenMessageTab(Msg("3"));
-        vm.ActiveTab = vm.OpenTabs[0];
-
-        vm.ActivateLastTab();
 
         Assert.Same(vm.OpenTabs[2], vm.ActiveTab);
     }

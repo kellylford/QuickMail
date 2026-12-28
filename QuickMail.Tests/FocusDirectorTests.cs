@@ -117,6 +117,20 @@ public class FocusDirectorTests : FocusDirectorHarness
         Assert.Equal([Pane.Body], Window.Entered);
     }
 
+    /// <summary>What a command chosen from a menu asks for is told apart from what was on its way before the menu.</summary>
+    [Fact]
+    public void AMoveMadeBeforeAMenuIsNotOneItsCommandAskedFor()
+    {
+        Open();
+        Window.Where = Pane.Nowhere;
+        var menu = Director.OverlayOpened(Pane.List, "a menu");
+        Assert.True(Director.HasPendingMove);
+        Assert.False(Director.HasMoveSince(menu));
+
+        Director.Request(Pane.Folders, Move, "the command");
+        Assert.True(Director.HasMoveSince(menu));
+    }
+
     [Fact]
     public void F6WhileAMessageLoadsWins()
     {

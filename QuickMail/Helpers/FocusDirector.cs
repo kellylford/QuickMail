@@ -88,6 +88,12 @@ public sealed class FocusDirector
     /// <summary>A Move is waiting or being entered: a list that refills leaves focus alone (rule 1).</summary>
     public bool HasPendingMove => _current is { Kind: FocusRequestKind.Move };
 
+    /// <summary>
+    /// A Move made after <paramref name="earlier"/> is waiting or being entered. After a menu or the palette, that is one
+    /// the chosen command asked for, and not one that was already on its way.
+    /// </summary>
+    public bool HasMoveSince(FocusRequest earlier) => HasPendingMove && _current!.Id > earlier.Id;
+
     // ── Requests ────────────────────────────────────────────────────────────
 
     /// <summary>
@@ -318,11 +324,13 @@ public sealed class FocusDirector
 
     /// <summary>
     /// Focus is now in <paramref name="now"/>. When a key took it there, away from where a request was going, the request
-    /// ends. A change of pane that no request made and that followed no key or click is logged: something else decided it.
+    /// ends. So does an entry elsewhere when focus goes into the page: a click there is not reported as one. A change of
+    /// pane that no request made and that followed no key or click is logged: something else decided it.
     /// </summary>
     public void FocusChanged(Pane now)
     {
-        if (_keyMayMoveFocus && !_calling && now != Pane.Nowhere && now != _entering)
+        var wentIntoThePage = now == Pane.Body && IsEntering;
+        if ((_keyMayMoveFocus || wentIntoThePage) && !_calling && now != Pane.Nowhere && now != _entering)
         {
             _keyMayMoveFocus = false;
             EndAll();
@@ -457,8 +465,9 @@ public sealed class FocusDirector
                 && (_behind is not null || _surface.Where != Pane.Nowhere)) break;
             if (!_surface.IsAvailable(pane)) continue;
 
-            // A message focus has not been in yet is entered as a new one, whoever asks.
-            if (pane == Pane.Body && _page?.Message != _pageEntered?.Message)
+            // A message focus has not been in yet is entered as a new one, whoever asks. So is one being rendered again:
+            // the page on show is about to go, with whatever was asked of it.
+            if (pane == Pane.Body && (_page?.Message != _pageEntered?.Message || _page != _pageShown))
                 request = request with { RenderVersion = _page?.Render };
             request = request with { Attempt = request.Attempt + 1 };
             _current = request;

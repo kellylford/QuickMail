@@ -2948,8 +2948,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             Dispatcher.InvokeAsync(() =>
             {
                 var mayGiveBack = MayGiveFocusBack();
-                var goesOnToAPane = IsActive && _focus.HasPendingMove;
-                var toTheList = mayGiveBack && !_vm.IsMessageOpen && !goesOnToAPane;
+                var goesOnToAPane = IsActive && _focus.HasMoveSince(overlay);
+                var toTheList = mayGiveBack && !_vm.IsMessageOpen && !_focus.HasPendingMove;
                 if (!goesOnToAPane && !(mayGiveBack && _vm.IsMessageOpen)) _focus.UserMoved();
                 _focus.OverlayClosed(overlay);
                 // A tab the command went to takes focus itself once it has its message. Sent to the list meanwhile,
@@ -4767,12 +4767,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 if (msg == "escape")
                 {
                     if (_linkMenu?.TryCancelPending() != true)
-                        Dispatcher.InvokeAsync(() => LeaveMessage(), DispatcherPriority.Input);
+                        Dispatcher.InvokeAsync(() => LeaveMessage(PaneOfARelayedKey), DispatcherPriority.Input);
                 }
                 else if (msg == "f6")
-                    Dispatcher.InvokeAsync(() => GoToNextPane(forward: true), DispatcherPriority.Input);
+                    Dispatcher.InvokeAsync(() => GoToNextPane(forward: true, PaneOfARelayedKey), DispatcherPriority.Input);
                 else if (msg == "shift-f6")
-                    Dispatcher.InvokeAsync(() => GoToNextPane(forward: false), DispatcherPriority.Input);
+                    Dispatcher.InvokeAsync(() => GoToNextPane(forward: false, PaneOfARelayedKey), DispatcherPriority.Input);
                 else if (msg == "focus-folders")
                     Dispatcher.InvokeAsync(FocusFolderTree, DispatcherPriority.Input);
                 else if (msg == "shift-tab")
@@ -5600,6 +5600,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             LogService.Debug($"[FOCUS] Deactivated pane={_paneIndexBeforeDeactivation} bodyFocused={IsMessageBodyFocused} " +
                              $"inBody={HostedWindowFocus.IsWithin(MessageBody)} getFocus=0x{HostedWindowFocus.FocusedWindow():X} " +
                              $"host=0x{MessageBody.Handle:X} wpfFocused={Keyboard.FocusedElement?.GetType().Name ?? "null"}");
+        // Held, it would run at some later key: after a menu, say.
+        if (_focus.HasPendingMove) _focus.LeftProgram();
     }
 
     /// <summary>Which message was open when the window was last deactivated if any. The message, not a key: a folder
