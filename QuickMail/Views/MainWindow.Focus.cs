@@ -36,7 +36,9 @@ public partial class MainWindow : IFocusSurface
         {
             if (IsFocusInAMenu) return Pane.Nowhere;
             // Before anything can be called nowhere: WPF reports nothing focused while the page has focus (#672).
-            return IsFocusInThePage ? Pane.Body : PaneOf(Keyboard.FocusedElement);
+            if (IsFocusInThePage) return Pane.Body;
+            // A message in a tab covers the list, and WPF takes focus from the hidden row a moment later.
+            return Keyboard.FocusedElement is UIElement { IsVisible: false } ? Pane.Nowhere : PaneOf(Keyboard.FocusedElement);
         }
     }
 
