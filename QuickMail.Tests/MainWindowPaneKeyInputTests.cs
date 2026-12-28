@@ -471,7 +471,190 @@ public class MainWindowPaneKeyInputTests
         app.WaitUntil(() => !app.IsShowingAContactsMail, () => "Escape in the list did not close the contact's mail; focus is on " + app.FocusedDescription);
     });
 
+    // ── Menus and the toolbar (rule 4) ──────────────────────────────────────
+
+    /// <summary>Twice, as WPF's own record of focus differs the second time. The first Escape in the page would close the
+    /// message, so the message still being open shows the menu had it.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("Alt", MessageOpenMode.ReadingPane)]
+    [InlineData("F10", MessageOpenMode.ReadingPane)]
+    [InlineData("Alt+M", MessageOpenMode.ReadingPane)]
+    [InlineData("Alt", MessageOpenMode.Tab)]
+    [InlineData("F10", MessageOpenMode.Tab)]
+    [InlineData("Alt+M", MessageOpenMode.Tab)]
+    public void EscapeFromAMenuOpenedInTheMessageGoesBackToIt(string way, MessageOpenMode mode) => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, mode);
+        for (var time = 1; time <= 2; time++)
+        {
+            OpenAMenu(app, way);
+            LeaveTheMenus(app);
+            app.WaitUntil(() => app.BodyHasFocus, () => $"time {time}: leaving the menu went to " + app.FocusedDescription);
+            app.Settle();
+            Assert.True(app.IsMessageOpen, $"time {time}: Escape in the menu closed the message.");
+            CheckEndReachesThePage(app);
+        }
+    });
+
+    /// <summary>Not waiting for the message to have focus again: the key goes on from it all the same.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("Alt")]
+    [InlineData("F10")]
+    public void F6RightAfterClosingAMenuGoesOnFromTheMessage(string way) => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, MessageOpenMode.ReadingPane);
+        OpenAMenu(app, way);
+
+        OsInput.PressKey(OsInput.VK_ESCAPE);
+        app.PressF6To("the status bar", () => app.IsStatusBarFocused);
+
+        Assert.True(app.IsStatusBarFocused, "focus left the status bar for " + app.FocusedDescription);
+        Assert.True(app.IsMessageOpen, "Escape in the menu closed the message.");
+        app.PressF6To("the message", () => app.BodyHasFocus && !app.IsOpeningMessageBody, back: true);
+        CheckEndReachesThePage(app);
+    });
+
+    /// <summary>The command runs with focus back in the message. The next key still has the last word.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void CtrlTwoAfterAMenuCommandGoesToTheFolderTree() => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, MessageOpenMode.ReadingPane);
+        OpenAMenu(app, "Alt+M");
+        app.ChooseOpenMenuItem("mail.markUnread");
+
+        PressCtrlTo(app, '2', "the folder tree", () => app.IsIn(TheFolderTree));
+
+        Assert.False(app.IsAMenuReportedOpen, "the menu was not reported closed.");
+        Assert.True(app.IsMessageOpen, "the message closed.");
+        var from = app.FocusedTreeItemLabel;
+        OsInput.PressKey(OsInput.VK_DOWN);
+        app.WaitUntil(() => app.FocusedTreeItemLabel != from && app.IsIn(TheFolderTree), () => "Down did not move in the folder tree from " + from);
+    });
+
+    /// <summary>A letter no menu has opens nothing, and holds nothing up.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void AltWithALetterNoMenuHasLeavesTheNextKeyWorking() => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, MessageOpenMode.ReadingPane);
+
+        OsInput.PressAltKey(OsInput.VK_J);
+        app.Settle();
+        Assert.False(app.IsAMenuOpen || app.IsAMenuReportedOpen, "setup: Alt+J opened a menu.");
+
+        PressCtrlTo(app, '2', "the folder tree", () => app.IsIn(TheFolderTree));
+        PressCtrlTo(app, '4', "the message", () => app.BodyHasFocus && !app.IsOpeningMessageBody);
+        CheckEndReachesThePage(app);
+    });
+
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("Alt")]
+    [InlineData("F10")]
+    [InlineData("Alt+M")]
+    [InlineData("Shift+F10")]
+    public void AMenuOpenedFromTheFolderTreeGoesBackToItsRow(string way) => MouseClickInputTests.Run(app =>
+    {
+        app.ClickFolderLabel(app.Inbox);
+        app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "setup: the click did not open Inbox");
+        app.Settle();
+        app.FocusFolder(app.Inbox);
+        app.Settle();
+        // A row that is not the open folder's, so going to the tree in any other way would show.
+        OsInput.PressKey(OsInput.VK_DOWN);
+        app.WaitUntil(() => app.FocusedTreeItemLabel == "Projects", () => "setup: Down went to " + app.FocusedTreeItemLabel);
+        app.Settle();
+
+        OpenAMenu(app, way);
+        LeaveTheMenus(app);
+        app.Settle();
+
+        Assert.Equal("Projects", app.FocusedTreeItemLabel);
+        OsInput.PressKey(OsInput.VK_UP);
+        app.WaitUntil(() => app.FocusedTreeItemLabel == "Inbox", () => "Up went to " + app.FocusedTreeItemLabel);
+    });
+
+    /// <summary>The menu is an overlay of its own and the toolbar is not, so F6 goes on from the message after it.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("SyncRangeButton")]
+    [InlineData("ViewModeButton")]
+    public void AToolbarButtonsMenuGoesBackToWhereTheUserWasBeforeTheToolbar(string button) => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, MessageOpenMode.ReadingPane);
+        PressCtrlTo(app, '0', "the toolbar", () => app.IsToolbarFocused);
+        Assert.False(app.IsAMenuReportedOpen, "the toolbar was reported as a menu.");
+        app.FocusToolbarButton(button);
+        app.Settle();
+        OsInput.PressKey(OsInput.VK_SPACE);
+        app.WaitUntil(() => app.IsButtonsMenuFocused(button), () => "the button's menu did not open; focus is on " + app.FocusedDescription);
+        app.Settle();
+        Assert.True(app.IsAMenuReportedOpen, "the button's menu was not reported open.");
+
+        LeaveTheMenus(app);
+        app.WaitUntil(() => app.BodyHasFocus, () => "leaving the button's menu went to " + app.FocusedDescription);
+        app.Settle();
+        CheckEndReachesThePage(app);
+
+        app.PressF6To("the status bar", () => app.IsStatusBarFocused);
+        app.PressF6To("the toolbar", () => app.IsToolbarFocused);
+        app.PressF6To("the accounts", () => app.FocusedAccount is not null);
+        Assert.True(app.IsMessageOpen, "the message closed.");
+    });
+
+    /// <summary>A pane chosen in the palette is gone to once the palette has closed, and not the message.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void APaneChosenInThePaletteWhileReadingHasFocusAfterIt() => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, MessageOpenMode.ReadingPane);
+
+        MouseClickInputTests.ChooseFromThePalette(app, "view.focusFolders");
+
+        app.WaitUntil(() => app.IsMainWindowActive && app.IsIn(TheFolderTree), () => "the command went to " + app.FocusedDescription);
+        app.Settle();
+        Assert.True(app.IsIn(TheFolderTree), "focus left the folder tree for " + app.FocusedDescription);
+        Assert.True(app.IsMessageOpen, "the message closed.");
+        app.PressF6To("the message list", () => app.FocusedMessage is not null);
+        CheckDownMoves(app);
+    });
+
     // ── Steps shared by the tests ───────────────────────────────────────────
+
+    private static void OpenAMenu(AppUnderMouse app, string way)
+    {
+        // A menu that opens under the pointer focuses the item there (#864).
+        OsInput.ParkPointer();
+        switch (way)
+        {
+            case "Alt": OsInput.PressKey(OsInput.VK_MENU); break;
+            case "F10": OsInput.PressKey(OsInput.VK_F10); break;
+            case "Shift+F10": OsInput.PressKey(OsInput.VK_F10, shift: true); break;
+            default: OsInput.PressAltKey(OsInput.VK_M); break;
+        }
+        app.WaitUntil(() => way switch
+        {
+            "Alt+M" => app.IsAMenuOpen,
+            "Shift+F10" => app.IsFolderMenuOpen,
+            _ => app.IsMenuBarFocused,
+        }, () => way + " opened no menu; focus is on " + app.FocusedDescription);
+        app.Settle();
+        Assert.True(app.IsAMenuReportedOpen, way + " opened a menu that was not reported.");
+    }
+
+    /// <summary>Escape until focus is out of the menus. An open menu gives it to the menu bar first.</summary>
+    private static void LeaveTheMenus(AppUnderMouse app)
+    {
+        for (var i = 0; i < 3 && app.IsAMenuReportedOpen; i++)
+        {
+            OsInput.PressKey(OsInput.VK_ESCAPE);
+            app.Settle();
+        }
+        Assert.False(app.IsAMenuReportedOpen, "the menu was not reported closed; focus is on " + app.FocusedDescription);
+    }
 
     /// <summary>Opens the second message in either mode, with focus in its text.</summary>
     private static void OpenOne(AppUnderMouse app, MessageOpenMode mode)

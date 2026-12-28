@@ -3479,6 +3479,9 @@ public class MouseClickInputTests
 
         public bool IsToolbarFocused => On(() => ((ToolBar)_window.FindName("MainToolbar")).IsKeyboardFocusWithin);
 
+        /// <summary>The window has told its focus director of a menu, and not that it closed (#1555).</summary>
+        public bool IsAMenuReportedOpen => On(() => _window.IsAMenuReportedOpen);
+
         public bool IsAMenuOpen => On(() => Find<Menu>("MainMenuBar").Items.OfType<MenuItem>().Any(m => m.IsSubmenuOpen));
 
         // -- The message body, a real WebView2 (#1278) -------------------------

@@ -323,6 +323,50 @@ public class MessageBodyFocusTests
         Assert.Equal("\"blur,blur\"", calls);
     }
 
+    /// <summary>
+    /// The page posts the entry once its last step has run, and at once when a link keeps focus. An entry made while an
+    /// earlier return is on its way is the one posted when that ends (#1555).
+    /// </summary>
+    [StaTheory]
+    [InlineData("<body tabindex='0'><p>First.</p></body>", false)]
+    [InlineData("<body tabindex='0'><p>First.</p></body>", true)]
+    [InlineData("<body tabindex='0'><img alt='Winter sale' width='10' height='10'></body>", false)]
+    [InlineData("<body tabindex='0'><p>First. <a href='https://example.com/'>Link</a></p><script>document.querySelector('a').focus()</script></body>", false)]
+    public void ReturnScriptPostsItsEntryWhenItIsDone(string html, bool again)
+    {
+        var posted = new System.Collections.Generic.List<string>();
+        string? activeWhenPosted = null, activeAfter = null;
+
+        WithWebView2(html, async core =>
+        {
+            var done = new TaskCompletionSource();
+            core.WebMessageReceived += async (_, e) =>
+            {
+                posted.Add(e.TryGetWebMessageAsString());
+                activeWhenPosted = await core.ExecuteScriptAsync("document.activeElement.tagName");
+                done.TrySetResult();
+            };
+            await core.ExecuteScriptAsync(MessageBodyFocus.ReturnScriptFor(MessageBodyFocus.EntryToken(7, 1)));
+            if (again) await core.ExecuteScriptAsync(MessageBodyFocus.ReturnScriptFor(MessageBodyFocus.EntryToken(7, 3)));
+            await done.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            // One from the window that names no entry posts nothing.
+            await core.ExecuteScriptAsync(MessageBodyFocus.ReturnScript);
+            await Task.Delay(300);
+            activeAfter = await core.ExecuteScriptAsync("document.activeElement.tagName");
+        });
+
+        Assert.True(MessageBodyFocus.TryReadReturned(Assert.Single(posted), out var entry));
+        Assert.Equal(again ? "7.3" : "7.1", entry);
+        Assert.Equal(activeAfter, activeWhenPosted);
+    }
+
+    [Theory]
+    [InlineData("escape")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void AKeyFromThePageIsNotAReturnThatFinished(string? message) =>
+        Assert.False(MessageBodyFocus.TryReadReturned(message, out _));
+
     /// <summary>Focus that the open or F6 script left on the first line goes on to the body: on one line it could cut
     /// Ctrl+A short.</summary>
     [StaTheory]
