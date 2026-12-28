@@ -330,6 +330,26 @@ public class MainWindowPaneKeyInputTests
         }
     });
 
+    /// <summary>WPF's type-ahead took Escape for the start of every name, and went to the first account.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void EscapeInTheAccountsStaysOnTheAccount() => MouseClickInputTests.Run(app =>
+    {
+        app.ReadInTabs([], MessageOpenMode.ReadingPane);
+        app.AddAnotherAccountsFolder("Nested", "Clients");
+        PressCtrlTo(app, '1', "the accounts", () => app.FocusedAccount == app.TheAccount);
+        OsInput.PressKey(OsInput.VK_DOWN);
+        app.WaitUntil(() => app.FocusedAccount is { AccountName: "Nested" }, () => "setup: Down went to " + app.FocusedDescription);
+        app.Settle();
+
+        OsInput.PressKey(OsInput.VK_ESCAPE);
+        app.Settle();
+
+        Assert.Equal("Nested", app.FocusedAccount?.AccountName);
+        OsInput.PressKey(OsInput.VK_UP);
+        app.WaitUntil(() => app.FocusedAccount == app.TheAccount, () => "Up went to " + app.FocusedDescription);
+    });
+
     /// <summary>An open menu takes its own Escape, and then focus is back in the field it came from.</summary>
     [StaTheory(Skip = InputTests.SkipReason,
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]

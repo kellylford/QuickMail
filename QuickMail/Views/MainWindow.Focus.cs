@@ -238,6 +238,16 @@ public partial class MainWindow : IFocusSurface
         }
     }
 
+    /// <summary>
+    /// An Escape nothing used goes on as text, and WPF's type-ahead takes that character to match every name: it went to
+    /// the first account, and in the tab strip to the list's tab, which closed the message.
+    /// </summary>
+    protected override void OnPreviewTextInput(TextCompositionEventArgs e)
+    {
+        if (e.Text == "\u001b") e.Handled = true;
+        base.OnPreviewTextInput(e);
+    }
+
     private void ClearMessageSearch()
     {
         var cleared = _vm.ClearSearchAndDescribe();
