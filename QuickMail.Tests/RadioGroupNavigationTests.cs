@@ -192,16 +192,17 @@ public class RadioGroupNavigationTests
         finally { ModifiersWhenPressed = ModifierKeys.None; }
     }
 
-    // ── Issue #1531: focus entering the group goes to the checked button ───────────────────
-    // RadioGroupFocusEntryTests drives real keys into Settings; these pin the decision itself,
-    // without a window, by raising the focus change the keyboard would.
+    // ── Issue #1531: the group is entered at the checked button ────────────────────────────
+    // WPF enters a TabNavigation="Once" group at the element it remembers for Tab, and at a second
+    // one for traversal made while Ctrl is held (Ctrl+Tab to a tab page). These check what is
+    // remembered; RadioGroupFocusEntryTests checks where real keys land.
 
-    /// <summary>A group with <paramref name="checkedIndex"/> checked, and a text box outside it.</summary>
     private static (StackPanel panel, RadioButton[] buttons, TextBox outside) BuildEntryGroup(int? checkedIndex)
     {
         var root = new StackPanel();
         var outside = new TextBox();
         var panel = new StackPanel();
+        KeyboardNavigation.SetTabNavigation(panel, KeyboardNavigationMode.Once);
         var buttons = new RadioButton[3];
         for (var i = 0; i < buttons.Length; i++)
         {
@@ -214,93 +215,75 @@ public class RadioGroupNavigationTests
         return (panel, buttons, outside);
     }
 
-    /// <summary>Raises the preview of focus moving from <paramref name="from"/> to <paramref name="to"/>;
-    /// true if the group took the move over.</summary>
-    private static bool EnterFocus(IInputElement? from, RadioButton to, bool byTab = true)
-    {
-        var previous = RadioGroupNavigation.TabNavigationInProgress;
-        RadioGroupNavigation.TabNavigationInProgress = () => byTab;
-        try
+    private static object? TabEntry(StackPanel panel) =>
+        RadioGroupNavigation.GetTabOnceActiveElementMethod!.Invoke(null, [panel]);
+
+    private static object? CtrlTabEntry(StackPanel panel) =>
+        RadioGroupNavigation.GetControlTabOnceActiveElementMethod!.Invoke(null, [panel]);
+
+    private static void LoseFocus(RadioButton from, IInputElement to) =>
+        from.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, from, to)
         {
-            var args = new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, from, to)
-            {
-                RoutedEvent = Keyboard.PreviewGotKeyboardFocusEvent,
-            };
-            to.RaiseEvent(args);
-            return args.Handled;
-        }
-        finally { RadioGroupNavigation.TabNavigationInProgress = previous; }
-    }
+            RoutedEvent = Keyboard.LostKeyboardFocusEvent,
+        });
 
     [StaFact]
-    public void KeyboardFocusEnteringAtAnUncheckedButtonIsSentToTheCheckedOne()
+    public void AButtonCheckedBeforeTheBehaviourIsSetIsTheEntry()
     {
-        var (_, buttons, outside) = BuildEntryGroup(checkedIndex: 2);
+        var (panel, buttons, _) = BuildEntryGroup(checkedIndex: 2);
 
-        Assert.True(EnterFocus(outside, buttons[0]));
-        Assert.True(EnterFocus(null, buttons[1]));       // from nowhere
-        Assert.True(buttons[2].IsChecked);               // entering never changes the choice
-        Assert.False(buttons[0].IsChecked);
+        Assert.Same(buttons[2], TabEntry(panel));
+        Assert.Same(buttons[2], CtrlTabEntry(panel));
     }
 
     [StaFact]
-    public void FocusEnteringAtTheCheckedButtonIsLeftAlone()
+    public void CheckingAButtonMakesItTheEntryForTabAndCtrlTab()
     {
-        var (_, buttons, outside) = BuildEntryGroup(checkedIndex: 2);
+        var (panel, buttons, _) = BuildEntryGroup(checkedIndex: 0);
 
-        Assert.False(EnterFocus(outside, buttons[2]));
+        buttons[2].IsChecked = true;
+
+        Assert.Same(buttons[2], TabEntry(panel));
+        Assert.Same(buttons[2], CtrlTabEntry(panel));
     }
 
     [StaFact]
-    public void MovingBetweenButtonsInsideTheGroupIsLeftAlone()
+    public void WithNothingCheckedTheEntryIsLeftToWpf()
     {
-        // Arrowing is not entering; the arrow handler already checks the button it focuses.
-        var (_, buttons, _) = BuildEntryGroup(checkedIndex: 2);
+        var (panel, _, _) = BuildEntryGroup(checkedIndex: null);
 
-        Assert.False(EnterFocus(buttons[2], buttons[0]));
+        Assert.Null(TabEntry(panel));
+        Assert.Null(CtrlTabEntry(panel));
     }
 
     [StaFact]
-    public void FocusNotMovedByTabIsLeftAlone()
-    {
-        // A click, a button's own access key and a screen reader's UI Automation SetFocus each
-        // focus the button they name, as in a native radio group.
-        var (_, buttons, outside) = BuildEntryGroup(checkedIndex: 2);
-
-        Assert.False(EnterFocus(outside, buttons[0], byTab: false));
-    }
-
-    [StaFact]
-    public void WithNothingCheckedFocusGoesWhereWpfSendsIt()
-    {
-        var (_, buttons, outside) = BuildEntryGroup(checkedIndex: null);
-
-        Assert.False(EnterFocus(outside, buttons[0]));
-    }
-
-    [StaFact]
-    public void ACheckedButDisabledButtonIsNoPlaceToSendFocus()
-    {
-        var (_, buttons, outside) = BuildEntryGroup(checkedIndex: 1);
-        buttons[1].IsEnabled = false;
-
-        Assert.False(EnterFocus(outside, buttons[0]));
-    }
-
-    [StaFact]
-    public void AGroupEnabledAfterItsChoiceChangedIsStillEnteredAtTheCheckedButton()
+    public void AChoiceMadeWhileTheGroupIsDisabledBecomesTheEntryWhenItIsEnabled()
     {
         // Row Fields and the Flag Manager disable the group, change the check, then enable it.
-        // The check made while disabled is not remembered, so enabling the group remembers it, for
-        // Tab, Ctrl+Tab and the group box's access key; the rule at entry backs Tab up.
-        var (panel, buttons, outside) = BuildEntryGroup(checkedIndex: 0);
+        var (panel, buttons, _) = BuildEntryGroup(checkedIndex: 0);
         panel.IsEnabled = false;
         buttons[2].IsChecked = true;
+        Assert.Same(buttons[0], TabEntry(panel));   // a disabled button is no place to enter
+
         panel.IsEnabled = true;
 
-        Assert.Same(buttons[2], RadioGroupNavigation.GetTabOnceActiveElementMethod!.Invoke(null, [panel]));
-        Assert.Same(buttons[2], RadioGroupNavigation.GetControlTabOnceActiveElementMethod!.Invoke(null, [panel]));
-        Assert.True(EnterFocus(outside, buttons[0]));
+        Assert.Same(buttons[2], TabEntry(panel));
+        Assert.Same(buttons[2], CtrlTabEntry(panel));
+    }
+
+    [StaFact]
+    public void AChoiceMadeWhileItsButtonIsDisabledBecomesTheEntryWhenTheButtonIsEnabled()
+    {
+        // Advanced Search's "Current folder" has its own IsEnabled binding.
+        var (panel, buttons, _) = BuildEntryGroup(checkedIndex: 0);
+        buttons[2].IsEnabled = false;
+        buttons[2].IsChecked = true;
+        Assert.Same(buttons[0], TabEntry(panel));
+
+        buttons[2].IsEnabled = true;
+
+        Assert.Same(buttons[2], TabEntry(panel));
+        Assert.Same(buttons[2], CtrlTabEntry(panel));
     }
 
     [StaFact]
@@ -311,14 +294,10 @@ public class RadioGroupNavigationTests
         var (panel, buttons, outside) = BuildEntryGroup(checkedIndex: 2);
         RadioGroupNavigation.RememberAsTabEntry(panel, buttons[0]);   // as WPF does when focus lands there
 
-        var args = new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, buttons[0], outside)
-        {
-            RoutedEvent = Keyboard.LostKeyboardFocusEvent,
-        };
-        buttons[0].RaiseEvent(args);
+        LoseFocus(buttons[0], outside);
 
-        Assert.Same(buttons[2], RadioGroupNavigation.GetTabOnceActiveElementMethod!.Invoke(null, [panel]));
-        Assert.Same(buttons[2], RadioGroupNavigation.GetControlTabOnceActiveElementMethod!.Invoke(null, [panel]));
+        Assert.Same(buttons[2], TabEntry(panel));
+        Assert.Same(buttons[2], CtrlTabEntry(panel));
     }
 
     [StaFact]
@@ -327,36 +306,40 @@ public class RadioGroupNavigationTests
         var (panel, buttons, _) = BuildEntryGroup(checkedIndex: 2);
         RadioGroupNavigation.RememberAsTabEntry(panel, buttons[0]);
 
-        var args = new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, buttons[0], buttons[1])
-        {
-            RoutedEvent = Keyboard.LostKeyboardFocusEvent,
-        };
-        buttons[0].RaiseEvent(args);
+        LoseFocus(buttons[0], buttons[1]);
 
-        Assert.Same(buttons[0], RadioGroupNavigation.GetTabOnceActiveElementMethod!.Invoke(null, [panel]));
+        Assert.Same(buttons[0], TabEntry(panel));
     }
 
     [StaFact]
-    public void WithoutTheBehaviourFocusEntryIsLeftAlone()
+    public void WithoutTheBehaviourTheEntryIsLeftToWpf()
     {
-        var (panel, buttons, outside) = BuildEntryGroup(checkedIndex: 2);
-        RadioGroupNavigation.SetSelectionFollowsFocus(panel, false);
-
-        Assert.False(EnterFocus(outside, buttons[0]));
-    }
-
-    [StaFact]
-    public void TheGroupIsOneStopForCtrlTabTraversalAndRemembersTheCheckedButtonForIt()
-    {
-        // TabControl's Ctrl+Tab moves focus into the page while Ctrl is held, and WPF then reads
-        // ControlTabNavigation and the Ctrl+Tab entry rather than the Tab ones.
         var (panel, buttons, _) = BuildEntryGroup(checkedIndex: 0);
-        Assert.Equal(KeyboardNavigationMode.Once, KeyboardNavigation.GetControlTabNavigation(panel));
+        RadioGroupNavigation.SetSelectionFollowsFocus(panel, false);
 
         buttons[2].IsChecked = true;
 
-        Assert.Same(buttons[2], RadioGroupNavigation.GetControlTabOnceActiveElementMethod!.Invoke(null, [panel]));
-        Assert.Same(buttons[2], RadioGroupNavigation.GetTabOnceActiveElementMethod!.Invoke(null, [panel]));
+        Assert.Same(buttons[0], TabEntry(panel));
+    }
+
+    [StaFact]
+    public void TheGroupIsOneStopForCtrlTabTraversal()
+    {
+        // TabControl's Ctrl+Tab moves focus into the page while Ctrl is held, and WPF then reads
+        // ControlTabNavigation rather than TabNavigation.
+        var (panel, _, _) = BuildEntryGroup(checkedIndex: 0);
+
+        Assert.Equal(KeyboardNavigationMode.Once, KeyboardNavigation.GetControlTabNavigation(panel));
+    }
+
+    [StaFact]
+    public void TurningTheBehaviourOffTakesBackTheCtrlTabNavigationItSet()
+    {
+        var (panel, _, _) = BuildEntryGroup(checkedIndex: 0);
+
+        RadioGroupNavigation.SetSelectionFollowsFocus(panel, false);
+
+        Assert.Equal(DependencyProperty.UnsetValue, panel.ReadLocalValue(KeyboardNavigation.ControlTabNavigationProperty));
     }
 
     [StaFact]
@@ -365,6 +348,9 @@ public class RadioGroupNavigationTests
         var panel = new StackPanel();
         KeyboardNavigation.SetControlTabNavigation(panel, KeyboardNavigationMode.Contained);
         RadioGroupNavigation.SetSelectionFollowsFocus(panel, true);
+        Assert.Equal(KeyboardNavigationMode.Contained, KeyboardNavigation.GetControlTabNavigation(panel));
+
+        RadioGroupNavigation.SetSelectionFollowsFocus(panel, false);
 
         Assert.Equal(KeyboardNavigationMode.Contained, KeyboardNavigation.GetControlTabNavigation(panel));
     }

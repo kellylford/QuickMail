@@ -3,12 +3,13 @@
 // to the group by Tab, Shift+Tab or Alt+M put focus on "Reading pane, not checked", and one Down
 // Arrow there silently changed the saved choice to Tab.
 //
-// RadioGroupNavigation recorded the button to enter at only when a button was checked after its
-// handler was attached. Measured with real keys (RealKeysEnterTheGroupAtTheSavedChoiceByEveryRoute,
-// on CI without the fix): Ctrl+Tab to Windowing put focus on Reading pane, and Tab came back there.
-// The logical-focus tests below passed without the fix too (a window that is not active gets no
-// keyboard focus, so nothing enters the group the way a person does); only the real-keys test
-// shows the bug. They stay as guards on WPF's own traversal.
+// The cause, measured with real keys (RealKeysEnterTheGroupAtTheSavedChoiceByEveryRoute, on CI
+// without the fix): TabControl's Ctrl+Tab moves focus into the new page while Ctrl is still held, so
+// WPF follows ControlTabNavigation, which was left at Continue, and focus entered the group at its
+// first button. WPF then remembered that button as where Tab enters the group, so Tab, Shift+Tab and
+// Alt+M came back to it. The logical-focus tests below passed without the fix too (a window that is
+// not active gets no keyboard focus, so nothing enters the group the way a person does); only the
+// real-keys tests show the bug. They stay as guards on WPF's own traversal.
 //
 // The Settings tests show the real dialog and walk WPF's real Tab traversal with TabOrderWalker
 // (logical focus, so they do not depend on owning the foreground). The access key is driven at the
@@ -293,6 +294,120 @@ public class RadioGroupFocusEntryTests
         }
         finally
         {
+            RadioGroupNavigation.ModifiersOf = previousModifiers;
+            window.Close();
+        }
+    }
+
+    // ── Real keys: an entry WPF would otherwise get wrong ───────────────────────────────────
+
+    /// <summary>
+    /// The three ways the remembered entry used to go stale, each followed by real keys into the
+    /// group. Tab page "Group" holds the group box "_Mode" with three buttons, then a text box; page
+    /// "Other" holds one text box. The group comes first on its page, as in Settings, so Ctrl+Tab to
+    /// the page enters it.
+    /// <list type="bullet">
+    /// <item>The choice changes while the group is disabled, then it is enabled: Tab lands on it.</item>
+    /// <item>The choice changes while that button alone is disabled, then it is enabled: Shift+Tab
+    /// lands on it.</item>
+    /// <item>A UI Automation SetFocus rests focus on an unchecked button: Ctrl+Tab away and back,
+    /// then Alt+M, both land on the checked button.</item>
+    /// </list>
+    /// Each entry must be one focus change, straight to the checked button. A Down Arrow from there
+    /// must choose the next button, which proves where focus was.
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void RealKeysEnterAGroupWhoseEntryWentStaleAtTheCheckedButton()
+    {
+        const ushort VK_TAB = 0x09, VK_DOWN = 0x28, VK_M = 0x4D;
+        WpfTestHost.EnsureApplication();
+        var previousModifiers = RadioGroupNavigation.ModifiersOf;
+        RadioGroupNavigation.ModifiersOf = e => e.KeyboardDevice.Modifiers;   // real keys: the real read
+
+        var after = new TextBox { Name = "After" };
+        var other = new TextBox { Name = "Other" };
+        var panel = new StackPanel();
+        KeyboardNavigation.SetTabNavigation(panel, KeyboardNavigationMode.Once);
+        KeyboardNavigation.SetDirectionalNavigation(panel, KeyboardNavigationMode.Cycle);
+        var buttons = new RadioButton[3];
+        for (var i = 0; i < buttons.Length; i++)
+        {
+            buttons[i] = new RadioButton { GroupName = "Mode", Content = $"Option {i}", IsChecked = i == 0 };
+            AutomationProperties.SetName(buttons[i], $"Option {i}");
+            panel.Children.Add(buttons[i]);
+        }
+        RadioGroupNavigation.SetSelectionFollowsFocus(panel, true);
+        var box = new GroupBox { Header = "_Mode", Content = panel };
+        var page = new StackPanel();
+        page.Children.Add(box);
+        page.Children.Add(after);
+        var tabs = new TabControl();
+        var groupTab = new TabItem { Header = "Group", Content = page };
+        var otherTab = new TabItem { Header = "Other", Content = other };
+        tabs.Items.Add(groupTab);
+        tabs.Items.Add(otherTab);
+        var window = new Window { Content = tabs, Width = 400, Height = 300, ShowInTaskbar = false, Title = "Radio entry" };
+
+        var radioFocus = new List<string>();
+        KeyboardFocusChangedEventHandler record = (_, e) =>
+        {
+            if (e.NewFocus is RadioButton rb) radioFocus.Add(AutomationProperties.GetName(rb));
+        };
+        string Focused() => Keyboard.FocusedElement is FrameworkElement fe ? TabOrderWalker.Describe(fe) : "nothing";
+        void Enter(string route, Action press, RadioButton expected)
+        {
+            radioFocus.Clear();
+            press();
+            Assert.True(InputTestWindow.PumpUntil(() => expected.IsKeyboardFocused), $"{route}: focus on {Focused()}");
+            InputTestWindow.PumpUntil(() => false, 200);
+            Assert.Equal([AutomationProperties.GetName(expected)], radioFocus);   // one change, straight there
+        }
+        void FocusOn(UIElement element)
+        {
+            Keyboard.Focus(element);
+            Assert.True(InputTestWindow.PumpUntil(() => element.IsKeyboardFocused), $"setup: {element} never got focus");
+        }
+
+        try
+        {
+            window.Show();
+            InputTestWindow.TakeForeground(window, "radio entry");
+            window.AddHandler(Keyboard.GotKeyboardFocusEvent, record, handledEventsToo: true);
+
+            // 1. Chosen while the group was disabled.
+            box.IsEnabled = false;
+            buttons[2].IsChecked = true;
+            box.IsEnabled = true;
+            FocusOn(groupTab);
+            Enter("Tab after the group was enabled", () => OsInput.PressKey(VK_TAB), buttons[2]);
+
+            // 2. Chosen while that button alone was disabled.
+            buttons[1].IsEnabled = false;
+            buttons[1].IsChecked = true;
+            buttons[1].IsEnabled = true;
+            FocusOn(after);
+            Enter("Shift+Tab after the button was enabled", () => OsInput.PressKey(VK_TAB, shift: true), buttons[1]);
+
+            // 3. Focus rested on an unchecked button by UI Automation, then left the group.
+            UIElementAutomationPeer.CreatePeerForElement(buttons[2]).SetFocus();
+            Assert.True(InputTestWindow.PumpUntil(() => buttons[2].IsKeyboardFocused), $"UIA SetFocus: focus on {Focused()}");
+            Assert.True(buttons[1].IsChecked);
+            FocusOn(after);
+            OsInput.PressKeyWith(VK_TAB, ctrl: true, shift: false);
+            Assert.True(InputTestWindow.PumpUntil(() => otherTab.IsSelected), "Ctrl+Tab never reached the other tab");
+            Enter("Ctrl+Tab back to the group's tab", () => OsInput.PressKeyWith(VK_TAB, ctrl: true, shift: false), buttons[1]);
+            FocusOn(groupTab);
+            Enter("Alt+M", () => OsInput.PressAltKey(VK_M), buttons[1]);
+
+            // Down from the checked button chooses the next one, so focus was really there.
+            OsInput.PressKey(VK_DOWN);
+            Assert.True(InputTestWindow.PumpUntil(() => buttons[2].IsChecked == true && buttons[2].IsKeyboardFocused),
+                $"Down from Option 1: focus on {Focused()}");
+        }
+        finally
+        {
+            window.RemoveHandler(Keyboard.GotKeyboardFocusEvent, record);
             RadioGroupNavigation.ModifiersOf = previousModifiers;
             window.Close();
         }
