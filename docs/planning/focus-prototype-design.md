@@ -44,7 +44,7 @@ A window reports `Pane.Nowhere` in three cases, and the director treats each dif
 ### Life of a request
 
 - **Made** when the key is handled, before any `await`. For opening, that is `OpenMessageFromListAsync` (MW:7545), not after the page loads. Today the open loop takes focus even if the user arrowed on while the message loaded (*inferred*, from MW:5164).
-- **Waiting** until what it waits for has happened (this render ready, the row made, activation), the window is active, and no menu or palette is open.
+- **Waiting** until what it waits for has happened (this render ready, or activation), the window is active, and no menu or palette is open. A request for the message also waits, without being told to, while the message can't take focus and its page is still on its way. That covers coming back to a message window during its first load, and Ctrl+4 while a message loads.
 - **Being entered** from the call to `Enter` until focus lands or the entry fails. Only then has it finished. A failure goes on to the stand-ins.
 - **Interrupted** when a menu or palette opens, another window becomes active, or its page is replaced. It waits again and is later entered from the start. Going on would take focus out of the menu, or bring the window to the front.
 - **Superseded** by a newer Move, or by a user move: a key or click in that window, a key relayed by the page, or leaving QuickMail for another program. Modifier keys, Alt alone and F10 don't count.
@@ -53,9 +53,11 @@ A window reports `Pane.Nowhere` in three cases, and the director treats each dif
 - **Leaving for another program ends a Move, not a Return.** A Return says where the user was, and that is still true when they come back.
 - **Moving between QuickMail's own windows is not a user move.** #1413 counted every activation, which would cancel Move to Main Window as its window closes (*inferred*). `Application.Deactivated` tells the two apart.
 - **One Return can wait behind a Move,** whichever was made first. If focus moves for the Move, the Return never runs. If the Move is cancelled, fails or was there already, the Return runs.
-- **Merged:** two Returns to one place become one. So does any request for the pane being entered, and if the user asked for it, the entry becomes as strong as a Move.
+- **Merged:** two Returns to one place become one. So does any request for the pane being entered.
+- **A Return to a pane that already has focus does nothing,** because WPF may have put focus back in the right field by itself, and entering the pane would go to its first one. The message is the exception: its page has to report its focus again (#1408).
 - **A Return to a place that has gone** goes to the list, on its nearest row. With no list on show, it goes to the message, then its header, then the toolbar. A Move that fails with no Return behind it leaves focus where it is, unless that is nowhere, and then it does the same.
-- **A page that replaces the one with focus is entered,** whether or not anything asked. This includes a change of theme and Load Pictures while reading, which today leave focus alone (MW:5015). Their new page starts at the top.
+- **A page that replaces the one with focus is entered,** whether or not anything asked. For another message, that is an open.
+- **The same message rendered again is not an open.** After a change of theme, or Load Pictures, the director makes a Return, not a Move. Today focus is left alone (MW:5015). A Return can't restore a screen reader's reading position in a new page. The better answer, for the full rebuild, is not to load a new page: change the `--qm-*` style variables and the picture sources in the page by script. The styles already use those variables, so the theme half looks practical (*inferred*, not tried).
 
 Alt alone during a load keeps the open, which runs when the menu closes. Alt and a letter ends it, because the letter is a key pressed in the list.
 
@@ -68,40 +70,59 @@ The director logs every request and its outcome. It also logs any change of pane
 | Call | When |
 |---|---|
 | `UserPressedKey` | A key that `CountsAsMove`, before its command runs. Also for keys the page relays |
-| `UserClicked` | A click in the window or page, not in an open menu |
+| `UserMoved` | A click in the window or page, not in an open menu. Also when a command put focus somewhere without asking the director, which is today's "untouched" test (MW:2972) |
 | `FocusChanged(pane)` | Every time focus changes, including into the page. The director relies on it: it ends requests, and records that the user has been in the page |
 | `LeftProgram` | `Application.Deactivated`. Unsubscribe when the window closes, or the window stays in memory |
 | `WindowDeactivated` | `Deactivated` |
 
+Two of these need work before they can be made:
+
+- **Clicks on menu items must be filtered out.** They are expected to reach the window's `PreviewMouseDown` through the logical tree (*inferred*). Reported as `UserMoved`, they would end the menu's Return.
+- **Nothing reports clicks in the page today.** The page script relays only keys, so it needs a mouse relay. That report always comes late, so it can't be relied on for a click that activates the window (see below).
+
 **Activation**
 
-1. At `Activated`, at once: `Request(where the user was, Return, reason, FocusWait.Activation)`.
-2. On a later turn, at Input priority: `WindowActivated()`. A click that activated the window has been counted by then, and has ended the Return.
+1. At `Activated`, at once: `Request(where the user was, Return, reason, FocusWait.Activation)`. Leave this out when a click activated the window.
+2. On a later turn, at Input priority: `WindowActivated()`. A click that WPF sees has been counted by then too, and has ended the Return.
 3. If focus is still nowhere after that, because the click was on an empty part of the window: `Request(where the user was, Repair, reason)`.
 
-An entry still on its way when the window was left counts as where the user was.
+**How to tell that a click activated the window:** WPF doesn't see clicks in the page. Take it from Windows' own message instead: `WM_ACTIVATE` carries `WA_CLICKACTIVE`. This has not been tried. Check it with a probe in a VM first, including that it arrives before `Activated` for a click in the page.
+
+An entry still on its way when the window was left counts as where the user was. So does a message window's message while it is still loading.
 
 **Menus and the palette**
 
-- `OverlayOpened(return to, reason)` as it opens. For one opened from another, pass where the user was before both. Keep the result.
-- `OverlayClosed(that result)` when it has closed. Every overlay needs this, or `Cancel(that result)` if it did not open after all. `OpenByAccessKey` returns false when no menu has the letter (MW:2503). A missed close holds every request until the next click.
-- **A menu:** call it when focus leaves the menu, before the command runs, because commands read where focus is (MW:3236). A toolbar button that opens a menu isn't finished until that menu closes.
-- **The palette opened from the page:** call it at Input priority from `Closed`, behind the chosen command. A Move the command asked for is held until then, and wins.
+Only menus and the palette are overlays. **The toolbar is not one: it is a pane.** Reported as an overlay, it would hold the next F6 and trap the user in it.
+
+- `OverlayOpened(return to, reason)` as it opens. Keep the result. For one opened from another, pass where the user was before both. By the time focus is in a menu, `Where` is already Nowhere, so take where the user was from the old focus, as `TrackWhereFocusIs` does.
+- `OverlayClosed(that result)` when it has closed. Every overlay needs this, or `Cancel(that result)` if it did not open after all. `OpenByAccessKey` returns false when no menu has the letter (MW:2503).
+- **While a menu is open, `Where` must be Nowhere,** a toolbar button's menu included. The director relies on this: a key pressed while `Where` is a pane means that every menu has closed, whether or not that was reported. So a missed close holds requests only until the next key in a pane, or the next click. Keys pressed with focus nowhere don't end that, because they look the same as keys in a menu.
+- **A menu:** call `OverlayClosed` when focus leaves the menu, before the command runs, because commands read where focus is (MW:3236).
+- **A toolbar button's menu** is an overlay of its own, opened when the menu opens. It returns to where the user was before the toolbar.
+- **When focus leaves the toolbar for the window itself** and no menu has opened, ask for a plain Return to where the user was before the toolbar.
+- **The palette opened from the page:** call `OverlayClosed` at Input priority from `Closed`, behind the chosen command. A Move the command asked for is held until then, and wins.
 - **The palette opened as a dialog** gives focus back before its command, as today. Either order works.
-- If the command put focus somewhere without asking the director, pass `commandMovedFocus: true`. That is today's "untouched" test (MW:2972).
+- If the command put focus somewhere without asking the director, call `UserMoved` before `OverlayClosed`.
 - If a click closed it and focus is nowhere on a later turn, ask for a Repair. The director doesn't do this at the close: the click may be about to put focus somewhere.
 
 **The message's page**
 
-`RenderStarted(request, version)` is called for every render, with null when nothing asked for focus. Every way out of a render must then report one of these:
+Opening asks for `Request(Body, Move, reason, FocusWait.Render)`. `RenderStarted(version, sameMessage)` is then called for every render:
+
+- `sameMessage: false` for the page of a message being opened. It goes to whichever Move to the message is waiting for one, so the window doesn't have to say which request it is for.
+- `sameMessage: true` when the message in the latest page is rendered again, for a change of theme or Load Pictures. A message still being fetched goes on waiting.
+
+**Ctrl+4 while a message loads** is a plain `Request(Body, Move, reason)`. The key has ended the open, and the new request waits for the page by itself. With another message still on show, it enters that one, and then the new one when it is ready.
+
+Every way out of a render must then report one of these:
 
 | Way out | Report |
 |---|---|
 | Navigation completed, or the 4-second limit passed | `RenderReady(version)` |
 | A newer render took over (MW:5114, 5130) | Nothing more. The newer one's `RenderStarted` covers it, and it has to be called |
 | Building or navigating threw | `RenderFailed(version)` |
-| The message closed (`CloseReadingPane`, MW:5544) | `PageClosed()`, after the message is unavailable and before asking for the list |
-| No render started: the load failed, or the browser isn't ready | `Cancel(request)` |
+| The message closed (`CloseReadingPane`, MW:5544) | `PageClosed()`, after the message is unavailable and before asking for the list. The window always asks for the list next, on the right row: the director doesn't do it |
+| No render started: the load failed, or the browser isn't ready | `Cancel(the open's request)`, even if the user has moved on since. Something else may be waiting for the same message |
 
 `RerenderReadingPaneAsync` (MW:5020) waits for nothing today. It has to wait for its navigation so that it can report.
 
@@ -111,16 +132,29 @@ An entry still on its way when the window was left counts as where the user was.
 - Returns Arriving for the page, and for the folder tree, whose row is focused on a later turn. The host has focus before it returns.
 - Each later step checks `IsStillEntering(request)` with the request it was given, and stops without a report when that is false.
 - It ends with `EntryLanded(request)` or `EntryFailed(request)`. Landed means the page has focus.
+- **A Return into the page needs a message from the page.** `ExecuteScriptAsync` returns before the script's 50 ms step has run, and doesn't wait for promises. The script has to post a message when that step is done, carrying the entry's `Id` and `Attempt`. The window reports `EntryLanded` only when both match the entry it is waiting for.
 - A second call for the same request starts again. The earlier entry has been interrupted.
-- `RenderVersion` set means a page focus has not been in: enter it as an open, whatever the kind. Null means go back to the page as it was: GoTo for a Move, `ReturnFocus` for a Return.
+- `RenderVersion` set means a message focus has not been in: enter it as an open, whatever the kind. Null means go back to the message as it was: GoTo for a Move, `ReturnFocus` for a Return.
 
-`IsStillWanted(request)` is for slow work before an entry, such as fetching the message.
+`IsStillWanted(request)` says whether a request may still move focus. False is no reason to stop loading the message.
 
 ### What this costs
 
-The director is more complicated than the first version: it has more state, and about twice as many calls. It is meant to replace these flags and checks in the main window: `_paletteRestoresFocus` (for focus), `_menuEnteredFromBody`, `_barEnteredFromBody`, `_checkFocusOnActivation`, `_focusGoesToMovedMessage`, `_openFocus` and the `pageIsOpening` argument. If steps 6, 8 and 9 can't remove most of them, it isn't worth its size.
+The director is more complicated than the first version: it has more state, and about twice as many calls. It is only simpler if flags go.
 
-The main risk is a missed call. A menu that is never reported closed holds up every request, and a render that is never reported leaves its open waiting. The log line starting "held" shows the first.
+**The test for going on.** Steps 6, 8 and 9 have to remove these five from the main window:
+
+- `_barEnteredFromBody`
+- `_checkFocusOnActivation`
+- `_focusGoesToMovedMessage`
+- `_openFocus`
+- the `pageIsOpening` argument
+
+If they don't, stop: the director isn't worth its size.
+
+Two more stop deciding focus but stay, because they also time speech (MW:6780, 6785): `_menuEnteredFromBody` and `_paletteRestoresFocus`. The tab code stays too: `MayMoveFocus`, `_paneToLeave` and the tab versions.
+
+The main risk is a missed call. A menu that is never reported closed holds requests until the next key in a pane or the next click. A render that is never reported leaves whatever waits for it waiting, until the user goes somewhere else. The log lines starting "held" show both.
 
 ### Entering the message
 
@@ -128,7 +162,7 @@ The main risk is a missed call. A menu that is never reported closed holds up ev
 - F6 and Ctrl+4 use GoTo, which keeps today's F6 path. That path made the first message readable 6 times of 6.
 - Return stays `ReturnFocus`.
 - One "the director is entering" check (`IsEntering`) replaces the stand-aside tests at MW:5393-5401 and MsgW:1016. It is true until the entry lands or fails.
-- `ReturnFocus` has to say when its script has finished, so that the entry can be reported. Today it returns nothing.
+- `ReturnFocus` has to say when its script has finished, so that the entry can be reported. Today it returns nothing. The page posts a message for it, as described under `Enter`.
 
 ### Timers
 
@@ -143,7 +177,7 @@ Nothing new is added.
 | Mechanism | In the prototype |
 |---|---|
 | 1. Escape: MW:2875, 2883 and page relay 4851 | One `LeaveMessage()`. It does nothing if the message is already closed. In Tab mode it shows the list and keeps the tab. In Reading pane mode it closes the message |
-| 2. Menu or toolbar: MW:2502, 2508, 3240; MsgW:976 | Each is an overlay, opened and closed by name. The synchronous return at 3240 must stay synchronous, because the chosen command reads focus next |
+| 2. Menu or toolbar: MW:2502, 2508, 3240; MsgW:976 | A menu is an overlay, opened and closed by name, and so is a toolbar button's menu. The toolbar itself is a pane, and leaving it for the window asks for a plain Return. The synchronous return at 3240 must stay synchronous, because the chosen command reads focus next |
 | 3. Message window closed: MW:8158-8199 | One Return, to the row the window was opened from. `ReturnToOpener` is attached to the window (finding 18) |
 | 4. Activation: MW:5685, MsgW:962 | Asks the director. `_paletteRestoresFocus`, `_checkFocusOnActivation` and `_focusGoesToMovedMessage` stop deciding focus. `_paletteRestoresFocus` also times speech (MW:6775-6790), so it stays for that |
 | 5. List refill: MW:585-785, six "land on" methods | Unchanged, except that they stand aside for a pending Move |
@@ -282,6 +316,8 @@ Real-key tests join the existing input suites, which run in CI or a VM.
    - Alt alone during a slow load, then Escape: the menu keeps focus, and the message has it afterwards
    - Escape during a slow load, and as the page is being entered
    - a theme change during a load, and while reading
+   - Ctrl+4 during a slow load, and again when that load fails
+   - leaving QuickMail during a slow load and coming back
    - Down, F6 or Ctrl+3 during a slow load leaves focus where the user went
    - an ordinary open raises nothing but "Loading message…"
    - a load failure is heard with Status off, and silent with Results off
