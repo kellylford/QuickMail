@@ -188,6 +188,9 @@ public partial class MainWindow : IFocusSurface
         return FocusEntry.Arriving;
     }
 
+    /// <summary>The reason given when the tab list has closed over a message, which is gone into differently.</summary>
+    private const string TabListClosed = "the tab list has closed";
+
     /// <summary>
     /// Gives the page the keyboard at once, so that a second F6 goes on from the message, and puts focus on its first text
     /// when it is ready (see <see cref="MessageOpenFocusPolicy"/>). Nothing is announced: the page has focus, and a screen
@@ -195,14 +198,24 @@ public partial class MainWindow : IFocusSurface
     /// </summary>
     private async Task EnterThePageFromItsStartAsync(FocusRequest entry, int renderVersion)
     {
+        // The tab list, closed over a message, has put focus back in the page already. Sent in again first, a screen
+        // reader hears the page arrive twice (#1515). A second attempt sends it in: the first found it was not there.
+        var sendFocusIn = !(entry.Reason == TabListClosed && IsMessageBodyFocused);
         try
         {
-            MessageBody.Focus();
-            Keyboard.Focus(MessageBody);
+            if (sendFocusIn)
+            {
+                MessageBody.Focus();
+                Keyboard.Focus(MessageBody);
+            }
             await Dispatcher.Yield(DispatcherPriority.Input);
             // Stops quietly if the user moves focus elsewhere while the page arrives.
-            var result = await MessageBodyFocus.FocusUntilReadyAsync(Dispatcher, GoesOn,
-                () => { if (GoesOn()) FocusMessageBodyHost(); },   // queued, and a key can come first
+            var result = await MessageBodyFocus.FocusUntilReadyAsync(Dispatcher, GoesOn, () =>
+                {
+                    // Queued, so a key can come first.
+                    if (sendFocusIn && GoesOn()) FocusMessageBodyHost();
+                    sendFocusIn = true;
+                },
                 ExecuteInMessageBodyAsync, RenderToken(renderVersion), "Reading pane");
             await Dispatcher.InvokeAsync(() =>
             {

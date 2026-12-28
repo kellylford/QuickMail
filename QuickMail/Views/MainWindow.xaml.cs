@@ -7695,7 +7695,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         else if (!sameTab || (_tabShownVersion != _shownBeforeTheTabList && MayMoveFocus()))
         {
             if (_vm.ActiveTab is MessageTabViewModel && _vm.IsMessageOpen && _webViewReady)
-                _focus.Request(Pane.Body, FocusRequestKind.Move, "the tab list has closed");
+                _focus.Request(Pane.Body, FocusRequestKind.Move, TabListClosed);
             else FocusListShownForTab();
         }
     }

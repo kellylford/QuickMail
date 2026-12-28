@@ -183,6 +183,16 @@ The main risk is a missed call. A menu that is never reported closed holds reque
 - One "the director is entering" check (`IsEntering`) replaces the stand-aside tests at MW:5393-5401 and MsgW:1016. It is true until the entry lands or fails.
 - `ReturnFocus` has to say when its script has finished, so that the entry can be reported. Today it returns nothing. The page posts a message for it, as described under `Enter`.
 
+### What earlier fixes to opening must keep
+
+The director changes who asks for a message to be opened, and when. How the page itself is opened stays as it is: `MessageBodyFocus.FocusScript`, its order with the host's focus step, and the readiness checks. They came out of these fixes, chosen by listening. Their tests stay as they are, and the script stays in one place.
+
+- **#786:** no role or label on the body. With either one, Ctrl+A copies only the first paragraph.
+- **#798:** focus goes to the first text, then to the body. Otherwise opening stops on the title.
+- **#975:** focus goes in only once this render's own page has loaded. Pictures load lazily, so they don't hold it up.
+- **#1246:** Tab and Shift+Tab at the edges of the message.
+- **#1252:** Shift+Tab back into a message says its last link once.
+
 ### Timers
 
 Nothing new is added.

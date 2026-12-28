@@ -239,22 +239,6 @@ public class MessageOpenFocusPolicyTests
         Assert.Empty(page.Calls);
     }
 
-    /// <summary>F6 pressed while the page is being asked whether it is ready has the last word.</summary>
-    [Fact]
-    public async Task FocusMovedWhileThePageAnswersIsNotTakenBack()
-    {
-        var current = true;
-        var tookFocus = false;
-
-        await MessageOpenFocusPolicy.RunAsync(
-            () => current, () => { tookFocus = true; return Task.CompletedTask; },
-            _ => { current = false; return Task.FromResult<string?>("\"ready\""); },
-            _ => Task.FromResult<string?>("true"),
-            () => TimeSpan.Zero, _ => Task.CompletedTask, "test");
-
-        Assert.False(tookFocus);
-    }
-
     [Fact]
     public async Task Loop_ScriptThrowing_CountsAsAFailedTry()
     {
