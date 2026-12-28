@@ -5598,7 +5598,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         shownBehindList: _tabShownVersion != _shownBeforeTheTabList,
         tabChosenInList: _vm.ActiveTab != null && _tabList?.DialogResult == true);
 
-    /// <summary>Set from Move to Main Window, when the message is already on show, until the message has focus.</summary>
+    /// <summary>Set from Move to Main Window until the message's window has closed, so that nothing goes to the list
+    /// meanwhile.</summary>
     private bool _focusGoesToMovedMessage;
 
     /// <summary>In Tab mode an open message covers the list, so focus for the list goes to the message.</summary>
@@ -7945,11 +7946,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 () => _vm.PrintMessageAsync(winVm.SelectedMessage ?? winVm.MessageDetail, win.SaveUi, SaveReport),
                 DispatcherPriority.Input).Task.Unwrap();
 
+        var movedMessageIsOnShow = false;
         win.MoveToMainWindowRequested += (_, vm) =>
         {
             // The message on show, which Previous and Next may have changed since the window opened.
-            if (vm.IsInMailbox && vm.SelectedMessage is { } showing)
-                _focusGoesToMovedMessage = _vm.OpenMessageTab(showing, vm.MessageDetail);
+            if (!vm.IsInMailbox || vm.SelectedMessage is not { } showing) return;
+            _focusGoesToMovedMessage = true;
+            movedMessageIsOnShow = _vm.OpenMessageTab(showing, vm.MessageDetail);
         };
         win.Closing += (_, _) => { if (win.BrowserHasHadFocus) KeepBrowserForMessageWindows(); };
         win.Closed += (_, _) =>
@@ -7983,6 +7986,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 if (_focusGoesToMovedMessage)
                 {
                     _focusGoesToMovedMessage = false;
+                    if (!movedMessageIsOnShow)
+                    {
+                        // Its tab has asked for focus, and goes to the message as soon as this window is active. The
+                        // list would take it from the page.
+                        Activate();
+                        return;
+                    }
                     if (_vm.IsMessageOpen)
                     {
                         ReturnFocusToMessageBody();
