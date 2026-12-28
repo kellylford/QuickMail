@@ -3313,6 +3313,9 @@ public class MouseClickInputTests
         /// <summary>The name of the control with focus, such as a header field's, or null.</summary>
         public string? FocusedField => On(() => (System.Windows.Input.Keyboard.FocusedElement as FrameworkElement)?.Name);
 
+        /// <summary>The pane the window's focus rules go by, for failure messages.</summary>
+        public string FocusedPane => On(() => ((Helpers.IFocusSurface)_window).Where.ToString());
+
         public void FocusField(string name) => On(() =>
         {
             Assert.True(Find<TextBox>(name).Focus(), $"{name} did not take focus");

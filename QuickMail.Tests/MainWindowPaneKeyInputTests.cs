@@ -301,6 +301,9 @@ public class MainWindowPaneKeyInputTests
         CheckEscapeDoesNothing("the folder tree", () => app.IsIn(TheFolderTree));
         PressCtrlTo(app, '9', "the status bar", () => app.IsStatusBarFocused);
         CheckEscapeDoesNothing("the status bar", () => app.IsStatusBarFocused);
+        // A Windows toolbar gives focus back on Escape to where it came from, here the status bar.
+        PressCtrlTo(app, '0', "the toolbar", () => app.IsToolbarFocused);
+        CheckEscape("the toolbar", () => app.IsToolbarFocused, () => app.IsStatusBarFocused);
         if (mode == MessageOpenMode.ReadingPane)
         {
             PressCtrlTo(app, '3', "the message list", () => app.FocusedMessage is not null);
@@ -311,17 +314,18 @@ public class MainWindowPaneKeyInputTests
         speech.TakeOnceQuiet();   // the strip's hint
         CheckEscapeDoesNothing("the tab strip", () => app.IsIn(TheTabStrip));
 
-        // A Windows toolbar gives focus back on Escape, so only the message is checked.
-        PressCtrlTo(app, '0', "the toolbar", () => app.IsToolbarFocused);
-        CheckEscapeDoesNothing("the toolbar", () => true);
+        void CheckEscapeDoesNothing(string where, Func<bool> there) => CheckEscape(where, there, there);
 
-        void CheckEscapeDoesNothing(string where, Func<bool> stillThere)
+        void CheckEscape(string where, Func<bool> there, Func<bool> thereAfter)
         {
+            var before = $"{app.FocusedPane}, on {app.FocusedDescription}, tabs {app.Tabs}";
+            Assert.True(app.IsMessageOpen && there(), $"going to {where} did not leave the message open and focus there: " + before);
             OsInput.PressKey(OsInput.VK_ESCAPE);
             app.Settle();
-            Assert.True(app.IsMessageOpen, "Escape in " + where + " closed the message.");
+            Assert.True(app.IsMessageOpen, $"Escape in {where} closed the message. Before it, focus was in {before}; " +
+                $"now it is in {app.FocusedPane}, on {app.FocusedDescription}, tabs {app.Tabs}.");
             Assert.True(app.Tabs == tabs, "Escape in " + where + " changed the tabs to " + app.Tabs);
-            Assert.True(stillThere(), "Escape in " + where + " moved focus to " + app.FocusedDescription);
+            Assert.True(thereAfter(), "Escape in" + where + " moved focus to " + app.FocusedDescription);
             CheckNothingSaid(speech, "Escape in " + where);
         }
     });
