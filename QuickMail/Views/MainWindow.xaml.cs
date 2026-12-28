@@ -4941,6 +4941,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // The reading pane's own WebView2 keeps the browser process running from here on.
             _keptBrowser?.Dispose();
             _keptBrowser = null;
+            // The page's keys (Escape, F6) work only in a page loaded after their script was added.
+            if (FirstOpenPrototype.FocusEmptyPageFor is not null)
+                MessageBody.CoreWebView2.NavigateToString("<html><body></body></html>");
+            if (FirstOpenPrototype.WarmAtStart) _ = WarmBrowserAsync(_webViewEnvironment);   // prototype for #1481
         }
     }
 
@@ -5093,8 +5097,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var plainText = _vm.ReadAsPlainText;
         // A newly opened message starts with its pictures from the web blocked again.
         _webPictures.OnShowing(detail);
+        var firstInProcess = IsFirstOpenInBrowserProcess();
+        var emptyPage = firstInProcess && mayTakeFocus?.Invoke() != false
+            ? FocusEmptyPageAsync(renderVersion) : Task.FromResult(true);
         // The builder prepends the calendar invite event card when this message is an invitation.
         var html = await BuildMessageDocumentAsync(detail, themeCss, plainText, renderVersion);
+        var stillInMessage = await emptyPage;
         if (renderVersion != _messageBodyRenderVersion)
             return;
 
@@ -5127,8 +5135,78 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 MessageBodyRendered?.Invoke();
             });
 
-        if (mayTakeFocus?.Invoke() != false) await FocusMessageBodyAsync(renderVersion, detail.Subject);
+        if (stillInMessage && mayTakeFocus?.Invoke() != false)
+        {
+            await FocusMessageBodyAsync(renderVersion, detail.Subject);
+            if (firstInProcess) await RepeatFocusStepsAsync(renderVersion);
+        }
     }
+
+    // ---- PROTOTYPE for #1481, not for merging; see FirstOpenPrototype. ----
+
+    private uint _browserProcessOpenedIn;
+
+    /// <summary>True for the first message opened in the reading pane's browser process.</summary>
+    private bool IsFirstOpenInBrowserProcess()
+    {
+        if (!FirstOpenPrototype.IsOn) return false;
+        var process = MessageBody.CoreWebView2.BrowserProcessId;
+        if (process == _browserProcessOpenedIn) return false;
+        _browserProcessOpenedIn = process;
+        LogService.Log($"[1481] {FirstOpenPrototype.Name}: first message in browser process {process}");
+        return true;
+    }
+
+    /// <summary>Variant D: focus reaches the browser while its page is empty, and the message follows. False when
+    /// the user has moved focus away since: the message then shows without taking it.</summary>
+    private async Task<bool> FocusEmptyPageAsync(int renderVersion)
+    {
+        if (FirstOpenPrototype.FocusEmptyPageFor is not { } wait) return true;
+        var focused = await Dispatcher.InvokeAsync(() =>
+        {
+            if (renderVersion != _messageBodyRenderVersion || !_vm.IsMessageOpen) return false;
+            MessageBody.Focus();
+            Keyboard.Focus(MessageBody);
+            return true;
+        }, DispatcherPriority.Input);
+        LogService.Log($"[1481] empty page focused={focused} inBody={HostedWindowFocus.IsWithin(MessageBody)}");
+        if (!focused) return true;
+        await Task.Delay(wait);
+        return MessageBodyHoldsFocus;
+    }
+
+    /// <summary>Variant A: the page reports its focus once more.</summary>
+    private async Task RepeatFocusStepsAsync(int renderVersion)
+    {
+        if (FirstOpenPrototype.RepeatAfter is not { } wait) return;
+        var input = FirstOpenPrototype.LastInput();
+        await Task.Delay(wait);
+        var again = renderVersion == _messageBodyRenderVersion && _vm.IsMessageOpen && IsActive
+                    && HostedWindowFocus.IsWithin(MessageBody) && FirstOpenPrototype.LastInput() == input;
+        LogService.Log($"[1481] focus steps again: {again}");
+        if (again) await ExecuteInMessageBodyAsync(MessageBodyFocus.ReturnScript);
+    }
+
+    /// <summary>Variant B: shows another browser window of the same process for a moment, without focus.</summary>
+    private async Task WarmBrowserAsync(CoreWebView2Environment environment)
+    {
+        try
+        {
+            var controller = await environment.CreateCoreWebView2ControllerAsync(new WindowInteropHelper(this).Handle);
+            controller.Bounds = new System.Drawing.Rectangle(0, 0, 1, 1);
+            controller.IsVisible = true;
+            controller.CoreWebView2.NavigateToString("<html><body></body></html>");
+            await Task.Delay(2000);
+            LogService.Log($"[1481] B: warmed browser process {controller.CoreWebView2.BrowserProcessId}");
+            controller.Close();
+        }
+        catch (Exception ex)
+        {
+            LogService.Log("WarmBrowserAsync", ex);
+        }
+    }
+
+    // ---- end of the prototype ----
 
     /// <param name="pageHasFocus">Focus is in the page already, put back there by a dialog that closed. Sent in
     /// again first, a screen reader hears the page arrive twice. The last step still runs: it moves focus from the
@@ -5174,6 +5252,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             if (renderVersion != _messageBodyRenderVersion || !_vm.IsMessageOpen)
                 return;
 
+            if (FirstOpenPrototype.PauseBetweenSteps) await Task.Delay(50);   // prototype for #1481
             await Dispatcher.InvokeAsync(() =>
             {
                 if (!_vm.IsMessageOpen) return;
