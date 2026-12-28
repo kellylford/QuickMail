@@ -138,9 +138,16 @@ this file and the code win.
     winget workflows don't run.
   - Not marked latest, and contains only the signed portable exes. There's no installer,
     because its `-test` version would update itself to English.
-  - **nl-preview-1 is next** (decided 2026-12-27): every string has Dutch, and the translator
-    should see the result before being asked for more. Publishing any preview waits for the
-    maintainer's "go". Merging into main comes after the preview's feedback.
+  - **nl-preview-1 is published** (2026-12-28): https://github.com/kellylford/QuickMail/releases/tag/nl-preview-1,
+    on commit 5990136e, with the bld08 exes. Announced to the projects list and on Mastodon.
+  - **Stop and evaluate** (decided 2026-12-27). After nl-preview-1, no Dutch work is released:
+    no nl-preview-2 and no merge into main, until the maintainer decides whether Dutch rolls into
+    0.8.86 or needs another preview. Only 0.8.86 work on main continues meanwhile. Publishing any
+    preview waits for the maintainer's "go".
+- **Credit.** Contributors are credited all together or not at all. The About window's list of
+  every contributor, the translator included, went to main for 0.8.86 (#1543, PR #1544). The
+  preview credits the translator in its release notes only. PR #1542 (translator-only credit on
+  l10n/main) was closed for this reason.
 - **Ship over polish** (decided 2026-12-27). A Dutch build or preview is held only for something
   that stops a Dutch user from using the app: a crash, lost data, a dead end, a broken keyboard
   path. A label or name that is wrong or could be better, where the Dutch is acceptable, is
@@ -253,9 +260,13 @@ Bring each to the maintainer as its own question, with a recommendation:
     `GroupLabelInNameAllowlist`, which fails when an entry starts passing or matches no group.
   - Other findings of build 4's acceptance run were filed, not fixed: #1531 to #1537, and the
     calendar navigation row on #1453.
-- **Last Dutch test build:** Dutch test build 4, `OneDrive\testing\quickmail\0.8.85\bld07\`
-  (bld06 is the same exes with a guide that had a wrong step), made from l10n/main at 5705fee7.
-  bld04 and bld05 in that folder are English release candidates from main, not Dutch builds.
+- **Last Dutch test build:** `OneDrive\testing\quickmail\0.8.85\bld08\`, made from l10n/main at
+  5990136e (version 0.8.85-test.154.1); its exes are nl-preview-1. Acceptance: 38 checks, no
+  blocker. Three guide claims were slightly off and weren't fixed: Ctrl+Tab to Vensters already
+  lands in the group, JAWS did read the menu letters, and Escape in the palette first clears the
+  filter. JAWS doesn't read a palette row's shortcut (#1549); a portable copy shows the
+  auto-update check box (#1550). bld06 and bld07 are Dutch test build 4 (5705fee7); bld04 and
+  bld05 are English release candidates from main.
 - **Version:** 0.8.85 on l10n/main. main has since shipped 0.8.85 and opened 0.8.86 (#1506),
   which the next sync brings in.
 - **`main` sync:** l10n/main last took main at #1499 (sync of 2026-12-24, branch
@@ -482,8 +493,8 @@ first.
 
 ### Publish a preview (only on "go")
 
-1. Rewrite `docs/localization/nl/nl-preview-1-notes-draft.md`. It's out of date: it describes 3
-   windows and 0.8.83.
+1. Write the notes, starting from nl-preview-1's (`docs/localization/nl/nl-preview-1-notes.md`,
+   as published).
 2. Have the notes approved.
 3. Create the pre-release `nl-preview-N` on the l10n/main commit that was built, attach the two
    portable exes renamed `QuickMail-nl-preview-N-<arch>.exe`, and mark it a pre-release, not
@@ -493,13 +504,9 @@ first.
 
 ## Next steps, in order
 
-1. **The nl-preview-1 candidate.** Dutch test build 4 (0.8.85 bld07) went through acceptance
-   testing on 2026-12-27: no blocker; its findings were filed or fixed (see "Acceptance fixes
-   after build 4"). Next: a build from l10n/main with #1538, in the next free folder, whose guide
-   carries build 4's corrections (Empty Trash is Alt+R, R or Ctrl+Shift+E; Ctrl+Spatie is in the
-   new message window's palette, not the Sneltoetsen tab; one copied row reads "Gekopieerd:",
-   two read "2 rijen gekopieerd"; JAWS reads no menu access letters, so press them). Acceptance
-   testing looks for blockers only. Then rewrite the preview notes and ask for "go" (below).
+1. **Wait for the maintainer's evaluation of nl-preview-1.** Collect feedback from #1288, the
+   list and Mastodon, and file it as issues. Don't build, release or merge Dutch until the
+   maintainer decides between rolling it into 0.8.86 and another preview.
 2. When the translator sends more Dutch, map it (above), regenerate the missing list, and ask
    the maintainer whether to make a test build.
 3. No question to the translator is open. The note of 2026-12-22 (comment 7962252971, copy in
@@ -510,8 +517,6 @@ first.
    some, and keep it short.
 4. Ask the open decisions above.
 5. Unfinished items from #1313 and #1288:
-   - **About window:** credit "Robbert van der Starre" as the translator. It has no translator
-     credit yet.
    - **Dutch user guide:** put it in `docs/nl/USER-GUIDE.md`, after removing the translator's
      "Let op" notes and source links. Read `.claude/rules/user-guide-and-release-notes.md` for
      how the guide is published. The translator agreed to keep it current.
@@ -525,8 +530,7 @@ first.
      - #1311, the English "no description" marker the code matches on.
    - **#1310:** l10n/main's `ContentCulture` covers it. Close it when l10n/main merges into
      main.
-6. nl-preview-1, on "go".
-7. When Dutch is complete and approved, merge l10n/main into main for a normal release.
+6. When Dutch is complete and approved, merge l10n/main into main for a normal release.
 
 ## Leftovers to clean up
 
