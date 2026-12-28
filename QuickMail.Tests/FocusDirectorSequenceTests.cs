@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using QuickMail.Helpers;
 using Xunit;
 using static QuickMail.Helpers.FocusOutcome;
@@ -140,9 +141,12 @@ public class FocusDirectorSequenceTests : FocusDirectorHarness
         Window.BodyArrivesLater = true;
         var open = Open();
         Director.RenderReady(1);
+        var first = Window.EnteredFor[^1];
         LeaveWindow();
+        Assert.False(Director.IsStillEntering(first));   // another step would bring this window to the front
         Activate(Pane.Body);
-        Assert.Equal(open.Id, Window.EnteredFor[^1].Id);
+        Assert.Equal([open.Id, open.Id], Window.EnteredFor.Select(r => r.Id));
+        Assert.False(Director.IsStillEntering(first));
         Land();
         Assert.Equal(Entered, OutcomeOf(open));
     }
@@ -250,7 +254,83 @@ public class FocusDirectorSequenceTests : FocusDirectorHarness
         Assert.Equal(Superseded, OutcomeOf(back));
     }
 
+    /// <summary>Tab with focus nowhere may go somewhere. Only what it did can say.</summary>
+    [Fact]
+    public void AKeyThatTakesFocusSomewhereEndsAMoveThatWasWaiting()
+    {
+        Window.Where = Pane.Nowhere;
+        var open = Open();
+        Director.UserPressedKey();
+        Assert.True(Director.IsStillWanted(open));
+        Window.Where = Pane.Folders;
+        Director.FocusChanged(Pane.Folders);
+        Assert.Equal(Superseded, OutcomeOf(open));
+        Director.RenderReady(1);
+        Assert.Empty(Window.Entered);
+    }
+
+    /// <summary>Shift+Tab out of the page while it is being entered.</summary>
+    [Fact]
+    public void AKeyThatTakesFocusOutOfThePaneBeingEnteredStopsTheEntry()
+    {
+        Window.BodyArrivesLater = true;
+        Window.WhereWhileArriving = Pane.Body;
+        var open = Open();
+        Director.RenderReady(1);
+        Director.UserPressedKey();
+        Window.Where = Pane.Header;
+        Director.FocusChanged(Pane.Header);
+        Assert.False(Director.IsStillEntering(Window.EnteredFor[^1]));
+        Assert.Equal(Superseded, OutcomeOf(open));
+    }
+
+    /// <summary>A key pressed before the menu opened is not why focus is back in the list after it.</summary>
+    [Fact]
+    public void FocusComingBackFromAMenuDoesNotEndAMove()
+    {
+        Window.Where = Pane.Nowhere;
+        var open = Open();
+        Director.UserPressedKey();
+        var menu = OpenOverlay(Pane.List);
+        CloseOverlay(menu);
+        Director.FocusChanged(Pane.List);
+        Assert.True(Director.IsStillWanted(open));
+    }
+
     // ── Opens that come to nothing ──────────────────────────────────────────
+
+    /// <summary>Escape closes the message while its open is still going into it, or still waiting.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ClosingAMessageThatIsStillOpeningGoesToTheList(bool pageReady)
+    {
+        Window.BodyArrivesLater = true;
+        Window.Where = Pane.Nowhere;
+        var open = Open();
+        if (pageReady) Director.RenderReady(1);
+        Director.UserPressedKey();
+        Window.Showing.Remove(Pane.Body);
+        Director.PageClosed();
+        Director.Request(Pane.List, Return, "message closed");
+        Assert.Equal(Cancelled, OutcomeOf(open));
+        Assert.Equal(Pane.List, Window.Entered[^1]);
+        Assert.Single(Window.Entered, Pane.List);
+        Assert.False(Director.IsEntering);
+        Director.RenderReady(1);
+        Assert.Equal(Pane.List, Window.Entered[^1]);
+    }
+
+    [Fact]
+    public void ClosingAMessageThatIsBeingReturnedToGoesToTheList()
+    {
+        Window.BodyArrivesLater = true;
+        var back = Director.Request(Pane.Body, Return, "activated");
+        Window.Showing.Remove(Pane.Body);
+        Director.PageClosed();
+        Assert.Equal(Entered, OutcomeOf(back));
+        Assert.Equal([Pane.Body, Pane.List], Window.Entered);
+    }
 
     [Fact]
     public void AMessageThatDoesNotLoadLeavesFocusWhereAReturnMadeMeanwhileWanted()

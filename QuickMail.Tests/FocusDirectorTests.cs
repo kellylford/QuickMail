@@ -242,6 +242,93 @@ public class FocusDirectorTests : FocusDirectorHarness
         Assert.Equal([1, 2], Window.EnteredFor.Select(r => r.RenderVersion));
     }
 
+    /// <summary>The theme changes while the next message is fetched, and then that fails to load.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AReplacedPageIsEnteredOnceNothingElseIsWaiting(bool byCtrl4)
+    {
+        Open(1);
+        Director.RenderReady(1);
+        var next = Director.Request(Pane.Body, Move, "next message", FocusWait.Render);
+        Director.RenderStarted(null, 2);
+        Director.RenderReady(2);
+        Assert.Equal([Pane.Body], Window.Entered);
+        if (byCtrl4)
+        {
+            Director.UserPressedKey();
+            Assert.Equal(Entered, OutcomeOf(Director.Request(Pane.Body, Move, "Ctrl+4")));
+        }
+        Director.Cancel(next);
+        Assert.Equal([1, 2], Window.EnteredFor.Select(r => r.RenderVersion));
+    }
+
+    /// <summary>The user is busy in it by then, and going in would take them to its top.</summary>
+    [Fact]
+    public void AReplacedPageTheUserPressedAKeyInIsLeftAloneLater()
+    {
+        Window.Where = Pane.Body;
+        Director.Request(Pane.List, Return, "refilled", FocusWait.Row);
+        Director.RenderStarted(null, 1);
+        Director.RenderReady(1);
+        Director.UserPressedKey();
+        Director.RowReady();
+        Assert.Empty(Window.Entered);
+    }
+
+    /// <summary>A page that won't take focus is tried once, not for ever.</summary>
+    [Fact]
+    public void AReplacedPageThatRefusesFocusIsTriedOnce()
+    {
+        Window.Where = Pane.Body;
+        Window.BodyArrivesLater = true;
+        Window.WhereWhileArriving = Pane.Body;
+        Window.Showing.Remove(Pane.List);
+        Window.Refusing.Add(Pane.Header);
+        Window.Refusing.Add(Pane.Toolbar);
+        Director.RenderStarted(null, 1);
+        Director.RenderReady(1);
+        Director.EntryFailed(Window.EnteredFor[^1]);
+        Director.RowReady();
+        Assert.Equal([Pane.Body], Window.Entered);
+    }
+
+    /// <summary>Reading, then away and back: the page has been entered, so it is not entered from its top.</summary>
+    [Fact]
+    public void ComingBackToAMessageThatWasOpenedAndReadIsNotANewPage()
+    {
+        Open();
+        Director.RenderReady(1);
+        LeaveProgram();
+        Activate(Pane.Body);
+        Assert.Equal([1, null], Window.EnteredFor.Select(r => r.RenderVersion));
+    }
+
+    /// <summary>A page that failed leaves the one before it, which focus has not been in.</summary>
+    [Fact]
+    public void AfterAPageThatFailedOneNeverEnteredIsStillNew()
+    {
+        Open(1);
+        Director.UserPressedKey();
+        Director.RenderReady(1);
+        Director.RenderStarted(null, 2);
+        Director.RenderFailed(2);
+        Director.Request(Pane.Body, Move, "F6");
+        Assert.Equal(1, Assert.Single(Window.EnteredFor).RenderVersion);
+    }
+
+    /// <summary>Tab into a page that is about to be replaced is not having been in the new one.</summary>
+    [Fact]
+    public void GoingIntoAPageAboutToBeReplacedDoesNotCountForTheNewOne()
+    {
+        Director.RenderStarted(null, 1);
+        Director.UserPressedKey();
+        Window.Where = Pane.Body;
+        Director.FocusChanged(Pane.Body);
+        Director.RenderReady(1);
+        Assert.Equal(1, Assert.Single(Window.EnteredFor).RenderVersion);
+    }
+
     [Fact]
     public void APageReplacedWhileTheUserIsElsewhereDoesNotTakeFocus()
     {
@@ -255,16 +342,20 @@ public class FocusDirectorTests : FocusDirectorHarness
     }
 
     /// <summary>F6 into a page that is still loading waits there for it, and is not sent in again when it is ready.</summary>
-    [Fact]
-    public void APageEnteredWhileItLoadsIsEnteredOnce()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void APageEnteredWhileItLoadsIsEnteredOnce(bool readyFirst)
     {
         Window.BodyArrivesLater = true;
         Window.WhereWhileArriving = Pane.Body;
         Director.RenderStarted(null, 3);
         var f6 = Director.Request(Pane.Body, Move, "F6");
         Assert.Equal(3, Window.EnteredFor[^1].RenderVersion);
-        Director.RenderReady(3);
+        if (readyFirst) Director.RenderReady(3);
         Land();
+        if (!readyFirst) Director.RenderReady(3);
+        Director.RowReady();
         Assert.Equal(Entered, OutcomeOf(f6));
         Assert.Equal([Pane.Body], Window.Entered);
     }
@@ -422,7 +513,91 @@ public class FocusDirectorTests : FocusDirectorHarness
         Assert.Equal([Pane.Body, Pane.Body, Pane.List], Window.Entered);
     }
 
+    /// <summary>The message stands in for a search that has gone. Ctrl+F then opens the search.</summary>
+    [Fact]
+    public void AKeyForThePlaceAStandInIsForStillGoesThere()
+    {
+        Window.BodyArrivesLater = true;
+        Window.Showing.Remove(Pane.List);
+        Window.Showing.Remove(Pane.Search);
+        Director.Request(Pane.Search, Return, "closed");
+        Window.Showing.Add(Pane.Search);
+        Assert.Equal(Merged, OutcomeOf(Director.Request(Pane.Body, Return, "again")));
+        Assert.Equal(Entered, OutcomeOf(Director.Request(Pane.Search, Move, "Ctrl+F")));
+        Assert.Equal([Pane.Body, Pane.Search], Window.Entered);
+    }
+
+    [Fact]
+    public void AnEntryTheUserThenAsksForIsAsStrongAsAMove()
+    {
+        Window.BodyArrivesLater = true;
+        Director.Request(Pane.Body, Return, "closed");
+        Assert.False(Director.HasPendingMove);
+        Director.Request(Pane.Body, Move, "F6");
+        Assert.True(Director.HasPendingMove);
+        var dialog = Director.Request(Pane.List, Return, "a dialog closed");
+        Land();
+        Assert.Equal(Superseded, OutcomeOf(dialog));
+        Assert.Equal([Pane.Body], Window.Entered);
+    }
+
+    /// <summary>Next message, pressed again before the first has been entered.</summary>
+    [Fact]
+    public void TheNextMessageIsNotMergedWithTheOneBeingEntered()
+    {
+        Window.BodyArrivesLater = true;
+        var first = Open(1);
+        Director.RenderReady(1);
+        var second = Open(2);
+        Assert.Equal(Superseded, OutcomeOf(first));
+        Director.RenderReady(2);
+        Land();
+        Assert.Equal(Entered, OutcomeOf(second));
+        Assert.Equal([1, 2], Window.EnteredFor.Select(r => r.RenderVersion));
+    }
+
+    [Fact]
+    public void AnEntryThatFailsDuringTheCallToEnterGivesWayWhenThatReturns()
+    {
+        Window.BodyArrivesLater = true;
+        Window.WhileEntering = () =>
+        {
+            FailToLand();
+            Assert.Equal([Pane.Body], Window.Entered);
+        };
+        Director.Request(Pane.Body, Return, "closed");
+        Assert.Equal([Pane.Body, Pane.List], Window.Entered);
+        Assert.False(Director.IsEntering);
+    }
+
     // ── Other windows, and other programs ───────────────────────────────────
+
+    /// <summary>One that became active and lost it again before the later turn waits for the next time.</summary>
+    [Fact]
+    public void AnActivationThatDidNotLastDoesNotCompleteItsReturn()
+    {
+        Window.IsActive = false;
+        var back = Director.Request(Pane.Body, Return, "activated", FocusWait.Activation);
+        Director.WindowActivated();
+        Window.IsActive = true;
+        Director.RowReady();
+        Assert.Null(OutcomeOf(back));
+        Director.WindowActivated();
+        Assert.Equal(Entered, OutcomeOf(back));
+    }
+
+    [Theory]
+    [InlineData(FocusWait.Row)]
+    [InlineData(FocusWait.Activation)]
+    public void WhatAReturnBehindAMoveWaitsForCanHappenMeanwhile(FocusWait wait)
+    {
+        var open = Open();
+        var back = Director.Request(Pane.Folders, Return, "closed", wait);
+        if (wait == FocusWait.Row) Director.RowReady();
+        else Director.WindowActivated();
+        Director.Cancel(open);
+        Assert.Equal(Entered, OutcomeOf(back));
+    }
 
     [Fact]
     public void ARequestIsHeldUntilTheWindowIsActive()
@@ -582,6 +757,64 @@ public class FocusDirectorTests : FocusDirectorHarness
         Director.OverlayClosed(back, commandMovedFocus: true);
         Assert.Equal(Superseded, OutcomeOf(back));
         Assert.Empty(Window.Entered);
+    }
+
+    /// <summary>Also when a message was on its way before the palette opened.</summary>
+    [Fact]
+    public void ACommandThatPutFocusSomewhereItselfEndsAWaitingMoveToo()
+    {
+        var open = Open();
+        var palette = OpenOverlay(Pane.List, "palette");
+        Window.Where = Pane.Search;
+        Director.OverlayClosed(palette, commandMovedFocus: true);
+        Director.RenderReady(1);
+        Assert.Equal(Superseded, OutcomeOf(open));
+        Assert.Equal(Superseded, OutcomeOf(palette));
+        Assert.Empty(Window.Entered);
+    }
+
+    /// <summary>Alt and a letter no menu has.</summary>
+    [Fact]
+    public void AMenuThatDidNotOpenIsWithdrawnAndHoldsNothingUp()
+    {
+        var menu = Director.OverlayOpened(Pane.List, "Alt+Q");
+        Director.Cancel(menu);
+        Director.Request(Pane.Folders, Move, "Ctrl+2");
+        Assert.Equal([Pane.Folders], Window.Entered);
+    }
+
+    /// <summary>The click closed the menu, whether or not the window goes on to say so.</summary>
+    [Fact]
+    public void AClickOutsideAMenuMeansNothingIsHeldForIt()
+    {
+        OpenOverlay(Pane.Body);
+        Director.UserClicked();
+        Director.Request(Pane.Folders, Move, "Ctrl+2");
+        Assert.Equal([Pane.Folders], Window.Entered);
+    }
+
+    /// <summary>The window asks for the Repair on a later turn, when it can see that the click put focus nowhere.</summary>
+    [Fact]
+    public void AfterAClickThatOnlyClosedAMenuARepairGoesBackToTheMessage()
+    {
+        var menu = OpenOverlay(Pane.Body);
+        Director.UserClicked();
+        CloseOverlay(menu);
+        Assert.Empty(Window.Entered);
+        Director.Request(Pane.Body, Repair, "a click closed the menu");
+        Assert.Equal([Pane.Body], Window.Entered);
+    }
+
+    [Fact]
+    public void ACommandThatCannotMoveFocusDoesNotStopAMessageBeingOpened()
+    {
+        Window.Showing.Remove(Pane.Search);
+        var open = Open();
+        var palette = OpenOverlay(Pane.List, "palette");
+        Assert.Equal(Unavailable, OutcomeOf(Director.Request(Pane.Search, Move, "Go to Search")));
+        CloseOverlay(palette);
+        Director.RenderReady(1);
+        Assert.Equal(Entered, OutcomeOf(open));
     }
 
     [Fact]

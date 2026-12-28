@@ -132,12 +132,13 @@ public class FocusRulesTests
     [InlineData(Key.RightCtrl)]
     [InlineData(Key.LeftShift)]
     [InlineData(Key.LeftAlt)]
+    [InlineData(Key.F10)]   // opens the menu bar, as Alt alone does
     [InlineData(Key.Insert)]
     [InlineData(Key.CapsLock)]
     [InlineData(Key.LWin)]
     [InlineData(Key.VolumeUp)]
     [InlineData(Key.MediaPlayPause)]
-    public void ModifierAndMediaKeysAreNotMoves(Key key) => Assert.False(FocusIntent.CountsAsMove(key));
+    public void ModifierMenuAndMediaKeysAreNotMoves(Key key) => Assert.False(FocusIntent.CountsAsMove(key));
 
     [Theory]
     [InlineData(Key.D3)]
