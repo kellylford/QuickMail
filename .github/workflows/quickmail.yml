@@ -256,6 +256,7 @@ jobs:
           # NEVER UPLOAD THE DUMP: it holds the process's environment variables and other memory, and
           # artifacts here are public. These settings reach every .NET process in the step, not just
           # the tests. The script says which tokens are within reach.
+          QUICKMAIL_DELIBERATE_CRASH: failfast
           DOTNET_DbgEnableMiniDump: "1"
           DOTNET_DbgMiniDumpType: "1"
           DOTNET_DbgMiniDumpName: ${{ github.workspace }}\QuickMail.Tests\TestResults\crash-%p.dmp
@@ -432,6 +433,28 @@ jobs:
                          "$($allClasses.Count) classes ran. That is a host-level failure with no known benign " +
                          "cause since #211 was fixed; do not re-add a blanket allowance for it without one.")
             exit 1
+          }
+          exit 0
+
+      - name: Temporary - is a token of this job in any dump, or in any uploaded text?
+        if: always()
+        shell: pwsh
+        run: |
+          $secrets = @{ 'OIDC request token' = $env:ACTIONS_ID_TOKEN_REQUEST_TOKEN; 'OIDC request URL' = $env:ACTIONS_ID_TOKEN_REQUEST_URL }
+          $header = (git config --get http.https://github.com/.extraheader) -replace '^.*basic ', ''
+          $secrets['checkout token, encoded'] = $header
+          $secrets['checkout token'] = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($header)) -replace '^.*?:', ''
+          foreach ($f in Get-ChildItem QuickMail.Tests/TestResults -File) {
+            $b = [IO.File]::ReadAllBytes($f.FullName)
+            $views = [Text.Encoding]::Latin1.GetString($b), [Text.Encoding]::Unicode.GetString($b), [Text.Encoding]::Unicode.GetString($b, 1, [Math]::Max(0, $b.Length - 1))
+            foreach ($s in $secrets.Keys) {
+              if ($secrets[$s].Length -lt 20) { Write-Host "$s was not found to compare with"; continue }
+              $part = $secrets[$s].Substring(0, 20)
+              if ($s -like 'OIDC request token') { $part = $secrets[$s].Substring($secrets[$s].Length - 40) }
+              if ($s -like '*encoded') { $part = $secrets[$s].Substring($secrets[$s].Length - 20) }
+              Write-Host "$($f.Name) ($($b.Length) bytes) holds the ${s}: $([bool]($views | Where-Object { $_.Contains($part) }))"
+            }
+            Write-Host "$($f.Name) holds the variable GITHUB_WORKSPACE (a control): $([bool]($views | Where-Object { $_.Contains('GITHUB_WORKSPACE') }))"
           }
           exit 0
 
