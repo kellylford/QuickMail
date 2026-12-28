@@ -67,7 +67,9 @@ public class MessageBodyKeyRelayTests
         Assert.Contains("if (!(fromMessageBody && _vm.IsMessageOpen))", body, StringComparison.Ordinal);
         var closed = body.IndexOf("palette.Closed +=", StringComparison.Ordinal);
         Assert.True(closed >= 0 && closed < shown, "The return must be wired to the palette closing, before it is shown.");
-        Assert.Contains("if (_vm.IsMessageOpen) ReturnFocusToMessageBody();", body[closed..shown], StringComparison.Ordinal);
+        var reported = body.IndexOf("var overlay = _focus.OverlayOpened(Pane.Body,", StringComparison.Ordinal);
+        Assert.True(reported >= 0 && reported < closed, "The palette must be reported open, to go back to the message, before it is shown.");
+        Assert.Contains("_focus.OverlayClosed(overlay);", body[closed..shown], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -111,10 +113,13 @@ public class MessageBodyKeyRelayTests
         var handler = body[closed..];
         Assert.Contains("Dispatcher.InvokeAsync(", handler, StringComparison.Ordinal);
         Assert.Contains("DispatcherPriority.Input", handler, StringComparison.Ordinal);
-        Assert.Contains("if (!IsActive) return;", handler, StringComparison.Ordinal);
-        Assert.Contains("if (!untouched) return;", handler, StringComparison.Ordinal);
+        Assert.Contains("if (!IsActive) return false;", handler, StringComparison.Ordinal);
+        Assert.Contains("if (!goesOnToAPane && !(mayGiveBack && _vm.IsMessageOpen)) _focus.UserMoved();", handler, StringComparison.Ordinal);
+        // Every way it closes is reported, or the director would hold the next move.
+        Assert.Contains("_focus.OverlayClosed(overlay);", handler, StringComparison.Ordinal);
+        Assert.Contains("_focus.Cancel(overlay);", handler, StringComparison.Ordinal);
         // A command that closed the message without placing focus still ends on the list, unless a tab it went to is loading.
-        Assert.Contains("else if (_tabShownVersion == _tabChangedVersion) ReturnFocusToMessageList();", handler, StringComparison.Ordinal);
+        Assert.Contains("if (toTheList && _tabShownVersion == _tabChangedVersion) ReturnFocusToMessageList();", handler, StringComparison.Ordinal);
 
         // The palette queues the command before it closes, so the return queued on close runs after it.
         var palette = Source("CommandPaletteWindow.xaml.cs");

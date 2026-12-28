@@ -56,8 +56,11 @@ public class MessageBodyWebView : WebView2
     /// <see cref="MessageBodyFocus.ReturnScript"/> has the page report it.</para>
     /// </summary>
     /// <param name="pageIsOpening">The page is still loading: what opens it puts focus in it when it is ready.</param>
-    public async void ReturnFocus(bool pageIsOpening)
+    /// <param name="entry">Posted back by the page when it is done; see <see cref="MessageBodyFocus.ReturnScriptFor"/>.</param>
+    /// <param name="couldNotAsk">Called on a later turn when the page can't be asked, so nothing will be posted.</param>
+    public async void ReturnFocus(bool pageIsOpening, string? entry = null, Action? couldNotAsk = null)
     {
+        var asked = false;
         try
         {
             // Windows or WPF has usually put focus back in the page already.
@@ -72,12 +75,17 @@ public class MessageBodyWebView : WebView2
                 finally { IsReturningFocus = false; }
             }
             if (!pageIsOpening && CoreWebView2 is { } core)
-                await core.ExecuteScriptAsync(MessageBodyFocus.ReturnScript);
+            {
+                await core.ExecuteScriptAsync(MessageBodyFocus.ReturnScriptFor(entry));
+                asked = true;
+            }
         }
         catch (Exception ex)
         {
             LogService.Log("MessageBodyWebView.ReturnFocus", ex);
         }
+        if (entry is not null && !asked && couldNotAsk is not null)
+            _ = Dispatcher.InvokeAsync(couldNotAsk, System.Windows.Threading.DispatcherPriority.Input);
     }
 
     /// <inheritdoc />

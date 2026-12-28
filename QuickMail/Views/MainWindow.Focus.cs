@@ -37,16 +37,31 @@ public partial class MainWindow : IFocusSurface
             if (IsMessageBodyFocused
                 || (Keyboard.FocusedElement is null && _vm.IsMessageOpen && HostedWindowFocus.IsWithin(MessageBody)))
                 return Pane.Body;
-            if (MainToolbar.IsKeyboardFocusWithin) return Pane.Toolbar;
-            if (AccountList.IsKeyboardFocusWithin) return Pane.Accounts;
-            if (FolderList.IsKeyboardFocusWithin) return Pane.Folders;
-            // Inside the list area, so asked first.
-            if (SearchBar.IsKeyboardFocusWithin) return Pane.Search;
-            if (MessageListArea.IsKeyboardFocusWithin) return Pane.List;
-            if (TabStrip.IsKeyboardFocusWithin) return Pane.TabStrip;
-            if (MessageHeader.IsKeyboardFocusWithin) return Pane.Header;
-            return MainStatusBar.IsKeyboardFocusWithin ? Pane.StatusBar : Pane.Nowhere;
+            return PaneOf(Keyboard.FocusedElement);
         }
+    }
+
+    /// <summary>
+    /// The pane an element is in, whether or not it still has focus. Nowhere for one in a menu, whatever the menu was
+    /// opened from.
+    /// </summary>
+    private Pane PaneOf(object? element)
+    {
+        if (element is not DependencyObject inside || IsInMenu(inside)) return Pane.Nowhere;
+        // From the inside out, so the search bar is found before the list area it is in.
+        for (DependencyObject? current = inside; current is not null; current = ParentOf(current))
+        {
+            if (ReferenceEquals(current, MessageBody)) return Pane.Body;
+            if (ReferenceEquals(current, MainToolbar)) return Pane.Toolbar;
+            if (ReferenceEquals(current, AccountList)) return Pane.Accounts;
+            if (ReferenceEquals(current, FolderList)) return Pane.Folders;
+            if (ReferenceEquals(current, SearchBar)) return Pane.Search;
+            if (ReferenceEquals(current, MessageListArea)) return Pane.List;
+            if (ReferenceEquals(current, TabStrip)) return Pane.TabStrip;
+            if (ReferenceEquals(current, MessageHeader)) return Pane.Header;
+            if (ReferenceEquals(current, MainStatusBar)) return Pane.StatusBar;
+        }
+        return Pane.Nowhere;
     }
 
     bool IFocusSurface.IsAvailable(Pane pane) => IsPaneAvailable(pane);
@@ -64,59 +79,130 @@ public partial class MainWindow : IFocusSurface
 
     // ── Going into a pane ───────────────────────────────────────────────────
 
-    bool IFocusSurface.Enter(Pane pane, FocusRequest request)
+    FocusEntry IFocusSurface.Enter(Pane pane, FocusRequest request)
     {
         switch (pane)
         {
             case Pane.Toolbar:
-                return FirstToolbarStop()?.Focus() == true;
+                FirstToolbarStop()?.Focus();
+                return LandedIf(MainToolbar.IsKeyboardFocusWithin);
             case Pane.Accounts:
                 ListRowFocus.FocusSelectedRow(AccountList);
-                return AccountList.IsKeyboardFocusWithin;
+                return LandedIf(AccountList.IsKeyboardFocusWithin);
             case Pane.Folders:
                 return EnterFolderTree(request);
             case Pane.Search:
-                return SearchBox.Focus();
+                return LandedIf(SearchBox.Focus());
             case Pane.List:
-                return EnterMessageListArea();
+                return EnterMessageListArea(request);
             case Pane.TabStrip:
                 FocusTabStrip();
-                return TabStrip.IsKeyboardFocusWithin;
+                return LandedIf(TabStrip.IsKeyboardFocusWithin);
             case Pane.Header:
-                return SubjectField.Focus();
+                return LandedIf(SubjectField.Focus());
             case Pane.Body:
-                _ = FocusMessageBodyAsync(_messageBodyRenderVersion, _vm.MessageDetail?.Subject,
-                    stillWanted: () => _focus.IsStillWanted(request));
-                return true;
+                return EnterMessageBody(request);
             case Pane.StatusBar:
                 FocusStatusBarRegion(1);
-                return MainStatusBar.IsKeyboardFocusWithin;
+                return LandedIf(MainStatusBar.IsKeyboardFocusWithin);
             default:
-                return false;
+                return FocusEntry.Refused;
         }
     }
 
-    private bool EnterFolderTree(FocusRequest request)
+    private static FocusEntry LandedIf(bool hasFocus) => hasFocus ? FocusEntry.Landed : FocusEntry.Refused;
+
+    /// <summary>
+    /// Reports how an entry that took more than one turn ended. One that lost focus to something else, or to another
+    /// window, has not failed: the user is somewhere, and a stand-in would take them away from it.
+    /// </summary>
+    private void FinishEntry(FocusRequest entry, Pane pane)
+    {
+        if (!_focus.IsStillEntering(entry)) return;
+        var now = FocusedPane;
+        // Windows can have given the page focus back while WPF still names the window.
+        var isThere = now == pane || (pane == Pane.Body && now == Pane.Nowhere && !IsFocusInAMenu && HostedWindowFocus.IsWithin(MessageBody));
+        if (isThere) _focus.EntryLanded(entry);
+        else if (IsActive && now == Pane.Nowhere && Keyboard.FocusedElement is null or Window) _focus.EntryFailed(entry);
+        else _focus.UserMoved();
+    }
+
+    private FocusEntry EnterFolderTree(FocusRequest entry)
     {
         FolderList.Focus();
+        if (!FolderList.IsKeyboardFocusWithin) return FocusEntry.Refused;
         Dispatcher.InvokeAsync(() =>
         {
             // Another pane's key, pressed right after this one, has the last word.
-            if (!_focus.IsStillWanted(request)) return;
-            if (FolderList.SelectedItem is FolderTreeNode selected && SelectTreeViewNode(FolderList, selected)) return;
-            if (FolderList.ItemContainerGenerator.ContainerFromIndex(0) is System.Windows.Controls.TreeViewItem first)
-            {
-                first.IsSelected = true;
-                first.Focus();
-                return;
-            }
-            FolderList.Focus();
+            if (!_focus.IsStillEntering(entry)) return;
+            FocusFolderRow();
+            FinishEntry(entry, Pane.Folders);
         }, DispatcherPriority.Input);
-        return FolderList.IsKeyboardFocusWithin;
+        return FocusEntry.Arriving;
+    }
+
+    private void FocusFolderRow()
+    {
+        if (FolderList.SelectedItem is FolderTreeNode selected && SelectTreeViewNode(FolderList, selected)) return;
+        if (FolderList.ItemContainerGenerator.ContainerFromIndex(0) is System.Windows.Controls.TreeViewItem first)
+        {
+            first.IsSelected = true;
+            first.Focus();
+            return;
+        }
+        FolderList.Focus();
+    }
+
+    /// <summary>
+    /// F6 and Ctrl+4 go in as an open does. A Return goes back to where the user was in the page, and has landed when the
+    /// page says its script is done (<see cref="FinishReturnToThePage"/>).
+    /// </summary>
+    private FocusEntry EnterMessageBody(FocusRequest entry)
+    {
+        if (entry.Kind == FocusRequestKind.Move)
+        {
+            _ = FocusMessageBodyAsync(_messageBodyRenderVersion, _vm.MessageDetail?.Subject, entry: entry);
+            return FocusEntry.Arriving;
+        }
+        // What opens the page puts focus in it when it is ready: there is no script here to wait for.
+        if (IsMessageStillToOpen || _openFocus.IsRunning(_messageBodyRenderVersion))
+        {
+            ReturnFocusToMessageBody();
+            return LandedIf(FocusedPane == Pane.Body);
+        }
+        _returning = entry;
+        ReturnFocusToMessageBody(MessageBodyFocus.EntryToken(entry.Id, entry.Attempt));
+        return FocusEntry.Arriving;
+    }
+
+    /// <summary>The Return into the page whose script has not finished yet.</summary>
+    private FocusRequest? _returning;
+
+    /// <summary>
+    /// The page has finished <paramref name="token"/>'s Return. Null when it never will: the script could not run, or
+    /// its page has gone.
+    /// </summary>
+    private void FinishReturnToThePage(string? token)
+    {
+        if (_returning is not { } entry) return;
+        if (token is not null && token != MessageBodyFocus.EntryToken(entry.Id, entry.Attempt)) return;
+        _returning = null;
+        FinishEntry(entry, Pane.Body);
     }
 
     /// <summary>Whatever fills the message list's place: the calendar, a grouped tree or the list.</summary>
-    private bool EnterMessageListArea()
+    private FocusEntry EnterMessageListArea(FocusRequest entry)
+    {
+        if (!MessageListHasItsRow())
+        {
+            _waitsForRow = entry;
+            return FocusEntry.Arriving;
+        }
+        FocusMessageListArea();
+        return LandedIf(MessageListArea.IsKeyboardFocusWithin);
+    }
+
+    private void FocusMessageListArea()
     {
         if (_vm.IsCalendarView)
         {
@@ -129,7 +215,6 @@ public partial class MainWindow : IFocusSurface
             tree.Focus();
         }
         else ListRowFocus.FocusSelectedRow(MessageList);
-        return MessageListArea.IsKeyboardFocusWithin;
     }
 
     private System.Windows.Controls.TreeView? ActiveGroupedTree =>
@@ -179,7 +264,7 @@ public partial class MainWindow : IFocusSurface
             try { _vm.ActivateMessageListTab(); }
             finally { _focusIsAskedForSeparately = false; }
         }
-        _focus.Request(Pane.List, FocusRequestKind.Move, reason, MessageListHasItsRow() ? FocusWait.None : FocusWait.Row);
+        GoToPane(Pane.List, reason);
     }
 
     /// <summary>Set while a tab is changed by something that asks for focus itself, so the change of tab doesn't.</summary>
@@ -187,7 +272,7 @@ public partial class MainWindow : IFocusSurface
 
     /// <summary>
     /// Whether the row to land on exists, making it if it can be made now. While the list is being rebuilt it can't,
-    /// and the director is told when the list next makes its rows.
+    /// and the entry goes on when the list next makes its rows.
     /// </summary>
     private bool MessageListHasItsRow()
     {
@@ -204,13 +289,150 @@ public partial class MainWindow : IFocusSurface
         return false;
     }
 
+    /// <summary>The entry into the list that waits for its row.</summary>
+    private FocusRequest? _waitsForRow;
+
     private void OnMessageRowsMade(object? sender, EventArgs e)
     {
         var generator = MessageList.ItemContainerGenerator;
         if (generator.Status != GeneratorStatus.ContainersGenerated) return;
         generator.StatusChanged -= OnMessageRowsMade;
         // Queued: the list is in the middle of its layout.
-        Dispatcher.InvokeAsync(_focus.RowReady, DispatcherPriority.Input);
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (_waitsForRow is not { } entry) return;
+            _waitsForRow = null;
+            if (!_focus.IsStillEntering(entry)) return;
+            FocusMessageListArea();
+            FinishEntry(entry, Pane.List);
+        }, DispatcherPriority.Input);
+    }
+
+    // ── Menus and the palette ───────────────────────────────────────────────
+
+    /// <summary>
+    /// Where the user was before the menu or the toolbar they are in, or before both when a toolbar button opened the
+    /// menu. Null when they are in neither.
+    /// </summary>
+    private Pane? _paneBeforeBar;
+
+    /// <summary>The open menu, as reported to the director.</summary>
+    private FocusRequest? _menu;
+
+    /// <summary>For tests: a menu has been reported open and not closed.</summary>
+    internal bool IsAMenuReportedOpen => _menu is not null;
+
+    /// <summary>
+    /// Reports menus as focus goes in and out of them, and gives focus back after the toolbar. A menu is told by its
+    /// focus and not by its opening, so one that never opened needs no report, and any way in or out is covered.
+    /// </summary>
+    /// <returns>What to do once the rest of the window knows where focus is. It may move focus.</returns>
+    private Action? NoteMenusAndTheToolbar(object? oldFocus, object? newFocus)
+    {
+        if (IsInMenuOrToolbar(newFocus))
+        {
+            // From the old focus: by now nothing else says where the user was.
+            var left = IsMessageBodyFocused ? Pane.Body : PaneOf(oldFocus);
+            if (left is Pane.Nowhere or Pane.Toolbar) _paneBeforeBar ??= left;
+            else _paneBeforeBar = left;
+            // A menu and the toolbar give focus back to the window's logical focus, which a click in the page does not
+            // move, so it can still name a folder in the tree (#1473). With none, focus comes to the window itself,
+            // and goes on to the message from there.
+            if (_paneBeforeBar == Pane.Body) FocusManager.SetFocusedElement(this, null);
+
+            if (!IsInMenu((DependencyObject)newFocus!)) return _menu is null ? null : () => ReportMenuClosed(newFocus);
+            ReportMenuOpen(fromAnotherItem: oldFocus is null || (oldFocus is DependencyObject old && IsInMenu(old)));
+            return null;
+        }
+        if (_menu is null && _paneBeforeBar is null) return null;
+        if (ReferenceEquals(newFocus, this))
+        {
+            // In another window by now: this comes again when they are back in this one.
+            if (!IsActive) return null;
+            // The button opens its menu right after this. A menu's keys go to the window Windows has focus in, so focus
+            // given to the page now would send the menu's Escape there, which closes the message.
+            if (_menu is null && OpensAMenu(oldFocus))
+            {
+                Dispatcher.InvokeAsync(CheckMenuHasClosed, DispatcherPriority.Input);
+                return null;
+            }
+        }
+        return LeaveMenuOrToolbar(newFocus);
+    }
+
+    private bool OpensAMenu(object? focused) =>
+        ReferenceEquals(focused, SyncRangeButton) || ReferenceEquals(focused, ViewModeButton);
+
+    private void ReportMenuOpen(bool fromAnotherItem)
+    {
+        if (_menu is not null && fromAnotherItem) return;
+        // One that closed without giving focus to anything here is reported closed behind the new one.
+        var before = _menu;
+        _menu = _focus.OverlayOpened(_paneBeforeBar ?? Pane.Nowhere, "a menu");
+        if (before is not null) _focus.OverlayClosed(before);
+    }
+
+    // At once, not queued: the command chosen runs after this, and has to find focus in the message, as it does when WPF
+    // gives focus back to a control. Dialogs, the palette and Delete all go by that.
+    private Action? LeaveMenuOrToolbar(object? newFocus)
+    {
+        var before = _paneBeforeBar;
+        _paneBeforeBar = null;
+        if (_menu is not null) return () => ReportMenuClosed(newFocus);
+        // Focus on any control was put there by a command or the user, and stays.
+        if (!ReferenceEquals(newFocus, this) || before is not { } pane || pane == Pane.Nowhere) return null;
+        return () => _focus.Request(pane, FocusRequestKind.Return, "left the toolbar");
+    }
+
+    private void ReportMenuClosed(object? newFocus)
+    {
+        if (_menu is not { } menu) return;
+        _menu = null;
+        ReportClosed(menu, newFocus);
+    }
+
+    /// <summary>
+    /// Reports a menu or the palette closed, with focus now on <paramref name="newFocus"/>. Focus on a control other than
+    /// what had it before was put there by a command or a click, and stays. In a window that is not active,
+    /// <see cref="OnActivated"/> gives focus back.
+    /// </summary>
+    private void ReportClosed(FocusRequest overlay, object? newFocus)
+    {
+        var pane = FocusedPane;
+        var isPlaced = newFocus is not (null or Window) && (pane == Pane.Nowhere || pane != overlay.Target);
+        // A Move the command asked for was held until now, and goes ahead.
+        if (!IsActive || (isPlaced && !_focus.HasPendingMove)) _focus.UserMoved();
+        _focus.OverlayClosed(overlay);
+    }
+
+    /// <summary>
+    /// For a menu that closed with no change of focus to tell by, and a toolbar button whose menu did not open.
+    /// </summary>
+    private void CheckMenuHasClosed()
+    {
+        var focused = Keyboard.FocusedElement;
+        if (!IsActive || InputManager.Current.IsInMenuMode || IsInMenuOrToolbar(focused)
+            || SyncRangeButton.ContextMenu is { IsOpen: true } || ViewModeButton.ContextMenu is { IsOpen: true }) return;
+        if (_menu is not null || ReferenceEquals(focused, this)) LeaveMenuOrToolbar(focused)?.Invoke();
+    }
+
+    private void OnLeftMenuMode(object? sender, EventArgs e) =>
+        Dispatcher.InvokeAsync(CheckMenuHasClosed, DispatcherPriority.Input);
+
+    /// <summary>
+    /// The page has focus and WPF named nothing on the way: a click in it, or Tab. The user went there, so a menu or the
+    /// toolbar they came from has nothing to give back.
+    /// </summary>
+    private void NoteThePageTookFocus()
+    {
+        _paneBeforeBar = null;
+        if (_menu is { } menu)
+        {
+            _menu = null;
+            _focus.UserMoved();
+            _focus.OverlayClosed(menu);
+        }
+        _focus.FocusChanged(FocusedPane);
     }
 
     // ── Escape ──────────────────────────────────────────────────────────────
@@ -268,25 +490,32 @@ public partial class MainWindow : IFocusSurface
     private void WatchForUserMoves()
     {
         InputManager.Current.PreProcessInput += OnInputForFocus;
+        InputManager.Current.LeaveMenuMode += OnLeftMenuMode;
         // Keys pressed in the page don't come through InputManager: the browser control raises them on itself. Added
         // before the window's own key handler, so these are counted first as well.
         AddHandler(PreviewKeyDownEvent, new KeyEventHandler(OnKeyInTheMessageBody), handledEventsToo: true);
+        AddHandler(PreviewMouseDownEvent, new MouseButtonEventHandler(OnClickForFocus), handledEventsToo: true);
     }
 
     /// <summary>InputManager lives as long as the thread, and would keep the window alive.</summary>
-    private void StopWatchingForUserMoves() => InputManager.Current.PreProcessInput -= OnInputForFocus;
+    private void StopWatchingForUserMoves()
+    {
+        InputManager.Current.PreProcessInput -= OnInputForFocus;
+        InputManager.Current.LeaveMenuMode -= OnLeftMenuMode;
+    }
 
     private void OnInputForFocus(object sender, PreProcessInputEventArgs e)
     {
         var input = e.StagingItem.Input;
-        if (input.RoutedEvent == Keyboard.PreviewKeyDownEvent && input is KeyEventArgs key)
-        {
-            if (IsAMove(key) && IsFromThisWindow(key.InputSource)) _focus.UserPressedKey();
-        }
-        else if (input.RoutedEvent == Mouse.PreviewMouseDownEvent && input is MouseButtonEventArgs mouse
-                 && IsFromThisWindow(mouse.MouseDevice.ActiveSource)
-                 && !(mouse.MouseDevice.DirectlyOver is DependencyObject over && IsInMenu(over)))
-            _focus.UserClicked();
+        if (input.RoutedEvent == Keyboard.PreviewKeyDownEvent && input is KeyEventArgs key
+            && IsAMove(key) && IsFromThisWindow(key.InputSource)) _focus.UserPressedKey();
+    }
+
+    // Clicks on menu items come here too, through the logical tree. They choose a command, and what the menu gives
+    // focus back to still stands.
+    private void OnClickForFocus(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject clicked && !IsInMenu(clicked)) _focus.UserMoved();
     }
 
     private void OnKeyInTheMessageBody(object sender, KeyEventArgs e)

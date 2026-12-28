@@ -558,7 +558,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 await OnActiveTabChangedAsync();
             }
 
-            if (e.PropertyName == nameof(MainViewModel.IsMessageOpen) && !_vm.IsMessageOpen) _origin.MessageClosed();
+            if (e.PropertyName == nameof(MainViewModel.IsMessageOpen) && !_vm.IsMessageOpen)
+            {
+                _origin.MessageClosed();
+                _focus.PageClosed();
+            }
             if (e.PropertyName == nameof(MainViewModel.IsMessageOpen) && !_vm.IsMessageOpen && _webViewReady)
                 MessageBody.CoreWebView2.NavigateToString("<html><body></body></html>");
 
@@ -2493,16 +2497,17 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     }
 
     /// <summary>
-    /// Leaving a menu bar that was entered from the message body — Escape, or a command that did not
-    /// put focus anywhere itself — goes back to the message, where WPF's own "restore focus" cannot
-    /// reach: it only knows WPF elements, and the body is not one.
+    /// The menu bar has given focus back, which the director sends on to the message. Cleared a turn later, as what the
+    /// chosen command says waits for that (see <see cref="SayWhereFocusIs(string, AnnouncementCategory)"/>). Behind a
+    /// dialog the command opened, <see cref="ReturnToBodyAfterMenu"/> still needs it.
     /// </summary>
     private void OnMenuBarFocusWithinChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if ((bool)e.NewValue || !_menuEnteredFromBody) return;
-        Dispatcher.InvokeAsync(ReturnToBodyAfterMenu, DispatcherPriority.Input);
+        Dispatcher.InvokeAsync(() => { if (IsActive) _menuEnteredFromBody = false; }, DispatcherPriority.Input);
     }
 
+    /// <summary>Back to the message once a dialog opened from a menu entered from it has closed.</summary>
     private void ReturnToBodyAfterMenu()
     {
         if (!_menuEnteredFromBody) return;
@@ -2909,8 +2914,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         {
             // Restore what had focus, falling back to the message list. A chosen command runs after this, so
             // one that moves focus still ends where it put it.
-            SafeModal.ShowDialog(palette);
-            (previousFocus ?? MessageList).Focus();
+            var dialog = _focus.OverlayOpened(PaneOf(previousFocus), "the palette");
+            try
+            {
+                SafeModal.ShowDialog(palette);
+                (previousFocus ?? MessageList).Focus();
+            }
+            finally { ReportClosed(dialog, Keyboard.FocusedElement); }
             return;
         }
 
@@ -2923,6 +2933,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // list, if it closed the message). The flag makes it stand aside until that return has run.
         _paletteRestoresFocus = true;
         _menuEnteredFromBody = false;   // chosen from a menu: the return to the message is the palette's now
+        var overlay = _focus.OverlayOpened(Pane.Body, "the palette");
         palette.Closed += (_, _) =>
         {
             // Queued at Input priority, behind a chosen command, which the palette queues before it closes. Going
@@ -2931,26 +2942,38 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // not active, so this does nothing; and after a command it leaves focus alone if the command put focus
             // somewhere of its own. A message the command closed without placing focus gets the message list, as
             // OnActivated would have given it.
+            //
+            // A pane the command asked the director for has been held until the palette is reported closed.
             Dispatcher.InvokeAsync(() =>
             {
-                if (!IsActive) return;
-                if (palette.CommandChosen)
-                {
-                    var focused = Keyboard.FocusedElement;
-                    var untouched = focused is null || ReferenceEquals(focused, this)
-                                    || ReferenceEquals(focused, previousFocus) || IsMessageBodyFocused;
-                    if (!untouched) return;
-                }
-                if (_vm.IsMessageOpen) ReturnFocusToMessageBody();
+                var mayGiveBack = MayGiveFocusBack();
+                var goesOnToAPane = IsActive && _focus.HasPendingMove;
+                var toTheList = mayGiveBack && !_vm.IsMessageOpen && !goesOnToAPane;
+                if (!goesOnToAPane && !(mayGiveBack && _vm.IsMessageOpen)) _focus.UserMoved();
+                _focus.OverlayClosed(overlay);
                 // A tab the command went to takes focus itself once it has its message. Sent to the list meanwhile,
                 // focus would stay there, as if the user had gone to it.
-                else if (_tabShownVersion == _tabChangedVersion) ReturnFocusToMessageList();
+                if (toTheList && _tabShownVersion == _tabChangedVersion) ReturnFocusToMessageList();
             }, DispatcherPriority.Input);
 
             // Cleared behind that return, so an activation that arrives late is covered too.
             Dispatcher.InvokeAsync(() => _paletteRestoresFocus = false, DispatcherPriority.Input);
         };
-        palette.ShowModeless();
+        try { palette.ShowModeless(); }
+        catch
+        {
+            _paletteRestoresFocus = false;
+            _focus.Cancel(overlay);
+            throw;
+        }
+
+        bool MayGiveFocusBack()
+        {
+            if (!IsActive) return false;
+            if (!palette.CommandChosen) return true;
+            var focused = Keyboard.FocusedElement;
+            return focused is null || ReferenceEquals(focused, this) || ReferenceEquals(focused, previousFocus) || IsMessageBodyFocused;
+        }
     }
 
     private void ViewModeButton_Click(object sender, RoutedEventArgs e) => OpenViewMenu();
@@ -3118,71 +3141,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         NoteWhereTheUserIs(e.OldFocus);
         if (IsInMenuOrToolbar(e.NewFocus)) _origin.EnteredBar(IsInListContextMenu(e.NewFocus) ? FocusPlace.Elsewhere : ComingFrom(e.OldFocus));
         else LeaveBar();
-        var backToTheMessage = NoteTheWayBackToTheMessage(e.OldFocus, e.NewFocus);
+        var giveFocusBack = NoteMenusAndTheToolbar(e.OldFocus, e.NewFocus);
         _messageBodyHasFocus = MessageBodyFocusFlag.AfterWpfFocus(e.NewFocus, MessageBody);
         NoteWhereTheUserIs(e.NewFocus);
         _focus.FocusChanged(FocusedPane);
         // Last: giving the message focus comes back through here.
-        if (backToTheMessage) GiveFocusBackAfterTheBar();
-    }
-
-    /// <summary>Set from going into a menu or the toolbar from the message body until focus comes out again.</summary>
-    private bool _barEnteredFromBody;
-
-    /// <summary>
-    /// Keeps a menu or the toolbar, used from the message body, from giving focus back to a control left before it
-    /// (#1473). They give it to the window's logical focus, which a click in the page does not move, so it can
-    /// still name a folder in the tree. Forgotten on the way in, focus comes back to the window itself.
-    /// </summary>
-    /// <returns>Whether this is focus coming back that way: on to the message with it. Focus on any control was
-    /// put there by a command or the user, and stays.</returns>
-    private bool NoteTheWayBackToTheMessage(object? oldFocus, object? newFocus)
-    {
-        if (IsInMenuOrToolbar(newFocus))
-        {
-            // Not the status bar, which counts as the message for commands (#1469): focus goes back there.
-            if (IsMessageBodyFocused) _barEnteredFromBody = true;
-            // Already the message when F6 or Enter put focus there, and WPF gives it back by itself: too soon for a
-            // button that opens a menu.
-            if (_barEnteredFromBody && (!ReferenceEquals(FocusManager.GetFocusedElement(this), MessageBody) || OpensAMenu(newFocus)))
-                FocusManager.SetFocusedElement(this, null);
-            return false;
-        }
-        if (!_barEnteredFromBody) return false;
-        var onTheWindow = ReferenceEquals(newFocus, this);
-        // In another window by now: this comes again when they are back in this one.
-        if (onTheWindow && !IsActive) return false;
-        // The button opens its menu right after this. A menu's keys go to the window Windows has focus in,
-        // so focus given to the page now would send the menu's Escape there, which closes the message.
-        if (onTheWindow && OpensAMenu(oldFocus))
-        {
-            Dispatcher.InvokeAsync(GiveFocusBackUnlessAButtonsMenuOpened, DispatcherPriority.Input);
-            return false;
-        }
-        _barEnteredFromBody = false;
-        return onTheWindow;
-    }
-
-    private bool OpensAMenu(object? focused) =>
-        ReferenceEquals(focused, SyncRangeButton) || ReferenceEquals(focused, ViewModeButton);
-
-    // When the menu did open, closing it gives focus to the window again, and that goes on to the message.
-    private void GiveFocusBackUnlessAButtonsMenuOpened()
-    {
-        if (!_barEnteredFromBody || !IsActive || !ReferenceEquals(Keyboard.FocusedElement, this)
-            || SyncRangeButton.ContextMenu is { IsOpen: true } || ViewModeButton.ContextMenu is { IsOpen: true }) return;
-        _barEnteredFromBody = false;
-        GiveFocusBackAfterTheBar();
-    }
-
-    // At once, not queued: the command chosen runs after this, and has to find focus in the message, as it does
-    // when WPF gives it back there. Dialogs, the palette and Delete all go by that.
-    // After Alt, ReturnToBodyAfterMenu still follows, as it does without a click. Without its TabInto a screen reader
-    // can stay silent in the page: a click in an empty part of it leaves no line to read on from.
-    private void GiveFocusBackAfterTheBar()
-    {
-        if (_vm.IsMessageOpen) ReturnFocusToMessageBody();
-        else ReturnFocusToMessageList();   // it closed while the menu was open
+        giveFocusBack?.Invoke();
     }
 
     // The status bar, the toolbar and the menus are only passed through: they leave the note as it is.
@@ -3375,15 +3339,17 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// </summary>
     internal static bool IsInMenu(DependencyObject element)
     {
-        for (DependencyObject? current = element; current != null;
-             current = LogicalTreeHelper.GetParent(current)
-                       ?? (current is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
-                              ? System.Windows.Media.VisualTreeHelper.GetParent(current) : null))
+        for (DependencyObject? current = element; current != null; current = ParentOf(current))
         {
             if (current is MenuItem or System.Windows.Controls.Primitives.MenuBase) return true;
         }
         return false;
     }
+
+    private static DependencyObject? ParentOf(DependencyObject element) =>
+        LogicalTreeHelper.GetParent(element)
+        ?? (element is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
+               ? System.Windows.Media.VisualTreeHelper.GetParent(element) : null);
 
     private static bool IsDescendantOf(DependencyObject ancestor, DependencyObject descendant)
     {
@@ -4779,7 +4745,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             MessageBody.CoreWebView2.WebMessageReceived += (_, args) =>
             {
                 var msg = args.TryGetWebMessageAsString();
-                // Every message is a key pressed in the page or a link activated there. Counted before what it runs.
+                if (MessageBodyFocus.TryReadReturned(msg, out var returned))
+                {
+                    FinishReturnToThePage(returned);
+                    return;
+                }
+                // Every other message is a key pressed in the page or a link activated there. Counted before what it runs.
                 _focus.UserPressedKey();
                 // The relays that run a command or open a window catch a synchronous failure and report
                 // it (#1123), which InvokeAsync alone would keep where nothing sees it. Async work a
@@ -4841,7 +4812,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 if (string.IsNullOrEmpty(uri) ||
                     uri.StartsWith("about:", StringComparison.OrdinalIgnoreCase) ||
                     uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+                {
+                    FinishReturnToThePage(null);   // the script goes with the page it runs in
                     return;
+                }
                 args.Cancel = true;
                 // Only a navigation the USER started leaves the message: a link they activated. One the
                 // document starts by itself — a <meta> refresh — is cancelled and goes nowhere. Handing
@@ -4879,6 +4853,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             {
                 if (args.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
                     _readingPaneHoldsBrowser = false;
+                Dispatcher.InvokeAsync(() => FinishReturnToThePage(null), DispatcherPriority.Input);
                 LogService.Log($"[ERROR] WebView2 ProcessFailed kind={args.ProcessFailedKind} exit={args.ExitCode} reason={args.Reason}");
             };
             _readingPaneHoldsBrowser = true;
@@ -5090,15 +5065,16 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <param name="pageHasFocus">Focus is in the page already, put back there by a dialog that closed. Sent in
     /// again first, a screen reader hears the page arrive twice. The last step still runs: it moves focus from the
     /// first text to the body, which Ctrl+A needs (see <see cref="MessageBodyFocus"/>).</param>
-    /// <param name="stillWanted">Asked before focus first goes in, a turn after the key. Not after that: keys pressed
-    /// in the page are the user reading there, and focus leaving it ends the loop.</param>
-    private async Task FocusMessageBodyAsync(int renderVersion, string? subject, bool pageHasFocus = false, Func<bool>? stillWanted = null)
+    /// <param name="entry">The director's entry, when a key asked to go in: focus goes in before this returns, and the
+    /// end of the loop is the end of the entry. Null for a message that opens.</param>
+    private async Task FocusMessageBodyAsync(int renderVersion, string? subject, bool pageHasFocus = false, FocusRequest? entry = null)
     {
         if (renderVersion != _messageBodyRenderVersion || !_webViewReady || !_vm.IsMessageOpen)
             return;
 
         // F6 back into the body while this render is still opening: the loop already running brings
         // focus in and announces; a second loop would announce twice (#959 review).
+        if (entry is not null) _loopEntry = (renderVersion, entry);
         if (!_openFocus.TryBegin(renderVersion))
         {
             if (!pageHasFocus) FocusMessageBodyHost();
@@ -5113,16 +5089,19 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }
         try
         {
-            var wanted = true;
-            if (!pageHasFocus) await Dispatcher.InvokeAsync(() =>
+            void TakeFocus()
             {
                 if (!_vm.IsMessageOpen) return;
-                wanted = stillWanted?.Invoke() != false;
-                if (!wanted) return;
                 MessageBody.Focus();
                 Keyboard.Focus(MessageBody);
-            }, DispatcherPriority.Input);
-            if (!wanted) return;
+            }
+            if (entry is not null)
+            {
+                // Now, so that a second F6 goes on from the message. Another pane's key ends the loop by taking focus.
+                TakeFocus();
+                await Dispatcher.Yield(DispatcherPriority.Input);
+            }
+            else if (!pageHasFocus) await Dispatcher.InvokeAsync(TakeFocus, DispatcherPriority.Input);
 
             var focusLabel = MessageBodyFocus.Label(subject);
             // Stops quietly if the user moves focus elsewhere while the page arrives.
@@ -5150,8 +5129,16 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         finally
         {
             _openFocus.End(renderVersion);
+            if (_loopEntry is { } running && running.Render == renderVersion)
+            {
+                _loopEntry = null;
+                FinishEntry(running.Entry, Pane.Body);
+            }
         }
     }
+
+    /// <summary>The director's entry that the focus loop of this render is bringing in; a later one joins the loop.</summary>
+    private (int Render, FocusRequest Entry)? _loopEntry;
 
     /// <summary>The render whose open focus loop is running, if any (#959 review); see <see cref="MessageOpenFocusGate"/>.</summary>
     private readonly MessageOpenFocusGate _openFocus = new();
@@ -5318,7 +5305,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var wpfFocused = Keyboard.FocusedElement;
         _messageBodyHasFocus = MessageBodyFocusFlag.AfterBrowserFocus(before, wpfFocused, MessageBody);
         // From the toolbar straight into the page, by a click, WPF reports no focus change at all.
-        if (wpfFocused is null) LeaveBar();
+        if (wpfFocused is null)
+        {
+            LeaveBar();
+            NoteThePageTookFocus();
+        }
         // Measures #1244's assumption that this is raised every time the browser takes focus, Tab-in included.
         if (LogService.DebugMode)
             LogService.Debug($"[FOCUS] MessageBody GotFocus flag {before}->{_messageBodyHasFocus} " +
@@ -5330,6 +5321,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (Keyboard.FocusedElement is not null || !_vm.IsMessageOpen || !HostedWindowFocus.IsWithin(MessageBody)) return;
         _messageBodyHasFocus = true;
         LeaveBar();
+        NoteThePageTookFocus();
     }
 
     // When the WebView2 host receives WPF keyboard focus (F6, Enter on a message, a programmatic
@@ -5697,10 +5689,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     /// <summary>Puts the user back in the message, where they were; see <see cref="MessageBodyWebView.ReturnFocus"/>.
     /// Not <see cref="FocusMessageBodyHost"/>, which is for a message that opens: it goes to the top.</summary>
-    private void ReturnFocusToMessageBody()
+    /// <param name="entry">The director's entry, for the page to name when it is done.</param>
+    private void ReturnFocusToMessageBody(string? entry = null)
     {
         if (!_vm.IsMessageOpen) return;
-        MessageBody.ReturnFocus(IsMessageStillToOpen || _openFocus.IsRunning(_messageBodyRenderVersion));
+        MessageBody.ReturnFocus(IsMessageStillToOpen || _openFocus.IsRunning(_messageBodyRenderVersion), entry,
+            () => FinishReturnToThePage(null));
     }
 
     /// <summary>See <see cref="TabMessageOpening"/>.</summary>
@@ -9853,7 +9847,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (!(_vm.IsMessageOpen && IsMessageBodyFocused)) return null;
         DateField.Focus();
-        return ReturnFocusToMessageBody;
+        return () => ReturnFocusToMessageBody();
     }
 
     // Every entry point defers to a fresh dispatcher turn before any dialog opens. A shortcut pressed

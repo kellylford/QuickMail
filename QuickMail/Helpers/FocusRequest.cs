@@ -14,14 +14,33 @@ public enum FocusRequestKind
 /// <summary>What has to happen before a request can run. Each is a real event, never a delay.</summary>
 public enum FocusWait
 {
-    /// <summary>Nothing: it runs now, or when the window is next active.</summary>
+    /// <summary>
+    /// Nothing of its own. Every request also waits for the window to be active and for menus and the palette to close.
+    /// </summary>
     None,
-    /// <summary>The message's page has loaded: <see cref="FocusDirector.RenderReady"/>.</summary>
+    /// <summary>
+    /// The message's page has loaded: <see cref="FocusDirector.RenderReady"/>. Only for opening a message. A request for
+    /// one that is loading already waits by itself.
+    /// </summary>
     Render,
-    /// <summary>The row to land on exists: <see cref="FocusDirector.RowReady"/>.</summary>
-    Row,
-    /// <summary>The menu or command palette has closed: <see cref="FocusDirector.OverlayClosed"/>.</summary>
-    Overlay,
+    /// <summary>
+    /// The window is active and a click that made it so has been counted: <see cref="FocusDirector.WindowActivated"/>.
+    /// </summary>
+    Activation,
+}
+
+/// <summary>What came of trying to enter a pane.</summary>
+public enum FocusEntry
+{
+    /// <summary>The pane did not take focus.</summary>
+    Refused,
+    /// <summary>Focus is in it now.</summary>
+    Landed,
+    /// <summary>
+    /// It takes more turns. The window reports <see cref="FocusDirector.EntryLanded"/> or
+    /// <see cref="FocusDirector.EntryFailed"/> when it knows.
+    /// </summary>
+    Arriving,
 }
 
 /// <summary>What became of a request. Each request gets exactly one.</summary>
@@ -45,13 +64,15 @@ public enum FocusOutcome
 /// <param name="Id">Tells requests apart; the director may replace the record itself.</param>
 /// <param name="Target">Where to.</param>
 /// <param name="Kind">Why.</param>
-/// <param name="Ticket">The user's moves so far when it was made.</param>
 /// <param name="Reason">For the log. No mail content.</param>
 /// <param name="WaitsFor">What has to happen first.</param>
-/// <param name="RenderVersion">The page it opens, once that is known. Null when it goes to the page already on show.</param>
+/// <param name="RenderVersion">
+/// The page to enter from its start, because focus has not been in its message yet. Null for a message it has been in.
+/// </param>
+/// <param name="Attempt">Tells an entry from an earlier one of the same request that was interrupted.</param>
 public sealed record FocusRequest(
-    int Id, Pane Target, FocusRequestKind Kind, FocusTicket Ticket, string Reason, FocusWait WaitsFor,
-    int? RenderVersion = null);
+    int Id, Pane Target, FocusRequestKind Kind, string Reason, FocusWait WaitsFor,
+    int? RenderVersion = null, int Attempt = 0);
 
 /// <summary>
 /// A window, as its <see cref="FocusDirector"/> sees it: where focus is, what can take it, and how to put it there.
@@ -68,9 +89,10 @@ public interface IFocusSurface
     bool IsAvailable(Pane pane);
 
     /// <summary>
-    /// Puts focus in <paramref name="pane"/>, which is not the request's target when that has gone. False when it did
-    /// not take focus. An entry that finishes later, as the message's page does, returns true and checks
-    /// <see cref="FocusDirector.IsStillWanted"/> before each later step.
+    /// Puts focus in <paramref name="pane"/>, which is not the request's target when that has gone. An entry that
+    /// finishes later, as the message's page does, returns <see cref="FocusEntry.Arriving"/>, checks
+    /// <see cref="FocusDirector.IsStillEntering"/> before each later step, and reports how it ended, each time with this
+    /// <paramref name="request"/>. A second call for the same request starts again: the first has been interrupted.
     /// </summary>
-    bool Enter(Pane pane, FocusRequest request);
+    FocusEntry Enter(Pane pane, FocusRequest request);
 }

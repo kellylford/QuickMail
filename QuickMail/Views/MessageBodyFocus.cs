@@ -103,17 +103,43 @@ public static class MessageBodyFocus
     ///
     /// <para>If focus has gone to something else in the page during the pause, it stays there. A second return in
     /// that time does nothing, so the message is not reported twice.</para>
+    ///
+    /// <para>When it is done it posts the entry <see cref="ReturnScriptFor"/> gave it, if any. A second return joins the
+    /// first, whose end posts the second's entry.</para>
     /// </summary>
     public const string ReturnScript =
         "(()=>{" +
+        "const done=()=>{const e=window.__qmEntry;window.__qmEntry=null;" +
+        "if(e)window.chrome.webview.postMessage('" + ReturnedPrefix + "'+e);};" +
         "const b=document.body,a=document.activeElement;" +
         "const step=a&&a!==b&&a.__qmStep===1;" +
-        "if(!b||b.__qmReturning||(a&&a!==b&&!step))return;" +
+        "if(b&&b.__qmReturning)return;" +
+        "if(!b||(a&&a!==b&&!step)){done();return;}" +
         "b.__qmReturning=1;" +
         "if(!step){" + FocusScript + ";if(document.activeElement===b)b.blur();}" +
         "const first=document.activeElement;" +
-        "setTimeout(()=>{b.__qmReturning=0;if(document.activeElement===first)b.focus({preventScroll:true});},50);" +
+        "setTimeout(()=>{b.__qmReturning=0;if(document.activeElement===first)b.focus({preventScroll:true});done();},50);" +
         "})()";
+
+    /// <summary>What the page posts when a return has finished, before the entry.</summary>
+    private const string ReturnedPrefix = "returned:";
+
+    /// <summary>Names one entry of a request: the same request can be entered again after an interruption (#1555).</summary>
+    internal static string EntryToken(int id, int attempt) => FormattableString.Invariant($"{id}.{attempt}");
+
+    /// <summary><see cref="ReturnScript"/>, which posts <paramref name="entry"/> when it is done. The script's own result
+    /// comes back before its last step has run.</summary>
+    internal static string ReturnScriptFor(string? entry) =>
+        entry is null ? ReturnScript
+            : "window.__qmEntry=" + System.Text.Json.JsonSerializer.Serialize(entry) + ";" + ReturnScript;
+
+    /// <summary>Reads the entry from what the page posted when a return finished.</summary>
+    internal static bool TryReadReturned(string? message, out string entry)
+    {
+        var isReturned = message?.StartsWith(ReturnedPrefix, StringComparison.Ordinal) == true;
+        entry = isReturned ? message![ReturnedPrefix.Length..] : "";
+        return isReturned;
+    }
 
     /// <summary>
     /// A function expression, true when Shift+Tab should leave the message for the window's last header
