@@ -1,0 +1,55 @@
+# Focus rules: comparison and draft
+
+Issue #1555. This is a draft. Nothing here is decided until it is marked **Agreed**.
+
+The findings are in `focus-map-main-window.md` ("main") and `focus-map-dialogs.md` ("dialogs"). Many of them come from reading the code and are still being checked in the running app.
+
+## What other programs do
+
+These points come from published pages. "Not stated" means the pages don't say, not that the program doesn't do it.
+
+| Question | Classic Outlook | New Outlook | Thunderbird | Windows guidance | QuickMail now |
+|---|---|---|---|---|---|
+| Moving between parts | F6 and Shift+F6: message list, status bar, ribbon tabs, navigation bar, folder pane [2]. The shortcut page also lists the reading pane as a stop [1] | F6: ribbon tabs, left rail, navigation pane, message list [2] | F6: folder pane, message list, message pane, Spaces toolbar [4] | F6 moves between panes or important sections. Shift+F6 goes backward [5] | F6 through up to eight stops. Header fields aren't one |
+| Ctrl+number | Mail, Calendar and so on [1] | Same [1] | Not checked | Not stated | Goes to a pane, or to a tab when the tab strip shows |
+| Key straight to the message | Not stated | Not stated | Not stated | Not stated | None |
+| Enter on a message | Opens it. In its own window, focus is at the start of the body [2] | Opens it in the content pane when the reading pane is off [3] | Not stated | Not stated | Opens it, focus at the start of the body |
+| Escape while reading | Closes the message, back to the message list [2] | Same [3] | Not stated | In the newer guide, Escape only cancels temporary UI [5]. In the older one, it cancels or closes the window [6] | Closes the message. In Tab mode the tab stays |
+| Escape in search | Clears the results [3] | Cancels the search [1] | Not stated | Not stated | Clears the search, but closes the message instead if one is open |
+| Where a dialog starts | Not stated | Not stated | Not stated | The control people are most likely to use first [6] | 13 different ways |
+| Where focus goes when a window closes | The message list, after a message [2] | The message list, after a message [3] | Not stated | Not stated | 13 different ways |
+
+The pages don't say whether arrowing through the list changes the reading pane, where focus goes after a delete, or what happens to focus when the reading pane is turned on.
+
+Sources:
+
+1. [Keyboard shortcuts for Outlook](https://support.microsoft.com/en-us/office/keyboard-shortcuts-for-outlook-3cdeb221-7ae5-4c1d-8c1d-9e63216c1efd)
+2. [Use a screen reader to explore and navigate Outlook Mail](https://support.microsoft.com/en-us/accessibility/outlook/use-a-screen-reader-to-explore-and-navigate-outlook-mail). The page doesn't label where its classic Outlook part starts, so that split is a reading of it.
+3. [Basic tasks using a screen reader with email in Outlook](https://support.microsoft.com/en-us/office/basic-tasks-using-a-screen-reader-with-email-in-outlook-3fe74ea4-b512-490f-bb42-95fdeb722b9e)
+4. [Thunderbird keyboard shortcuts](https://support.mozilla.org/en-US/kb/keyboard-shortcuts-thunderbird). Read from a search summary only; the page itself didn't load.
+5. [Keyboard interactions, Windows apps](https://learn.microsoft.com/en-us/windows/apps/design/input/keyboard-interactions)
+6. [Keyboard, Win32 guide](https://learn.microsoft.com/en-us/windows/win32/uxguide/inter-keyboard). Written for Windows 7.
+
+## Draft rules
+
+### Rules that hold everywhere
+
+1. **Focus moves only because of something the user did.** New mail, a refresh or a slow load never moves it. If the user has moved on before a load finishes, focus stays where they are.
+2. **Focus is always on something.** It is never on an empty window, a hidden control or a button that has just become unavailable.
+3. **Closing anything goes back to where the user was,** however it was opened: key, menu, toolbar or palette. For a message, that means the same place in the text. If that place is gone, focus goes to the nearest row, then to the list.
+4. **The same key does the same thing in every mode.** Where a mode has to differ, the user guide says so.
+5. **The control that gets focus does the talking.** QuickMail adds speech only for what focus can't tell, and says it once.
+
+### Rules that need a decision
+
+6. **When the reading pane shows a message.** Proposed: only when a message is opened with Enter, as now. Settings and the user guide say so plainly. (main 5, 30, 32)
+7. **Escape goes back one step from where you are.** Proposed: Escape closes the message only from the message, its header fields or its attachments. In the search box it clears the search. In the folder tree, account list, toolbar and status bar it leaves the message open. (main 13)
+8. **Number keys for panes.** Proposed: Ctrl+1 accounts, Ctrl+2 folders, Ctrl+3 message list, Ctrl+4 message, Ctrl+9 status bar, always. Tabs are reached with Ctrl+Tab, the tab strip and the tab list. (main 6, 10, 11, 22, 31)
+9. **F6 stops.** Proposed: F6 goes to the next part from wherever focus is, and the header fields are a stop just before the message, in the main window and in message windows. (main 6, 14, 15, 33)
+10. **Escape with typed work.** Proposed: a window with unsaved typing asks before closing. If only one item is being edited, Escape leaves the edit first. (dialogs 17, 20)
+11. **A key that can't do anything,** such as next message at the last one. Not drafted yet. (main 21, 22; dialogs 18, 33)
+12. **Finished actions that say nothing,** such as saving to the address book. Not drafted yet. (main 20, 22; dialogs 29 to 35)
+
+## How the rules get built
+
+One piece of code decides where focus goes, starting from the coordinator in draft #1413. It covers only the message body today. It needs to cover panes, tabs, menus and dialogs too. A prototype comes first, and nothing is rebuilt until that has been tried.
