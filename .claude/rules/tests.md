@@ -42,7 +42,8 @@ tests ran on the crashed thread. That last part comes from `test-threads.txt` (`
 test's name and Windows thread id as it starts. Windows reuses thread ids, so read the last line for
 one. A test helper that starts its own thread for a window should call
 `TestThreadLog.HelperThreadStarting`. The stacks come from a dump that stays on the runner: never
-upload it, because it holds environment variables and other memory, and artifacts here are public.
+upload it, because it holds part of the process's memory, which can include environment variables, and
+artifacts here are public.
 
 ```bat
 dotnet test QuickMail.Tests/QuickMail.Tests.csproj -c Release

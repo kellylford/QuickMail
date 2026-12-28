@@ -39,7 +39,7 @@ $results = Split-Path $Report -Parent
 $marker = Join-Path $results 'tests-done.txt'
 $threadLog = Join-Path $results 'test-threads.txt'
 
-# A dump holds the environment variables of its process, and CI's artifacts are public. A job allowed to
+# A dump can hold the environment variables of its process, and CI's artifacts are public. A job allowed to
 # sign in to Azure gives every step the token that asks for that sign-in; no test needs it. The thread
 # watch's dump is uploaded, so this matters without any crash (#1560).
 if ($env:GITHUB_ACTIONS) {

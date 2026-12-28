@@ -77,7 +77,12 @@ internal static class CrashSummary
             return false;
         }
 
-        var threads = CdbThread.Parse(lines, address => runtime?.GetMethodByInstructionPointer(address)?.Signature);
+        var threads = CdbThread.Parse(lines, address =>
+        {
+            // One address that can't be looked up stays an address; it must not cost every stack.
+            try { return runtime?.GetMethodByInstructionPointer(address)?.Signature; }
+            catch (Exception) { return null; }
+        });
         if (threads.Count == 0)
         {
             report.AppendLine("No native stacks: cdb printed none.");

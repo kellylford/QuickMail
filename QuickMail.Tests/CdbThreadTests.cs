@@ -26,7 +26,7 @@ public sealed class CdbThreadTests
             first + "000000bc`7617e570 00007ff8`ec5768dc     ntdll!NtWaitForMultipleObjects+0x14",
             second + "000000bc`7617e580 00007ff8`ec6973a8     0x00007fff`7f001234",
             "",
-            "  10  Id: 1198.228c Suspend: 0 Teb: 000000bc`75fa4000 Unfrozen \"ending thread\"",
+            "  10  Id: 1198.228c Suspend: 0 Teb: 000000bc`75fa4000 Unfrozen \"A.Test(key: \"F6\")\"",
             first + "000000bc`7707f2a0 00007fff`deb8993e     coreclr!LaunchCreateDump+0xb4",
             second + "(Inline Function) --------`--------     coreclr!OsAttachThread+0xd14ac",
             "quit:",
@@ -37,7 +37,7 @@ public sealed class CdbThreadTests
         Assert.Equal("OS thread 0x90ac (37036)", threads[0].Header);
         Assert.Equal(["ntdll!NtWaitForMultipleObjects+0x14", "[managed] Some.Test.Method()"], threads[0].Frames);
         Assert.True(threads[1].Crashed);
-        Assert.Equal(string.Create(CultureInfo.InvariantCulture, $"OS thread 0x228c ({0x228c}) \"ending thread\""), threads[1].Header);
+        Assert.Equal(string.Create(CultureInfo.InvariantCulture, $"OS thread 0x228c ({0x228c}) \"A.Test(key: \"F6\")\""), threads[1].Header);
         Assert.Equal(["coreclr!LaunchCreateDump+0xb4", "coreclr!OsAttachThread+0xd14ac"], threads[1].Frames);
     }
 }

@@ -13,13 +13,13 @@
     - the tests that ran on the thread that crashed, and the last tests to start (test-threads.txt)
     - every thread's stack, taken from the dump the runtime saved, and also written to crash-<pid>.txt
 
-  THE DUMP ITSELF IS NEVER UPLOADED. This repository's artifacts are public, and a dump is a copy of a
-  process's memory. Even the smallest kind holds the process's environment variables (checked with a
-  marker value). In the build job that includes the token that asks GitHub for a sign-in to Azure, which
-  run-unit-tests.ps1 removes; but the settings that turn dumps on apply to every .NET process in the
-  step, MSBuild included, and MSBuild reads the git settings, where checkout leaves a token that can
-  write to the repository. An artifact can be downloaded while the job, and so the token, is still
-  live. The stacks are names only.
+  THE DUMP ITSELF IS NEVER UPLOADED. This repository's artifacts are public, and a dump is a copy of
+  part of a process's memory. What the smallest kind holds depends on the Windows it is made on: one
+  machine's held the environment variables, and the runner's, when this was written, did not. The
+  build job's variables include one that asks GitHub for a sign-in to Azure (run-unit-tests.ps1 removes
+  it). The settings that turn dumps on also apply to every .NET process in the step, MSBuild included,
+  and MSBuild reads the git settings, which lead to a token that can write to the repository. An
+  artifact can be downloaded while the job, and so the token, is still live. The stacks are names only.
 
 .EXAMPLE
   ./scripts/report-test-crash.ps1 -ResultsDir QuickMail.Tests/TestResults -TestExit $LASTEXITCODE
@@ -40,57 +40,70 @@ $marker = Join-Path $ResultsDir 'tests-done.txt'
 $threadLog = Join-Path $ResultsDir 'test-threads.txt'
 $dumps = @(Get-ChildItem $ResultsDir -Filter 'crash-*.dmp' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime)
 
-$text = ''
+# The run's output also repeats every failed test's message and output, each line after an "[xUnit.net
+# 00:04:36.71]" stamp, and those can hold these same words: a test of a child process that crashed puts
+# the child's crash text in its message. So only the forms the test process itself writes count. The
+# runtime's lines have no stamp, and the last is the test adapter's.
+$runtimeSays = '^(CLR: Assert failure|Process terminated\.|Unhandled exception\.|Fatal error\.)'
+$adapterSays = '^\[xUnit\.net [\d:.]+\]\s+Test process crashed with exit code'
+
+$printed = @()
+$total = 0
 $failed = 0
 if (Test-Path $trx) {
   [xml] $doc = Get-Content $trx
-  # The run's own output, not a test's: a test may well print these words.
   $text = "$($doc.SelectSingleNode("/*[local-name()='TestRun']/*[local-name()='ResultSummary']/*[local-name()='Output']/*[local-name()='StdOut']").InnerText)"
+  $printed = @($text -split '\r?\n' | Where-Object { $_.Trim() })
+  $total = [int] $doc.TestRun.ResultSummary.Counters.total
   $failed = [int] $doc.TestRun.ResultSummary.Counters.failed
 }
-$saysSo = $text -match 'crashed with exit code|Assert failure'
+$saysSo = @($printed -match $runtimeSays).Count -gt 0 -or @($printed -match $adapterSays).Count -gt 0
 $finished = (Test-Path $marker) -and [bool] (Select-String -Path $marker -Pattern '^lastTest=' -Quiet)
-# With no trx and no dump the tests never started: a build error, which is reported as itself.
-$stopped = $TestExit -ne 0 -and -not $finished -and ((Test-Path $trx) -or $dumps.Count -gt 0)
+# With no test recorded and no dump, the tests never started: a build or discovery error, reported as itself.
+$stopped = $TestExit -ne 0 -and -not $finished -and ($total -gt 0 -or $dumps.Count -gt 0)
 if (-not ($saysSo -or $stopped)) { exit 0 }
 
 # From the crash on: before it come the skipped tests, and after it a stack that can be 100 lines long.
-$printed = @($text -split '\r?\n' | Where-Object { $_.Trim() })
 $first = 0
-while ($first -lt $printed.Count -and $printed[$first] -notmatch 'Process terminated|Assert failure|Unhandled exception|Fatal error') { $first++ }
+while ($first -lt $printed.Count -and $printed[$first] -notmatch $runtimeSays) { $first++ }
 $crashText = if ($first -lt $printed.Count) { @($printed | Select-Object -Skip $first) } else { @($printed | Select-Object -Last 40) }
 Write-Host '::group::What the test process printed when it crashed (from the trx)'
 if ($crashText.Count -gt 0) { $crashText | Select-Object -First 120 | Write-Host } else { Write-Host '(nothing)' }
 if ($crashText.Count -gt 120) { Write-Host "($($crashText.Count - 120) more lines are in $TrxName)" }
 Write-Host '::endgroup::'
 
-$threads = @([regex]::Matches($text, 'Thread: (\d+) \[0x') | ForEach-Object { $_.Groups[1].Value })
+$threads = @($printed | Where-Object { $_ -match '^CLR: Assert failure\(.*?Thread: (\d+) \[0x' } | ForEach-Object { $Matches[1] })
 
-# The stacks. The dump settings are for the tests, so a fault in this tool must not add another dump.
-$env:DOTNET_DbgEnableMiniDump = '0'
-if ($dumps.Count -eq 0) { Write-Host 'The runtime saved no dump, so there are no stacks.' }
-else {
-  $tool = Join-Path ([IO.Path]::GetTempPath()) "quickmail-crash-summary-$PID"
-  dotnet build (Join-Path $root 'Tools/ThreadSnapshot/ThreadSnapshot.csproj') -c Release -o $tool --nologo -v quiet | Out-Host
-  # Newest first: the test process ends last, after any child process a test started.
-  $newest = $dumps[-1]
-  foreach ($dump in $dumps | Select-Object -Last 3 | Sort-Object LastWriteTime -Descending) {
-    $summary = [IO.Path]::ChangeExtension($dump.FullName, '.txt')
-    $toolArgs = @('--crash-dump', $dump.FullName, '--out', $summary)
-    if (Test-Path $Cdb) { $toolArgs += @('--cdb', $Cdb) }
-    & (Join-Path $tool 'ThreadSnapshot.exe') @toolArgs
-    if (-not (Test-Path $summary)) { Write-Host "No stacks could be read from $($dump.Name)."; continue }
-    $lines = @(Get-Content $summary)
-    Write-Host "::group::Stacks when the process crashed ($($dump.Name); the dump is not uploaded)"
-    $lines | Write-Host
-    Write-Host '::endgroup::'
-    $at = [array]::IndexOf($lines, '== The thread that crashed')
-    if ($at -ge 0 -and $dump.Name -eq $newest.Name) {
-      $threads += @($lines | Select-Object -Skip $at -First 4 | Select-String 'OS thread 0x[0-9a-f]+ \((\d+)\)' |
-        ForEach-Object { $_.Matches[0].Groups[1].Value })
+# The stacks. Whatever goes wrong here must not hide the rest of the report or decide the result.
+try {
+  # The dump settings are for the tests, so a fault in this tool must not add another dump.
+  $env:DOTNET_DbgEnableMiniDump = '0'
+  if ($dumps.Count -eq 0) { Write-Host 'The runtime saved no dump, so there are no stacks.' }
+  else {
+    $tool = Join-Path ([IO.Path]::GetTempPath()) "quickmail-crash-summary-$PID"
+    dotnet build (Join-Path $root 'Tools/ThreadSnapshot/ThreadSnapshot.csproj') -c Release -o $tool --nologo -v quiet | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "building Tools/ThreadSnapshot failed (exit $LASTEXITCODE)" }
+    # Newest first: the test process ends last, after any child process a test started.
+    $newest = $dumps[-1]
+    foreach ($dump in $dumps | Select-Object -Last 3 | Sort-Object LastWriteTime -Descending) {
+      $summary = [IO.Path]::ChangeExtension($dump.FullName, '.txt')
+      $toolArgs = @('--crash-dump', $dump.FullName, '--out', $summary)
+      if (Test-Path $Cdb) { $toolArgs += @('--cdb', $Cdb) }
+      & (Join-Path $tool 'ThreadSnapshot.exe') @toolArgs
+      if (-not (Test-Path $summary)) { Write-Host "No stacks could be read from $($dump.Name)."; continue }
+      $lines = @(Get-Content $summary)
+      Write-Host "::group::Stacks when the process crashed ($($dump.Name); the dump is not uploaded)"
+      $lines | Write-Host
+      Write-Host '::endgroup::'
+      $at = [array]::IndexOf($lines, '== The thread that crashed')
+      if ($at -ge 0 -and $dump.Name -eq $newest.Name) {
+        $threads += @($lines | Select-Object -Skip $at -First 4 | Select-String 'OS thread 0x[0-9a-f]+ \((\d+)\)' |
+          ForEach-Object { $_.Matches[0].Groups[1].Value })
+      }
     }
   }
 }
+catch { Write-Host "::warning::The stacks of the crashed test process could not be read: $_" }
 
 if (Test-Path $threadLog) {
   $started = @(Get-Content $threadLog)
@@ -108,12 +121,12 @@ if (Test-Path $threadLog) {
 
 # Environment.FailFast prints its message on the line after "Process terminated.".
 $reason = @(for ($i = 0; $i -lt $printed.Count; $i++) {
-    if ($printed[$i] -match 'Assert failure|Unhandled exception|Fatal error|crashed with exit code|Process terminated') {
+    if ($printed[$i] -match $runtimeSays -or $printed[$i] -match $adapterSays) {
       ($printed[$i] -replace '^\[xUnit\.net [\d:.]+\]', '').Trim()
-      if ($printed[$i] -match 'Process terminated\.\s*$' -and $i + 1 -lt $printed.Count) { $printed[$i + 1].Trim() }
+      if ($printed[$i] -match '^Process terminated\.\s*$' -and $i + 1 -lt $printed.Count) { $printed[$i + 1].Trim() }
     }
   }) -join ' '
-if (-not $reason) { $reason = "dotnet test exited $TestExit before the last test ran." }
+if (-not $reason) { $reason = "It printed nothing about why; dotnet test exited $TestExit." }
 
 # A crash after the last test leaves nothing out, and `dotnet test` can still succeed. Say so without
 # failing a run that did all its work.
@@ -121,7 +134,9 @@ if ($finished -and $TestExit -eq 0) {
   Write-Host "::warning::The unit test process crashed after its last test. $reason See the groups above, and #1560."
   exit 0
 }
-$what = if ($finished) { 'after its last test' } else { 'partway, so the tests after that point never ran' }
-Write-Host ("::error::The unit test process crashed $what" +
+$what = if ($finished) { 'crashed after its last test' }
+        elseif ($saysSo -or $dumps.Count -gt 0) { 'crashed partway, so the tests after that point never ran' }
+        else { 'stopped before its last test, so some tests never ran' }
+Write-Host ("::error::The unit test process $what" +
   "$(if ($failed -gt 0) { " ($failed test(s) also failed)" }). $reason See the groups above, and #1560.")
 exit 1

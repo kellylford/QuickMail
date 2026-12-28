@@ -57,8 +57,9 @@ internal sealed partial record CdbThread(string Header, List<string> Frames)
         return threads;
     }
 
-    // "   3  Id: 1198.228c Suspend: 0 Teb: 000000d1`5e2f4000 Unfrozen "real-mouse app thread""
-    [GeneratedRegex("""^[.#\s]*\d+\s+Id: [0-9a-f]+\.(?<tid>[0-9a-f]+) Suspend: .*?(?<name>"[^"]*")?\s*$""")]
+    // "   3  Id: 1198.228c Suspend: 0 Teb: 000000d1`5e2f4000 Unfrozen "real-mouse app thread"". The name can
+    // hold quotes itself: a test thread is named after its test, arguments included.
+    [GeneratedRegex("""^[.#\s]*\d+\s+Id: [0-9a-f]+\.(?<tid>[0-9a-f]+) Suspend: [^"]*(?<name>".*")?\s*$""")]
     private static partial Regex ThreadLine();
 
     // "000000d1`5e6ff8a0 00007ffb`1c2d3e4f     coreclr!FailFastOnAssert+0x11", or "(Inline Function) --------`--------".
