@@ -1,6 +1,6 @@
-# Focus rules: comparison and draft
+# Focus rules, and how other programs compare
 
-Issue #1555. This is a draft. Nothing here is decided until it is marked **Agreed**.
+Issue #1555. Rules 6 to 13 were agreed on 2026-12-28. Rules 1 to 5 are the principles behind them.
 
 The findings are in `focus-map-main-window.md` ("main") and `focus-map-dialogs.md` ("dialogs"). Many of them come from reading the code and are still being checked in the running app.
 
@@ -30,7 +30,7 @@ Sources:
 5. [Keyboard interactions, Windows apps](https://learn.microsoft.com/en-us/windows/apps/design/input/keyboard-interactions)
 6. [Keyboard, Win32 guide](https://learn.microsoft.com/en-us/windows/win32/uxguide/inter-keyboard). Written for Windows 7.
 
-## Draft rules
+## The rules
 
 ### Rules that hold everywhere
 
@@ -40,16 +40,16 @@ Sources:
 4. **The same key does the same thing in every mode.** Where a mode has to differ, the user guide says so.
 5. **The control that gets focus does the talking.** QuickMail adds speech only for what focus can't tell, and says it once.
 
-### Rules that need a decision
+### Rules for particular keys and places
 
 6. **When the reading pane shows a message.** **Agreed 2026-12-28:** only when a message is opened with Enter, as now. Settings and the user guide say so plainly. (main 5, 30, 32)
 7. **Escape goes back one step from where you are.** **Agreed 2026-12-28:** Escape closes the message only from the message, its header fields or its attachments. In the search box it clears the search. In the folder tree, account list, toolbar and status bar it leaves the message open. (main 13)
 8. **Number keys for panes.** **Agreed 2026-12-28:** Ctrl+1 accounts, Ctrl+2 folders, Ctrl+3 message list, Ctrl+4 message, Ctrl+9 status bar, always. Tabs are reached with Ctrl+Tab, the tab strip and the tab list. (main 6, 10, 11, 22, 31)
 9. **F6 stops.** **Agreed 2026-12-28:** F6 goes to the next part from wherever focus is, and the header fields are a stop just before the message, in the main window and in message windows. (main 6, 14, 15, 33)
-10. **Escape with typed work.** Proposed: a window with unsaved typing asks before closing. If only one item is being edited, Escape leaves the edit first. (dialogs 17, 20)
-11. **A key that can't do anything,** such as next message at the last one. Proposed: QuickMail says why in a few words, for its own commands. Unavailable menu items stay silent, as in Windows. (main 21, 22; dialogs 18, 33)
-12. **Finished actions that say nothing,** such as saving to the address book. Proposed: QuickMail says the result once, when moving focus doesn't already make it clear. (main 20, 22; dialogs 29 to 35)
-13. **Arriving in a message.** Proposed: QuickMail adds nothing, and the screen reader reads the message. The Escape hint goes in the user guide. (main 16, 25, 28)
+10. **Escape with typed work.** **Agreed 2026-12-28:** a window with unsaved typing asks whether to save, discard or keep editing. If nothing has changed, it just closes. If only one item is being edited, Escape leaves the edit first. (dialogs 17, 20)
+11. **A key that can't do anything,** such as next message at the last one. **Agreed 2026-12-28:** QuickMail says why in a few words, for its own commands. Arrow keys at the end of a list stay as Windows has them. Unavailable menu items stay silent, as in Windows. (main 21, 22; dialogs 18, 33)
+12. **Finished actions that say nothing,** such as saving to the address book. **Agreed 2026-12-28:** QuickMail says the result once, when moving focus doesn't already make it clear. (main 20, 22; dialogs 29 to 35)
+13. **Arriving in a message.** **Agreed 2026-12-28:** QuickMail adds nothing, and the screen reader reads the message. The Escape hint goes in the user guide. (main 16, 25, 28)
 
 ## How the rules get built
 
