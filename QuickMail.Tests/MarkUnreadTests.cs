@@ -358,7 +358,7 @@ public class MarkUnreadTests
         Assert.Contains("winVm.MarkReadOnOpenAction = _vm.MarkOpened;", source);
         // A body that is not the message's own is neither handed to a window nor kept on a tab.
         Assert.Matches(@"if \(onShow != null && MainViewModel\.IsDetailOf\(onShow, summary\)\)\s*\{\s*winVm\.MessageDetail = onShow;", source);
-        Assert.Matches(@"if \(MainViewModel\.IsDetailOf\(_vm\.MessageDetail, msgTab\.Summary\)\)\s*\{\s*msgTab\.Detail   = _vm\.MessageDetail;", source);
+        Assert.Matches(@"if \(MainViewModel\.IsDetailOf\(detail, msgTab\.Summary\)\)\s*\{\s*msgTab\.Detail   = detail;", source);
     }
 
     // ── What the command acts on ─────────────────────────────────────────────

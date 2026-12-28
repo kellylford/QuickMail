@@ -2381,6 +2381,7 @@ public class MouseClickInputTests
         /// <param name="withManagers">The windows for flags, watched conversations and message list fields can open.</param>
         public AppUnderMouse(bool withCalendar = false, bool withManagers = false)
         {
+            LogService.DebugMode = true;   // for FocusLog
             _withManagers = withManagers;
             _withCalendar = withCalendar;
             // The Application itself stays on the shared host thread (issue #211); only the window
@@ -2480,6 +2481,7 @@ public class MouseClickInputTests
             catch (Exception) { /* getting the loop shut down matters more than closing cleanly */ }
             _dispatcher.InvokeShutdown();
             _thread.Join(Patience);
+            LogService.DebugMode = _debugModeBefore;
             if (_saveFolder is not null && System.IO.Directory.Exists(_saveFolder)) System.IO.Directory.Delete(_saveFolder, recursive: true);
         }
 
@@ -2682,7 +2684,16 @@ public class MouseClickInputTests
             string message;
             try { message = what(); }
             catch (Exception ex) { message = "(the failure message could not be read: " + ex.GetType().Name + ")"; }
-            Assert.Fail($"{message} (waited {seconds}s; the window saw {seen}).");
+            Assert.Fail($"{message} (waited {seconds}s; the window saw {seen}).\nThe last focus changes:\n{FocusLog()}");
+        }
+
+        private readonly bool _debugModeBefore = LogService.DebugMode;
+
+        /// <summary>What the window last logged about focus. The log is the test run's own (see <see cref="TestLogRedirect"/>).</summary>
+        private static string FocusLog()
+        {
+            try { return string.Join("\n", System.IO.File.ReadLines(LogService.LogFilePath).Where(l => l.Contains("[FOCUS]", StringComparison.Ordinal)).TakeLast(50)); }
+            catch (System.IO.IOException ex) { return "the log could not be read: " + ex.Message; }
         }
 
         // -- What the tests assert on -----------------------------------------

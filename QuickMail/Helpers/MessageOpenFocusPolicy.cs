@@ -157,6 +157,7 @@ public static class MessageOpenFocusPolicy
                 result = Parse(await readiness(waitForLoad));
                 if (result == FocusScriptResult.Ready)
                 {
+                    if (!isCurrent()) return result;   // the user can have gone elsewhere while the page answered
                     await focusHost();
                     if (!isCurrent()) return result;
                     result = Parse(await focus(waitForLoad));

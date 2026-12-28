@@ -54,7 +54,8 @@ public class MessageBodyFocusTests
     [InlineData("MessageWindow.xaml.cs")]
     public void EveryMessageWindow_UsesTheRenderTokenScript(string file)
     {
-        var code = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file));
+        var code = View(file);
+        if (file == "MainWindow.xaml.cs") code += View("MainWindow.Focus.cs");
         Assert.Contains("MessageBodyFocus.FocusScriptFor(", code);
         Assert.Contains("MessageBodyFocus.FocusUntilReadyAsync(", code);
         Assert.Contains("MessageBodyHtmlBuilder.WithRenderToken(", code);

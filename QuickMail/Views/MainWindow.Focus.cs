@@ -195,7 +195,8 @@ public partial class MainWindow : IFocusSurface
             Keyboard.Focus(MessageBody);
             await Dispatcher.Yield(DispatcherPriority.Input);
             // Stops quietly if the user moves focus elsewhere while the page arrives.
-            var result = await MessageBodyFocus.FocusUntilReadyAsync(Dispatcher, GoesOn, FocusMessageBodyHost,
+            var result = await MessageBodyFocus.FocusUntilReadyAsync(Dispatcher, GoesOn,
+                () => { if (GoesOn()) FocusMessageBodyHost(); },   // queued, and a key can come first
                 ExecuteInMessageBodyAsync, RenderToken(renderVersion), "Reading pane");
             await Dispatcher.InvokeAsync(() =>
             {
