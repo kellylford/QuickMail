@@ -131,9 +131,9 @@ Every way out of a render must then report one of these:
 |---|---|
 | Navigation completed, or the 4-second limit passed | `RenderReady(version)` |
 | A newer render took over (MW:5114, 5130) | Nothing more. The newer one's `RenderStarted` covers it, and it has to be called |
-| Building or navigating threw | `RenderFailed(version)` |
+| The browser could not start, or building or navigating threw | `RenderFailed(version)` |
 | The message closed (`CloseReadingPane`, MW:5544) | `PageClosed()`, after the message is unavailable and before asking for the list. The window always asks for the list next, on the right row: the director doesn't do it |
-| No render started: the load failed, or the browser isn't ready | `Cancel(the open's request)`, even if the user has moved on since. Something else may be waiting for the same message |
+| No render started: the load failed | `Cancel(the open's request)`, even if the user has moved on since. Something else may be waiting for the same message |
 
 In the main window every render goes through one method, `RenderMessageAsync`, which makes these reports. A theme change waits for its navigation there too.
 
@@ -141,6 +141,8 @@ In the main window every render goes through one method, `RenderMessageAsync`, w
 - **A tab dropped while its message was loading** needs its own `PageClosed`: no message was open, so nothing changes to tell by.
 - **After a tab's message is shown, ask for a Repair.** It covers the list, so it can have taken the place focus was in after the user moved on.
 - **A new page ends a Return into the old one** through `RenderStarted` and `PageClosed`. `NavigationStarting` no longer does.
+- **Waiting for the browser is part of the render.** `RenderStarted` comes before the wait, so F6 and Ctrl+4 wait for the message too. After a start that failed, F6 passes the message by, and Ctrl+4 or opening a message tries again.
+- **Focus on something hidden is nowhere.** WPF leaves it on a covered row for a moment, and a Repair made then found it "in the list".
 - **The tab list is a window, but not a way out of this one.** A message chosen in it can still be loading when it closes, so its opening does not drop a pending Move. What was asked for while another window was active runs on `Activated`, by `WindowActivated`.
 
 **`Enter`**
@@ -216,6 +218,7 @@ The announcement system doesn't change. The prototype must say less than build 5
 | "No message is open." (Ctrl+4) | Result | The same |
 | Main window load failure (VM:7015): existing text, Status becomes Result | Result | Why nothing opened, with Status turned off |
 | Message window load failure (MsgW:611): new. Focus goes to Subject | Result | That the window is empty because of an error |
+| "The message can't be shown. QuickMail could not start its browser.": new | Result | Why the message has no text. Until now it was blank |
 
 **Removed:**
 

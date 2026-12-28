@@ -2295,7 +2295,9 @@ public class MouseClickInputTests
 
     // -- Harness --------------------------------------------------------------
 
-    internal static void Run(Action<AppUnderMouse> test, bool withCalendar = false, bool withManagers = false)
+    /// <param name="startsIn">How messages open when QuickMail starts. In Window mode the reading pane has no browser yet.</param>
+    internal static void Run(Action<AppUnderMouse> test, bool withCalendar = false, bool withManagers = false,
+                             MessageOpenMode startsIn = MessageOpenMode.ReadingPane)
     {
         // A locked screen or a UAC prompt puts the secure desktop in front: input goes there instead,
         // and the test would fail for a reason that has nothing to do with the code.
@@ -2313,7 +2315,7 @@ public class MouseClickInputTests
             // mouse test on "another top-level window is in front" and takes the other windowed
             // classes in this collection with it. One seeding regression, a whole-suite failure that
             // looks nothing like its cause.
-            using var app = new AppUnderMouse(withCalendar, withManagers);
+            using var app = new AppUnderMouse(withCalendar, withManagers, startsIn);
             test(app);
         }
         finally
@@ -2378,9 +2380,13 @@ public class MouseClickInputTests
 
         private readonly bool _withManagers;
 
+        private readonly MessageOpenMode _startsIn;
+
         /// <param name="withManagers">The windows for flags, watched conversations and message list fields can open.</param>
-        public AppUnderMouse(bool withCalendar = false, bool withManagers = false)
+        /// <param name="startsIn">As for <see cref="Run"/>.</param>
+        public AppUnderMouse(bool withCalendar = false, bool withManagers = false, MessageOpenMode startsIn = MessageOpenMode.ReadingPane)
         {
+            _startsIn = startsIn;
             LogService.DebugMode = true;   // for FocusLog
             _withManagers = withManagers;
             _withCalendar = withCalendar;
@@ -2510,6 +2516,7 @@ public class MouseClickInputTests
             // window and a real tray icon.
             var settings = config.Load();
             settings.CloseToTray = false;
+            settings.Windowing.MessageOpenMode = _startsIn;
             config.Save(settings);
 
             _vm = new MainViewModel(imap, accounts, creds, Store, new StubOAuthService(),
@@ -2532,6 +2539,11 @@ public class MouseClickInputTests
                 rowLayoutService: _withManagers ? new StubRowLayoutService() : null,
                 watchService: _withManagers ? new StubWatchService() : null);
             _window.MessageBodyRendered += () => _bodiesRendered++;
+            _window.ReadingPaneStarting = async () =>
+            {
+                _browserStarts++;
+                if (_browserStart is { } held) await held.Task;
+            };
             _window.FocusRequestFinished = (request, outcome) =>
             {
                 if (request.Target == Helpers.Pane.Body && outcome == Helpers.FocusOutcome.Entered) _bodyEntries++;
@@ -2744,6 +2756,26 @@ public class MouseClickInputTests
 
         /// <summary>How many message bodies have finished loading in the reading pane so far.</summary>
         public int BodiesRendered => On(() => _bodiesRendered);
+
+        private int _browserStarts;
+        private TaskCompletionSource? _browserStart;
+
+        /// <summary>How many times the reading pane's browser has started so far, or tried to.</summary>
+        public int BrowserStarts => On(() => _browserStarts);
+
+        /// <summary>Makes the reading pane's browser wait to start until the result is completed. Failed, so is the start.</summary>
+        public TaskCompletionSource HoldTheBrowserStart() => On(() =>
+            _browserStart = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+
+        /// <summary>The next start goes ahead without waiting.</summary>
+        public void LetTheBrowserStart() => On(() => { _browserStart = null; });
+
+        /// <summary>Move to Main Window, in the message window on show.</summary>
+        public void MoveTheMessageToTheMainWindow() => On(() =>
+        {
+            var window = PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).OfType<MessageWindow>().Single();
+            ((MessageWindowViewModel)window.DataContext).MoveToMainWindowCommand.Execute(null);
+        });
 
         private int _bodyEntries;
 
@@ -3619,7 +3651,8 @@ public class MouseClickInputTests
         public SpeechRecorder RecordSpeech()
         {
             var recorder = new SpeechRecorder(_dispatcher);
-            var watching = On(() => recorder.WatchPageAsync(Body.CoreWebView2));
+            // With no browser yet there is no page to say anything in.
+            var watching = On(() => Body.CoreWebView2 is { } core ? recorder.WatchPageAsync(core) : Task.CompletedTask);
             Assert.True(watching.Wait(Patience), "the page could not be listened to.");
             return recorder;
         }

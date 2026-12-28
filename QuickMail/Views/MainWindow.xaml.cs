@@ -116,7 +116,16 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // Window that VM announcements should be raised on instead of this one, set only for the
     // duration of a synchronous call made on another window's behalf. See AnnouncementRequested.
     private UIElement? _announceTarget;
-    private bool _webViewReady;
+
+    /// <summary>The one start of the reading pane's browser that everything needing it waits for (#1554, #1556). Its
+    /// result says whether there is one. Null until it is first needed.</summary>
+    private Task<bool>? _readingPaneStart;
+
+    /// <summary>The reading pane's browser has started and every handler its pages need is attached.</summary>
+    private bool _webViewReady => _readingPaneStart is { IsCompletedSuccessfully: true, Result: true };
+
+    /// <summary>For tests: runs as the browser starts. One that throws is a start that fails.</summary>
+    internal Func<Task>? ReadingPaneStarting { get; set; }
 
     // The last link-menu failure this window put in the status bar, so a later success clears
     // only that and not whatever else has since been reported there.
@@ -368,9 +377,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         vm.OpenAccountSettingsRequested += OpenAccountManagerForAccount;
         // It can come late, after a question answered over another window, so it never pulls focus into a message.
         vm.MessageListFocusRequested += () => { if (_vm.IsMessageListAreaVisible) ReturnFocusToMessageList(); };
-        // Once focus has settled, which is where a screen reader takes it from.
-        vm.MessageLoadFailed += why => Dispatcher.InvokeAsync(
-            () => SayWhereFocusIs(why, AnnouncementCategory.Result), DispatcherPriority.ContextIdle);
+        vm.MessageLoadFailed += SayWhyNoMessage;
         // Never out of another window, such as a reply being written, nor after a move out of a menu or the toolbar.
         vm.MessagePanelFocusRequested += afterMove => Dispatcher.InvokeAsync(() =>
         {
@@ -569,14 +576,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             }
             if (e.PropertyName == nameof(MainViewModel.IsMessageOpen) && !_vm.IsMessageOpen && _webViewReady)
                 MessageBody.CoreWebView2.NavigateToString("<html><body></body></html>");
-
-            // Lazy-initialize the reading pane WebView2 the first time the user switches
-            // away from Window mode (the HWND was intentionally skipped at startup).
-            if (e.PropertyName == nameof(MainViewModel.MessageOpenMode)
-                && _vm.MessageOpenMode != MessageOpenMode.Window
-                && !_webViewReady
-                && _webViewEnvironment != null)
-                _ = InitReadingPaneWebViewAsync();
         };
 
         // Where the user is in a grouped tree, read while the tree still holds the old groups. By the
@@ -2151,30 +2150,15 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         MainMenuBar.IsKeyboardFocusWithinChanged += OnMenuBarFocusWithinChanged;
 
         // Create the WebView2 environment — always needed, shared with MessageWindow instances.
-        try
-        {
-            // ui-probe (#180): an isolated, throwaway user-data folder under the
-            // capture dir — the probe must never write outside its own dirs, and
-            // must not contend with a live QuickMail's shared browser instance.
-            var userDataFolder = (Application.Current as App)?.UiProbe is { } probeOptions
-                ? Path.Combine(probeOptions.CaptureDir, "webview2-data")
-                : Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "QuickMail", "WebView2");
-            _webViewEnvironment = await CoreWebView2Environment.CreateAsync(null, userDataFolder);
-        }
-        catch (Exception ex)
-        {
-            LogService.Log("WebView2 environment creation failed", ex);
-        }
+        await CreateBrowserEnvironmentAsync();
 
         // Initialize the reading pane WebView2 only when it will actually be used.
-        // In Window mode the reading pane is never shown, and creating the browser
+        // In Window mode the reading pane is seldom shown, and creating the browser
         // HWND in the main window lets screen readers enter browse mode for it —
         // causing Down arrow to read message content instead of navigating the list.
-        // Lazy initialization fires when the user switches away from Window mode.
+        // The first message shown here starts it then (RenderMessageAsync).
         if (_vm.MessageOpenMode != MessageOpenMode.Window)
-            await InitReadingPaneWebViewAsync();
+            await StartReadingPaneAsync();
 
         // ui-probe (#180): no update check, no background sync, no startup dialogs —
         // the probe boots offline against the fixture cache, drives to its surface,
@@ -4669,15 +4653,52 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             category: AnnouncementCategory.Result);
     }
 
-    // One-time setup of the reading pane WebView2. Skipped at startup in Window mode;
-    // called lazily the first time the user switches to ReadingPane or Tab mode.
-    private async Task InitReadingPaneWebViewAsync()
+    /// <summary>Creates the browser environment, unless there is one. Without it nothing here or in a message window has a
+    /// browser; the next message to need one tries again.</summary>
+    private async Task CreateBrowserEnvironmentAsync()
     {
-        if (_webViewReady || _webViewEnvironment == null) return;
+        if (_webViewEnvironment is not null) return;
         try
         {
+            // ui-probe (#180): an isolated, throwaway user-data folder under the
+            // capture dir — the probe must never write outside its own dirs, and
+            // must not contend with a live QuickMail's shared browser instance.
+            var userDataFolder = (Application.Current as App)?.UiProbe is { } probeOptions
+                ? Path.Combine(probeOptions.CaptureDir, "webview2-data")
+                : Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "QuickMail", "WebView2");
+            var created = await CoreWebView2Environment.CreateAsync(null, userDataFolder);
+            _webViewEnvironment ??= created;   // a message opened during start-up can have made one as well
+        }
+        catch (Exception ex)
+        {
+            LogService.Log("WebView2 environment creation failed", ex);
+        }
+    }
+
+    /// <summary>
+    /// Starts the reading pane's browser, or joins the start under way. False when it could not start, which the next call
+    /// tries again. Never throws.
+    /// </summary>
+    private Task<bool> StartReadingPaneAsync()
+    {
+        // One that started and then failed is not tried again: its handlers would be attached twice.
+        if (_readingPaneStart is { } start && (!start.IsCompleted || _webViewReady || MessageBody.CoreWebView2 is not null))
+            return start;
+        return _readingPaneStart = InitReadingPaneWebViewAsync();
+    }
+
+    // One-time setup of the reading pane WebView2, for StartReadingPaneAsync only.
+    private async Task<bool> InitReadingPaneWebViewAsync()
+    {
+        var started = false;
+        try
+        {
+            if (ReadingPaneStarting is { } starting) await starting();
+            await CreateBrowserEnvironmentAsync();
+            if (_webViewEnvironment == null) return false;
             await MessageBody.EnsureCoreWebView2Async(_webViewEnvironment);
-            _webViewReady = true;
             // Pictures sent inside a message are served from the message itself (#729).
             _pictureHost = EmbeddedPictureHost.Attach(MessageBody.CoreWebView2, _webViewEnvironment);
 
@@ -4856,6 +4877,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 LogService.Log($"[ERROR] WebView2 ProcessFailed kind={args.ProcessFailedKind} exit={args.ExitCode} reason={args.Reason}");
             };
             _readingPaneHoldsBrowser = true;
+            started = true;
         }
         catch (Exception ex)
         {
@@ -4867,6 +4889,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             _keptBrowser?.Dispose();
             _keptBrowser = null;
         }
+        return started;
     }
 
     /// <summary>
@@ -4915,7 +4938,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <summary>Points WebView2's prefers-color-scheme at the resolved theme's base.</summary>
     private void ApplyWebViewColorScheme()
     {
-        if (!_webViewReady || _themeService is null) return;
+        if (MessageBody.CoreWebView2 is null || _themeService is null) return;
         try
         {
             MessageBody.CoreWebView2.Profile.PreferredColorScheme = _themeService.IsHighContrastActive
@@ -6530,6 +6553,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// </summary>
     private void SayWhereFocusIs(string text) => SayWhereFocusIs(text, AnnouncementCategory.Result);
 
+    /// <summary>Says why a message can't be read, once focus has settled where that leaves it.</summary>
+    private void SayWhyNoMessage(string why) => Dispatcher.InvokeAsync(
+        () => SayWhereFocusIs(why, AnnouncementCategory.Result), DispatcherPriority.ContextIdle);
+
     /// <summary>How a command says its outcome if the user is in the message, or was when they opened the menu or
     /// palette it was chosen from. Null, for the ordinary announcement, anywhere else.</summary>
     private Action<string, AnnouncementCategory>? ReportIfReading() =>
@@ -7472,7 +7499,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 shown = await RenderMessageAsync(detail, sameMessage: false, beforeReady: () =>
                 {
                     mayTake = mayTakeFocus();
-                    if (!mayTake && open is not null) _focus.Cancel(open);
+                    // Asked for from another window, as Move to Main Window does, it waits for this one to be active.
+                    if (!mayTake && open is not null && (IsActive || _tabList is not null)) _focus.Cancel(open);
                 });
             }
         }
@@ -7484,8 +7512,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         // The message covers the list, so it can have taken the place focus was in after the user moved on.
         if (mayTake) _focus.Request(Pane.Body, FocusRequestKind.Repair, "the message covers what had focus");
-        // The message could not be loaded, so the page that had focus has gone and no other took it.
-        if (_vm.MessageDetail == null && mayTakeFocus()) PutLostFocusBack(tabClosed: onATab);
+        // The message could not be loaded or shown, so what had focus has gone and no page took it.
+        if (!shown && mayTakeFocus()) PutLostFocusBack(tabClosed: onATab);
     }
 
     /// <summary>The <see cref="_tabChangedVersion"/> that has finished showing its tab.</summary>

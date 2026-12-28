@@ -89,6 +89,10 @@ public partial class MainWindow : IFocusSurface
         MessageOpen: _vm.IsMessageOpen,
         BodyReady: _webViewReady).IsAvailable(pane);
 
+    /// <summary>As well as the panes there are, a message whose browser is still starting: going to it waits for that.</summary>
+    private bool CanGoTo(Pane pane) =>
+        IsPaneAvailable(pane) || (pane == Pane.Body && _vm.IsMessageOpen && _focus.IsMessageOnItsWay);
+
     private ButtonBase? FirstToolbarStop() =>
         MainToolbar.Items.OfType<ButtonBase>().FirstOrDefault(b => b is { IsVisible: true, IsEnabled: true, Focusable: true });
 
@@ -251,6 +255,18 @@ public partial class MainWindow : IFocusSurface
         }
     }
 
+    /// <summary>Shows a message that is open but has no page, and goes to it.</summary>
+    private async Task ShowOpenMessageAsync(MailMessageDetail detail)
+    {
+        var open = _focus.Request(Pane.Body, FocusRequestKind.Move, "go to a message with no page", FocusWait.Render);
+        var shown = false;
+        try { shown = await RenderMessageAsync(detail, sameMessage: false); }
+        finally
+        {
+            if (!shown) _focus.Cancel(open);
+        }
+    }
+
     /// <summary>
     /// Shows a message in the reading pane, and reports its page to the director, which decides whether focus goes into it.
     /// </summary>
@@ -260,12 +276,22 @@ public partial class MainWindow : IFocusSurface
     private async Task<bool> RenderMessageAsync(MailMessageDetail detail, bool sameMessage, Action? beforeReady = null)
     {
         ReleaseLinkMenuClaim();
-        if (!_webViewReady) return false;
+        // The browser could not start, and that has been said. A change of theme is no reason to try again.
+        if (sameMessage && _readingPaneStart is not { IsCompleted: false } && !_webViewReady) return false;
 
         var renderVersion = Interlocked.Increment(ref _messageBodyRenderVersion);
         _focus.RenderStarted(renderVersion, sameMessage);
         try
         {
+            var hasBrowser = await StartReadingPaneAsync();
+            if (IsOver()) return true;
+            if (!hasBrowser)
+            {
+                _focus.RenderFailed(renderVersion);
+                SayWhyNoMessage("The message can't be shown. QuickMail could not start its browser.");
+                return false;
+            }
+
             var opened = System.Diagnostics.Stopwatch.StartNew();
             // A newly opened message starts with its pictures from the web blocked again.
             if (!sameMessage) _webPictures.OnShowing(detail);
@@ -352,7 +378,7 @@ public partial class MainWindow : IFocusSurface
     {
         if (IsFocusInAMenu)
         {
-            if (!IsPaneAvailable(pane)) return;   // the menu stays open
+            if (!CanGoTo(pane)) return;   // the menu stays open
             _menu = null;
             _paneBeforeBar = null;
             _focus.UserMoved();
@@ -365,7 +391,7 @@ public partial class MainWindow : IFocusSurface
     private void GoToNextPane(bool forward, Pane? pressedIn = null)
     {
         var from = pressedIn ?? (IsFocusInAMenu ? _paneBeforeBar ?? Pane.Nowhere : FocusedPane);
-        GoToPane(FocusRing.Next(from, IsPaneAvailable, forward), forward ? "F6" : "Shift+F6");
+        GoToPane(FocusRing.Next(from, CanGoTo, forward), forward ? "F6" : "Shift+F6");
     }
 
     private void FocusAccountList() => GoToPane(Pane.Accounts, "go to the accounts");
@@ -384,11 +410,13 @@ public partial class MainWindow : IFocusSurface
 
     /// <summary>
     /// Ctrl+4. From inside the message it does nothing: going in again would lose the user's place. While a message loads
-    /// it goes there when it has.
+    /// it goes there when it has. When its browser could not start, this tries again.
     /// </summary>
     private void FocusMessage()
     {
-        if (_vm.IsMessageOpen) GoToPane(Pane.Body, "go to the message");
+        if (_vm.IsMessageOpen && !CanGoTo(Pane.Body) && _vm.MessageDetail is { } detail)
+            ShowOpenMessageAsync(detail).LogFaults("show the open message");
+        else if (_vm.IsMessageOpen) GoToPane(Pane.Body, "go to the message");
         else if (_focus.IsMessageOnItsWay) _focus.Request(Pane.Body, FocusRequestKind.Move, "go to the message");
         else AccessibilityHelper.Announce(this, "No message is open.", interrupt: true, category: AnnouncementCategory.Result);
     }
