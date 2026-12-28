@@ -958,12 +958,13 @@ public class TabCloseInputTests
         return open;
     }
 
-    /// <summary>Goes to the strip with its key and shows its tab with Enter. Ctrl+Tab needs a second tab to go to.</summary>
+    /// <summary>
+    /// Goes on from the list to the strip with F6 and shows its tab with Enter. Ctrl+Tab needs a second tab to go to,
+    /// and with a message selected Ctrl+Shift+T is Create Rule from Message.
+    /// </summary>
     private static void ShowTheOnlyTabFromTheStrip(AppUnderMouse app)
     {
-        OsInput.PressKeyWith(OsInput.VK_T, ctrl: true, shift: true);
-        app.WaitUntil(() => app.FocusedTab is not null, () => "Ctrl+Shift+T did not go to the tab; focus is on " + app.FocusedDescription);
-        app.Settle();
+        app.PressF6To("the tab", () => app.FocusedTab is not null);
         OsInput.PressKey(OsInput.VK_RETURN);
     }
 

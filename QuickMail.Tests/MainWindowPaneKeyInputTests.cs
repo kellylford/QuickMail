@@ -16,6 +16,7 @@ public class MainWindowPaneKeyInputTests
 {
     private const string TheFolderTree = "the folder tree";
     private const string TheTabStrip = "the tab strip";
+    private const string TheStripsHint = "Hint: Ctrl+Tab for next tab, Ctrl+Shift+Tab for previous, Ctrl+W to close.";
 
     // ── F6 ──────────────────────────────────────────────────────────────────
 
@@ -49,7 +50,8 @@ public class MainWindowPaneKeyInputTests
             foreach (var stop in back ? stops.Reverse() : stops)
             {
                 app.PressF6To(stop.Name, stop.Arrived, back);
-                CheckNothingSaid(speech, (back ? "Shift+F6 to " : "F6 to ") + stop.Name);
+                if (stop.Name == TheTabStrip) Assert.Equal(TheStripsHint, Assert.Single(speech.TakeOnceQuiet()).ToString());
+                else CheckNothingSaid(speech, (back ? "Shift+F6 to " : "F6 to ") + stop.Name);
             }
             app.PressF6To("the message", () => app.BodyHasFocus && !app.IsOpeningMessageBody, back);
             speech.TakeOnceQuiet();   // going into the message still says so
@@ -299,14 +301,15 @@ public class MainWindowPaneKeyInputTests
         CheckEscapeDoesNothing("the folder tree", () => app.IsIn(TheFolderTree));
         PressCtrlTo(app, '9', "the status bar", () => app.IsStatusBarFocused);
         CheckEscapeDoesNothing("the status bar", () => app.IsStatusBarFocused);
-        OsInput.PressKeyWith(OsInput.VK_T, ctrl: true, shift: true);
-        app.WaitUntil(() => app.IsIn(TheTabStrip), () => "Ctrl+Shift+T did not go to the strip; focus is on " + app.FocusedDescription);
-        CheckEscapeDoesNothing("the tab strip", () => app.IsIn(TheTabStrip));
         if (mode == MessageOpenMode.ReadingPane)
         {
             PressCtrlTo(app, '3', "the message list", () => app.FocusedMessage is not null);
             CheckEscapeDoesNothing("the message list", () => app.FocusedMessage is not null);
         }
+        else PressCtrlTo(app, '2', "the folder tree", () => app.IsIn(TheFolderTree));
+        app.PressF6To(TheTabStrip, () => app.IsIn(TheTabStrip));
+        speech.TakeOnceQuiet();   // the strip's hint
+        CheckEscapeDoesNothing("the tab strip", () => app.IsIn(TheTabStrip));
 
         // A Windows toolbar gives focus back on Escape, so only the message is checked.
         PressCtrlTo(app, '0', "the toolbar", () => app.IsToolbarFocused);
