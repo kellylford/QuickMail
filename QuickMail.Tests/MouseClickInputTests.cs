@@ -3185,6 +3185,12 @@ public class MouseClickInputTests
         public bool IsAMessageWindowActive => On(() => PresentationSource.CurrentSources.OfType<HwndSource>()
             .Any(s => s.RootVisual is MessageWindow { IsActive: true }));
 
+        /// <summary>A message window's page has the keyboard, and the focus loop that opens it is done.</summary>
+        public bool IsAMessageWindowsBodyOpen => On(() => System.Windows.Input.Keyboard.FocusedElement is null &&
+            PresentationSource.CurrentSources.OfType<HwndSource>().Any(s =>
+                s.RootVisual is MessageWindow { IsActive: true, IsOpeningMessageBody: false } window
+                && window.FindName("MessageBody") is HwndHost body && HostedWindowFocus.IsWithin(body)));
+
         /// <summary>Closes the active tab and moves focus in the same turn, before the next message can have loaded.</summary>
         public void CloseActiveTabAndGoTo(string to)
         {
@@ -3474,6 +3480,15 @@ public class MouseClickInputTests
             var result = On(() => Body.CoreWebView2.ExecuteScriptAsync(script));
             Assert.True(result.Wait(Patience), "the page did not answer.");
             return result.Result;
+        }
+
+        /// <summary>Starts recording what QuickMail says, from its windows and in the main window's message.</summary>
+        public SpeechRecorder RecordSpeech()
+        {
+            var recorder = new SpeechRecorder(_dispatcher);
+            var watching = On(() => recorder.WatchPageAsync(Body.CoreWebView2));
+            Assert.True(watching.Wait(Patience), "the page could not be listened to.");
+            return recorder;
         }
 
         /// <summary>Runs a registered command without waiting for it, for one that opens a modal window.</summary>

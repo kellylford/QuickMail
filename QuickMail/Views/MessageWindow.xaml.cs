@@ -902,6 +902,9 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     /// <summary>The render whose open focus loop is running, if any (#959 review); see <see cref="MessageOpenFocusGate"/>.</summary>
     private readonly MessageOpenFocusGate _openFocus = new();
 
+    /// <summary>For tests: true while the open message's focus loop is still running, as in the main window.</summary>
+    internal bool IsOpeningMessageBody => _openFocus.IsRunning(_renderVersion);
+
     /// <summary>
     /// True while keyboard focus is on the message body or its host. A null focused element counts:
     /// it is what WPF reports while the WebView2's own window holds focus.
