@@ -4956,9 +4956,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// WebView2 already does; see <see cref="KeptBrowser"/> (#1481). Not awaited: a message window
     /// opens the same way whether or not it has started.
     ///
-    /// Called when a message window opens, not when QuickMail starts. Measured with NVDA: in a browser
-    /// that had been running since start-up, the first message was silent 10 times of 10; in one that
-    /// started with the message window, 1 of 7.
+    /// Called as a message window closes, while its own WebView2 still holds the process, and not before.
+    /// Measured with NVDA: when the kept browser had been running since start-up, the first message was
+    /// silent 10 times of 10, against 3 of 19 without it. This way the first message opens in a process
+    /// that nothing else is using, as it always has.
     /// </summary>
     private void KeepBrowserForMessageWindows()
     {
@@ -8152,6 +8153,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             if (vm.IsInMailbox && vm.SelectedMessage is { } showing)
                 _focusGoesToMovedMessage = _vm.OpenMessageTab(showing, vm.MessageDetail);
         };
+        win.Closing += (_, _) => KeepBrowserForMessageWindows();
         win.Closed += (_, _) =>
         {
             _openMessageWindows.Remove(win);
@@ -8204,7 +8206,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         win.Top  = basis.Y + 40 + offset;
 
         win.Show();
-        KeepBrowserForMessageWindows();   // after Show, which starts the window's own browser
         // An email file opened from File Explorer (#939) opens while another program has the foreground.
         if (opened != null) WindowForeground.BringToFront(win);
     }
