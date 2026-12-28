@@ -13,7 +13,7 @@ namespace QuickMail.Tests;
 public class MessageReturnInputTests
 {
     /// <summary>Adds text and two links to the page, and starts noting what takes focus in it.</summary>
-    private const string Prepare =
+    internal const string Prepare =
         "document.body.innerHTML=\"<p>First.</p><p><a href='https://example.com/1'>One</a> <a href='https://example.com/2'>Two</a></p>\";" +
         "document.body.tabIndex=0;document.body.focus();window.seen=[];" +
         "document.addEventListener('focus',e=>seen.push(e.target.tagName),true);";
@@ -138,7 +138,7 @@ public class MessageReturnInputTests
         app.WaitUntil(() => app.IsMainWindowActive, "Escape did not close the window " + command + " opened");
     }
 
-    private static void CheckBackInTheMessage(AppUnderMouse app)
+    internal static void CheckBackInTheMessage(AppUnderMouse app)
     {
         app.WaitUntil(() => app.BodyHasFocus, () => "focus is not in the message; it is on " + app.FocusedDescription);
         // Through the first text once: twice would be read twice.

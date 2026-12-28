@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Threading;
 using QuickMail.Helpers;
 using QuickMail.Models;
@@ -38,9 +39,17 @@ public partial class MainWindow : IFocusSurface
             // Before anything can be called nowhere: WPF reports nothing focused while the page has focus (#672).
             if (IsFocusInThePage) return Pane.Body;
             // A message in a tab covers the list, and WPF takes focus from the hidden row a moment later.
-            return Keyboard.FocusedElement is UIElement { IsVisible: false } ? Pane.Nowhere : PaneOf(Keyboard.FocusedElement);
+            // With the window itself hidden, in the notification area, everything in it is.
+            return IsVisible && Keyboard.FocusedElement is UIElement { IsVisible: false }
+                ? Pane.Nowhere : PaneOf(Keyboard.FocusedElement);
         }
     }
+
+    /// <summary>
+    /// Focus is on nothing the user can use: not in a pane, a menu, or a control outside the panes, as the tutorial's are.
+    /// </summary>
+    private bool IsFocusNowhere =>
+        FocusedPane == Pane.Nowhere && Keyboard.FocusedElement is null or Window or UIElement { IsVisible: false };
 
     /// <summary>
     /// Whether focus is in the message's page. Windows can have given it back to the page while WPF still names the window
@@ -545,19 +554,21 @@ public partial class MainWindow : IFocusSurface
         if (_menu is not { } menu) return;
         _menu = null;
         ReportClosed(menu, newFocus);
+        // A click can close a menu and go nowhere itself, or what had focus can have gone. Behind the click and the command.
+        Dispatcher.InvokeAsync(() => RepairIfNowhere(menu.Target, "a menu has closed"), DispatcherPriority.Background);
     }
 
     /// <summary>
     /// Reports a menu or the palette closed, with focus now on <paramref name="newFocus"/>. Focus on a control other than
-    /// what had it before was put there by a command or a click, and stays. In a window that is not active,
-    /// <see cref="OnActivated"/> gives focus back.
+    /// what had it before was put there by a command or a click, and stays. When a dialog the command opened is up, focus
+    /// is given back once it has closed.
     /// </summary>
     private void ReportClosed(FocusRequest overlay, object? newFocus)
     {
         var pane = FocusedPane;
         var isPlaced = newFocus is not (null or Window) && (pane == Pane.Nowhere || pane != overlay.Target);
         // A Move the command asked for was held until now, and goes ahead.
-        if (!IsActive || (isPlaced && !_focus.HasMoveSince(overlay))) _focus.UserMoved();
+        if (isPlaced && !_focus.HasMoveSince(overlay)) _focus.UserMoved();
         _focus.OverlayClosed(overlay);
     }
 
@@ -589,6 +600,101 @@ public partial class MainWindow : IFocusSurface
             _focus.OverlayClosed(menu);
         }
         _focus.FocusChanged(FocusedPane);
+    }
+
+    // ── Leaving the window, and coming back ─────────────────────────────────
+
+    /// <summary>The pane the user was in when they last left the window. Null until they first do.</summary>
+    private Pane? _paneLeft;
+
+    /// <summary>The window was last activated by a click in its content. See <see cref="ActivatingClick"/>.</summary>
+    private bool _activatedByClick;
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        (PresentationSource.FromVisual(this) as HwndSource)?.AddHook(NoteHowItWasActivated);
+    }
+
+    // Windows sends this before Activated is raised.
+    private IntPtr NoteHowItWasActivated(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == ActivatingClick.ActivateMessage) _activatedByClick = ActivatingClick.IsInContent(hwnd, wParam);
+        return IntPtr.Zero;
+    }
+
+    /// <summary>
+    /// Another window is active. One of QuickMail's own, the tab list included, is not a way out: a message still loading
+    /// takes focus when the user is back. Only <see cref="OnLeftProgram"/> ends that.
+    /// </summary>
+    private void OnDeactivated(object? sender, EventArgs e)
+    {
+        var pane = FocusedPane;
+        _paneLeft = pane == Pane.Nowhere ? _paneBeforeBar ?? pane : pane;
+        if (LogService.DebugMode) LogService.Debug($"[FOCUS] Deactivated, left {_paneLeft} {FocusInfo()}");
+        _focus.WindowDeactivated();
+    }
+
+    /// <summary>
+    /// The user went to another program. Raised by the application, for any of its windows, so this one can have been left
+    /// for a message window some time before.
+    /// </summary>
+    internal void OnLeftProgram(object? sender, EventArgs e) => _focus.LeftProgram();
+
+    /// <summary>
+    /// The window is active again, from another program, another window of QuickMail's, a dialog, or the notification area.
+    /// WPF puts focus back on most controls by itself. It fails for a row that was recycled meanwhile, and a page has to
+    /// report its focus again to be read (#1408).
+    /// </summary>
+    private void OnActivated(object? sender, EventArgs e)
+    {
+        var byClick = _activatedByClick;
+        if (LogService.DebugMode) LogService.Debug($"[FOCUS] Activated, left {_paneLeft}, by a click: {byClick} {FocusInfo()}");
+        if (byClick) _focus.UserMoved();
+        else if (_paneLeft is { } pane and not Pane.Nowhere)
+            _focus.Request(pane, FocusRequestKind.Return, "the window is active again", FocusWait.Activation);
+        // On a later turn, when WPF has put focus back and a click has been counted.
+        Dispatcher.InvokeAsync(() => ComeBack(byClick), DispatcherPriority.Input);
+    }
+
+    private void ComeBack(bool byClick)
+    {
+        // Active for a moment only, while one window handed over to another (#333).
+        if (!IsActive) return;
+        if (_menu is not null) CheckMenuHasClosed();
+        var now = FocusedPane;
+        var isOnItsWay = _focus.IsEntering || _focus.HasPendingMove;
+        // What closed a dialog has put focus somewhere itself.
+        if (!isOnItsWay && now != Pane.Nowhere && now != _paneLeft) _focus.UserMoved();
+        _focus.WindowActivated();
+        if (!byClick && !isOnItsWay) LeaveAnUnselectedRow();
+        if (_paneLeft is { } pane) RepairIfNowhere(pane, "nothing has focus in the window that is active again");
+    }
+
+    /// <summary>
+    /// The selected row can have changed while the window was away, as when its message was deleted from a message window.
+    /// WPF gives focus back to a row all the same.
+    /// </summary>
+    private void LeaveAnUnselectedRow()
+    {
+        if (Keyboard.FocusedElement is System.Windows.Controls.ListViewItem { IsSelected: false }
+            && MessageList.IsKeyboardFocusWithin && MessageList.SelectedItem is not null)
+            ListRowFocus.FocusSelectedRow(MessageList);
+    }
+
+    /// <summary>
+    /// Asks to go back to a pane as a window closes over this one. It waits for this window to be active, and for what
+    /// closing it still has to do, which can ask for something stronger.
+    /// </summary>
+    private void ReturnOnALaterTurn(Pane pane, string reason)
+    {
+        _focus.Request(pane, FocusRequestKind.Return, reason, FocusWait.Activation);
+        Dispatcher.InvokeAsync(_focus.WindowActivated, DispatcherPriority.Input);
+    }
+
+    private void RepairIfNowhere(Pane pane, string reason)
+    {
+        if (IsActive && IsFocusNowhere) _focus.Request(pane, FocusRequestKind.Repair, reason);
     }
 
     // ── Escape ──────────────────────────────────────────────────────────────

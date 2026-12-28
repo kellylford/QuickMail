@@ -114,7 +114,7 @@ public class MessageBodyKeyRelayTests
         Assert.Contains("Dispatcher.InvokeAsync(", handler, StringComparison.Ordinal);
         Assert.Contains("DispatcherPriority.Input", handler, StringComparison.Ordinal);
         Assert.Contains("if (!IsActive) return false;", handler, StringComparison.Ordinal);
-        Assert.Contains("if (!goesOnToAPane && !(mayGiveBack && _vm.IsMessageOpen)) _focus.UserMoved();", handler, StringComparison.Ordinal);
+        Assert.Contains("if (IsActive && !goesOnToAPane && !(mayGiveBack && _vm.IsMessageOpen)) _focus.UserMoved();", handler, StringComparison.Ordinal);
         // Every way it closes is reported, or the director would hold the next move.
         Assert.Contains("_focus.OverlayClosed(overlay);", handler, StringComparison.Ordinal);
         Assert.Contains("_focus.Cancel(overlay);", handler, StringComparison.Ordinal);
@@ -133,27 +133,17 @@ public class MessageBodyKeyRelayTests
     }
 
     [Fact]
-    public void ReactivatingAfterThePalette_LeavesTheReturnToTheMessageAlone()
+    public void WhatAPaletteCommandSaysWaitsForFocusToGoBackToTheMessage()
     {
-        // Closing the palette reactivates the main window, and OnActivated queues a focus return of its own.
-        // Unless it stands aside while the palette puts focus back, the two race, and OnActivated's could undo
-        // where a chosen command put focus.
         var code = Source("MainWindow.xaml.cs");
         var start = code.IndexOf("private void OpenCommandPalette(", StringComparison.Ordinal);
         Assert.True(start >= 0, "OpenCommandPalette is gone.");
         var palette = code[start..code.IndexOf("\n    }", start, StringComparison.Ordinal)];
         var set = palette.IndexOf("_paletteRestoresFocus = true;", StringComparison.Ordinal);
         var shown = palette.IndexOf("palette.ShowModeless();", StringComparison.Ordinal);
-        Assert.True(set >= 0 && shown > set, "The flag must be set before the palette opens: the activation comes while it closes.");
+        Assert.True(set >= 0 && shown > set, "The flag must be set before the palette opens: a command can speak as it closes.");
         Assert.Contains("Dispatcher.InvokeAsync(() => _paletteRestoresFocus = false, DispatcherPriority.Input);",
                         palette, StringComparison.Ordinal);
-
-        var activated = code.IndexOf("private void OnActivated(", StringComparison.Ordinal);
-        Assert.True(activated >= 0, "OnActivated is gone.");
-        var body = code[activated..code.IndexOf("\n    }", activated, StringComparison.Ordinal)];
-        var skip = body.IndexOf("if (_paletteRestoresFocus) return;", StringComparison.Ordinal);
-        var restore = body.IndexOf("ReturnFocusToMessageList()", StringComparison.Ordinal);
-        Assert.True(skip >= 0 && restore > skip, "OnActivated must check the flag before sending focus to the list.");
     }
 
     [Theory]

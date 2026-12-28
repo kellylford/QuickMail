@@ -157,13 +157,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private readonly TypeAheadPrefixTracker _typeAhead = new();
     private int _messageBodyRenderVersion;
 
-    // Tracks which pane (GetFocusedPaneIndex) was active when the window last deactivated
-    // so we can restore focus on re-activation.  -1 = not yet deactivated / unknown.
-    private int _paneIndexBeforeDeactivation = -1;
-
-    // Set while OpenCommandPalette puts focus back into the message body itself, so that OnActivated stands
-    // aside (#676): the palette's return runs after a chosen command, which may have moved focus or closed the
-    // message, and OnActivated's own queued return would race it and could undo where the command put focus.
+    // Set while a palette opened from the message gives focus back to it. What the chosen command says waits for that
+    // (see SayWhereFocusIs). It does not decide where focus goes.
     private bool _paletteRestoresFocus;
 
     // Debounces StatusText announcements so rapid per-folder sync updates ("5 messages",
@@ -363,12 +358,15 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // always created on the UI thread, so this is true.
         var app = Application.Current;
         if (app != null && app.CheckAccess())
+        {
+            app.Deactivated += OnLeftProgram;
             app.SessionEnding += (_, e) =>
             {
                 _explicitExit = true;
                 // A message with nothing unsaved closes without asking while the session ends (#1349).
                 if (!e.Cancel) ComposeWindow.SessionEnding = true;
             };
+        }
         vm.ComposeRequested += OpenComposeWindow;
         vm.SelectAttachmentsForForwardRequested += attachments => ShowForwardAttachmentDialogAsync(attachments, this);
         // With no accounts yet, Manage Accounts would only be an empty list and a disabled form; every
@@ -1146,6 +1144,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         _viewManagerWindow?.Close(); // unowned too (#1307)
         ComponentDispatcher.LeaveThreadModal -= OnLeaveThreadModal;   // a static event would hold this window
         StopWatchingForUserMoves();
+        // The application outlives the window, and can be used only on its own thread.
+        if (Application.Current is { } app && app.CheckAccess()) app.Deactivated -= OnLeftProgram;
         // A DependencyPropertyDescriptor holds its handlers strongly, so the window would never be collected.
         SenderAddressRegionVisibility.RemoveValueChanged(SenderAddressStatusItem, SenderAddressStatusItem_VisibilityChanged);
         UnwireCalendarColumnFit(); // #547: the same, for the calendar list's font descriptors
@@ -2438,7 +2438,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // because WebView2 init steals Win32 focus without WPF tracking it (issue #148).
     // ── Alt from inside the message body ──────────────────────────────────────
 
-    /// <summary>Set when the menu bar was entered by an Alt pressed in the message body, so leaving it goes back there.</summary>
+    /// <summary>
+    /// Set while the menu bar is open after an Alt pressed in the message body. What the chosen command says waits until
+    /// focus is back there. It does not decide where focus goes.
+    /// </summary>
     private bool _menuEnteredFromBody;
 
     /// <summary>
@@ -2484,24 +2487,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     /// <summary>
     /// The menu bar has given focus back, which the director sends on to the message. Cleared a turn later, as what the
-    /// chosen command says waits for that (see <see cref="SayWhereFocusIs(string, AnnouncementCategory)"/>). Behind a
-    /// dialog the command opened, <see cref="ReturnToBodyAfterMenu"/> still needs it.
+    /// chosen command says waits for that (see <see cref="SayWhereFocusIs(string, AnnouncementCategory)"/>).
     /// </summary>
     private void OnMenuBarFocusWithinChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if ((bool)e.NewValue || !_menuEnteredFromBody) return;
-        Dispatcher.InvokeAsync(() => { if (IsActive) _menuEnteredFromBody = false; }, DispatcherPriority.Input);
-    }
-
-    /// <summary>Back to the message once a dialog opened from a menu entered from it has closed.</summary>
-    private void ReturnToBodyAfterMenu()
-    {
-        if (!_menuEnteredFromBody) return;
-        if (!IsActive) return;              // a dialog opened from the menu; OnActivated finishes this
-        _menuEnteredFromBody = false;
-        var focused = Keyboard.FocusedElement;
-        if (_vm.IsMessageOpen && (focused is null || ReferenceEquals(focused, this) || ReferenceEquals(focused, MessageBody)))
-            ReturnFocusToMessageBody();
+        Dispatcher.InvokeAsync(() => _menuEnteredFromBody = false, DispatcherPriority.Input);
     }
 
     private IntPtr OnWmContextMenu(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -2914,20 +2905,18 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // reader, where opened from the message list it did not (#676, found by ear): the modal loop + WebView2 +
         // assistive technology combination CLAUDE.md describes for GrabAddresses, with the same fix.
         //
-        // Closing it reactivates this window, and OnActivated would then queue a focus return of its own, racing
-        // the one below, which has to wait for a chosen command and respect where that command put focus (or the
-        // list, if it closed the message). The flag makes it stand aside until that return has run.
+        // Closing it reactivates this window, which asks to go back to the message as well. That is the same Return, held
+        // until the palette is reported closed below: behind a chosen command, which can have put focus somewhere.
         _paletteRestoresFocus = true;
-        _menuEnteredFromBody = false;   // chosen from a menu: the return to the message is the palette's now
+        _menuEnteredFromBody = false;   // chosen from a menu: what is said waits for the palette now
         var overlay = _focus.OverlayOpened(Pane.Body, "the palette");
         palette.Closed += (_, _) =>
         {
             // Queued at Input priority, behind a chosen command, which the palette queues before it closes. Going
             // back into the WebView2 first would open a dialog with a text box (Go to Folder, New Folder, Save
             // View) straight over a focused message body. While a dialog the command opened is up this window is
-            // not active, so this does nothing; and after a command it leaves focus alone if the command put focus
-            // somewhere of its own. A message the command closed without placing focus gets the message list, as
-            // OnActivated would have given it.
+            // not active, and the return waits until it is; and after a command it leaves focus alone if the command
+            // put focus somewhere of its own. A message the command closed without placing focus gets the message list.
             //
             // A pane the command asked the director for has been held until the palette is reported closed.
             Dispatcher.InvokeAsync(() =>
@@ -2935,7 +2924,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 var mayGiveBack = MayGiveFocusBack();
                 var goesOnToAPane = IsActive && _focus.HasMoveSince(overlay);
                 var toTheList = mayGiveBack && !_vm.IsMessageOpen && !_focus.HasPendingMove;
-                if (!goesOnToAPane && !(mayGiveBack && _vm.IsMessageOpen)) _focus.UserMoved();
+                if (IsActive && !goesOnToAPane && !(mayGiveBack && _vm.IsMessageOpen)) _focus.UserMoved();
                 _focus.OverlayClosed(overlay);
                 // A tab the command went to takes focus itself once it has its message. Sent to the list meanwhile,
                 // focus would stay there, as if the user had gone to it.
@@ -5225,9 +5214,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (_focus.IsEntering) return;
         // Focus going back to where the user was in the page (#1237, #1408).
         if (MessageBody.IsReturningFocus) return;
-        // A menu or the palette entered from the page has closed. Its own return is queued and goes back to where the
-        // user was. This would leave focus on the first text, a link in many newsletters.
-        if (_menuEnteredFromBody || _paletteRestoresFocus) return;
         // Shift+Tab from the account list: the page is already on its last link (see MessageBodyWebView).
         if (MessageBody.IsEnteringFromEnd) return;
 
@@ -5407,7 +5393,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         // Not while another window is active: a message window or the Watched Conversations manager that
         // unwatched a conversation, or wherever the user went during a slow move (#670). Focusing a row here
-        // would pull them back. Reported as landed, so no queued focus move follows either; OnActivated puts
+        // would pull them back. Reported as landed, so no queued focus move follows either; ComeBack puts
         // focus on the list's selection, the survivor, when they come back.
         if (!IsActive) return true;
 
@@ -5478,135 +5464,18 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         Dispatcher.InvokeAsync(() => ListRowFocus.FocusRow(MessageList, idx), DispatcherPriority.Input);
     }
 
-    // Records the active pane when the window loses focus (Alt+Tab away, another window
-    // comes foreground, etc.) so we can restore it when the window is re-activated.
-    private void OnDeactivated(object? sender, EventArgs e)
-    {
-        _paneIndexBeforeDeactivation = GetFocusedPaneIndex();
-        _messageBeforeDeactivation = _vm.IsMessageOpen && _vm.MessageDetail is { } open ? open : null;
-        // IsWithin and the focused window measure whether GetFocus sees the browser's window from this thread (#1237).
-        if (LogService.DebugMode)
-            LogService.Debug($"[FOCUS] Deactivated pane={_paneIndexBeforeDeactivation} bodyFocused={IsMessageBodyFocused} " +
-                             $"inBody={HostedWindowFocus.IsWithin(MessageBody)} getFocus=0x{HostedWindowFocus.FocusedWindow():X} " +
-                             $"host=0x{MessageBody.Handle:X} wpfFocused={Keyboard.FocusedElement?.GetType().Name ?? "null"}");
-        // Held, it would run at some later key: after a menu, say. The tab list is part of this window, and the message
-        // chosen in it can still be loading.
-        if (_focus.HasPendingMove && _tabList is null) _focus.LeftProgram();
-    }
-
-    /// <summary>Which message was open when the window was last deactivated if any. The message, not a key: a folder
-    /// rename changes its folder.</summary>
-    private MailMessageDetail? _messageBeforeDeactivation;
-
-    // Restores keyboard focus when the window re-activates after Alt+Tab, or after a window it opened
-    // closes (any reason the window regains foreground). See ActivationFocusPolicy.
-    //
-    // WPF's built-in focus restoration silently fails for virtualised list containers
-    // (ListViewItem, TreeViewItem) because the container may have been recycled while
-    // the window was inactive.  WPF leaves focus on the Window itself rather than on
-    // the specific item row.  We compensate by explicitly calling ReturnFocusToMessageList,
-    // which is already smart about view-mode and handles empty lists gracefully.
-    //
-    // Focus that was in the message body stays there (#1237): WPF gives the WebView2's window focus
-    // back itself, and the page keeps the element it had focused, the link a new message was opened
-    // from, say. The page still has to report that focus (#1408; see MessageBodyWebView.ReturnFocus).
-    // Sending it on to the list, as this used to, let screen readers hear the link and then the list,
-    // and keep either, so the next Enter could open the link again from what looked like the list. The
-    // list still gets focus when the message the user was in is no longer the one open.
-    //
-    // All other panes (toolbar, account list, folder list, search, status bar) are
-    // plain WPF controls whose focus WPF restores correctly on its own — we leave
-    // those untouched.
-    private void OnActivated(object? sender, EventArgs e)
-    {
-        LogService.Debug($"[FOCUS] Activated lastPane={_paneIndexBeforeDeactivation} {FocusInfo()}");
-        // Asked for while another window was active, from the tab list or a notification. After the returns below, which
-        // put focus back where it was.
-        if (_focus.HasPendingMove) Dispatcher.InvokeAsync(_focus.WindowActivated, DispatcherPriority.Background);
-        if (_paletteRestoresFocus) return;   // OpenCommandPalette is putting focus back into the message (#676)
-        if (_focusGoesToMovedMessage)
-        {
-            _menuEnteredFromBody = false;   // the menu the message window was opened from is long closed
-            return;   // the closed message window's message is on show here
-        }
-        // Before the menu's return, which does nothing when no message is open any more.
-        if (_checkFocusOnActivation)
-        {
-            _checkFocusOnActivation = false;
-            PutLostFocusBack();
-        }
-        if (_menuEnteredFromBody)
-        {
-            // A dialog opened from a menu entered with Alt while reading has closed: back to the message.
-            Dispatcher.InvokeAsync(ReturnToBodyAfterMenu, DispatcherPriority.Input);
-            return;
-        }
-
-        var sameMessage = _messageBeforeDeactivation is { } before
-                          && _vm.MessageDetail is { } now && MainViewModel.IsDetailOf(now, before);
-        var decision = ActivationFocusPolicy.Decide(_paneIndexBeforeDeactivation, _vm.IsMessageOpen, sameMessage);
-        if (LogService.DebugMode)
-            LogService.Debug($"[FOCUS] Activated decision={decision} sameMessage={sameMessage} " +
-                             $"wpfFocused={Keyboard.FocusedElement?.GetType().Name ?? "null"} inBody={HostedWindowFocus.IsWithin(MessageBody)} " +
-                             $"getFocus=0x{HostedWindowFocus.FocusedWindow():X}");
-        switch (decision)
-        {
-            // Re-check IsActive at callback time: a transient activation (e.g. a modeless child of the
-            // Rules Manager closing and briefly bouncing foreground through here) must NOT pull focus
-            // into this window's message list when another window ends up active. Otherwise this
-            // unconditionally steals focus from the Rules Manager's rule list. (#333)
-            case ActivationFocusPolicy.Target.MessagePanel:
-                Dispatcher.InvokeAsync(
-                    () => { if (IsActive) ReturnFocusToMessageList(); },
-                    DispatcherPriority.Input);
-                break;
-
-            // Queued, as the list's is, so WPF's own restore has run when this looks.
-            case ActivationFocusPolicy.Target.MessageBody:
-                Dispatcher.InvokeAsync(() =>
-                {
-                    if (!IsActive || !_vm.IsMessageOpen)
-                    {
-                        LogService.Debug($"[FOCUS] Activated body check skipped active={IsActive} open={_vm.IsMessageOpen}");
-                        return;
-                    }
-                    var focused = Keyboard.FocusedElement;
-                    var inBody = HostedWindowFocus.IsWithin(MessageBody);
-                    var refocus = ActivationFocusPolicy.BodyTakesFocus(focused, this, MessageBody);
-                    // inBody measures whether WPF's own restore put focus back in the page (#1237).
-                    if (LogService.DebugMode)
-                        LogService.Debug($"[FOCUS] Activated body check wpfFocused={focused?.GetType().Name ?? "null"} " +
-                                         $"inBody={inBody} getFocus=0x{HostedWindowFocus.FocusedWindow():X} refocus={refocus}");
-                    if (refocus) ReturnFocusToMessageBody();
-                }, DispatcherPriority.Input);
-                break;
-        }
-    }
-
-    /// <summary>Puts the user back in the message, where they were; see <see cref="MessageBodyWebView.ReturnFocus"/>.
-    /// Not when the director is bringing focus somewhere, or is about to: a message that opens is entered once.</summary>
-    private void ReturnFocusToMessageBody()
-    {
-        if (!_vm.IsMessageOpen || IsMessageStillToOpen || _focus.IsEntering || _focus.HasPendingMove) return;
-        MessageBody.ReturnFocus();
-    }
-
-    /// <summary>See <see cref="TabMessageOpening"/>.</summary>
+    /// <summary>See <see cref="TabMessageOpening"/>. Times what is said, not where focus goes.</summary>
     private bool IsMessageStillToOpen => TabMessageOpening.IsStillToCome(
         tabChangeFinished: _tabShownVersion == _tabChangedVersion,
         tabListIsOpen: _tabList != null,
         shownBehindList: _tabShownVersion != _shownBeforeTheTabList,
         tabChosenInList: _vm.ActiveTab != null && _tabList?.DialogResult == true);
 
-    /// <summary>Set from Move to Main Window until the message's window has closed, so that nothing goes to the list
-    /// meanwhile.</summary>
-    private bool _focusGoesToMovedMessage;
-
     /// <summary>In Tab mode an open message covers the list, so focus for the list goes to the message.</summary>
     private bool FocusMessageIfListIsHidden()
     {
         if (_vm.IsMessageListAreaVisible) return false;
-        if (_webViewReady) ReturnFocusToMessageBody();
+        if (_webViewReady) _focus.Request(Pane.Body, FocusRequestKind.Return, "the message covers the list");
         else FocusLastHeaderField();   // no body to focus yet, as for Shift+Tab from the account list
         return true;
     }
@@ -7520,9 +7389,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <summary>The <see cref="_tabChangedVersion"/> that has finished showing its tab.</summary>
     private int _tabShownVersion;
 
-    /// <summary>Set when focus was left alone because another window was in front: it is looked at on the way back.</summary>
-    private bool _checkFocusOnActivation;
-
     /// <summary>The pane the latest change of tab started from. Focus in any other by the time the message shows was
     /// put there by the user, and stays.</summary>
     private int? _paneToLeave;
@@ -7541,18 +7407,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private bool MayMoveFocus()
     {
         if (_tabList != null) return false;   // OpenTabList moves it afterwards
-        if (!IsActive)
-        {
-            _checkFocusOnActivation = true;
-            return false;
-        }
+        if (!IsActive) return false;          // ComeBack puts it right if what had it has gone
         if (_paneToLeave is not { } from) return true;
-        if (IsMenuOrToolbarFocused())
-        {
-            // A menu gives focus back to what had it before, which the message may have covered.
-            if (InputManager.Current.IsInMenuMode) CheckFocusAfterTheMenu();
-            return false;
-        }
+        if (IsMenuOrToolbarFocused()) return false;   // so does ReportMenuClosed
         // Panes 0 and 4 are the message, its header, or nowhere.
         var now = GetFocusedPaneIndex();
         return now is 0 or 4 || now == from;
@@ -7568,12 +7425,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }, DispatcherPriority.Background);
     }
 
-    private void CheckFocusAfterTheMenu()
-    {
-        InputManager.Current.LeaveMenuMode -= OnLeftMenuCheckFocus;
-        InputManager.Current.LeaveMenuMode += OnLeftMenuCheckFocus;
-    }
-
     /// <summary>
     /// Ask before opening a window over this one, and call the result when it closes: focus goes back to what had
     /// it, or to the message list. For someone reading when they asked, by a key, a menu or the palette, it goes
@@ -7587,12 +7438,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             return () => PutLostFocusBack();
         var previous = Keyboard.FocusedElement;
         return () => (previous is DependencyObject d && GetWindow(d) == this ? previous : MessageList).Focus();
-    }
-
-    private void OnLeftMenuCheckFocus(object? sender, EventArgs e)
-    {
-        InputManager.Current.LeaveMenuMode -= OnLeftMenuCheckFocus;
-        PutLostFocusBack();
     }
 
     /// <summary>Focuses the list a tab gave way to. After a tab closes in a grouped view, on its message's row, or
@@ -7637,14 +7482,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// user can have gone there themselves.</param>
     private void PutLostFocusBack(bool tabClosed = false) => Dispatcher.InvokeAsync(() =>
     {
-        if (!IsActive) return;
-        var lost = Keyboard.FocusedElement switch
-        {
-            // WPF also reports nothing focused while the page has the keyboard.
-            null => !(_vm.IsMessageOpen && HostedWindowFocus.IsWithin(MessageBody)),
-            var focused => focused is Window || (tabClosed && ReferenceEquals(focused, TabStrip)),
-        };
-        if (lost) FocusWhatIsOnShow();
+        if (IsActive && (IsFocusNowhere || (tabClosed && ReferenceEquals(Keyboard.FocusedElement, TabStrip)))) FocusWhatIsOnShow();
     }, DispatcherPriority.Background);
 
     /// <summary>
@@ -7652,7 +7490,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// </summary>
     private void FocusWhatIsOnShow()
     {
-        if (_vm.IsMessageOpen && _webViewReady) ReturnFocusToMessageBody();
+        if (_vm.IsMessageOpen && _webViewReady) _focus.Request(Pane.Body, FocusRequestKind.Return, "what had focus has gone");
         else FocusActiveMessagePanel();
     }
 
@@ -7754,9 +7592,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         // Track that a message window is open so sync guards and commands work (issue 43).
         _vm.IsMessageOpenInWindow = true;
-
-        // Capture the originating message list item for focus restoration on close (issue 46).
-        var originatingIndex = opened == null ? _vm.Messages.IndexOf(summary) : -1;
 
         // Do NOT set Owner = this. Owned windows share the main window's HWND context,
         // which causes screen readers to keep browse mode active for the message window's
@@ -7946,15 +7781,21 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 () => _vm.PrintMessageAsync(winVm.SelectedMessage ?? winVm.MessageDetail, win.SaveUi, SaveReport),
                 DispatcherPriority.Input).Task.Unwrap();
 
+        var movedHere = false;
         var movedMessageIsOnShow = false;
+        var wasActive = false;
         win.MoveToMainWindowRequested += (_, vm) =>
         {
             // The message on show, which Previous and Next may have changed since the window opened.
             if (!vm.IsInMailbox || vm.SelectedMessage is not { } showing) return;
-            _focusGoesToMovedMessage = true;
+            movedHere = true;
             movedMessageIsOnShow = _vm.OpenMessageTab(showing, vm.MessageDetail);
         };
-        win.Closing += (_, _) => { if (win.BrowserHasHadFocus) KeepBrowserForMessageWindows(); };
+        win.Closing += (_, _) =>
+        {
+            wasActive = win.IsActive;
+            if (win.BrowserHasHadFocus) KeepBrowserForMessageWindows();
+        };
         win.Closed += (_, _) =>
         {
             _openMessageWindows.Remove(win);
@@ -7980,30 +7821,16 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 // cannot see would be focus nowhere. Windows gives it to the window underneath instead.
                 if (!IsVisible || WindowState == WindowState.Minimized) return;
             }
-            // Restore focus to the originating message list item (issue 46).
-            Dispatcher.InvokeAsync(() =>
-            {
-                if (_focusGoesToMovedMessage)
-                {
-                    _focusGoesToMovedMessage = false;
-                    if (!movedMessageIsOnShow)
-                    {
-                        // Its tab has asked for focus, and goes to the message as soon as this window is active. The
-                        // list would take it from the page.
-                        Activate();
-                        return;
-                    }
-                    if (_vm.IsMessageOpen)
-                    {
-                        ReturnFocusToMessageBody();
-                        return;
-                    }
-                }
-                FocusActiveMessagePanel();
-                if (originatingIndex >= 0 && originatingIndex < MessageList.Items.Count)
-                    MessageList.ScrollIntoView(MessageList.Items[originatingIndex]);
-            }, System.Windows.Threading.DispatcherPriority.Input);
+            // One that closed behind another window leaves the user where they are.
+            if (!wasActive || _closedForGood) return;
+            if (movedHere) Activate();
+            // To the row it was opened from, which is still selected (issue 46). A message moved here that has to load
+            // has asked for focus already, and that goes first.
+            ReturnOnALaterTurn(movedMessageIsOnShow && _vm.IsMessageOpen ? Pane.Body : Pane.List, "a message window has closed");
         };
+        // Last, so it sees whether the close was cancelled. After a visit to another program, Windows would bring that
+        // one forward.
+        ReturnToOpener.Attach(win, SafeModal.ActiveWindow(), this, () => _closedForGood || _exitInProgress);
 
         // Offset from previous windows so they don't stack exactly. From where this window sits when it
         // is restored: an email file can open while it is minimized, and Left and Top then say nothing
@@ -8021,7 +7848,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private void PromoteTabToWindow(MessageTabViewModel tab)
     {
         _vm.CloseTabMovingToWindow(tab);
-        _checkFocusOnActivation = true;   // the page that had focus closed with the tab
         OpenMessageInNewWindow(tab.Summary, onShow: tab.IsOpening ? null : tab.Detail);
     }
 
@@ -9779,7 +9605,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (!(_vm.IsMessageOpen && IsMessageBodyFocused)) return null;
         DateField.Focus();
-        return ReturnFocusToMessageBody;
+        return () =>
+        {
+            const string reason = "a dialog has closed";
+            // The tab list may go on to show another message. Its Move then goes first, and the page is entered once.
+            if (_tabList is not null) ReturnOnALaterTurn(Pane.Body, reason);
+            else _focus.Request(Pane.Body, FocusRequestKind.Return, reason);
+        };
     }
 
     // Every entry point defers to a fresh dispatcher turn before any dialog opens. A shortcut pressed

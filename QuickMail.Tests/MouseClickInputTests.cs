@@ -3074,6 +3074,134 @@ public class MouseClickInputTests
             Settle();
         }
 
+        /// <summary>
+        /// The same window as <see cref="SwitchToAnotherWindowAndBack"/>, behind this one, which stays under the pointer.
+        /// </summary>
+        /// <param name="comeBack">What the user does to come back, with the other window still active and open.</param>
+        public void ComeBackFromAnotherWindowBy(Action comeBack)
+        {
+            using var shown = new ManualResetEventSlim();
+            Window? other = null;
+            var thread = new Thread(() =>
+            {
+                TestThreadLog.HelperThreadStarting("other window behind");
+                other = new Window { Title = "Other", Width = 200, Height = 120, WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0 };
+                other.Closed += (_, _) => Dispatcher.CurrentDispatcher.InvokeShutdown();
+                other.Show();
+                other.Activate();
+                shown.Set();
+                Dispatcher.Run();
+            }) { IsBackground = true };
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            Assert.True(shown.Wait(TimeSpan.FromSeconds(10)), "the other window was not shown.");
+            try
+            {
+                WaitUntil(() => !IsMainWindowActive, "the other window never took activation");
+                Settle();
+                comeBack();
+                WaitUntil(() => IsMainWindowActive, "the main window did not get activation back");
+                Settle();
+            }
+            finally
+            {
+                other!.Dispatcher.Invoke(other.Close);
+                Assert.True(thread.Join(TimeSpan.FromSeconds(10)), "the other window's thread did not end.");
+            }
+        }
+
+        public void ActivateTheMainWindow() => On(() => _window.Activate());
+
+        /// <summary>
+        /// Leaves for a window of another process, as Alt+Tab does, and comes back. The application reports that the
+        /// program was left when its own thread gets WM_ACTIVATEAPP. This window has a thread of its own here, so the same
+        /// message to this window stands in for that report.
+        /// </summary>
+        public void LeaveForAnotherProgramAndBack(Action? meanwhile = null)
+        {
+            var main = On(() => new WindowInteropHelper(_window).Handle);
+            var timesLeft = 0;
+            HwndSourceHook leaving = (IntPtr _, int message, IntPtr active, IntPtr _, ref bool _) =>
+            {
+                if (message == 0x001C && active == IntPtr.Zero)
+                {
+                    timesLeft++;
+                    _window.OnLeftProgram(null, EventArgs.Empty);
+                }
+                return IntPtr.Zero;
+            };
+            On(() => HwndSource.FromHwnd(main)!.AddHook(leaving));
+            try
+            {
+                using var program = new AnotherProgram();
+                program.TakeForeground();
+                WaitUntil(() => !IsMainWindowActive, "the other program never took activation");
+                Settle();
+                Assert.Equal(1, On(() => timesLeft));
+                meanwhile?.Invoke();
+                Assert.True(OsInput.TakeForeground(main), "the main window did not get the foreground back.");
+                WaitUntil(() => IsMainWindowActive, "the main window did not get activation back");
+                Settle();
+            }
+            finally { On(() => HwndSource.FromHwnd(main)?.RemoveHook(leaving)); }
+        }
+
+        /// <summary>Closes the window to the notification area, and opens it from there.</summary>
+        public void HideInTheNotificationAreaAndRestore()
+        {
+            On(() => { _config.Load().CloseToTray = true; _config.Load().TrayHintShown = true; });
+            try
+            {
+                On(() => _window.Close());
+                WaitUntil(() => On(() => !_window.IsVisible), "closing the window did not hide it");
+                Settle();
+                On(() => _window.RestoreFromTray());
+                Assert.True(OsInput.TakeForeground(On(() => new WindowInteropHelper(_window).Handle)), "the restored window did not get the foreground.");
+                WaitUntil(() => IsMainWindowActive, "the restored window is not active");
+                Settle();
+            }
+            finally { On(() => { _config.Load().CloseToTray = false; }); }
+        }
+
+        /// <summary>A click on the title bar, which is no part of the window's content.</summary>
+        public void ClickTheTitleBar()
+        {
+            var at = On(() => _window.PointToScreen(new Point(_window.ActualWidth / 2, -12)));
+            RealMouse.MoveTo(at);
+            Thread.Sleep(50);
+            Assert.Equal(On(() => new WindowInteropHelper(_window).Handle), RealMouse.TopLevelWindowAt(RealMouse.CursorPosition));
+            RealMouse.PressLeft();
+            RealMouse.ReleaseLeft();
+            Delivered();
+        }
+
+        /// <summary>
+        /// Opens a dialog the way SafeModal does for the active window. SafeModal finds that window through the
+        /// application, which it can't here, as the application has another thread.
+        /// </summary>
+        public void OpenADialogOverTheWindow()
+        {
+            _dispatcher.BeginInvoke(() =>
+            {
+                var dialog = new Window { Title = "Dialog", Width = 200, Height = 120, Owner = _window, Content = new TextBox() };
+                dialog.PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) dialog.Close(); };
+                dialog.Loaded += (_, _) => ((TextBox)dialog.Content).Focus();
+                SafeModal.RunParked(_window, _window.IsActive, dialog.ShowDialog, () => _window.IsActive);
+            });
+            WaitUntil(() => HasOwnedWindow && !IsMainWindowActive, "the dialog did not open");
+            Settle();
+        }
+
+        /// <summary>Closes the window <see cref="TypeInAnotherWindow"/> opened.</summary>
+        public void CloseTheOtherWindow() => On(() => Window.GetWindow(_otherWindowsText!)!.Close());
+
+        /// <summary>Closes the message windows without going to them, as when their message is deleted elsewhere.</summary>
+        public void CloseTheMessageWindows() => On(() =>
+        {
+            foreach (var window in PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).OfType<MessageWindow>().ToList())
+                window.Close();
+        });
+
         /// <summary>Clears Confirm before emptying trash.</summary>
         public void TurnOffTheTrashQuestion() => On(() => { _config.Load().ConfirmEmptyTrash = false; });
 

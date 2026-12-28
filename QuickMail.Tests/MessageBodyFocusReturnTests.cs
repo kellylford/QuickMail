@@ -2,8 +2,6 @@ using System.IO;
 using QuickMail.Helpers;
 using Xunit;
 
-using Target = QuickMail.Helpers.ActivationFocusPolicy.Target;
-
 namespace QuickMail.Tests;
 
 /// <summary>
@@ -85,37 +83,7 @@ public class MessageBodyFocusReturnTests
 
     // ── Activation (#1237) ───────────────────────────────────────────────────
 
-    [Fact]
-    public void FocusThatWasInTheBodyStaysInTheBody() =>
-        Assert.Equal(Target.MessageBody,
-            ActivationFocusPolicy.Decide(ActivationFocusPolicy.MessageBodyPane, isMessageOpen: true, sameMessage: true));
-
-    [Theory]
-    [InlineData(false, false)]   // the message closed while the window was away
-    [InlineData(true, false)]    // another message is open now (the one read was moved or deleted)
-    [InlineData(false, true)]
-    public void FocusThatWasInTheBodyGoesToTheListWhenThatMessageIsNoLongerOpen(bool open, bool same) =>
-        Assert.Equal(Target.MessagePanel,
-            ActivationFocusPolicy.Decide(ActivationFocusPolicy.MessageBodyPane, open, same));
-
-    [Theory]
-    [InlineData(true, true)]
-    [InlineData(false, false)]
-    public void FocusThatWasInTheListGoesBackToTheList(bool open, bool same) =>
-        Assert.Equal(Target.MessagePanel,
-            ActivationFocusPolicy.Decide(ActivationFocusPolicy.MessagePanelPane, open, same));
-
-    /// <summary>The toolbar, accounts, folders, status bar, search, tab strip, or never deactivated: WPF restores those.</summary>
-    [Theory]
-    [InlineData(-1)]
-    [InlineData(0)]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(5)]
-    [InlineData(6)]
-    [InlineData(7)]
-    public void EveryOtherPaneIsLeftToWpf(int pane) =>
-        Assert.Equal(Target.LeaveAlone, ActivationFocusPolicy.Decide(pane, isMessageOpen: true, sameMessage: true));
+    // The main window's return is in ComingBackInputTests. This is the message window's.
 
     /// <summary>WPF reports nothing focused while the page has focus, whoever put it there, and the window when nothing
     /// did. The page is told in each case: it is silent otherwise (#1408).</summary>
@@ -132,19 +100,14 @@ public class MessageBodyFocusReturnTests
     public void FocusOnAnotherControlIsLeftThere() =>
         Assert.False(ActivationFocusPolicy.BodyTakesFocus(OtherControl, Window, Body));
 
+    /// <summary>In the main window only the director's entry goes back into the page, so a return is made once.</summary>
     [Fact]
-    public void OnActivatedAsksThePolicyAndKeepsItsGuards()
+    public void OnlyTheDirectorsEntryReturnsFocusToTheMainWindowsPage()
     {
-        var body = Method(View("MainWindow.xaml.cs"), "private void OnActivated(");
-        var palette = body.IndexOf("if (_paletteRestoresFocus) return;", StringComparison.Ordinal);
-        var menu = body.IndexOf("if (_menuEnteredFromBody)", StringComparison.Ordinal);
-        var decide = body.IndexOf("ActivationFocusPolicy.Decide(_paneIndexBeforeDeactivation", StringComparison.Ordinal);
-        Assert.True(palette >= 0 && menu > palette && decide > menu, "The palette and menu returns must still come first.");
-        // #333: neither queued move pulls focus into this window once another one is active.
-        Assert.Contains("() => { if (IsActive) ReturnFocusToMessageList(); }", body, StringComparison.Ordinal);
-        Assert.Contains("if (!IsActive || !_vm.IsMessageOpen)", body, StringComparison.Ordinal);
-        Assert.Contains("HostedWindowFocus.IsWithin(MessageBody)", body, StringComparison.Ordinal);
-        Assert.Contains("ReturnFocusToMessageBody();", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("MessageBody.ReturnFocus(", View("MainWindow.xaml.cs"), StringComparison.Ordinal);
+        var code = View("MainWindow.Focus.cs");
+        Assert.Contains("MessageBody.ReturnFocus(", Method(code, "private FocusEntry EnterMessageBody("), StringComparison.Ordinal);
+        Assert.Equal(2, code.Split("MessageBody.ReturnFocus(").Length);
     }
 
     /// <summary>
@@ -163,7 +126,6 @@ public class MessageBodyFocusReturnTests
         foreach (var window in new[] { "MainWindow.xaml.cs", "MessageWindow.xaml.cs" })
         {
             var code = View(window);
-            Assert.Contains("MessageBody.ReturnFocus(", Method(code, "private void ReturnFocusToMessageBody("), StringComparison.Ordinal);
             var handler = Method(code, "void MessageBody_GotKeyboardFocus(");
             var guard = handler.IndexOf("if (MessageBody.IsReturningFocus) return;", StringComparison.Ordinal);
             var script = handler.IndexOf(window == "MainWindow.xaml.cs" ? "FocusScriptFor(" : "TryFocusDocumentAsync()", StringComparison.Ordinal);
@@ -178,7 +140,8 @@ public class MessageBodyFocusReturnTests
     public void AMessageATabIsStillToOpenIsNotReturnedTo()
     {
         var code = View("MainWindow.xaml.cs");
-        Assert.Contains("|| IsMessageStillToOpen ||", Method(code, "private void ReturnFocusToMessageBody("), StringComparison.Ordinal);
+        Assert.Contains("if (_tabList is not null) ReturnOnALaterTurn(Pane.Body, reason);",
+            Method(code, "private Action? MoveFocusOutOfMessageBody("), StringComparison.Ordinal);
         // One that loaded behind the list is opened when the list closes, also with nothing changed there.
         var list = Method(code, "private void OpenTabList(");
         Assert.Contains("_shownBeforeTheTabList = _tabShownVersion;", list, StringComparison.Ordinal);
@@ -195,14 +158,6 @@ public class MessageBodyFocusReturnTests
     {
         var close = Method(View("MainWindow.xaml.cs"), "private void CloseTabAndKeepFocus(");
         Assert.Contains("_vm.CloseTab(tab, wasActive || IsMessageStillToOpen ? null : SayWhereFocusIs);", close, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void DeactivationRecordsWhichMessageWasOpen()
-    {
-        var body = Method(View("MainWindow.xaml.cs"), "private void OnDeactivated(");
-        Assert.Contains("_paneIndexBeforeDeactivation = GetFocusedPaneIndex();", body, StringComparison.Ordinal);
-        Assert.Contains("_messageBeforeDeactivation =", body, StringComparison.Ordinal);
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────

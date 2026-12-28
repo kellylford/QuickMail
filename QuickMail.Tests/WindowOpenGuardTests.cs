@@ -745,12 +745,12 @@ public class ComposeOpenCallSiteTests
     /// <summary>After a parked dialog, the user goes back to where they were in the body, as when the window is
     /// activated again (#1408).</summary>
     [Theory]
-    [InlineData("MainWindow.xaml.cs")]
-    [InlineData("MessageWindow.xaml.cs")]
-    public void AfterADialogFocusReturnsToWhereItWasInTheBody(string file)
+    [InlineData("MainWindow.xaml.cs", "_focus.Request(Pane.Body, FocusRequestKind.Return, reason);")]
+    [InlineData("MessageWindow.xaml.cs", "return ReturnFocusToMessageBody;")]
+    public void AfterADialogFocusReturnsToWhereItWasInTheBody(string file, string returns)
     {
         var park = MethodBodyOf(file, "Action?", "MoveFocusOutOfMessageBody");
-        Assert.Contains("return ReturnFocusToMessageBody;", park, StringComparison.Ordinal);
+        Assert.Contains(returns, park, StringComparison.Ordinal);
     }
 
     /// <summary>Message boxes park too: the owned overload runs its box through Run.</summary>

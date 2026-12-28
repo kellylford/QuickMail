@@ -105,7 +105,7 @@ public class MessageOpenInputTests
         app.ReadInTabs([], mode);
         var loading = StartASlowOpen(app, app.Messages[1]);
 
-        app.SwitchToAnotherWindowAndBack();
+        app.LeaveForAnotherProgramAndBack();
         LetItOpen(app, loading);
 
         // In a tab the message covers the row, and focus can't be left there.
