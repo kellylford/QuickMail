@@ -135,6 +135,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private readonly CommandOrigin _origin = new();
     private CoreWebView2Environment? _webViewEnvironment;
 
+    // Keeps message windows in one browser process while the reading pane has none (#1481).
+    private KeptBrowser? _keptBrowser;
+
     /// <summary>Pairs the reading pane's navigations with the links the user activated (#728 review).</summary>
     private readonly LinkActivationGate _linkGate = new();
 
@@ -1121,6 +1124,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // them explicitly on a real main-window close, the same way compose windows are handled.
         foreach (var w in _openMessageWindows.ToList())
             w.Close();
+        _keptBrowser?.Dispose();
         _rulesWindow?.Close(); // unowned (#347), so not auto-closed with the main window
         _renameFolderWindow?.Close(); // unowned too (#1083)
         _viewManagerWindow?.Close(); // unowned too (#1307)
@@ -2150,6 +2154,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Lazy initialization fires when the user switches away from Window mode.
         if (_vm.MessageOpenMode != MessageOpenMode.Window)
             await InitReadingPaneWebViewAsync();
+        else
+            KeepBrowserForMessageWindows();
 
         // ui-probe (#180): no update check, no background sync, no startup dialogs —
         // the probe boots offline against the fixture cache, drives to its surface,
@@ -4835,6 +4841,23 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         {
             LogService.Log("WebView2 reading pane init failed", ex);
         }
+        if (_webViewReady)
+        {
+            // The reading pane's own WebView2 keeps the browser process running from here on.
+            _keptBrowser?.Dispose();
+            _keptBrowser = null;
+        }
+    }
+
+    /// <summary>
+    /// Keeps the browser process message windows share running between them, unless the reading pane's
+    /// WebView2 already does; see <see cref="KeptBrowser"/> (#1481). Not awaited: a message window
+    /// opens the same way whether or not it has started.
+    /// </summary>
+    private void KeepBrowserForMessageWindows()
+    {
+        if (_webViewReady || _closedForGood || _webViewEnvironment is not { } environment) return;
+        _ = (_keptBrowser ??= new KeptBrowser()).StartAsync(environment);
     }
 
     /// <summary>The theme's --qm-* CSS block for reading-pane documents, or null without a theme service.</summary>
@@ -7581,6 +7604,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // which causes screen readers to keep browse mode active for the message window's
         // WebView2 even after the user alt-tabs back to the main window. As an independent
         // window, the AT cleanly exits browse mode when focus leaves the message window.
+        KeepBrowserForMessageWindows();   // again here, in case its process has ended since
         var win = new MessageWindow(winVm, _imap, _localStore, _webViewEnvironment, _themeService, _configService);
         // Ctrl+Shift+W in the message window routes here so the watch list keeps one writer and the
         // main window's rows (and the watched folder, if it is open) update with it.
