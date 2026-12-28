@@ -287,6 +287,31 @@ public class RadioGroupNavigationTests
     }
 
     [StaFact]
+    public void ButtonsAddedAfterTheBehaviourAreWatchedOnceTheGroupLoads()
+    {
+        // XAML sets the behaviour before it adds the buttons, so they are hooked only when the group
+        // loads; that is what lets Row Fields and the Flag Manager re-enable their groups.
+        var panel = new StackPanel();
+        KeyboardNavigation.SetTabNavigation(panel, KeyboardNavigationMode.Once);
+        RadioGroupNavigation.SetSelectionFollowsFocus(panel, true);
+        var buttons = new RadioButton[3];
+        for (var i = 0; i < buttons.Length; i++)
+        {
+            buttons[i] = new RadioButton { GroupName = "Mode", Content = $"Option {i}", IsChecked = i == 0 };
+            panel.Children.Add(buttons[i]);
+        }
+        panel.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+        Assert.Same(buttons[0], TabEntry(panel));
+
+        panel.IsEnabled = false;
+        buttons[2].IsChecked = true;
+        panel.IsEnabled = true;
+
+        Assert.Same(buttons[2], TabEntry(panel));
+        Assert.Same(buttons[2], CtrlTabEntry(panel));
+    }
+
+    [StaFact]
     public void FocusLeavingFromAnUncheckedButtonLeavesTheEntryOnTheCheckedOne()
     {
         // A screen reader's UI Automation SetFocus, or a mouse press dragged off, can rest focus on
