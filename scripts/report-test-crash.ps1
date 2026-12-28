@@ -109,10 +109,10 @@ if (Test-Path $threadLog) {
   $started = @(Get-Content $threadLog)
   Write-Host '::group::Which tests ran on which thread (test-threads.txt has them all)'
   foreach ($id in $threads | Select-Object -Unique) {
-    # Windows reuses thread ids, so the last one listed is the one that matters.
-    $mine = @($started | Where-Object { $_.Contains("`t$id [0x") } | Select-Object -Last 3)
-    Write-Host "Thread $id, which crashed, was last used by:"
-    if ($mine.Count -gt 0) { $mine | ForEach-Object { Write-Host "  $_" } } else { Write-Host '  no test that is listed' }
+    # Windows reuses thread ids, so only the last test to start on this one matters.
+    $mine = @($started | Where-Object { $_.Contains("`t$id [0x") } | Select-Object -Last 1)
+    Write-Host "The last test to start on thread $id, which crashed:"
+    if ($mine.Count -gt 0) { Write-Host "  $($mine[0])" } else { Write-Host '  none is listed' }
   }
   Write-Host 'The last tests to start:'
   $started | Select-Object -Last 10 | ForEach-Object { Write-Host "  $_" }
