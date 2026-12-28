@@ -112,7 +112,12 @@ public class KeptBrowserTests
         {
             SetField(main, "_webViewEnvironment", env);
 
+            // Closed before focus reached the message: a process no screen reader has attached to is not kept.
+            await OpenMessageWindowAsync(main, focus: false);
+            Assert.Null(GetField(main, "_keptBrowser"));
+
             var first = await OpenMessageWindowAsync(main);
+            await UntilAsync(() => KeptProcess(main) == first, "The first message window's process was not kept.");
             Assert.False(await EndsAsync(first, TimeSpan.FromSeconds(5)), "The browser process ended with the first message window.");
             Assert.Equal(first, await OpenMessageWindowAsync(main));
 
@@ -133,8 +138,12 @@ public class KeptBrowserTests
             await UntilAsync(() => GetField(main, "_readingPaneHoldsBrowser") is false, "The crash was never noticed.");
             var second = await OpenMessageWindowAsync(main);
             Assert.NotEqual(first, second);
+            await UntilAsync(() => KeptProcess(main) == second, "The new browser process was not kept.");
             Assert.False(await EndsAsync(second, TimeSpan.FromSeconds(5)), "The new browser process ended with its message window.");
 
+            // With message windows still open, which the main window closes together.
+            Assert.Equal(second, await OpenMessageWindowAsync(main, close: false));
+            Assert.Equal(second, await OpenMessageWindowAsync(main, close: false));
             main.Close();
             Assert.True(await EndsAsync(second, ProcessEnd), "The browser process outlived the main window.");
         }
@@ -159,20 +168,30 @@ public class KeptBrowserTests
             new StubFeatureGate());
     }
 
+    private static uint? KeptProcess(MainWindow main) => (GetField(main, "_keptBrowser") as KeptBrowser)?.ProcessId;
+
     /// <summary>Opens a message in its own window as the main window does, closes it, and returns its browser process.</summary>
-    private static async Task<uint> OpenMessageWindowAsync(MainWindow main)
+    /// <param name="focus">Whether focus reaches the message. Raised by hand, as the WebView2 raises it: a test
+    /// run's window doesn't always get the foreground.</param>
+    private static async Task<uint> OpenMessageWindowAsync(MainWindow main, bool focus = true, bool close = true)
     {
         var message = new MailMessageSummary { Subject = "Hello", MessageId = "<1@example.com>" };
         Method(main, "OpenMessageInNewWindow").Invoke(main, [message, null, null]);
         var open = Assert.IsType<List<MessageWindow>>(GetField(main, "_openMessageWindows"), exactMatch: false);
-        var window = Assert.Single(open);
+        var window = open[^1];
         try
         {
             var body = Assert.IsType<WebView2>(window.FindName("MessageBody"), exactMatch: false);
             await UntilAsync(() => body.CoreWebView2 != null, "The message window's browser never started.");
+            if (focus) body.RaiseEvent(new RoutedEventArgs(UIElement.GotFocusEvent));
             return body.CoreWebView2!.BrowserProcessId;
         }
-        finally { window.Close(); }
+        finally
+        {
+            // The window may have had the foreground and real focus, so this is set rather than assumed.
+            if (!focus) typeof(MessageWindow).GetProperty(nameof(MessageWindow.BrowserHasHadFocus), BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(window, false);
+            if (close) window.Close();
+        }
     }
 
     private static Task InitReadingPaneAsync(MainWindow main) =>

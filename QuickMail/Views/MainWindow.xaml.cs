@@ -4864,7 +4864,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// Called as a message window closes, while its own WebView2 still holds the process, and not before.
     /// Measured with NVDA: when the kept browser had been running since start-up, the first message was
     /// silent 10 times of 10, against 3 of 19 without it. This way the first message opens in a process
-    /// that nothing else is using, as it always has.
+    /// that nothing else is using, as it always has. A window closed before focus reached its message, or
+    /// after its browser crashed, keeps nothing: that process would be another one focus had never been in.
     /// </summary>
     private void KeepBrowserForMessageWindows()
     {
@@ -7806,7 +7807,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             if (vm.IsInMailbox && vm.SelectedMessage is { } showing)
                 _focusGoesToMovedMessage = _vm.OpenMessageTab(showing, vm.MessageDetail);
         };
-        win.Closing += (_, _) => KeepBrowserForMessageWindows();
+        win.Closing += (_, _) => { if (win.BrowserHasHadFocus) KeepBrowserForMessageWindows(); };
         win.Closed += (_, _) =>
         {
             _openMessageWindows.Remove(win);

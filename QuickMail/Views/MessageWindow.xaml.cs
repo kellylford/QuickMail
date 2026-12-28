@@ -57,6 +57,16 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     /// <summary>Follows a folder renamed in the main window (#1083); see <see cref="MessageWindowViewModel.ApplyFolderRename"/>.</summary>
     internal void ApplyFolderRename(FolderRename rename) => _vm.ApplyFolderRename(rename);
 
+    /// <summary>
+    /// True once focus has been in this window's browser, while that browser is running. A screen reader
+    /// attaches to a browser process when focus first goes into it, so only such a process is worth
+    /// keeping for the next message (#1481); see <see cref="KeptBrowser"/>.
+    /// </summary>
+    internal bool BrowserHasHadFocus { get; private set; }
+
+    /// <summary>True once this window's browser process has crashed, which its WebView2 does not recover from.</summary>
+    private bool _browserEnded;
+
     public MessageWindow(
         MessageWindowViewModel vm,
         IMailService imap,
@@ -92,6 +102,9 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             _localRegistry.ApplyUserOverrides(TranslateMainOverrides(_configService.Load().CustomHotkeys));
         // After the commands and the user's keys, so the menus and toolbar show them at once (#849).
         CommandShortcut.SetRegistry(this, _localRegistry);
+
+        // The control raises GotFocus on itself whenever its browser takes focus, however it got there.
+        MessageBody.GotFocus += (_, _) => { if (_webViewReady && !_browserEnded) BrowserHasHadFocus = true; };
 
         Loaded += OnLoaded;
     }
@@ -516,6 +529,15 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             // NavigationStarting, so none of the checks above — and WebView2's default is to save the
             // sender's file, under the sender's name, into Downloads. A message never downloads
             // anything; attachments are saved through QuickMail's own Save. #728 review, third pass.
+            MessageBody.CoreWebView2.ProcessFailed += (_, args) =>
+            {
+                if (args.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
+                {
+                    _browserEnded = true;
+                    BrowserHasHadFocus = false;
+                }
+                LogService.Log($"[ERROR] MessageWindow WebView2 ProcessFailed kind={args.ProcessFailedKind} exit={args.ExitCode} reason={args.Reason}");
+            };
             MessageBody.CoreWebView2.DownloadStarting += (_, args) =>
             {
                 args.Cancel = true;

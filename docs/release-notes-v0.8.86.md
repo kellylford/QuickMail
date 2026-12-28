@@ -11,7 +11,7 @@
 - If another program is using the clipboard when QuickMail finishes copying messages, it says they can be pasted into a folder but not as files. It used to say nothing. (#1511)
 - When QuickMail can't check whether a mail server's certificate has been revoked, it now says so in plain words. Antivirus mail scanning, or a network that blocks the check, may be the cause, and the message says what to try. It used to show a technical error, or say only that you were offline. QuickMail still does not connect in this case. With more than one account, Send and Receive names the accounts that have this problem. The user guide has a new entry about it. (#1503)
 - A group of radio buttons is now entered at the chosen button, by Tab, Shift+Tab, Ctrl+Tab to the group's tab and the group's access key. Before, Ctrl+Tab to the group's tab put focus on the first button, and Tab or the group's access key then came back to it, so an arrow key there could change a saved choice by accident. Message Open Mode in Settings was one such group. (#1531)
-- With messages set to open in their own windows, screen readers read each message when it opens. Before, a message window sometimes opened without being read, and the arrow keys said nothing in it. (#1481)
+- With messages set to open in their own windows, screen readers now read messages much more reliably. A message window often opened without being read, and the arrow keys said nothing in it. The first message you open after starting QuickMail can still be silent. If it is, press Escape and open it again. (#1481)
 
 ## Thank You to Contributors
 
