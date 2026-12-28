@@ -3323,6 +3323,59 @@ public class MouseClickInputTests
 
         // -- The keys that go to a pane, and Escape (#1555) --------------------
 
+        /// <summary>Shows the seeded messages in a grouped view, with the groups built here (see <see cref="ShowConversations"/>).</summary>
+        public void ShowGroups(ViewMode view)
+        {
+            if (view == ViewMode.Conversations) ShowConversations();
+            else On(() =>
+            {
+                _vm.ViewMode = view;
+                var groups = new System.Collections.ObjectModel.ObservableCollection<SenderGroup>(SenderGroupBuilder.Build(_vm.Messages.ToList()));
+                if (view == ViewMode.From) _vm.SenderGroups = groups;
+                else _vm.ToGroups = groups;
+                _window.UpdateLayout();
+            });
+            Settle();
+        }
+
+        /// <summary>Focus is on a row of the grouped view on show.</summary>
+        public bool IsAGroupFocused(ViewMode view) => On(() =>
+            Find<TreeView>(view switch
+            {
+                ViewMode.From => "SenderGroupTree",
+                ViewMode.To => "ToGroupTree",
+                _ => "ConversationTree",
+            }).IsKeyboardFocusWithin && System.Windows.Input.Keyboard.FocusedElement is TreeViewItem);
+
+        /// <summary>
+        /// Leaves the message list with its messages and no rows, as while a reload replaces them, until
+        /// <see cref="MakeRowsAgain"/>. With no template it has no panel to make them in.
+        /// </summary>
+        public void StopMakingRows() => On(() =>
+        {
+            MessageList.Template = null;
+            MessageList.Items.Refresh();
+            _window.UpdateLayout();
+            Assert.True(MessageList.Items.Count > 0 && MessageList.ItemContainerGenerator.ContainerFromIndex(0) is null, "setup: the list still has rows.");
+        });
+
+        public void MakeRowsAgain() => On(() =>
+        {
+            MessageList.ClearValue(Control.TemplateProperty);
+            _window.UpdateLayout();
+        });
+
+        /// <summary>
+        /// The page relays a key while WPF names the window as what has focus, as it can after Windows has given focus back
+        /// to the page.
+        /// </summary>
+        public void RelayFromThePage(string key)
+        {
+            On(() => { System.Windows.Input.Keyboard.Focus(_window); });
+            Assert.True(On(() => ReferenceEquals(System.Windows.Input.Keyboard.FocusedElement, _window)), "setup: focus is on " + FocusedDescription);
+            InThePage("window.chrome.webview.postMessage('" + key + "')");
+        }
+
         /// <summary>The name of the control with focus, such as a header field's, or null.</summary>
         public string? FocusedField => On(() => (System.Windows.Input.Keyboard.FocusedElement as FrameworkElement)?.Name);
 

@@ -354,6 +354,49 @@ public class FocusDirectorTests : FocusDirectorHarness
         Assert.Equal(Entered, OutcomeOf(open));
     }
 
+    /// <summary>
+    /// A menu closes while the message is being rendered again. The page on show is about to go, and can't say when it is
+    /// done: the entry is for the one that takes its place, whichever came first.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AReturnWhileTheMessageIsRenderedAgainIsToTheNewPage(bool returnFirst)
+    {
+        Open(1);
+        Director.RenderReady(1);
+        Director.UserPressedKey();
+        Window.BodyArrivesLater = true;
+        Window.WhereWhileArriving = Pane.Body;
+        if (returnFirst) Director.Request(Pane.Body, Return, "a menu closed");
+        StartPageAgain(2);
+        if (!returnFirst) Director.Request(Pane.Body, Return, "a menu closed");
+
+        Assert.Equal(2, Window.EnteredFor[^1].RenderVersion);
+        Director.RenderReady(2);
+        var entries = Window.Entered.Count;
+        Land();
+        Director.WindowActivated();
+        Assert.Equal(entries, Window.Entered.Count);
+    }
+
+    /// <summary>A click in the page is not reported as a click. Ctrl+3 while the list has no rows yet, then the click: the
+    /// rows, when they come, must not take focus out of the message.</summary>
+    [Fact]
+    public void FocusGoingToThePageEndsAnEntryElsewhere()
+    {
+        Window.ListArrivesLater = true;
+        var list = Director.Request(Pane.List, Move, "Ctrl+3");
+        var entry = Window.EnteredFor[^1];
+        Assert.True(Director.IsStillEntering(entry));
+
+        Window.Where = Pane.Body;
+        Director.FocusChanged(Pane.Body);
+
+        Assert.False(Director.IsStillEntering(entry));
+        Assert.Equal(Superseded, OutcomeOf(list));
+    }
+
     /// <summary>The user went into the page with Tab or a click and read on: coming back keeps their place.</summary>
     [Fact]
     public void AReturnToAPageTheUserWentIntoThemselvesIsNotANewPage()

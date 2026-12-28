@@ -248,6 +248,137 @@ public class MainWindowPaneKeyInputTests
         Assert.Equal("\"A\"", app.InThePage("document.activeElement.tagName"));
     });
 
+    /// <summary>The list itself has focus while it has no rows, so the key is not lost and F6 goes on from there.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void CtrlThreeWhileTheListHasNoRowsGoesToTheListAndF6GoesOn() => MouseClickInputTests.Run(app =>
+    {
+        app.ReadInTabs([], MessageOpenMode.ReadingPane);
+        PressCtrlTo(app, '2', "the folder tree", () => app.IsIn(TheFolderTree));
+        app.StopMakingRows();
+
+        PressCtrlTo(app, '3', "the message list", () => app.IsMessageListItselfFocused);
+
+        app.PressF6To("the status bar", () => app.IsStatusBarFocused);
+        app.MakeRowsAgain();
+        app.Settle();
+        Assert.True(app.IsStatusBarFocused, "the rows took focus from the status bar; it is on " + app.FocusedDescription);
+    });
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void CtrlThreeWhileTheListHasNoRowsEndsOnTheRowWhenItIsMade() => MouseClickInputTests.Run(app =>
+    {
+        app.ReadInTabs([], MessageOpenMode.ReadingPane);
+        PressCtrlTo(app, '2', "the folder tree", () => app.IsIn(TheFolderTree));
+        app.StopMakingRows();
+
+        OsInput.PressCtrlKey('3');
+        app.WaitUntil(() => app.IsMessageListItselfFocused, () => "Ctrl+3 did not go to the list; focus is on " + app.FocusedDescription);
+        app.MakeRowsAgain();
+
+        app.WaitUntil(() => app.FocusedMessage is not null, () => "the row did not take focus; it is on " + app.FocusedDescription);
+        app.Settle();
+        CheckDownMoves(app);
+    });
+
+    /// <summary>A click in the page counts as the user moving on, though Windows gives it to the page alone.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void AClickInTheMessageWhileTheListHasNoRowsKeepsFocusThere() => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, MessageOpenMode.ReadingPane);
+        PressCtrlTo(app, '2', "the folder tree", () => app.IsIn(TheFolderTree));
+        app.StopMakingRows();
+        OsInput.PressCtrlKey('3');
+
+        app.ClickInTheMessageBody();
+        app.MakeRowsAgain();
+        app.Settle();
+
+        Assert.True(app.BodyHasFocus, "the rows took focus from the message; it is on " + app.FocusedDescription);
+        CheckEndReachesThePage(app);
+    });
+
+    /// <summary>The page has the key, so the user is in the message, whatever WPF names.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("escape")]
+    [InlineData("f6")]
+    [InlineData("shift-f6")]
+    public void AKeyRelayedFromThePageCountsAsPressedInTheMessage(string key) => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, MessageOpenMode.ReadingPane);
+
+        app.RelayFromThePage(key);
+
+        app.WaitUntil(() => key switch
+        {
+            "escape" => !app.IsMessageOpen && app.FocusedMessage == app.Messages[1],
+            "f6" => app.IsStatusBarFocused,
+            _ => app.FocusedField == "SubjectField",
+        }, () => key + " from the page went to " + app.FocusedDescription + (app.IsMessageOpen ? ", with the message open" : ""));
+    });
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void AfterAnotherWindowF6GoesOnFromTheMessage() => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, MessageOpenMode.ReadingPane);
+
+        app.SwitchToAnotherWindowAndBack();
+        app.PressF6To("the status bar", () => app.IsStatusBarFocused);
+
+        app.SwitchToAnotherWindowAndBack();
+        app.PressF6To("the message", () => app.BodyHasFocus && !app.IsOpeningMessageBody, back: true);
+        CheckEndReachesThePage(app);
+    });
+
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(ViewMode.Conversations)]
+    [InlineData(ViewMode.From)]
+    [InlineData(ViewMode.To)]
+    public void InAGroupedViewCtrlThreeAndF6GoToItsRows(ViewMode view) => MouseClickInputTests.Run(app =>
+    {
+        app.ReadInTabs([], MessageOpenMode.ReadingPane);
+        app.ShowGroups(view);
+        PressCtrlTo(app, '2', "the folder tree", () => app.IsIn(TheFolderTree));
+
+        PressCtrlTo(app, '3', "the grouped view", () => app.IsAGroupFocused(view));
+        app.PressF6To("the status bar", () => app.IsStatusBarFocused);
+        app.PressF6To("the grouped view", () => app.IsAGroupFocused(view), back: true);
+        app.PressF6To("the folder tree", () => app.IsIn(TheFolderTree), back: true);
+        app.PressF6To("the grouped view", () => app.IsAGroupFocused(view));
+        OsInput.PressKey(OsInput.VK_DOWN);
+        app.Settle();
+        Assert.True(app.IsAGroupFocused(view), "Down went to " + app.FocusedDescription);
+    });
+
+    /// <summary>With messages in windows of their own, the main window has no message to go to.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void InWindowModeTheKeysGoToTheMainWindowsPanes() => MouseClickInputTests.Run(app =>
+    {
+        app.ReadInTabs([], MessageOpenMode.Window);
+        app.FocusMessageRow(app.Messages[1]);
+        app.Settle();
+        using var speech = Listen(app);
+
+        app.PressF6To("the status bar", () => app.IsStatusBarFocused);
+        app.PressF6To("the toolbar", () => app.IsToolbarFocused);
+        PressCtrlTo(app, '1', "the accounts", () => app.FocusedAccount is not null);
+        PressCtrlTo(app, '3', "the message list", () => app.FocusedMessage == app.Messages[1]);
+        CheckNothingSaid(speech, "F6, Ctrl+1 and Ctrl+3");
+        OsInput.PressCtrlKey('4');
+        app.Settle();
+        Assert.Equal("Result: No message is open.", Assert.Single(speech.TakeOnceQuiet()).ToString());
+        OsInput.PressKey(OsInput.VK_ESCAPE);
+        app.Settle();
+        Assert.Equal(app.Messages[1], app.FocusedMessage);
+        CheckDownMoves(app);
+    });
+
     // ── Escape ──────────────────────────────────────────────────────────────
 
     /// <summary>From the message, its fields and its attachments Escape goes back to the list, and a second one does nothing more.</summary>

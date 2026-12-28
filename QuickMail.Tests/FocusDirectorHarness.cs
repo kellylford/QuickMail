@@ -26,6 +26,8 @@ public abstract class FocusDirectorHarness
         public bool BodyArrivesLater { get; set; }
         /// <summary>What the window says has focus until then.</summary>
         public Pane WhereWhileArriving { get; set; } = Pane.Nowhere;
+        /// <summary>The list has focus, and waits for the row to put it on.</summary>
+        public bool ListArrivesLater { get; set; }
         public Action? WhileEntering { get; set; }
 
         public bool IsAvailable(Pane pane) => Showing.Contains(pane);
@@ -35,8 +37,8 @@ public abstract class FocusDirectorHarness
             if (Refusing.Contains(pane)) return FocusEntry.Refused;
             Entered.Add(pane);
             EnteredFor.Add(request);
-            var later = pane == Pane.Body && BodyArrivesLater;
-            Where = later ? WhereWhileArriving : pane;
+            var later = (pane == Pane.Body && BodyArrivesLater) || (pane == Pane.List && ListArrivesLater);
+            Where = later && pane == Pane.Body ? WhereWhileArriving : pane;
             var act = WhileEntering;
             WhileEntering = null;
             act?.Invoke();
