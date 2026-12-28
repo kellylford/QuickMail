@@ -552,30 +552,19 @@ public class TabCloseInputTests
             app.WaitUntil(() => app.IsTabListFocused, () => "setup: the tab list did not open; focus is on " + app.FocusedDescription);
             app.Settle();
 
-            var opened = 0;
-            app.On(() => AccessibilityHelper.AnnouncementObserver = (text, _) =>
-            {
-                if (text == MessageBodyFocus.Label(null)) opened++;   // the messages here come with no subject
-            });
-            try
-            {
-                var rendered = app.BodiesRendered;
-                loading.SetResult();
-                app.WaitUntil(() => app.BodiesRendered > rendered, "the message was not shown");
-                app.Settle();
-                Assert.True(app.IsTabListFocused, "the message took focus out of the tab list; it is on " + app.FocusedDescription);
-                Assert.Equal(0, app.On(() => opened));
-                OsInput.PressKey(OsInput.VK_ESCAPE);
+            var before = app.BodyEntries;
+            var rendered = app.BodiesRendered;
+            loading.SetResult();
+            app.WaitUntil(() => app.BodiesRendered > rendered, "the message was not shown");
+            app.Settle();
+            Assert.True(app.IsTabListFocused, "the message took focus out of the tab list; it is on " + app.FocusedDescription);
+            Assert.Equal(before, app.BodyEntries);
+            OsInput.PressKey(OsInput.VK_ESCAPE);
 
-                if (!goneToTheFolderTree)
-                    app.WaitUntil(() => app.On(() => opened) > 0, () => "the message was not opened; focus is on " + app.FocusedDescription);
-                app.Settle();
-                Assert.Equal(goneToTheFolderTree ? 0 : 1, app.On(() => opened));
-            }
-            finally
-            {
-                app.On(() => AccessibilityHelper.AnnouncementObserver = null);
-            }
+            if (!goneToTheFolderTree)
+                app.WaitUntil(() => app.BodyEntries > before, () => "the message was not opened; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal(before + (goneToTheFolderTree ? 0 : 1), app.BodyEntries);
             if (goneToTheFolderTree)
                 Assert.True(app.IsIn("the folder tree"), "focus was taken from the folder tree; it is on " + app.FocusedDescription);
             else
@@ -604,22 +593,11 @@ public class TabCloseInputTests
             app.Settle();
             Assert.False(app.IsMessageOpen, "setup: the message did not wait.");
 
-            var opened = 0;
-            app.On(() => AccessibilityHelper.AnnouncementObserver = (text, _) =>
-            {
-                if (text == MessageBodyFocus.Label(null)) opened++;   // the messages here come with no subject
-            });
-            try
-            {
-                loading.SetResult();
-                app.WaitUntil(() => app.On(() => opened) > 0, () => "the message was not opened; focus is on " + app.FocusedDescription, seconds: 15);
-                app.Settle();
-                Assert.Equal(1, app.On(() => opened));
-            }
-            finally
-            {
-                app.On(() => AccessibilityHelper.AnnouncementObserver = null);
-            }
+            var before = app.BodyEntries;
+            loading.SetResult();
+            app.WaitUntil(() => app.BodyEntries > before, () => "the message was not opened; focus is on " + app.FocusedDescription, seconds: 15);
+            app.Settle();
+            Assert.Equal(before + 1, app.BodyEntries);
             CheckReading(app, open[2]);
         });
     }

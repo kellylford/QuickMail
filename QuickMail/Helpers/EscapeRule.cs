@@ -30,7 +30,9 @@ public static class EscapeRule
             fillsTab ? EscapeAction.ShowListKeepTab : EscapeAction.CloseMessage,
         // The tab's message is still loading. The list shows until it has, so focus is on a row, or nowhere if the message
         // before it had focus. Going to the list's tab drops the load.
-        Pane.List or Pane.Nowhere when fillsTab && !messageOpen => EscapeAction.ShowListKeepTab,
+        Pane.List when fillsTab && !messageOpen => EscapeAction.ShowListKeepTab,
+        // Or it has loaded and its page has not: it covers the row that had focus, and has not been given focus yet.
+        Pane.Nowhere when fillsTab => EscapeAction.ShowListKeepTab,
         _ => EscapeAction.NotOurs,
     };
 }

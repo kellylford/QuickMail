@@ -348,7 +348,7 @@ public class MarkUnreadTests
         // The windows can't be opened here. What each move hands over decides whether it is opening.
         var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
         Assert.Contains("OpenMessageInNewWindow(tab.Summary, onShow: tab.IsOpening ? null : tab.Detail);", source);
-        Assert.Contains("await _vm.ShowTabMessageAsync(msgTab);", source);
+        Assert.Contains("var load = _vm.ShowTabMessageAsync(msgTab);", source);
         Assert.Contains("_vm.OpenMessageTab(msg, target.OnShow);", source);
         Assert.Contains("OpenMessageInNewWindow(msg, onShow: target.IsOpenMessage ? _vm.MessageDetail : null);", source);
         // Whether it opens in compose instead is the target's to say, not the folder that is open (#1469).

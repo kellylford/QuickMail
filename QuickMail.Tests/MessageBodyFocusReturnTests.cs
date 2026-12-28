@@ -178,7 +178,7 @@ public class MessageBodyFocusReturnTests
     public void AMessageATabIsStillToOpenIsNotReturnedTo()
     {
         var code = View("MainWindow.xaml.cs");
-        Assert.Contains("ReturnFocus(IsMessageStillToOpen ||", Method(code, "private void ReturnFocusToMessageBody("), StringComparison.Ordinal);
+        Assert.Contains("|| IsMessageStillToOpen ||", Method(code, "private void ReturnFocusToMessageBody("), StringComparison.Ordinal);
         // One that loaded behind the list is opened when the list closes, also with nothing changed there.
         var list = Method(code, "private void OpenTabList(");
         Assert.Contains("_shownBeforeTheTabList = _tabShownVersion;", list, StringComparison.Ordinal);

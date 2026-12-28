@@ -109,7 +109,7 @@ public class FocusRulesTests
 
     /// <summary>The second and third columns are Reading pane or Window mode and Tab mode, each with a message on show.</summary>
     [Theory]
-    [InlineData(Pane.Nowhere, EscapeAction.NotOurs, EscapeAction.NotOurs)]
+    [InlineData(Pane.Nowhere, EscapeAction.NotOurs, EscapeAction.ShowListKeepTab)]
     [InlineData(Pane.Toolbar, EscapeAction.NotOurs, EscapeAction.NotOurs)]
     [InlineData(Pane.Accounts, EscapeAction.NotOurs, EscapeAction.NotOurs)]
     [InlineData(Pane.Folders, EscapeAction.NotOurs, EscapeAction.NotOurs)]

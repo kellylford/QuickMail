@@ -135,7 +135,13 @@ Every way out of a render must then report one of these:
 | The message closed (`CloseReadingPane`, MW:5544) | `PageClosed()`, after the message is unavailable and before asking for the list. The window always asks for the list next, on the right row: the director doesn't do it |
 | No render started: the load failed, or the browser isn't ready | `Cancel(the open's request)`, even if the user has moved on since. Something else may be waiting for the same message |
 
-`RerenderReadingPaneAsync` (MW:5020) waits for nothing today. It has to wait for its navigation so that it can report.
+In the main window every render goes through one method, `RenderMessageAsync`, which makes these reports. A theme change waits for its navigation there too.
+
+- **The load starts before the request is made.** It closes the message on show at once, and `PageClosed` would end a request made just before it.
+- **A tab dropped while its message was loading** needs its own `PageClosed`: no message was open, so nothing changes to tell by.
+- **After a tab's message is shown, ask for a Repair.** It covers the list, so it can have taken the place focus was in after the user moved on.
+- **A new page ends a Return into the old one** through `RenderStarted` and `PageClosed`. `NavigationStarting` no longer does.
+- **The tab list is a window, but not a way out of this one.** A message chosen in it can still be loading when it closes, so its opening does not drop a pending Move. What was asked for while another window was active runs on `Activated`, by `WindowActivated`.
 
 **`Enter`**
 
@@ -270,7 +276,7 @@ These points were open in the rules or conflicted with something, and are settle
 
 - **Escape in the message list leaves an open message open.** It closes the message only from the message, its header fields or its attachments. In the search box it clears the search.
 - **Escape elsewhere now reaches Close Search Results and Close Contact Mail Results** (MW:1737, 1763), even with a message open. That fits "one step back", but it is new.
-- **In Tab mode, Escape from the message shows the list and keeps the tab.** It is a documented exception to rule 4.
+- **In Tab mode, Escape from the message shows the list and keeps the tab.** It is a documented exception to rule 4. So does Escape while the tab's message is loading, from the list or from nowhere, and the load is dropped.
 - **Ctrl+3 in Tab mode** shows the list and keeps the tab.
 - **Ctrl+4 while already in the message** does nothing, silently. Entering again would send some screen readers to the top.
 - **Ctrl+number stays out of message windows.**

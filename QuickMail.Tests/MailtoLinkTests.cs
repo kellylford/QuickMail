@@ -919,7 +919,8 @@ public class MailtoLinkTests
     /// The only other navigation is the reading pane's blank page, which has no links.
     /// </summary>
     [Theory]
-    [InlineData("QuickMail/Views/MainWindow.xaml.cs", 2)]
+    [InlineData("QuickMail/Views/MainWindow.Focus.cs", 1)]
+    [InlineData("QuickMail/Views/MainWindow.xaml.cs", 0)]
     [InlineData("QuickMail/Views/MessageWindow.xaml.cs", 3)]
     public void EveryBodyNavigation_RecordsWhichMessageItsPageShows(string file, int navigations)
     {

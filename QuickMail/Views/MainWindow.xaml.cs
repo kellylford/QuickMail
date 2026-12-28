@@ -368,6 +368,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         vm.OpenAccountSettingsRequested += OpenAccountManagerForAccount;
         // It can come late, after a question answered over another window, so it never pulls focus into a message.
         vm.MessageListFocusRequested += () => { if (_vm.IsMessageListAreaVisible) ReturnFocusToMessageList(); };
+        // Once focus has settled, which is where a screen reader takes it from.
+        vm.MessageLoadFailed += why => Dispatcher.InvokeAsync(
+            () => SayWhereFocusIs(why, AnnouncementCategory.Result), DispatcherPriority.ContextIdle);
         // Never out of another window, such as a reply being written, nor after a move out of a menu or the toolbar.
         vm.MessagePanelFocusRequested += afterMove => Dispatcher.InvokeAsync(() =>
         {
@@ -1115,9 +1118,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 break;
 
             default: // ReadingPane
-                await _vm.SelectMessageCommand.ExecuteAsync(summary);
-                if (_vm.IsMessageOpen && _vm.MessageDetail != null)
-                    await ShowMessageBodyAsync(_vm.MessageDetail);
+                await OpenInReadingPaneAsync(summary);
                 break;
         }
     }
@@ -4813,10 +4814,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 if (string.IsNullOrEmpty(uri) ||
                     uri.StartsWith("about:", StringComparison.OrdinalIgnoreCase) ||
                     uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
-                {
-                    FinishReturnToThePage(null);   // the script goes with the page it runs in
                     return;
-                }
                 args.Cancel = true;
                 // Only a navigation the USER started leaves the message: a link they activated. One the
                 // document starts by itself — a <meta> refresh — is cancelled and goes nowhere. Handing
@@ -4911,7 +4909,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         AccessibilityHelper.Announce(this, text, category: AnnouncementCategory.Status);
 
         ApplyWebViewColorScheme();
-        _ = RerenderReadingPaneAsync();
+        RerenderReadingPane();
     }
 
     /// <summary>Points WebView2's prefers-color-scheme at the resolved theme's base.</summary>
@@ -4933,27 +4931,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     }
 
     /// <summary>
-    /// Re-renders the currently open message with fresh theme CSS, without the
-    /// focus handoff that ShowMessageBodyAsync performs (theme switching must
-    /// never move focus). Scroll position resets — accepted; theme changes are rare.
+    /// Re-renders the currently open message with fresh theme CSS. Focus stays where it is, and goes back to the
+    /// message if it was there. Scroll position resets — accepted; theme changes are rare.
     /// </summary>
-    private async Task RerenderReadingPaneAsync()
+    private void RerenderReadingPane()
     {
-        ReleaseLinkMenuClaim();
-        if (!_webViewReady || !_vm.IsMessageOpen || _vm.MessageDetail is null) return;
-
-        // Invalidate any in-flight render so its deferred focus logic bails out.
-        var renderVersion = Interlocked.Increment(ref _messageBodyRenderVersion);
-        var detail   = _vm.MessageDetail;
-        var themeCss = BuildReadingPaneThemeCss();
-        var plainText = _vm.ReadAsPlainText;
-        var html = await BuildMessageDocumentAsync(detail, themeCss, plainText, renderVersion);
-        if (renderVersion != _messageBodyRenderVersion) return;
-
-        // Through the helper like every body, so the page's token names the message it shows (the
-        // navigation stops the old page first, as the Stop here used to). Nothing waits for it.
-        using var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "RerenderReadingPane",
-                                                              _rendered, detail);
+        if (_vm.IsMessageOpen && _vm.MessageDetail is { } detail)
+            RenderMessageAsync(detail, sameMessage: true).LogFaults("render the open message again");
     }
 
     /// <summary>The token a reading-pane document of render <paramref name="renderVersion"/> carries (#959).</summary>
@@ -5008,144 +4992,26 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         else
         {
             _webPictures.Allow(detail);
-            _ = RerenderReadingPaneAsync();
+            RerenderReadingPane();
             text = "Loading pictures.";
         }
         AccessibilityHelper.Announce(this, text, interrupt: true, category: AnnouncementCategory.Result);
     }
 
-    // Render the message body in the browser and move focus into it, unless focus is to stay where it is
-    private async Task ShowMessageBodyAsync(MailMessageDetail detail, Func<bool>? mayTakeFocus = null)
-    {
-        ReleaseLinkMenuClaim();
-        if (!_webViewReady) return;
-
-        var renderVersion = Interlocked.Increment(ref _messageBodyRenderVersion);
-        var opened = System.Diagnostics.Stopwatch.StartNew();
-        var themeCss = BuildReadingPaneThemeCss();
-        var plainText = _vm.ReadAsPlainText;
-        // A newly opened message starts with its pictures from the web blocked again.
-        _webPictures.OnShowing(detail);
-        // The builder prepends the calendar invite event card when this message is an invitation.
-        var html = await BuildMessageDocumentAsync(detail, themeCss, plainText, renderVersion);
-        if (renderVersion != _messageBodyRenderVersion)
-            return;
-
-        // Wait for this render's own navigation to finish before focusing, so the screen reader gets
-        // a document that has finished loading — but never past the grace period: the pictures no
-        // longer hold the load (they are lazy, and their wait is bounded), and focus then retries
-        // until the page on show carries this render's token (#959).
-        LogService.Debug($"[FOCUS] Reading pane: UID {detail.MessageId}, render {renderVersion}, document built in {opened.ElapsedMilliseconds} ms.");
-        using var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "ShowMessageBody",
-                                                              _rendered, detail);
-        var completed = await navigation.WaitAsync(MessageOpenFocusPolicy.LoadGrace);
-        if (!completed)
-            LogService.Log($"ShowMessageBody: WebView navigation timed out for UID {detail.MessageId}");
-
-        if (renderVersion != _messageBodyRenderVersion)
-            return;
-
-        // Debug screenshot capture (#175): the rendered reading pane is the surface
-        // PrintWindow exists for. Deferred to ApplicationIdle because WebView2
-        // presents its frame after NavigationCompleted — a synchronous capture can
-        // still show the previous document. Skipped on timeout: the page may never
-        // have rendered. No-op unless /debug and the session toggle are on.
-        if (completed)
-            _ = Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
-            {
-                // A newer render may have started before idle — skip rather than
-                // save the next message's pixels under this message's label.
-                if (renderVersion != _messageBodyRenderVersion) return;
-                (Application.Current as App)?.ScreenshotCapture?.Capture(this, $"ReadingPane-{detail.Subject}");
-                MessageBodyRendered?.Invoke();
-            });
-
-        if (mayTakeFocus?.Invoke() != false) await FocusMessageBodyAsync(renderVersion, detail.Subject);
-    }
-
-    /// <param name="pageHasFocus">Focus is in the page already, put back there by a dialog that closed. Sent in
-    /// again first, a screen reader hears the page arrive twice. The last step still runs: it moves focus from the
-    /// first text to the body, which Ctrl+A needs (see <see cref="MessageBodyFocus"/>).</param>
-    /// <param name="entry">The director's entry, when a key asked to go in: focus goes in before this returns, and the
-    /// end of the loop is the end of the entry. Null for a message that opens.</param>
-    private async Task FocusMessageBodyAsync(int renderVersion, string? subject, bool pageHasFocus = false, FocusRequest? entry = null)
-    {
-        if (renderVersion != _messageBodyRenderVersion || !_webViewReady || !_vm.IsMessageOpen)
-            return;
-
-        // F6 back into the body while this render is still opening: the loop already running brings
-        // focus in and announces; a second loop would announce twice (#959 review).
-        if (entry is not null) _loopEntry = (renderVersion, entry);
-        if (!_openFocus.TryBegin(renderVersion))
+    /// <summary>
+    /// Debug screenshot capture (#175): the rendered reading pane is the surface PrintWindow exists for. Deferred to
+    /// ApplicationIdle because WebView2 presents its frame after NavigationCompleted — a synchronous capture can still
+    /// show the previous document. No-op unless /debug and the session toggle are on.
+    /// </summary>
+    private void QueueScreenshot(MailMessageDetail detail, int renderVersion) =>
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
         {
-            if (!pageHasFocus) FocusMessageBodyHost();
-            return;
-        }
-        // A second attempt sends focus in whatever was said: the first found it was not there.
-        var sendFocusIn = !pageHasFocus;
-        void FocusHost()
-        {
-            if (sendFocusIn) FocusMessageBodyHost();
-            sendFocusIn = true;
-        }
-        try
-        {
-            void TakeFocus()
-            {
-                if (!_vm.IsMessageOpen) return;
-                MessageBody.Focus();
-                Keyboard.Focus(MessageBody);
-            }
-            if (entry is not null)
-            {
-                // Now, so that a second F6 goes on from the message. Another pane's key ends the loop by taking focus.
-                TakeFocus();
-                await Dispatcher.Yield(DispatcherPriority.Input);
-            }
-            else if (!pageHasFocus) await Dispatcher.InvokeAsync(TakeFocus, DispatcherPriority.Input);
-
-            var focusLabel = MessageBodyFocus.Label(subject);
-            // Stops quietly if the user moves focus elsewhere while the page arrives.
-            var result = await MessageBodyFocus.FocusUntilReadyAsync(
-                Dispatcher,
-                () => renderVersion == _messageBodyRenderVersion && _vm.IsMessageOpen && MessageBodyHoldsFocus,
-                FocusHost,
-                ExecuteInMessageBodyAsync,
-                RenderToken(renderVersion),
-                "FocusMessageBody");
-
-            if (renderVersion != _messageBodyRenderVersion || !_vm.IsMessageOpen)
-                return;
-
-            await Dispatcher.InvokeAsync(() =>
-            {
-                if (!_vm.IsMessageOpen) return;
-                // Not into another message's page, and not pulling back a user who moved on.
-                if (!MessageOpenFocusPolicy.ShouldFinish(result, MessageBodyHoldsFocus)) return;
-                FocusMessageBodyHost();
-                AccessibilityHelper.Announce(this, focusLabel, interrupt: true, category: AnnouncementCategory.Result);
-                AccessibilityHelper.Announce(this, "Press Escape to return to message list.", interrupt: false, category: AnnouncementCategory.Hint);
-            }, DispatcherPriority.Input);
-        }
-        finally
-        {
-            _openFocus.End(renderVersion);
-            if (_loopEntry is { } running && running.Render == renderVersion)
-            {
-                _loopEntry = null;
-                FinishEntry(running.Entry, Pane.Body);
-            }
-        }
-    }
-
-    /// <summary>The director's entry that the focus loop of this render is bringing in; a later one joins the loop.</summary>
-    private (int Render, FocusRequest Entry)? _loopEntry;
-
-    /// <summary>The render whose open focus loop is running, if any (#959 review); see <see cref="MessageOpenFocusGate"/>.</summary>
-    private readonly MessageOpenFocusGate _openFocus = new();
-
-    /// <summary>For tests: true while the open message's focus loop is still running.</summary>
-    internal bool IsOpeningMessageBody => _openFocus.IsRunning(_messageBodyRenderVersion);
+            // A newer render may have started before idle — skip rather than
+            // save the next message's pixels under this message's label.
+            if (renderVersion != _messageBodyRenderVersion) return;
+            (Application.Current as App)?.ScreenshotCapture?.Capture(this, $"ReadingPane-{detail.Subject}");
+            MessageBodyRendered?.Invoke();
+        });
 
     /// <summary>
     /// True while keyboard focus is on the message body or its host. A null focused element counts:
@@ -5331,9 +5197,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // puts the browser on its first focusable element without giving the host keyboard focus.
     private async void MessageBody_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
-        // While a message is opening, its own focus loop raised this (moving focus to the host) and
-        // decides when the page is ready; focusing it here would land in a page still loading (#959).
-        if (_openFocus.IsRunning(_messageBodyRenderVersion)) return;
+        // The director's entry raised this, moving focus to the host, and decides when the page is ready;
+        // focusing it here would land in a page still loading (#959).
+        if (_focus.IsEntering) return;
         // Focus going back to where the user was in the page (#1237, #1408).
         if (MessageBody.IsReturningFocus) return;
         // A menu or the palette entered from the page has closed. Its own return is queued and goes back to where the
@@ -5600,8 +5466,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             LogService.Debug($"[FOCUS] Deactivated pane={_paneIndexBeforeDeactivation} bodyFocused={IsMessageBodyFocused} " +
                              $"inBody={HostedWindowFocus.IsWithin(MessageBody)} getFocus=0x{HostedWindowFocus.FocusedWindow():X} " +
                              $"host=0x{MessageBody.Handle:X} wpfFocused={Keyboard.FocusedElement?.GetType().Name ?? "null"}");
-        // Held, it would run at some later key: after a menu, say.
-        if (_focus.HasPendingMove) _focus.LeftProgram();
+        // Held, it would run at some later key: after a menu, say. The tab list is part of this window, and the message
+        // chosen in it can still be loading.
+        if (_focus.HasPendingMove && _tabList is null) _focus.LeftProgram();
     }
 
     /// <summary>Which message was open when the window was last deactivated if any. The message, not a key: a folder
@@ -5630,6 +5497,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private void OnActivated(object? sender, EventArgs e)
     {
         LogService.Debug($"[FOCUS] Activated lastPane={_paneIndexBeforeDeactivation} {FocusInfo()}");
+        // Asked for while another window was active, from the tab list or a notification. After the returns below, which
+        // put focus back where it was.
+        if (_focus.HasPendingMove) Dispatcher.InvokeAsync(_focus.WindowActivated, DispatcherPriority.Background);
         if (_paletteRestoresFocus) return;   // OpenCommandPalette is putting focus back into the message (#676)
         if (_focusGoesToMovedMessage)
         {
@@ -5691,16 +5561,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     }
 
     /// <summary>Puts the user back in the message, where they were; see <see cref="MessageBodyWebView.ReturnFocus"/>.
-    /// Not <see cref="FocusMessageBodyHost"/>, which is for a message that opens: it goes to the top.</summary>
-    /// <param name="entry">The director's entry, for the page to name when it is done.</param>
-    private void ReturnFocusToMessageBody(string? entry)
+    /// Not when the director is bringing focus somewhere, or is about to: a message that opens is entered once.</summary>
+    private void ReturnFocusToMessageBody()
     {
-        if (!_vm.IsMessageOpen) return;
-        MessageBody.ReturnFocus(IsMessageStillToOpen || _openFocus.IsRunning(_messageBodyRenderVersion), entry,
-            () => FinishReturnToThePage(null));
+        if (!_vm.IsMessageOpen || IsMessageStillToOpen || _focus.IsEntering || _focus.HasPendingMove) return;
+        MessageBody.ReturnFocus();
     }
-
-    private void ReturnFocusToMessageBody() => ReturnFocusToMessageBody(null);
 
     /// <summary>See <see cref="TabMessageOpening"/>.</summary>
     private bool IsMessageStillToOpen => TabMessageOpening.IsStillToCome(
@@ -5908,7 +5774,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         cfg.ReadAsPlainText = !cfg.ReadAsPlainText;
         _configService.Save(cfg);
         _vm.ReadAsPlainText = cfg.ReadAsPlainText;
-        _ = RerenderReadingPaneAsync();
+        RerenderReadingPane();
         var msg = cfg.ReadAsPlainText ? "Plain text view on." : "Plain text view off.";
         AccessibilityHelper.Announce(this, msg, interrupt: true, category: AnnouncementCategory.Result);
     }
@@ -7453,9 +7319,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 break;
 
             default: // ReadingPane
-                await _vm.SelectMessageCommand.ExecuteAsync(summary);
-                if (_vm.IsMessageOpen && _vm.MessageDetail != null)
-                    await ShowMessageBodyAsync(_vm.MessageDetail);
+                await OpenInReadingPaneAsync(summary);
                 break;
         }
     }
@@ -7540,6 +7404,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         {
             // The last message tab has closed in reading-pane mode.
             _vm.IsMessageOpen = false;
+            _focus.PageClosed();   // no change to tell by, when its message was still loading
             if (MayTakeFocus()) FocusListShownForTab();
             _tabShownVersion = version;
             return;
@@ -7550,6 +7415,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         {
             _vm.IsMessageOpen = false;
             _vm.MessageDetail = null;
+            _focus.PageClosed();   // as above
             // Back to a list that is showing the calendar: the message tab's email is not in it (#1014).
             if (_vm.IsCalendarView) _vm.SelectedMessage = null;
             if (MayTakeFocus()) FocusListShownForTab();
@@ -7567,34 +7433,57 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 TabStrip.ScrollIntoView(TabStrip.SelectedItem);
         }, System.Windows.Threading.DispatcherPriority.Loaded);
 
-        try { await ShowTabMessageAsync(msgTab, version, onATab, MayTakeFocus); }
+        try { await ShowTabMessageAsync(msgTab, version, onATab, asksForFocus: !leaving && !askedForSeparately, MayTakeFocus); }
         // Also when it failed: a return to the message must not wait for good for something else to open it.
         finally { if (version == _tabChangedVersion) _tabShownVersion = version; }
     }
 
-    private async Task ShowTabMessageAsync(MessageTabViewModel msgTab, int version, bool onATab, Func<bool> mayTakeFocus)
+    /// <param name="onATab">Focus was on a tab in the strip when the change began.</param>
+    /// <param name="asksForFocus">The change of tab asks for focus, and nothing else does.</param>
+    /// <param name="mayTakeFocus">Whether focus may still move, by the time the message is there.</param>
+    private async Task ShowTabMessageAsync(MessageTabViewModel msgTab, int version, bool onATab, bool asksForFocus, Func<bool> mayTakeFocus)
     {
-        // Handles SelectedMessage and the cache, and marks the message read if this is opening it.
-        await _vm.ShowTabMessageAsync(msgTab);
-        if (version != _tabChangedVersion) return;
-
-        // Use MessageDetail directly rather than IsMessageOpen: IsMessageOpen is set by
-        // SelectMessageAsync and reflects MessageOpenMode, but tabs always need the reading
-        // pane visible regardless of the mode (e.g. a tab opened via Move to Main Window
-        // while in Window mode). Force it true whenever we have a loaded detail.
-        if (_vm.MessageDetail != null)
+        // Handles SelectedMessage and the cache, and marks the message read if this is opening it. It closes the message
+        // on show as it starts, which ends every request for that one, so focus is asked for after it.
+        var load = _vm.ShowTabMessageAsync(msgTab);
+        var open = asksForFocus
+            ? _focus.Request(Pane.Body, FocusRequestKind.Move, "show a tab's message", FocusWait.Render)
+            : null;
+        var shown = false;
+        var mayTake = false;
+        try
         {
-            _vm.IsMessageOpen = true;
-            // Another message may have been opened while this one loaded.
-            if (MainViewModel.IsDetailOf(_vm.MessageDetail, msgTab.Summary))
+            await load;
+            if (version != _tabChangedVersion) return;
+
+            // Use MessageDetail directly rather than IsMessageOpen: IsMessageOpen is set by
+            // SelectMessageAsync and reflects MessageOpenMode, but tabs always need the reading
+            // pane visible regardless of the mode (e.g. a tab opened via Move to Main Window
+            // while in Window mode). Force it true whenever we have a loaded detail.
+            if (_vm.MessageDetail is { } detail)
             {
-                msgTab.Detail   = _vm.MessageDetail;
-                msgTab.IsLoaded = true;
+                _vm.IsMessageOpen = true;
+                // Another message may have been opened while this one loaded.
+                if (MainViewModel.IsDetailOf(detail, msgTab.Summary))
+                {
+                    msgTab.Detail   = detail;
+                    msgTab.IsLoaded = true;
+                }
+                shown = await RenderMessageAsync(detail, sameMessage: false, beforeReady: () =>
+                {
+                    mayTake = mayTakeFocus();
+                    if (!mayTake && open is not null) _focus.Cancel(open);
+                });
             }
-            await ShowMessageBodyAsync(_vm.MessageDetail, mayTakeFocus);
+        }
+        finally
+        {
+            if (!shown && open is not null) _focus.Cancel(open);
         }
         if (version != _tabChangedVersion) return;
 
+        // The message covers the list, so it can have taken the place focus was in after the user moved on.
+        if (mayTake) _focus.Request(Pane.Body, FocusRequestKind.Repair, "the message covers what had focus");
         // The message could not be loaded, so the page that had focus has gone and no other took it.
         if (_vm.MessageDetail == null && mayTakeFocus()) PutLostFocusBack(tabClosed: onATab);
     }
@@ -7777,7 +7666,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         else if (!sameTab || (_tabShownVersion != _shownBeforeTheTabList && MayMoveFocus()))
         {
             if (_vm.ActiveTab is MessageTabViewModel && _vm.IsMessageOpen && _webViewReady)
-                _ = FocusMessageBodyAsync(_messageBodyRenderVersion, _vm.MessageDetail?.Subject, pageHasFocus: IsMessageBodyFocused);
+                _focus.Request(Pane.Body, FocusRequestKind.Move, "the tab list has closed");
             else FocusListShownForTab();
         }
     }
@@ -9626,8 +9515,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // The plain-text preference may have changed; re-render the open message so a
             // Settings change takes effect live (focus is preserved). Theme changes already
             // re-render via ThemeChanged; this covers the plain-text flag when the theme is
-            // unchanged. RerenderReadingPaneAsync no-ops when no message is open.
-            _ = RerenderReadingPaneAsync();
+            // unchanged. Does nothing when no message is open.
+            RerenderReadingPane();
         }
     }
 

@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -164,25 +166,133 @@ public partial class MainWindow : IFocusSurface
     }
 
     /// <summary>
-    /// F6 and Ctrl+4 go in as an open does. A Return goes back to where the user was in the page, and has landed when the
-    /// page says its script is done (<see cref="FinishReturnToThePage"/>).
+    /// A page focus has not been in is entered from its start, whoever asked, and so is one gone to with F6 or Ctrl+4. A
+    /// Return goes back to where the user was in the page, and has landed when the page says its script is done
+    /// (<see cref="FinishReturnToThePage"/>).
     /// </summary>
     private FocusEntry EnterMessageBody(FocusRequest entry)
     {
-        if (entry.Kind == FocusRequestKind.Move)
+        if (entry.Kind == FocusRequestKind.Move || entry.RenderVersion is not null)
         {
-            _ = FocusMessageBodyAsync(_messageBodyRenderVersion, _vm.MessageDetail?.Subject, entry: entry);
+            _ = EnterThePageFromItsStartAsync(entry, entry.RenderVersion ?? _messageBodyRenderVersion);
             return FocusEntry.Arriving;
         }
-        // What opens the page puts focus in it when it is ready: there is no script here to wait for.
-        if (IsMessageStillToOpen || _openFocus.IsRunning(_messageBodyRenderVersion))
-        {
-            ReturnFocusToMessageBody();
-            return LandedIf(FocusedPane == Pane.Body);
-        }
         _returning = entry;
-        ReturnFocusToMessageBody(MessageBodyFocus.EntryToken(entry.Id, entry.Attempt));
+        MessageBody.ReturnFocus(MessageBodyFocus.EntryToken(entry.Id, entry.Attempt), () => FinishReturnToThePage(null));
         return FocusEntry.Arriving;
+    }
+
+    /// <summary>
+    /// Gives the page the keyboard at once, so that a second F6 goes on from the message, and puts focus on its first text
+    /// when it is ready (see <see cref="MessageOpenFocusPolicy"/>). Nothing is announced: the page has focus, and a screen
+    /// reader reads it.
+    /// </summary>
+    private async Task EnterThePageFromItsStartAsync(FocusRequest entry, int renderVersion)
+    {
+        try
+        {
+            MessageBody.Focus();
+            Keyboard.Focus(MessageBody);
+            await Dispatcher.Yield(DispatcherPriority.Input);
+            // Stops quietly if the user moves focus elsewhere while the page arrives.
+            var result = await MessageBodyFocus.FocusUntilReadyAsync(Dispatcher, GoesOn, FocusMessageBodyHost,
+                ExecuteInMessageBodyAsync, RenderToken(renderVersion), "Reading pane");
+            await Dispatcher.InvokeAsync(() =>
+            {
+                // Not into another message's page. From the first text to the whole message, which Ctrl+A needs.
+                if (GoesOn() && MessageOpenFocusPolicy.ShouldFinish(result, MessageBodyHoldsFocus)) FocusMessageBodyHost();
+            }, DispatcherPriority.Input);
+        }
+        catch (Exception ex)
+        {
+            LogService.Log("EnterThePageFromItsStart", ex);
+        }
+        finally { FinishEntry(entry, Pane.Body); }
+
+        bool GoesOn() => IsActive && _focus.IsStillEntering(entry) && renderVersion == _messageBodyRenderVersion
+                         && _vm.IsMessageOpen && MessageBodyHoldsFocus;
+    }
+
+    /// <summary>For tests: true while focus is being brought into the open message.</summary>
+    internal bool IsOpeningMessageBody => _focus.IsEntering;
+
+    /// <summary>For tests: told what became of each request.</summary>
+    internal Action<FocusRequest, FocusOutcome>? FocusRequestFinished
+    {
+        get => _focus.Finished;
+        set => _focus.Finished = value;
+    }
+
+    // ── Opening a message ───────────────────────────────────────────────────
+
+    /// <summary>
+    /// Opens a message in the reading pane. Focus is asked for now, not once the message has loaded, so whatever the user
+    /// does meanwhile has the last word.
+    /// </summary>
+    private async Task OpenInReadingPaneAsync(MailMessageSummary summary)
+    {
+        // The load closes the message on show as it starts, which ends every request for it. So it goes first.
+        var load = _vm.SelectMessageCommand.ExecuteAsync(summary);
+        var open = _focus.Request(Pane.Body, FocusRequestKind.Move, "open a message", FocusWait.Render);
+        var shown = false;
+        try
+        {
+            await load;
+            // Another message may have been opened while this one loaded, and shows itself.
+            if (_vm.IsMessageOpen && _vm.MessageDetail is { } detail && _vm.OpenMessage?.MessageId == summary.MessageId)
+                shown = await RenderMessageAsync(detail, sameMessage: false);
+        }
+        finally
+        {
+            if (!shown) _focus.Cancel(open);
+        }
+    }
+
+    /// <summary>
+    /// Shows a message in the reading pane, and reports its page to the director, which decides whether focus goes into it.
+    /// </summary>
+    /// <param name="sameMessage">The message on show is rendered again, for a change of theme or its pictures.</param>
+    /// <param name="beforeReady">Called when the page has loaded, before focus can go into it.</param>
+    /// <returns>False when nothing was rendered, as there is no browser. True also when a later page took over.</returns>
+    private async Task<bool> RenderMessageAsync(MailMessageDetail detail, bool sameMessage, Action? beforeReady = null)
+    {
+        ReleaseLinkMenuClaim();
+        if (!_webViewReady) return false;
+
+        var renderVersion = Interlocked.Increment(ref _messageBodyRenderVersion);
+        _focus.RenderStarted(renderVersion, sameMessage);
+        try
+        {
+            var opened = System.Diagnostics.Stopwatch.StartNew();
+            // A newly opened message starts with its pictures from the web blocked again.
+            if (!sameMessage) _webPictures.OnShowing(detail);
+            // The builder prepends the calendar invite event card when this message is an invitation.
+            var html = await BuildMessageDocumentAsync(detail, BuildReadingPaneThemeCss(), _vm.ReadAsPlainText, renderVersion);
+            if (IsOver()) return true;
+
+            // Wait for this render's own navigation to finish before focusing, so the screen reader gets
+            // a document that has finished loading — but never past the grace period: the pictures no
+            // longer hold the load (they are lazy, and their wait is bounded), and focus then retries
+            // until the page on show carries this render's token (#959).
+            LogService.Debug($"[FOCUS] Reading pane: UID {detail.MessageId}, render {renderVersion}, document built in {opened.ElapsedMilliseconds} ms.");
+            using var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "RenderMessage", _rendered, detail);
+            var completed = await navigation.WaitAsync(MessageOpenFocusPolicy.LoadGrace);
+            if (!completed)
+                LogService.Log($"RenderMessage: WebView navigation timed out for UID {detail.MessageId}");
+            if (IsOver()) return true;
+            if (completed) QueueScreenshot(detail, renderVersion);
+        }
+        catch
+        {
+            _focus.RenderFailed(renderVersion);
+            throw;
+        }
+        beforeReady?.Invoke();
+        _focus.RenderReady(renderVersion);
+        return true;
+
+        // A newer page, or the message closing, has been reported in this one's place.
+        bool IsOver() => renderVersion != _messageBodyRenderVersion || !_vm.IsMessageOpen;
     }
 
     /// <summary>The Return into the page whose script has not finished yet.</summary>
@@ -269,10 +379,14 @@ public partial class MainWindow : IFocusSurface
 
     private void FocusStatusBar() => GoToPane(Pane.StatusBar, "go to the status bar");
 
-    /// <summary>Ctrl+4. From inside the message it does nothing: going in again would lose the user's place.</summary>
+    /// <summary>
+    /// Ctrl+4. From inside the message it does nothing: going in again would lose the user's place. While a message loads
+    /// it goes there when it has.
+    /// </summary>
     private void FocusMessage()
     {
         if (_vm.IsMessageOpen) GoToPane(Pane.Body, "go to the message");
+        else if (_focus.IsMessageOnItsWay) _focus.Request(Pane.Body, FocusRequestKind.Move, "go to the message");
         else AccessibilityHelper.Announce(this, "No message is open.", interrupt: true, category: AnnouncementCategory.Result);
     }
 

@@ -974,7 +974,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     }
 
     /// <summary>Puts the user back in the message, where they were; see <see cref="MessageBodyWebView.ReturnFocus"/>.</summary>
-    private void ReturnFocusToMessageBody() => MessageBody.ReturnFocus(_openFocus.IsRunning(_renderVersion));
+    private void ReturnFocusToMessageBody() => MessageBody.ReturnFocus(pageIsOpening: _openFocus.IsRunning(_renderVersion));
 
     private void ReturnToBodyAfterMenu()
     {

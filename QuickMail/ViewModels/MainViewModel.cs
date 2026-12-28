@@ -1865,8 +1865,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
         OpenTabs.Add(tab);
         ActiveTab = tab;
         OnPropertyChanged(nameof(ShowTabStrip));
-        var msgTabCount = OpenTabs.OfType<MessageTabViewModel>().Count();
-        Announce($"Opened tab: {tab.Title}. {msgTabCount} tab{(msgTabCount == 1 ? "" : "s")} open.");
         return false;
     }
 
@@ -6986,7 +6984,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 }
             }
 
-            StatusText = "Message loaded.";
+            // Not spoken: focus is about to go into the message, which a screen reader reads.
+            SetStatusSilently("Message loaded.");
 
             if (!OnlineMode)
                 StartPrefetchAroundOpen(summary);
@@ -7000,9 +6999,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             NoteFetchOutcome(summary.AccountId, null, ex, "message-load-failed");
             if (loadVersion == _messageLoadVersion)
-                StatusText = OfflineOrErrorStatus(summary.AccountId, ex,
+            {
+                var why = OfflineOrErrorStatus(summary.AccountId, ex,
                     () => "This message is not available offline.",
                     () => $"Failed to load message: {ex.Message}", asked: true, CancellationToken.None);
+                SetStatusSilently(why);
+                MessageLoadFailed?.Invoke(why);
+            }
             LogService.Log("SelectMessage", ex);
         }
         finally
@@ -9528,6 +9531,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public event Func<IReadOnlyList<AttachmentModel>, Task<IReadOnlyList<AttachmentModel>?>>? SelectAttachmentsForForwardRequested;
     public event Action? ManageAccountsRequested;
     public event Action? MessageListFocusRequested;
+
+    /// <summary>A message asked for could not be loaded, and why. The View says it, as it knows where focus is.</summary>
+    public event Action<string>? MessageLoadFailed;
 
     /// <summary>
     /// Asks the View to put keyboard focus on the selected message row <em>synchronously</em>,

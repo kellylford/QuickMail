@@ -80,15 +80,16 @@ public class MessageBodyFocusTests
     /// <summary>
     /// #959 review: the open loop's own first step (focus to the host) raises the host's
     /// GotKeyboardFocus, whose handler focuses the page without waiting for the load. It must stand
-    /// aside while the loop for the current render runs, before it reaches the focus script.
+    /// aside while the loop for the current render runs, before it reaches the focus script. In the main window the
+    /// director says whether one is running.
     /// </summary>
     [Theory]
-    [InlineData("MainWindow.xaml.cs", "void MessageBody_GotKeyboardFocus(", "FocusScriptFor(", "_messageBodyRenderVersion")]
-    [InlineData("MessageWindow.xaml.cs", "void MessageBody_GotKeyboardFocus(", "TryFocusDocumentAsync()", "_renderVersion")]
-    public void GotKeyboardFocus_StandsAsideWhileTheOpenLoopRuns(string file, string handler, string focuses, string version)
+    [InlineData("MainWindow.xaml.cs", "void MessageBody_GotKeyboardFocus(", "FocusScriptFor(", "if (_focus.IsEntering) return;")]
+    [InlineData("MessageWindow.xaml.cs", "void MessageBody_GotKeyboardFocus(", "TryFocusDocumentAsync()", "_openFocus.IsRunning(_renderVersion)) return;")]
+    public void GotKeyboardFocus_StandsAsideWhileTheOpenLoopRuns(string file, string handler, string focuses, string check)
     {
         var body = Method(View(file), handler);
-        var guard = body.IndexOf($"_openFocus.IsRunning({version})) return;", StringComparison.Ordinal);
+        var guard = body.IndexOf(check, StringComparison.Ordinal);
         Assert.True(guard >= 0, "The handler does not check the open loop.");
         Assert.True(guard < body.IndexOf(focuses, StringComparison.Ordinal), "The check comes after the focus script.");
     }
@@ -96,14 +97,13 @@ public class MessageBodyFocusTests
     /// <summary>
     /// One loop per render (F6 during an open must not start a second that announces again), always
     /// released in a finally, and the loop stops when the user moves focus away; after it, the host
-    /// step and the announcement only when <c>ShouldFinish</c> says so.
+    /// step and the announcement only when <c>ShouldFinish</c> says so. In the main window the director sees to all but
+    /// the last, and its own tests cover it.
     /// </summary>
-    [Theory]
-    [InlineData("MainWindow.xaml.cs")]
-    [InlineData("MessageWindow.xaml.cs")]
-    public void OpenLoop_IsGatedAndFinishesOnlyWhenItShould(string file)
+    [Fact]
+    public void OpenLoop_IsGatedAndFinishesOnlyWhenItShould()
     {
-        var body = Method(View(file), "private async Task FocusMessageBodyAsync(");
+        var body = Method(View("MessageWindow.xaml.cs"), "private async Task FocusMessageBodyAsync(");
         Assert.Contains("_openFocus.TryBegin(", body);
         Assert.Contains("finally", body);
         Assert.Contains("_openFocus.End(", body);
@@ -112,23 +112,6 @@ public class MessageBodyFocusTests
         Assert.True(finish >= 0);
         Assert.True(finish < body.IndexOf("AccessibilityHelper.Announce(", StringComparison.Ordinal));
         Assert.True(finish < body.LastIndexOf("FocusMessageBodyHost();", StringComparison.Ordinal));
-    }
-
-    /// <summary>
-    /// The tab list, closed over a message it was opened from, has put focus back in the page already. Sent in again,
-    /// JAWS said the page's title twice (#1515). Checked in the source: focus is put back only in an active window,
-    /// which these tests do not have. The last step stays for every caller, or focus is left on the first text (#786).
-    /// </summary>
-    [Fact]
-    public void TheTabListDoesNotSendFocusIntoThePageTwice()
-    {
-        var view = View("MainWindow.xaml.cs");
-        Assert.Contains("pageHasFocus: IsMessageBodyFocused)", Method(view, "private void OpenTabList("));
-
-        var body = Method(view, "private async Task FocusMessageBodyAsync(");
-        Assert.Contains("var sendFocusIn = !pageHasFocus;", body);
-        var finish = body[body.IndexOf("MessageOpenFocusPolicy.ShouldFinish(", StringComparison.Ordinal)..];
-        Assert.DoesNotContain("pageHasFocus", finish);
     }
 
     /// <summary>

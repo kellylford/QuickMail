@@ -393,8 +393,10 @@ public sealed class FocusDirector
     /// The message can't take focus yet, but its page is on its way: a request for it waits, and does not go to a
     /// stand-in. A message window that is left during its first load and come back to has nothing else to show.
     /// </summary>
-    private bool IsOnItsWay(Pane pane) =>
-        pane == Pane.Body && (_opening is not null || _page != _pageShown) && !_surface.IsAvailable(pane);
+    private bool IsOnItsWay(Pane pane) => pane == Pane.Body && IsMessageOnItsWay;
+
+    /// <summary>No message can take focus yet, but one is loading.</summary>
+    public bool IsMessageOnItsWay => (_opening is not null || _page != _pageShown) && !_surface.IsAvailable(Pane.Body);
 
     /// <summary>
     /// Focus has just been put back for <paramref name="target"/>, and nothing has happened since: a second Return

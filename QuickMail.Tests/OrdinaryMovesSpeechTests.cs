@@ -13,8 +13,8 @@ namespace QuickMail.Tests;
 /// removes an announcement removes it here.
 ///
 /// <para>
-/// The messages here load with no subject, so the label is "Message body" alone and a tab is "Untitled". Several things said for one
-/// key are listed alphabetically, because status text waits for a pause and the rest doesn't.
+/// The messages here load with no subject, so a message window's label is "Message body" alone and a tab is "Untitled".
+/// Several things said for one key are listed alphabetically, because status text waits for a pause and the rest doesn't.
 /// </para>
 /// </summary>
 [Collection("WpfTests")]
@@ -46,14 +46,14 @@ public class OrdinaryMovesSpeechTests
 
         moves.Check(
             """
-            Enter on a message: Hint: Press Escape to return to message list. | Result: Message body | Status: Message loaded.
+            Enter on a message: nothing
             F6 to the status bar: nothing
             F6 to the toolbar: nothing
             F6 to the accounts: nothing
             F6 to the folders: nothing
             F6 to the list: nothing
             F6 to the header fields: nothing
-            F6 to the message: Hint: Press Escape to return to message list. | Result: Message body
+            F6 to the message: nothing
             Alt+M and Escape: nothing
             Another window and back: nothing
             Escape: nothing
@@ -81,11 +81,11 @@ public class OrdinaryMovesSpeechTests
 
         moves.Check(
             """
-            Enter on a message: Hint: Press Escape to return to message list. | Result: Message body | Result: Opened tab: Untitled. 1 tab open. | Status: Message loaded.
+            Enter on a message: nothing
             Escape: nothing
-            Enter on a second message: Hint: Press Escape to return to message list. | Result: Message body | Result: Opened tab: Untitled. 2 tabs open. | Status: Message loaded.
-            Ctrl+Tab: Hint: Press Escape to return to message list. | Result: Message body | Result: Tab 1 of 2: Untitled. | Status: Message loaded.
-            Ctrl+W: Hint: Press Escape to return to message list. | Result: Closed tab: Untitled. 1 tab remaining. | Result: Message body | Status: Message loaded.
+            Enter on a second message: nothing
+            Ctrl+Tab: Result: Tab 1 of 2: Untitled.
+            Ctrl+W: Result: Closed tab: Untitled. 1 tab remaining.
             """);
     });
 

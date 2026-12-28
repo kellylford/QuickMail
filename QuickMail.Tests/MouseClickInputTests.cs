@@ -2530,6 +2530,10 @@ public class MouseClickInputTests
                 rowLayoutService: _withManagers ? new StubRowLayoutService() : null,
                 watchService: _withManagers ? new StubWatchService() : null);
             _window.MessageBodyRendered += () => _bodiesRendered++;
+            _window.FocusRequestFinished = (request, outcome) =>
+            {
+                if (request.Target == Helpers.Pane.Body && outcome == Helpers.FocusOutcome.Entered) _bodyEntries++;
+            };
 
             // Topmost so nothing can sit between the pointer and the row it is aiming at. Positioned
             // rather than centred so the whole window is on the primary monitor whatever else is
@@ -2730,7 +2734,12 @@ public class MouseClickInputTests
         /// <summary>How many message bodies have finished loading in the reading pane so far.</summary>
         public int BodiesRendered => On(() => _bodiesRendered);
 
-        /// <summary>True while the open message's focus loop is still running (MessageBodyFocus).</summary>
+        private int _bodyEntries;
+
+        /// <summary>How many times focus has been brought into a message so far.</summary>
+        public int BodyEntries => On(() => _bodyEntries);
+
+        /// <summary>True while focus is being brought into the open message.</summary>
         public bool IsOpeningMessageBody => On(() => _window.IsOpeningMessageBody);
 
         /// <summary>

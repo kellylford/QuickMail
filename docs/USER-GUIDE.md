@@ -3052,7 +3052,7 @@ Control which categories of announcements QuickMail makes:
 | Setting | What it controls |
 |---------|-----------------|
 | Custom Announcements | Master on/off for all programmatic announcements |
-| Announce hints and instructions | Instructional tips ("Press Escape to return") |
+| Announce hints and instructions | Instructional tips ("Ctrl+Tab for next tab") |
 | Announce loading and sync status | Background progress (sync, loading, connection state) |
 | Announce action results | Action outcomes (messages copied, addresses saved, flag changes) |
 | Announce delete, archive and move actions | Delete, archive and move outcomes that are worth saying: a count when you acted on several at once ("3 messages deleted"), and "Folder is now empty". Deleting, archiving or moving a single message says nothing either way — the row is gone and the next one is read, so there is nothing left to tell you. Failures are announced as results, so they are heard even with this turned off, as long as **Announce action results** is on |

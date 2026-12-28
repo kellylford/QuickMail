@@ -54,7 +54,7 @@ public class MainWindowPaneKeyInputTests
                 else CheckNothingSaid(speech, (back ? "Shift+F6 to " : "F6 to ") + stop.Name);
             }
             app.PressF6To("the message", () => app.BodyHasFocus && !app.IsOpeningMessageBody, back);
-            speech.TakeOnceQuiet();   // going into the message still says so
+            CheckNothingSaid(speech, (back ? "Shift+F6" : "F6") + " to the message");
             CheckEndReachesThePage(app);
         }
     });
@@ -73,7 +73,7 @@ public class MainWindowPaneKeyInputTests
         GoToTheField();
         app.PressF6To("the message", () => app.BodyHasFocus && !app.IsOpeningMessageBody);
         CheckEndReachesThePage(app);
-        speech.TakeOnceQuiet();
+        CheckNothingSaid(speech, "F6 from " + from);
 
         GoToTheField();
         app.PressF6To("the message list", () => app.FocusedMessage == app.Messages[1], back: true);
@@ -161,7 +161,7 @@ public class MainWindowPaneKeyInputTests
         CheckNothingSaid(speech, "Ctrl+9");
         PressCtrlTo(app, '4', "the message", () => app.BodyHasFocus && !app.IsOpeningMessageBody);
         CheckEndReachesThePage(app);
-        speech.TakeOnceQuiet();   // going into the message still says so
+        CheckNothingSaid(speech, "Ctrl+4");
         Assert.Equal(tabs, app.Tabs);
         Assert.Equal(rendered, app.BodiesRendered);   // the same message, not opened again
 
@@ -362,6 +362,7 @@ public class MainWindowPaneKeyInputTests
     {
         app.ReadInTabs([], MessageOpenMode.Window);
         app.FocusMessageRow(app.Messages[1]);
+        app.SelectInTheList(app.Messages[1]);   // Ctrl+3 goes to the selected row
         app.Settle();
         using var speech = Listen(app);
 
@@ -832,7 +833,7 @@ public class MainWindowPaneKeyInputTests
 
     // ── Steps shared by the tests ───────────────────────────────────────────
 
-    private static void OpenAMenu(AppUnderMouse app, string way)
+    internal static void OpenAMenu(AppUnderMouse app, string way)
     {
         // A menu that opens under the pointer focuses the item there (#864).
         OsInput.ParkPointer();
@@ -855,7 +856,7 @@ public class MainWindowPaneKeyInputTests
     }
 
     /// <summary>Escape until focus is out of the menus. An open menu gives it to the menu bar first.</summary>
-    private static void LeaveTheMenus(AppUnderMouse app)
+    internal static void LeaveTheMenus(AppUnderMouse app)
     {
         for (var i = 0; i < 3 && app.IsAMenuReportedOpen; i++)
         {
@@ -866,8 +867,9 @@ public class MainWindowPaneKeyInputTests
     }
 
     /// <summary>Enter on a message whose load waits for <see cref="AppUnderMouse.LetGo"/>.</summary>
-    private static System.Threading.Tasks.TaskCompletionSource StartASlowOpen(AppUnderMouse app, MailMessageSummary message)
+    internal static System.Threading.Tasks.TaskCompletionSource StartASlowOpen(AppUnderMouse app, MailMessageSummary message)
     {
+        app.SelectInTheList(message);   // Enter opens the selected row
         app.FocusMessageRow(message);
         app.Settle();
         var loading = app.HoldEveryLoad();
@@ -879,7 +881,7 @@ public class MainWindowPaneKeyInputTests
     }
 
     /// <summary>Opens the second message in either mode, with focus in its text.</summary>
-    private static void OpenOne(AppUnderMouse app, MessageOpenMode mode)
+    internal static void OpenOne(AppUnderMouse app, MessageOpenMode mode)
     {
         app.ReadInTabs([], mode);
         app.OpenMessageWithItsBody(app.Messages[1]);
@@ -887,7 +889,7 @@ public class MainWindowPaneKeyInputTests
         app.Settle();
     }
 
-    private static SpeechRecorder Listen(AppUnderMouse app)
+    internal static SpeechRecorder Listen(AppUnderMouse app)
     {
         var speech = app.RecordSpeech();
         app.Settle();
@@ -895,13 +897,13 @@ public class MainWindowPaneKeyInputTests
         return speech;
     }
 
-    private static void CheckNothingSaid(SpeechRecorder speech, string move)
+    internal static void CheckNothingSaid(SpeechRecorder speech, string move)
     {
         var said = speech.TakeOnceQuiet();
         Assert.True(said.Count == 0, move + " said: " + string.Join(" | ", said));
     }
 
-    private static void PressCtrlTo(AppUnderMouse app, char key, string where, Func<bool> arrived)
+    internal static void PressCtrlTo(AppUnderMouse app, char key, string where, Func<bool> arrived)
     {
         OsInput.PressCtrlKey(key);
         app.WaitUntil(arrived, () => $"Ctrl+{key} did not go to {where}; focus is on " + app.FocusedDescription);
@@ -923,7 +925,7 @@ public class MainWindowPaneKeyInputTests
         app.Settle();
     }
 
-    private static void CheckDownMoves(AppUnderMouse app)
+    internal static void CheckDownMoves(AppUnderMouse app)
     {
         var from = app.FocusedMessage;
         // The first message found can be the last row.
@@ -932,7 +934,7 @@ public class MainWindowPaneKeyInputTests
         app.Settle();
     }
 
-    private static void CheckEndReachesThePage(AppUnderMouse app)
+    internal static void CheckEndReachesThePage(AppUnderMouse app)
     {
         var before = app.EndKeysInThePage();
         OsInput.PressKey(OsInput.VK_END);
