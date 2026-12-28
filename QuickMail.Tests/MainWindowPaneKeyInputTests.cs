@@ -643,6 +643,7 @@ public class MainWindowPaneKeyInputTests
         }, () => way + " opened no menu; focus is on " + app.FocusedDescription);
         app.Settle();
         Assert.True(app.IsAMenuReportedOpen, way + " opened a menu that was not reported.");
+        Assert.Equal("Nowhere", app.FocusedPane);
     }
 
     /// <summary>Escape until focus is out of the menus. An open menu gives it to the menu bar first.</summary>

@@ -360,6 +360,18 @@ public partial class MainWindow : IFocusSurface
         return LeaveMenuOrToolbar(newFocus);
     }
 
+    /// <summary>
+    /// A context menu, a toolbar button's included, has a window of its own, and focus arriving in it is not reported
+    /// here. Focus leaving for it is. Focus coming back is reported as for any other menu.
+    /// </summary>
+    private void NoteFocusLeftForAContextMenu(object oldFocus, object newFocus)
+    {
+        if (_menu is not null || newFocus is not DependencyObject item
+            || FocusManager.GetFocusScope(item) is not System.Windows.Controls.ContextMenu) return;
+        NoteMenusAndTheToolbar(oldFocus, newFocus);
+        _focus.FocusChanged(FocusedPane);
+    }
+
     private bool OpensAMenu(object? focused) =>
         ReferenceEquals(focused, SyncRangeButton) || ReferenceEquals(focused, ViewModeButton);
 

@@ -327,6 +327,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         AddHandler(UIElement.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((_, e) =>
         {
             if (e.NewFocus is null) Dispatcher.InvokeAsync(NoteFocusLeftForTheMessageBody, DispatcherPriority.Send);
+            else NoteFocusLeftForAContextMenu(e.OldFocus, e.NewFocus);
         }), handledEventsToo: true);
 
         if (_themeService != null)
