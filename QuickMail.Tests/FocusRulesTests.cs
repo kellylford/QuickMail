@@ -127,18 +127,6 @@ public class FocusRulesTests
 
     // ── The user's own moves ────────────────────────────────────────────────
 
-    [Fact]
-    public void ATicketStaysCurrentUntilTheUserMoves()
-    {
-        var intent = new FocusIntent();
-        var ticket = intent.Capture();
-        Assert.True(intent.IsCurrent(ticket));
-
-        intent.Bump();
-        Assert.False(intent.IsCurrent(ticket));
-        Assert.True(intent.IsCurrent(intent.Capture()));
-    }
-
     [Theory]
     [InlineData(Key.LeftCtrl)]
     [InlineData(Key.RightCtrl)]
@@ -159,14 +147,4 @@ public class FocusRulesTests
     [InlineData(Key.Escape)]
     [InlineData(Key.Enter)]
     public void OtherKeysAreMoves(Key key) => Assert.True(FocusIntent.CountsAsMove(key));
-
-    [Theory]
-    [InlineData(true, true, Pane.List, true)]
-    [InlineData(true, false, Pane.Nowhere, true)]
-    [InlineData(false, true, Pane.Nowhere, true)]     // a key that left focus nowhere
-    [InlineData(false, true, Pane.List, false)]       // the user went to the list
-    [InlineData(false, true, Pane.Body, false)]       // keys in the page are reading, not nowhere
-    [InlineData(false, false, Pane.Nowhere, false)]   // nothing has focus because the user is in another window
-    public void AMoveIsWantedUntilTheUserIsSomewhereElse(bool unchanged, bool active, Pane where, bool wanted) =>
-        Assert.Equal(wanted, FocusIntent.StillWanted(unchanged, active, where));
 }

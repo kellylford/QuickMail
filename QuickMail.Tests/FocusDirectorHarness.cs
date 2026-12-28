@@ -30,9 +30,9 @@ public abstract class FocusDirectorHarness
 
         public bool IsAvailable(Pane pane) => Showing.Contains(pane);
 
-        public bool Enter(Pane pane, FocusRequest request)
+        public FocusEntry Enter(Pane pane, FocusRequest request)
         {
-            if (Refusing.Contains(pane)) return false;
+            if (Refusing.Contains(pane)) return FocusEntry.Refused;
             Entered.Add(pane);
             EnteredFor.Add(request);
             var later = pane == Pane.Body && BodyArrivesLater;
@@ -40,7 +40,7 @@ public abstract class FocusDirectorHarness
             var act = WhileEntering;
             WhileEntering = null;
             act?.Invoke();
-            return true;
+            return later ? FocusEntry.Arriving : FocusEntry.Landed;
         }
     }
 
@@ -73,12 +73,12 @@ public abstract class FocusDirectorHarness
     /// <summary>A menu or the palette opens, and has focus.</summary>
     protected FocusRequest OpenOverlay(Pane returnTo, string reason = "menu")
     {
-        var overlay = Director.Request(returnTo, Return, reason, FocusWait.Overlay);
+        var overlay = Director.OverlayOpened(returnTo, reason);
         Window.Where = Pane.Nowhere;
         return overlay;
     }
 
-    protected void CloseOverlay(FocusRequest overlay) => Director.OverlayClosed();
+    protected void CloseOverlay(FocusRequest overlay) => Director.OverlayClosed(overlay);
 
     /// <summary>Another window of QuickMail's is active.</summary>
     protected void LeaveWindow()
@@ -97,14 +97,22 @@ public abstract class FocusDirectorHarness
     protected void Activate(Pane returnTo, Action? beforeTheLaterTurn = null)
     {
         Window.IsActive = true;
+        Director.Request(returnTo, Return, "activated", FocusWait.Activation);
         beforeTheLaterTurn?.Invoke();
         Director.WindowActivated();
-        Director.Request(returnTo, Return, "activated");
     }
 
     /// <summary>The page being entered has focus.</summary>
-    protected void Land() => Window.Where = Pane.Body;
+    protected void Land()
+    {
+        Window.Where = Pane.Body;
+        Director.EntryLanded(Window.EnteredFor[^1]);
+    }
 
     /// <summary>The page being entered did not take focus.</summary>
-    protected void FailToLand() => Window.Where = Pane.Nowhere;
+    protected void FailToLand()
+    {
+        Window.Where = Pane.Nowhere;
+        Director.EntryFailed(Window.EnteredFor[^1]);
+    }
 }

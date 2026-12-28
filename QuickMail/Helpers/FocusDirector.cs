@@ -1,28 +1,29 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using QuickMail.Services;
 
 namespace QuickMail.Helpers;
 
 /// <summary>
 /// The one piece of code that decides where focus goes in a window (#1555). Everything that wants to move focus asks
-/// it, with <see cref="Request"/>; it holds at most one request, and is the only caller of
-/// <see cref="IFocusSurface.Enter"/>.
+/// it, with <see cref="Request"/>, and it is the only caller of <see cref="IFocusSurface.Enter"/>.
 ///
 /// <para>
-/// A request is made when the key is handled, before anything slow. It runs once what it waits for has happened and
-/// the window is active, unless by then the user has gone somewhere or a newer request has taken its place. So a
-/// message that loads slowly does not take focus from someone who has moved on, and two things closing at once do not
-/// have the message read twice.
+/// It has one request at a time, which is either waiting or being entered. It waits for what it was made to wait for,
+/// for the window to be active, and for every menu and palette to close. Being entered ends when the window says focus
+/// has landed or has not; until then the request can still be interrupted, and is still in the way of weaker ones.
+/// Behind a Move there can be one Return, which runs if the Move ends without moving focus.
 /// </para>
 ///
 /// <para>
-/// A menu or the palette asks for its Return when it opens, with <see cref="FocusWait.Overlay"/>. A command that moves
-/// focus is then a later Move, and wins; and the Return that the window's own activation asks for is merged with it.
+/// A key, a click or leaving QuickMail ends requests as it happens, so one the user has left behind never comes back.
 /// </para>
 ///
 /// <para>
-/// The window reports the user's own moves. Its handler for <c>Activated</c> calls <see cref="WindowActivated"/> on a
-/// later turn, so that a click that activated the window has been counted first. Used on the UI thread only.
+/// The window reports what the user does, what opens and closes, and what becomes of each page and each entry. The
+/// design document (<c>docs/planning/focus-prototype-design.md</c>) lists each call and when to make it. There are no
+/// timers or awaits here. Used on the UI thread only.
 /// </para>
 /// </summary>
 public sealed class FocusDirector
@@ -33,21 +34,29 @@ public sealed class FocusDirector
     private readonly string _name;
     private readonly IFocusSurface _surface;
     private readonly Action<string> _log;
-    private readonly FocusIntent _intent = new();
 
     private int _lastId;
-    private FocusRequest? _pending;
-    /// <summary>The last request that was not put aside for another as it was made. It may have finished.</summary>
-    private FocusRequest? _latest;
-    private Entry? _lastEntry;
-    /// <summary>The pane last entered, until focus is reported there: the page takes focus on a later turn.</summary>
-    private Pane? _expected;
-    private Pane _lastPane;
-    private FocusTicket _ticketAtLastPane;
+    private FocusRequest? _current;
+    /// <summary>The pane <see cref="_current"/> is being entered in. Null while it waits.</summary>
+    private Pane? _entering;
+    /// <summary>The Return that runs if the Move in <see cref="_current"/> ends without moving focus.</summary>
+    private FocusRequest? _behind;
+    /// <summary>The menus and palettes that are open, by the request each made. While there are any, they have focus.</summary>
+    private readonly HashSet<int> _overlays = [];
+    /// <summary>True during the call to <see cref="IFocusSurface.Enter"/> itself.</summary>
+    private bool _calling;
 
-    /// <param name="Asked">The pane the request named.</param>
-    /// <param name="Went">The pane focus went to.</param>
-    private sealed record Entry(Pane Asked, Pane Went, FocusTicket Ticket);
+    /// <summary>The latest page to start rendering, whether it is on show, and the page focus last went into.</summary>
+    private int? _page;
+    private bool _pageReady;
+    private int? _pageEntered;
+
+    /// <summary>The last entry that landed, until anything else happens.</summary>
+    private (Pane Asked, Pane Went)? _landed;
+
+    private Pane _lastPane;
+    /// <summary>The user has pressed a key or clicked since focus came to <see cref="_lastPane"/>.</summary>
+    private bool _userActed;
 
     /// <param name="name">The window, for the log.</param>
     /// <param name="surface">The window.</param>
@@ -63,12 +72,12 @@ public sealed class FocusDirector
     internal Action<FocusRequest, FocusOutcome>? Finished { get; set; }
 
     /// <summary>
-    /// True while <see cref="IFocusSurface.Enter"/> runs. A window's own GotKeyboardFocus handlers stand aside then.
+    /// True from the start of an entry until it lands or fails. A window's own GotKeyboardFocus handlers stand aside.
     /// </summary>
-    public bool IsEntering { get; private set; }
+    public bool IsEntering => _entering is not null;
 
-    /// <summary>A Move is waiting and still wanted: a list that refills leaves focus alone (rule 1).</summary>
-    public bool HasPendingMove => _pending is { Kind: FocusRequestKind.Move } move && IsStillWanted(move);
+    /// <summary>A Move is waiting or being entered: a list that refills leaves focus alone (rule 1).</summary>
+    public bool HasPendingMove => _current is { Kind: FocusRequestKind.Move };
 
     // ── Requests ────────────────────────────────────────────────────────────
 
@@ -76,85 +85,179 @@ public sealed class FocusDirector
     /// Asks for focus to go to <paramref name="target"/>, at once if nothing stands in the way. The result names the
     /// request in later calls, whatever has become of it already.
     /// </summary>
-    public FocusRequest Request(Pane target, FocusRequestKind kind, string reason, FocusWait waitsFor = FocusWait.None)
-    {
-        var request = new FocusRequest(++_lastId, target, kind, _intent.Capture(), reason, waitsFor);
-        Log($"asked, waits for {waitsFor}", request);
-
-        var waiting = _pending is { } p && IsStillWanted(p) ? p : null;
-        if (waiting is not null && waiting.Kind > kind)
-        {
-            Finish(request, FocusOutcome.Superseded);
-            return request;
-        }
-        if (kind != FocusRequestKind.Move
-            && (waiting is not null ? waiting.Kind == kind && waiting.Target == target : IsBackIn(target)))
-        {
-            Finish(request, FocusOutcome.Merged);
-            return request;
-        }
-
-        var replaced = _pending;
-        _pending = _latest = request;
-        if (replaced is not null) Finish(replaced, FocusOutcome.Superseded);
-        RunIfReady();
-        return request;
-    }
+    public FocusRequest Request(Pane target, FocusRequestKind kind, string reason, FocusWait waitsFor = FocusWait.None) =>
+        Ask(target, kind, reason, waitsFor);
 
     /// <summary>
-    /// Names the page that <paramref name="request"/> opens, once rendering starts. False if the request is no longer
-    /// waiting, so the page is to be shown without focus.
+    /// Whether <paramref name="request"/> may still move focus. False once it has finished, been replaced, or been
+    /// left behind by the user. For slow work that comes before an entry; the entry's own steps check
+    /// <see cref="IsStillEntering"/>.
     /// </summary>
-    public bool RenderStarted(FocusRequest request, int renderVersion)
-    {
-        if (_pending?.Id != request.Id) return false;
-        Update(_pending with { RenderVersion = renderVersion });
-        return true;
-    }
+    public bool IsStillWanted(FocusRequest request) => _current?.Id == request.Id || _behind?.Id == request.Id;
 
-    /// <summary>The page of this render has loaded. A request for another render goes on waiting.</summary>
-    public void RenderReady(int renderVersion)
+    /// <summary>
+    /// Withdraws a request that can't be met any more, such as a message that did not load. The Return behind it runs,
+    /// and with none, focus that is nowhere goes to a stand-in.
+    /// </summary>
+    public void Cancel(FocusRequest request)
     {
-        if (_pending?.RenderVersion == renderVersion) Happened(FocusWait.Render);
+        if (_behind is { } behind && behind.Id == request.Id)
+        {
+            _behind = null;
+            Finish(behind, FocusOutcome.Cancelled);
+        }
+        else if (_current?.Id == request.Id) End(FocusOutcome.Cancelled);
+        RunOrRepair("a request was withdrawn");
     }
 
     /// <summary>The row to land on has been made.</summary>
-    public void RowReady() => Happened(FocusWait.Row);
-
-    /// <summary>The menu or palette has closed, and any command chosen from it has run.</summary>
-    public void OverlayClosed() => Happened(FocusWait.Overlay);
-
-    /// <summary>Withdraws a request that can't be met any more. Does nothing if it has finished.</summary>
-    public void Cancel(FocusRequest request)
+    public void RowReady()
     {
-        if (_pending?.Id != request.Id) return;
-        var cancelled = _pending;
-        _pending = null;
-        Finish(cancelled, FocusOutcome.Cancelled);
+        Happened(FocusWait.Row);
+        RunIfReady();
+    }
+
+    // ── Menus and the palette ───────────────────────────────────────────────
+
+    /// <summary>
+    /// A menu or the palette is opening. Nothing moves focus until it has closed. The result names it in
+    /// <see cref="OverlayClosed"/>, and is its Return.
+    /// </summary>
+    /// <param name="returnTo">Where the user was, which for one opened from another is where they were before both.</param>
+    /// <param name="reason">For the log.</param>
+    public FocusRequest OverlayOpened(Pane returnTo, string reason)
+    {
+        var overlay = new FocusRequest(++_lastId, returnTo, FocusRequestKind.Return, reason, FocusWait.None);
+        Log("opened, returns when it closes", overlay);
+        _overlays.Add(overlay.Id);
+        _landed = null;   // the page has to report its focus again
+        Interrupt();
+        Accept(overlay);
+        return overlay;
     }
 
     /// <summary>
-    /// Whether <paramref name="request"/> should still move focus: no newer one has taken its place, and the user has
-    /// not gone anywhere since. For the steps of an entry that takes more than one turn.
+    /// <paramref name="overlay"/> has closed. Once no other is open, what was held runs. A second call does nothing.
     /// </summary>
-    public bool IsStillWanted(FocusRequest request) =>
-        _latest is { } latest && latest.Id == request.Id
-        && FocusIntent.StillWanted(_intent.IsCurrent(latest.Ticket), _surface.IsActive, _surface.Where);
+    /// <param name="overlay">What <see cref="OverlayOpened"/> returned.</param>
+    /// <param name="commandMovedFocus">The command chosen put focus somewhere itself, without a request: no Return runs.</param>
+    public void OverlayClosed(FocusRequest overlay, bool commandMovedFocus = false)
+    {
+        if (!_overlays.Remove(overlay.Id)) return;
+        if (commandMovedFocus)
+        {
+            EndBehind(FocusOutcome.Superseded);
+            if (_current is { Kind: FocusRequestKind.Return }) End(FocusOutcome.Superseded);
+        }
+        RunIfReady();
+    }
+
+    // ── The message's page ──────────────────────────────────────────────────
+
+    /// <summary>
+    /// A page has started to render, for whatever reason. It must end in <see cref="RenderReady"/>,
+    /// <see cref="RenderFailed"/>, or another call to this with a newer version.
+    /// </summary>
+    /// <param name="request">The request that opens it. Null when nothing asked for focus: a change of theme, say.</param>
+    /// <param name="renderVersion">Tells pages apart. Never used twice.</param>
+    public void RenderStarted(FocusRequest? request, int renderVersion)
+    {
+        _page = renderVersion;
+        _pageReady = false;
+        _landed = null;
+        // The page an open was waiting for can be rendered again, with other colors, before it is ready.
+        if (_current is { WaitsFor: FocusWait.Render } open && (open.Id == request?.Id || open.RenderVersion is not null))
+            _current = open with { RenderVersion = renderVersion };
+        // The page being entered is going. Its request goes on to this one.
+        if (_entering == Pane.Body)
+        {
+            Interrupt();
+            RunIfReady();
+        }
+    }
+
+    /// <summary>
+    /// The page of this render has loaded, or has had as long as it gets. The request that opens it runs. When it has
+    /// replaced a page that had focus, and nothing asked for it, it is entered too: focus there was in a page that has gone.
+    /// </summary>
+    public void RenderReady(int renderVersion)
+    {
+        if (_page != renderVersion) return;
+        _pageReady = true;
+        if (_current is null && _surface.Where == Pane.Body && _pageEntered != renderVersion)
+            Ask(Pane.Body, FocusRequestKind.Return, "a new page replaced the one with focus", renderVersion: renderVersion);
+        if (_current?.RenderVersion == renderVersion) Happened(FocusWait.Render);
+        RunIfReady();
+    }
+
+    /// <summary>The page of this render will not be shown: building or loading it failed.</summary>
+    public void RenderFailed(int renderVersion)
+    {
+        if (_page != renderVersion) return;
+        // What was on show before it still is.
+        _page = _pageEntered;
+        _pageReady = true;
+        if (_current is { } request && request.RenderVersion == renderVersion)
+        {
+            if (_entering is not null)
+            {
+                EntryFailed(request);
+                return;
+            }
+            End(FocusOutcome.Cancelled);
+        }
+        RunOrRepair("a page did not load");
+    }
+
+    // ── An entry that takes more than one turn ──────────────────────────────
+
+    /// <summary>
+    /// Whether this entry is to go on. Checked before each step, with the request that <see cref="IFocusSurface.Enter"/>
+    /// was given. False once it is interrupted, even when the same request has been entered again since.
+    /// </summary>
+    public bool IsStillEntering(FocusRequest entry) =>
+        _entering is not null && _current is { } current && current.Id == entry.Id && current.Attempt == entry.Attempt;
+
+    /// <summary>Focus is in the pane. Ignored for an entry that was interrupted.</summary>
+    public void EntryLanded(FocusRequest entry)
+    {
+        if (IsStillEntering(entry)) Landed();
+    }
+
+    /// <summary>The pane did not take focus: it goes to a stand-in. Ignored for an entry that was interrupted.</summary>
+    public void EntryFailed(FocusRequest entry)
+    {
+        if (!IsStillEntering(entry)) return;
+        var after = _entering;
+        _entering = null;
+        EnterFirstOf(_current!, PanesFor(_current!).SkipWhile(p => p != after).Skip(1));
+        RunIfReady();
+    }
 
     // ── What the user and Windows do ────────────────────────────────────────
 
     /// <summary>
-    /// The user pressed a key in this window or its message, one that <see cref="FocusIntent.CountsAsMove"/>. Keys
-    /// pressed while a menu is open are how the menu is used, so its Return stands.
+    /// The user pressed a key in this window or its message, one that <see cref="FocusIntent.CountsAsMove"/>. Call it
+    /// before the key's own command runs. It ends every request, except when the key went nowhere else: into an open
+    /// menu, with focus nowhere (Down, to hear whether anything is there), or in the pane being entered.
     /// </summary>
     public void UserPressedKey()
     {
-        _intent.Bump();
-        if (_pending is { WaitsFor: FocusWait.Overlay }) KeepPending();
+        _userActed = true;
+        _landed = null;
+        var where = _surface.Where;
+        if (_entering is null) NotePageHasFocus(where);
+        if (_overlays.Count > 0 || where == Pane.Nowhere || where == _entering) return;
+        EndAll();
     }
 
     /// <summary>The user clicked in this window or its message. Clicks in an open menu are not reported.</summary>
-    public void UserClicked() => _intent.Bump();
+    public void UserClicked()
+    {
+        _userActed = true;
+        _landed = null;
+        EndAll();
+    }
 
     /// <summary>
     /// The user left QuickMail for another program (<c>Application.Deactivated</c>). That ends a Move. A Return says
@@ -162,62 +265,166 @@ public sealed class FocusDirector
     /// </summary>
     public void LeftProgram()
     {
-        _intent.Bump();
-        _lastEntry = null;
-        if (_pending is { Kind: FocusRequestKind.Move } move)
-        {
-            _pending = null;
-            Finish(move, FocusOutcome.Superseded);
-        }
-        else if (_pending is not null) KeepPending();
+        _userActed = true;
+        WindowDeactivated();
+        if (_current is not { Kind: FocusRequestKind.Move } move) return;
+        _current = _behind;
+        _behind = null;
+        Finish(move, FocusOutcome.Superseded);
     }
 
-    /// <summary>Another window is active, QuickMail's or not. By itself this is not the user moving on.</summary>
-    public void WindowDeactivated() => _lastEntry = null;
-
-    /// <summary>This window is active again: a request held for it runs.</summary>
-    public void WindowActivated() => RunIfReady();
+    /// <summary>
+    /// Another window is active, QuickMail's or not. By itself this is not the user moving on, so an entry on its way
+    /// is held, and starts again when they come back.
+    /// </summary>
+    public void WindowDeactivated()
+    {
+        _landed = null;
+        Interrupt();
+    }
 
     /// <summary>
-    /// Focus is now in <paramref name="now"/>. Only for the log: a change of pane that no request made and that
-    /// followed no key or click is one that something else decided.
+    /// This window is active again. Called on a later turn than <c>Activated</c>, so that a click that activated the
+    /// window has been counted. The Return itself is asked for at <c>Activated</c>, with <see cref="FocusWait.Activation"/>.
+    /// </summary>
+    public void WindowActivated()
+    {
+        if (!_surface.IsActive) return;   // another window has become active since
+        Happened(FocusWait.Activation);
+        RunIfReady();
+    }
+
+    /// <summary>
+    /// Focus is now in <paramref name="now"/>. A change of pane that no request made and that followed no key or click
+    /// is logged: something else decided it.
     /// </summary>
     public void FocusChanged(Pane now)
     {
+        if (_entering is null) NotePageHasFocus(now);
         if (now == _lastPane) return;
-        if (!IsEntering && now != _expected && _intent.IsCurrent(_ticketAtLastPane))
-            _log($"[FOCUS] {_name}: unowned change, {_lastPane} to {now}");
-        if (now == _expected) _expected = null;
+        var explained = _userActed || _calling || now == _entering
+                        || (now == Pane.Nowhere && (IsEntering || _overlays.Count > 0));
+        if (!explained) _log($"[FOCUS] {_name}: unowned change, {_lastPane} to {now}");
         _lastPane = now;
-        _ticketAtLastPane = _intent.Capture();
+        _userActed = false;
     }
 
-    // ── Running one ─────────────────────────────────────────────────────────
+    // ── Which request ───────────────────────────────────────────────────────
+
+    private FocusRequest Ask(Pane target, FocusRequestKind kind, string reason, FocusWait waitsFor = FocusWait.None,
+        int? renderVersion = null)
+    {
+        var request = new FocusRequest(++_lastId, target, kind, reason, waitsFor, renderVersion);
+        Log($"asked, waits for {waitsFor}", request);
+        Accept(request);
+        return request;
+    }
+
+    private void Accept(FocusRequest request)
+    {
+        var isMove = request.Kind == FocusRequestKind.Move;
+        if (_current is not { } current)
+        {
+            if (!isMove && request.WaitsFor == FocusWait.None && IsBackIn(request.Target))
+            {
+                Finish(request, FocusOutcome.Merged);
+                return;
+            }
+            _current = request;
+            RunIfReady();
+            return;
+        }
+
+        if (IsEntering && request.WaitsFor == FocusWait.None)
+        {
+            // On its way there already.
+            if (request.Target == current.Target)
+            {
+                Finish(request, FocusOutcome.Merged);
+                return;
+            }
+            // A key that can't do anything does not stop an entry either.
+            if (isMove && !_surface.IsAvailable(request.Target))
+            {
+                Finish(request, FocusOutcome.Unavailable);
+                return;
+            }
+        }
+
+        if (request.Kind < current.Kind)
+        {
+            if (request.Kind == FocusRequestKind.Return) PutBehind(request);
+            else Finish(request, FocusOutcome.Superseded);
+            return;
+        }
+        if (!isMove && StandsFor(current, request))
+        {
+            Finish(request, FocusOutcome.Merged);
+            return;
+        }
+
+        Interrupt();
+        current = _current!;
+        _current = request;
+        if (isMove && current.Kind == FocusRequestKind.Return) _behind = current;
+        else Finish(current, FocusOutcome.Superseded);
+        RunIfReady();
+    }
+
+    private void PutBehind(FocusRequest request)
+    {
+        if (_behind is { } behind && StandsFor(behind, request))
+        {
+            Finish(request, FocusOutcome.Merged);
+            return;
+        }
+        EndBehind(FocusOutcome.Superseded);
+        _behind = request;
+    }
+
+    /// <summary>
+    /// Whether a waiting request does what <paramref name="other"/> asks for, no sooner than it may. Being active is
+    /// something every request waits for, so waiting for activation adds nothing.
+    /// </summary>
+    private static bool StandsFor(FocusRequest waiting, FocusRequest other) =>
+        waiting.Kind == other.Kind && waiting.Target == other.Target
+        && (waiting.WaitsFor == other.WaitsFor || other.WaitsFor is FocusWait.None or FocusWait.Activation);
+
+    /// <summary>
+    /// Focus has just been put back for <paramref name="target"/>, and nothing has happened since: a second Return
+    /// would have it read twice.
+    /// </summary>
+    private bool IsBackIn(Pane target) =>
+        _landed is { } landed && landed.Asked == target
+        && _surface.IsActive && _surface.IsAvailable(landed.Went) && _surface.Where == landed.Went;
+
+    // ── Running it ──────────────────────────────────────────────────────────
 
     private void Happened(FocusWait what)
     {
-        if (_pending is null || _pending.WaitsFor != what) return;
-        Update(_pending with { WaitsFor = FocusWait.None });
-        RunIfReady();
+        if (_current?.WaitsFor == what) _current = _current with { WaitsFor = FocusWait.None };
+        if (_behind?.WaitsFor == what) _behind = _behind with { WaitsFor = FocusWait.None };
     }
 
     private void RunIfReady()
     {
-        // One made while another is being entered runs once that is done.
-        if (IsEntering || _pending is not { WaitsFor: FocusWait.None } request) return;
-        if (!_surface.IsActive)
+        // One made during the call to Enter runs once that returns.
+        while (!_calling && !IsEntering && _current is { WaitsFor: FocusWait.None } request)
         {
-            Log("held, the window is not active", request);
-            return;
+            if (!_surface.IsActive || _overlays.Count > 0)
+            {
+                Log(_surface.IsActive ? "held, a menu or the palette is open" : "held, the window is not active", request);
+                return;
+            }
+            if (IsThereAlready(request)) End(FocusOutcome.AlreadyThere);
+            else EnterFirstOf(request, PanesFor(request));
         }
+    }
 
-        var wanted = IsStillWanted(request);
-        _pending = null;   // before anything runs, so that it can only run once
-        if (!wanted) Finish(request, FocusOutcome.Superseded);
-        else if (IsThereAlready(request)) Finish(request, FocusOutcome.AlreadyThere);
-        else Finish(request, EnterFor(request) ? FocusOutcome.Entered : FocusOutcome.Unavailable);
-
-        if (_pending is not null) RunIfReady();
+    private void RunOrRepair(string reason)
+    {
+        RunIfReady();
+        if (_current is null && _surface.Where == Pane.Nowhere) Request(Pane.List, FocusRequestKind.Repair, reason);
     }
 
     /// <summary>
@@ -231,51 +438,99 @@ public sealed class FocusDirector
         _                       => false,
     };
 
-    private bool EnterFor(FocusRequest request)
+    private static IEnumerable<Pane> PanesFor(FocusRequest request) =>
+        StandIns.Where(p => p != request.Target).Prepend(request.Target);
+
+    /// <summary>Enters the first of <paramref name="panes"/> that takes focus, or that may yet.</summary>
+    private void EnterFirstOf(FocusRequest request, IEnumerable<Pane> panes)
     {
-        if (TryEnter(request.Target, request)) return true;
-        // A key that can't do anything leaves the user where they are, unless that is nowhere.
-        if (request.Kind == FocusRequestKind.Move && _surface.Where != Pane.Nowhere) return false;
-        foreach (var pane in StandIns)
+        foreach (var pane in panes)
         {
-            if (_pending is not null) return false;   // asked for while entering: that one decides
-            if (pane != request.Target && TryEnter(pane, request)) return true;
+            // A key that can't do anything leaves the user where they are, or where a Return would put them, unless
+            // that is nowhere.
+            if (pane != request.Target && request.Kind == FocusRequestKind.Move
+                && (_behind is not null || _surface.Where != Pane.Nowhere)) break;
+            if (!_surface.IsAvailable(pane)) continue;
+
+            // A page focus has not been in yet is entered as a new one, whoever asks.
+            if (pane == Pane.Body && _page != _pageEntered) request = request with { RenderVersion = _page };
+            request = request with { Attempt = request.Attempt + 1 };
+            _current = request;
+            _entering = pane;
+            var entry = CallEnter(pane, request);
+            // It was replaced, interrupted or reported from inside the call.
+            if (!IsStillEntering(request)) return;
+            if (entry == FocusEntry.Landed) Landed();
+            if (entry != FocusEntry.Refused) return;
+            _entering = null;
         }
-        return false;
+        End(FocusOutcome.Unavailable);
     }
 
-    private bool TryEnter(Pane pane, FocusRequest request)
+    private FocusEntry CallEnter(Pane pane, FocusRequest request)
     {
-        if (!_surface.IsAvailable(pane)) return false;
-        IsEntering = true;
-        _expected = pane;
-        var entered = false;
-        try { entered = _surface.Enter(pane, request); }
-        finally
+        _calling = true;
+        try { return _surface.Enter(pane, request); }
+        catch
         {
-            IsEntering = false;
-            if (!entered) _expected = null;
+            _calling = false;
+            if (IsStillEntering(request)) End(FocusOutcome.Unavailable);
+            RunIfReady();
+            throw;
         }
-        if (entered) _lastEntry = new Entry(request.Target, pane, _intent.Capture());
-        return entered;
+        finally { _calling = false; }
     }
 
-    /// <summary>
-    /// Focus has just been put back for <paramref name="target"/>, and nothing has happened since: a second Return
-    /// would have it read twice.
-    /// </summary>
-    private bool IsBackIn(Pane target) =>
-        _lastEntry is { } entry && entry.Asked == target && _intent.IsCurrent(entry.Ticket)
-        && _surface.IsActive && _surface.IsAvailable(entry.Went)
-        && (_surface.Where == entry.Went || _expected == entry.Went);
-
-    private void KeepPending()
+    private void Landed()
     {
-        if (_pending is not null) Update(_pending with { Ticket = _intent.Capture() });
+        var went = _entering!.Value;
+        if (went == Pane.Body) _pageEntered = _page;
+        _landed = (_current!.Target, went);
+        _lastPane = went;
+        _userActed = false;
+        End(FocusOutcome.Entered);
     }
 
-    /// <summary>Replaces the waiting request with a changed copy of itself.</summary>
-    private void Update(FocusRequest changed) => _pending = _latest = changed;
+    /// <summary>The user can go into the page by themselves, with Tab or a click. A Return then goes back to their place in it.</summary>
+    private void NotePageHasFocus(Pane where)
+    {
+        if (where == Pane.Body && _pageReady) _pageEntered = _page;
+    }
+
+    /// <summary>Stops an entry on its way. Its request waits again, and is entered from the start when it can be.</summary>
+    private void Interrupt()
+    {
+        if (!IsEntering) return;
+        _entering = null;
+        _current = _current! with { Attempt = _current.Attempt + 1 };
+        Log("interrupted", _current);
+    }
+
+    /// <summary>Ends the current request. Unless focus moved for it, the Return behind it takes its place.</summary>
+    private void End(FocusOutcome outcome)
+    {
+        var ended = _current!;
+        _current = null;
+        _entering = null;
+        if (outcome == FocusOutcome.Entered) EndBehind(FocusOutcome.Superseded);
+        _current = _behind;
+        _behind = null;
+        Finish(ended, outcome);
+    }
+
+    private void EndBehind(FocusOutcome outcome)
+    {
+        if (_behind is not { } behind) return;
+        _behind = null;
+        Finish(behind, outcome);
+    }
+
+    /// <summary>The user has gone somewhere: nothing asked for before that may move focus.</summary>
+    private void EndAll()
+    {
+        EndBehind(FocusOutcome.Superseded);
+        if (_current is not null) End(FocusOutcome.Superseded);
+    }
 
     private void Finish(FocusRequest request, FocusOutcome outcome)
     {
