@@ -162,8 +162,8 @@ public class KeptBrowserTests
     /// <summary>Opens a message in its own window as the main window does, closes it, and returns its browser process.</summary>
     private static async Task<uint> OpenMessageWindowAsync(MainWindow main)
     {
-        var message = new MailMessageDetail { Subject = "Hello", PlainTextBody = "Hello there.", MessageId = "<1@example.com>" };
-        Method(main, "OpenMessageInNewWindow").Invoke(main, [message, message, null]);
+        var message = new MailMessageSummary { Subject = "Hello", MessageId = "<1@example.com>" };
+        Method(main, "OpenMessageInNewWindow").Invoke(main, [message, null, null]);
         var open = Assert.IsType<List<MessageWindow>>(GetField(main, "_openMessageWindows"), exactMatch: false);
         var window = Assert.Single(open);
         try
