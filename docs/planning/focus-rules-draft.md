@@ -38,7 +38,7 @@ Sources:
 2. **Focus is always on something.** It is never on an empty window, a hidden control or a button that has just become unavailable.
 3. **Closing anything goes back to where the user was,** however it was opened: key, menu, toolbar or palette. For a message, that means the same place in the text. If that place is gone, focus goes to the nearest row, then to the list.
 4. **The same key does the same thing in every mode.** Where a mode has to differ, the user guide says so.
-5. **The control that gets focus does the talking.** QuickMail adds speech only for what focus can't tell, and says it once.
+5. **The control that gets focus does the talking.** Opening a menu, moving to a list or landing on a row is already read, so QuickMail says nothing. It adds speech only when the user would otherwise not know what happened, and says it once. When in doubt, it says nothing.
 
 ### Rules for particular keys and places
 
@@ -53,12 +53,15 @@ Sources:
 
 ## Which announcement category each rule uses
 
-Everything QuickMail says itself goes through `AccessibilityHelper.Announce` with a category, so the choices in Settings, General, Screen Reader Announcements decide whether it is spoken. First ask whether focus or the control already tells the user. If it does, there is no announcement.
+Everything QuickMail says itself goes through `AccessibilityHelper.Announce` with a category, so the choices in Settings, General, Screen Reader Announcements decide whether it is spoken. That system stays as it is. The redesign uses it and doesn't add to it.
+
+First ask whether focus or the control already tells the user. In most cases it does, and there is no announcement. A new announcement needs a reason: what the user would miss without it.
 
 | What is said | Category |
 |---|---|
 | Why a key did nothing (rule 11): "No more messages", "Enter a folder name", "No attachments." | Result |
-| A finished action (rule 12): "Saved to address book", "Moved up", tabs closed, how messages open was changed | Result |
+| A finished action that focus doesn't show (rule 12): "Saved to address book", "Moved up" when the row keeps focus, other tabs closed while reading | Result |
+| A finished action that focus does show: the next row after a delete or after closing a tab in Open Tabs, a window that opens, a choice made in Settings | Nothing |
 | Delete, archive or move finished | MessageAction. Silent when the next row being read already makes it clear |
 | Any failure, including a failed delete or a message that won't load | Result, so it is heard with Status or MessageAction turned off |
 | Loading, syncing, connecting | Status |
@@ -75,7 +78,7 @@ What doesn't follow this today, from reading the code:
 - **"Message body. {subject}"** is Result, but it describes where focus is, which the page already reports (`MainWindow.xaml.cs`:5196). Rule 13 removes it.
 - **"Status bar: ..."** is Result, and repeats what the status bar reports on focus (`MainWindow.xaml.cs`:5808). It should go.
 - **Open Tabs** has its instructions in the list's name (`TabListWindow.xaml`:46). They should be a Hint.
-- **Assign Shortcut** announces with no category (`KeyCaptureDialog.xaml.cs`:109). `Announce` falls back to Result when none is given. Removing that default would make the compiler catch the next one.
+- **Assign Shortcut** announces with no category (`KeyCaptureDialog.xaml.cs`:109). It should name one.
 - **`CLAUDE.md`** lists only Hint, Status and Result. MessageAction and Silent are missing.
 
 ## How the rules get built
