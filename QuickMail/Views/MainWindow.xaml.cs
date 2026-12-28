@@ -2170,7 +2170,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // causing Down arrow to read message content instead of navigating the list.
         // Lazy initialization fires when the user switches away from Window mode.
         if (FirstOpenPrototype.FocusHiddenBrowserAtStart && _webViewEnvironment is { } firstEnvironment)
-            await FocusHiddenBrowserAsync(firstEnvironment);   // prototype for #1481
+            await FocusHiddenBrowserAsync(firstEnvironment, keep: _vm.MessageOpenMode == MessageOpenMode.Window);   // prototype for #1481
         if (_vm.MessageOpenMode != MessageOpenMode.Window)
             await InitReadingPaneWebViewAsync();
 
@@ -5158,10 +5158,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     // ---- PROTOTYPE for #1481, not for merging; see FirstOpenPrototype. ----
 
+    private static CoreWebView2Controller? s_hiddenBrowser;
+
     /// <summary>Variant K: focus inside the browser process, in a window that is never active, so that a screen
     /// reader attaches to the process before the user goes there. The controller closes once the app's own
     /// WebView2 holds the process.</summary>
-    private static async Task FocusHiddenBrowserAsync(CoreWebView2Environment environment)
+    private static async Task FocusHiddenBrowserAsync(CoreWebView2Environment environment, bool keep)
     {
         try
         {
@@ -5175,7 +5177,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             await Task.Delay(150);
             LogService.Log($"[1481] K: browser {controller.CoreWebView2.BrowserProcessId} gotFocus={got} " +
                            $"our focus 0x{before:X} then 0x{HostedWindowFocus.FocusedWindow():X}");
-            _ = CloseLaterAsync(controller);
+            controller.IsVisible = false;
+            if (keep) s_hiddenBrowser = controller;
+            else _ = CloseLaterAsync(controller);
         }
         catch (Exception ex)
         {
