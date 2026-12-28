@@ -41,7 +41,7 @@ The three kinds of request, strongest first:
 - **Held** while its window is inactive, then run on activation.
 - **Completed** by a real signal: this render's navigation completing, the row being generated, the menu closing, or activation.
 - **Merged:** a Return never runs after a Move made later, and two Returns to one place become one.
-- **A Return to a place that has gone** goes to the list, on its nearest row. With no list on show, it goes to the message, then its header, then the toolbar.
+- **A Return to a place that has gone** goes to the list, on its nearest row. With no list on show, it goes to the message, then its header, then the toolbar. A Move that fails leaves focus where it is, unless that is nowhere, and then it does the same.
 
 A menu or the command palette asks for its Return when it *opens*, waiting for the close. A command that moves focus is then a later Move and wins, and the window's own activation adds nothing.
 
