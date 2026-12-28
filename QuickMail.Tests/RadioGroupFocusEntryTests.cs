@@ -382,11 +382,12 @@ public class RadioGroupFocusEntryTests
             FocusOn(groupTab);
             Enter("Tab after the group was enabled", () => OsInput.PressKey(VK_TAB), buttons[2]);
 
-            // 2. Chosen while that button alone was disabled.
+            // 2. Chosen while that button alone was disabled, with focus already outside the group,
+            //    so only the button's own enabling can correct the entry.
+            FocusOn(after);
             buttons[1].IsEnabled = false;
             buttons[1].IsChecked = true;
             buttons[1].IsEnabled = true;
-            FocusOn(after);
             Enter("Shift+Tab after the button was enabled", () => OsInput.PressKey(VK_TAB, shift: true), buttons[1]);
 
             // 3. Focus rested on an unchecked button by UI Automation, then left the group.

@@ -63,21 +63,20 @@ public static class RadioGroupNavigation
     private static void OnSelectionFollowsFocusChanged(
         DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        if (d is not FrameworkElement container) return;
+        if (d is not UIElement container) return;
+        var element = container as FrameworkElement;   // Loaded is a FrameworkElement event
 
         container.PreviewKeyDown -= OnContainerPreviewKeyDown;
         container.RemoveHandler(ToggleButton.CheckedEvent, CheckedHandler);
-        container.IsEnabledChanged -= OnContainerIsEnabledChanged;
         container.RemoveHandler(Keyboard.LostKeyboardFocusEvent, LostFocusHandler);
-        container.Loaded -= OnContainerLoaded;
+        if (element is not null) element.Loaded -= OnContainerLoaded;
         WatchButtons(container, watch: false);
         if (e.NewValue is true)
         {
             container.PreviewKeyDown += OnContainerPreviewKeyDown;
             container.AddHandler(ToggleButton.CheckedEvent, CheckedHandler);
-            container.IsEnabledChanged += OnContainerIsEnabledChanged;
             container.AddHandler(Keyboard.LostKeyboardFocusEvent, LostFocusHandler, handledEventsToo: true);
-            container.Loaded += OnContainerLoaded;
+            if (element is not null) element.Loaded += OnContainerLoaded;
             WatchButtons(container, watch: true);
 
             // One stop for Ctrl+Tab traversal too, as TabNavigation="Once" makes it one for Tab.
@@ -110,8 +109,8 @@ public static class RadioGroupNavigation
     /// is whichever button last had focus inside it, and WPF remembers one entry for Tab and another
     /// for traversal made while Ctrl is held. That is the checked button while arrowing (arrows check
     /// what they focus), but not after the choice changes some other way: through a binding, as when
-    /// the Flag Manager selects another flag and its color is checked (#1080); while the group or a
-    /// button is disabled (Row Fields, the Flag Manager, Advanced Search's "Current folder"); or when
+    /// the Flag Manager selects another flag and its color is checked (#1080); while the group is
+    /// disabled (Row Fields and the Flag Manager bind the container's IsEnabled); or when
     /// focus rests on an unchecked button without choosing it, as a screen reader's UI Automation
     /// SetFocus or a mouse press dragged off a button does. Measured with real keys in Settings
     /// before this: Ctrl+Tab to the Windowing tab put focus on "Reading pane, not checked" while
@@ -121,15 +120,13 @@ public static class RadioGroupNavigation
     ///
     /// <para>
     /// With nothing checked, the entry stays where WPF put it. A disabled or collapsed checked button
-    /// is no place to enter, so it is skipped, except where <paramref name="buttonsMayLagEnabled"/>
-    /// says the group itself was just enabled: WPF raises that before it passes IsEnabled on to the
-    /// buttons, so they still read as disabled.
+    /// is no place to enter, so it is skipped.
     /// </para>
     /// </summary>
-    private static void SyncEntry(DependencyObject container, bool buttonsMayLagEnabled = false)
+    private static void SyncEntry(DependencyObject container)
     {
         var buttons = new List<RadioButton>();
-        CollectRadioButtons(container, groupName: null, buttons, enabledOnly: !buttonsMayLagEnabled);
+        CollectRadioButtons(container, groupName: null, buttons);
         var checkedButton = buttons.Find(rb => rb.IsChecked == true);
         if (checkedButton is not null) RememberAsTabEntry(container, checkedButton);
     }
@@ -147,7 +144,7 @@ public static class RadioGroupNavigation
     private static void WatchButtons(DependencyObject container, bool watch)
     {
         var buttons = new List<RadioButton>();
-        CollectRadioButtons(container, groupName: null, buttons, enabledOnly: false);
+        CollectRadioButtons(container, groupName: null, buttons, enabledAndVisibleOnly: false);
         foreach (var rb in buttons)
         {
             rb.IsEnabledChanged -= OnButtonIsEnabledChanged;
@@ -155,15 +152,11 @@ public static class RadioGroupNavigation
         }
     }
 
-    private static void OnContainerIsEnabledChanged(object sender, DependencyPropertyChangedEventArgs e)
-    {
-        if (e.NewValue is true && sender is DependencyObject container)
-            SyncEntry(container, buttonsMayLagEnabled: true);
-    }
-
     private static void OnButtonIsEnabledChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        // A single button enabled on its own binding, such as Advanced Search's "Current folder".
+        // A button becoming enabled: the group's container enabled again (WPF passes IsEnabled down
+        // to each button, which raises this for each), or a button enabled on its own binding.
+        // A choice made while the button was disabled was not made the entry, so make it now.
         if (e.NewValue is not true || sender is not DependencyObject button) return;
         for (var node = ParentOf(button); node is not null; node = ParentOf(node))
         {
@@ -291,7 +284,7 @@ public static class RadioGroupNavigation
     // Walks the logical tree, not the visual tree: logical children exist as soon as the XAML is
     // parsed, while visual children of a templated control only appear once it has been rendered.
     private static void CollectRadioButtons(
-        DependencyObject parent, string? groupName, List<RadioButton> found, bool enabledOnly = true)
+        DependencyObject parent, string? groupName, List<RadioButton> found, bool enabledAndVisibleOnly = true)
     {
         foreach (var child in LogicalTreeHelper.GetChildren(parent))
         {
@@ -299,12 +292,12 @@ public static class RadioGroupNavigation
             {
                 // Visibility rather than IsVisible: IsVisible is false for anything not yet
                 // rendered, which would make the group empty in a window that has not been shown.
-                if ((groupName is null || rb.GroupName == groupName) && (rb.IsEnabled || !enabledOnly) && rb.Visibility == Visibility.Visible)
+                if ((groupName is null || rb.GroupName == groupName) && (!enabledAndVisibleOnly || (rb.IsEnabled && rb.Visibility == Visibility.Visible)))
                     found.Add(rb);
                 continue;   // a radio button never nests another one
             }
             if (child is DependencyObject node)
-                CollectRadioButtons(node, groupName, found, enabledOnly);
+                CollectRadioButtons(node, groupName, found, enabledAndVisibleOnly);
         }
     }
 }

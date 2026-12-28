@@ -274,7 +274,7 @@ public class RadioGroupNavigationTests
     [StaFact]
     public void AChoiceMadeWhileItsButtonIsDisabledBecomesTheEntryWhenTheButtonIsEnabled()
     {
-        // Advanced Search's "Current folder" has its own IsEnabled binding.
+        // A button with its own IsEnabled binding.
         var (panel, buttons, _) = BuildEntryGroup(checkedIndex: 0);
         buttons[2].IsEnabled = false;
         buttons[2].IsChecked = true;
