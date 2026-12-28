@@ -524,6 +524,8 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                 LogService.Debug("Message body: refused a download started from the message.");
             };
 
+            MessageBody.LoadEmptyPageForFirstOpen();   // prototype for #1481
+
             if (_vm.MessageDetail != null)
                 await ShowMessageBodyAsync(_vm.MessageDetail);
             else if (_vm.SelectedMessage != null)
@@ -804,8 +806,14 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         var plainText = ReadAsPlainText();
         // A newly shown message starts with its pictures from the web blocked again.
         _webPictures.OnShowing(detail);
+        // Prototype for #1481; see FirstOpenPrototype.
+        var firstInProcess = MessageBody.TakeFirstOpenInProcess();
+        var emptyPage = firstInProcess
+            ? MessageBody.FocusEmptyPageAsync(() => version == _renderVersion, () => MessageBodyHoldsFocus)
+            : Task.FromResult(true);
         // The builder prepends the calendar invite event card when this message is an invitation.
         var html = await BuildMessageDocumentAsync(detail, plainText, version);
+        var stillInMessage = await emptyPage;
         if (version != _renderVersion) return;
 
         // As the reading pane: this render's own completion, or the grace period, then focus
@@ -830,7 +838,9 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                 (Application.Current as App)?.ScreenshotCapture?.Capture(this, $"MessageWindow-{detail.Subject}");
             });
 
+        if (!stillInMessage) return;   // prototype for #1481
         await FocusMessageBodyAsync(version, detail.Subject);
+        if (firstInProcess) await MessageBody.RepeatFocusStepsAsync(() => version == _renderVersion && IsActive);
     }
 
     private async Task FocusMessageBodyAsync(int version, string? subject)
@@ -862,6 +872,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
 
             if (version != _renderVersion) return;
 
+            if (FirstOpenPrototype.PauseBetweenSteps) await Task.Delay(50);   // prototype for #1481
             await Dispatcher.InvokeAsync(() =>
             {
                 // Not into another message's page, and not pulling back a user who moved on.

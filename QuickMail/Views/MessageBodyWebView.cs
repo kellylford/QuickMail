@@ -80,6 +80,61 @@ public class MessageBodyWebView : WebView2
         }
     }
 
+    // ---- PROTOTYPE for #1481, not for merging; see FirstOpenPrototype. Shared by the reading pane, tabs and windows. ----
+
+    /// <summary>The browser process a message was last opened in. One for the app: all the message views share it.</summary>
+    private static uint s_openedInProcess;
+
+    /// <summary>True for the first message opened in this browser process, once.</summary>
+    internal bool TakeFirstOpenInProcess()
+    {
+        if (!Helpers.FirstOpenPrototype.IsOn || CoreWebView2 is not { } core || core.BrowserProcessId == s_openedInProcess)
+            return false;
+        s_openedInProcess = core.BrowserProcessId;
+        LogService.Log($"[1481] {Helpers.FirstOpenPrototype.Name}: first message in browser process {s_openedInProcess}");
+        return true;
+    }
+
+    /// <summary>Variant D: the page's keys (Escape, F6) work only in a page loaded after their script was added,
+    /// so the empty page focus goes to first is loaded here.</summary>
+    internal void LoadEmptyPageForFirstOpen()
+    {
+        if (Helpers.FirstOpenPrototype.FocusEmptyPageFor is not null && CoreWebView2 is { } core
+            && core.BrowserProcessId != s_openedInProcess)
+            core.NavigateToString("<html><body></body></html>");
+    }
+
+    /// <summary>Variant D: focus reaches the browser while its page is empty, and the message follows. False when
+    /// the user has moved focus away since: the message then shows without taking it.</summary>
+    internal async Task<bool> FocusEmptyPageAsync(Func<bool> isCurrent, Func<bool> holdsFocus)
+    {
+        if (Helpers.FirstOpenPrototype.FocusEmptyPageFor is not { } wait) return true;
+        var focused = await Dispatcher.InvokeAsync(() =>
+        {
+            if (!isCurrent()) return false;
+            Focus();
+            Keyboard.Focus(this);
+            return true;
+        }, System.Windows.Threading.DispatcherPriority.Input);
+        LogService.Log($"[1481] empty page focused={focused} inBody={HostedWindowFocus.IsWithin(this)}");
+        if (!focused) return true;
+        await Task.Delay(wait);
+        return holdsFocus();
+    }
+
+    /// <summary>Variant A: the page reports its focus once more, unless the user has done something since.</summary>
+    internal async Task RepeatFocusStepsAsync(Func<bool> isCurrent)
+    {
+        if (Helpers.FirstOpenPrototype.RepeatAfter is not { } wait) return;
+        var input = Helpers.FirstOpenPrototype.LastInput();
+        await Task.Delay(wait);
+        var again = isCurrent() && HostedWindowFocus.IsWithin(this) && Helpers.FirstOpenPrototype.LastInput() == input;
+        LogService.Log($"[1481] focus steps again: {again}");
+        if (again && CoreWebView2 is { } core) await core.ExecuteScriptAsync(MessageBodyFocus.ReturnScript);
+    }
+
+    // ---- end of the prototype ----
+
     /// <inheritdoc />
     protected override bool TabIntoCore(TraversalRequest request)
     {
