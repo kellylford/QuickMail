@@ -256,7 +256,7 @@ jobs:
           # NEVER UPLOAD THE DUMP: it holds the process's environment variables and other memory, and
           # artifacts here are public. These settings reach every .NET process in the step, not just
           # the tests. The script says which tokens are within reach.
-          QUICKMAIL_DELIBERATE_CRASH: failfast
+          QUICKMAIL_DELIBERATE_CRASH: thread-exit
           DOTNET_DbgEnableMiniDump: "1"
           DOTNET_DbgMiniDumpType: "1"
           DOTNET_DbgMiniDumpName: ${{ github.workspace }}\QuickMail.Tests\TestResults\crash-%p.dmp
