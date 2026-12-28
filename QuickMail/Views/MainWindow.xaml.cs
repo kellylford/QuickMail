@@ -2158,8 +2158,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Lazy initialization fires when the user switches away from Window mode.
         if (_vm.MessageOpenMode != MessageOpenMode.Window)
             await InitReadingPaneWebViewAsync();
-        else
-            KeepBrowserForMessageWindows();
 
         // ui-probe (#180): no update check, no background sync, no startup dialogs —
         // the probe boots offline against the fixture cache, drives to its surface,
@@ -4862,6 +4860,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// Keeps the browser process message windows share running between them, unless the reading pane's
     /// WebView2 already does; see <see cref="KeptBrowser"/> (#1481). Not awaited: a message window
     /// opens the same way whether or not it has started.
+    ///
+    /// Called when a message window opens, not when QuickMail starts. Measured with NVDA: in a browser
+    /// that had been running since start-up, the first message was silent 10 times of 10; in one that
+    /// started with the message window, 1 of 7.
     /// </summary>
     private void KeepBrowserForMessageWindows()
     {
@@ -7613,7 +7615,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // which causes screen readers to keep browse mode active for the message window's
         // WebView2 even after the user alt-tabs back to the main window. As an independent
         // window, the AT cleanly exits browse mode when focus leaves the message window.
-        KeepBrowserForMessageWindows();   // again here, in case its process has ended since
         var win = new MessageWindow(winVm, _imap, _localStore, _webViewEnvironment, _themeService, _configService);
         // Ctrl+Shift+W in the message window routes here so the watch list keeps one writer and the
         // main window's rows (and the watched folder, if it is open) update with it.
@@ -7856,6 +7857,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         win.Top  = basis.Y + 40 + offset;
 
         win.Show();
+        KeepBrowserForMessageWindows();   // after Show, which starts the window's own browser
         // An email file opened from File Explorer (#939) opens while another program has the foreground.
         if (opened != null) WindowForeground.BringToFront(win);
     }
