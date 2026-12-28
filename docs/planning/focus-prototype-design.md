@@ -1,0 +1,242 @@
+# Focus prototype: design
+
+Issue #1555. The rules are in `focus-rules-draft.md`, and they win if this document differs from them. The findings, given here by number, are in `focus-map-main-window.md` and `focus-map-dialogs.md`.
+
+This is a prototype, to be tried before anything is rebuilt. It isn't meant to be merged as it is.
+
+**Short names for files.** `MW` is `Views/MainWindow.xaml.cs`, `MsgW` is `Views/MessageWindow.xaml.cs`, and `VM` is `ViewModels/MainViewModel.cs`. Line numbers are for commit eca8a962. *Inferred* marks what was worked out from the code and not tried.
+
+"Build 5" is the fifth test build of 0.8.86, which the prototype is compared with.
+
+**The first message opened with NVDA has no sound answer yet.** Every fix that worked depended on a delay or on entering the page twice, and both are ruled out. The prototype doesn't promise one. Pressing F6 around to the message remains the way to have it read.
+
+## 1. The design
+
+### Types
+
+| Type | Job |
+|---|---|
+| `Pane` | Toolbar, Accounts, Folders, Search, List, TabStrip, Header (fields and attachments), Body, StatusBar, Nowhere |
+| `FocusRing` (pure) | The next F6 stop, from where focus is and which panes are available |
+| `EscapeRule` (pure) | What Escape does: close the message, show the list, clear the search, or nothing of ours |
+| `FocusIntent`, `FocusTicket` | The count of the user's own moves, from draft #1413 |
+| `FocusRequest` | Target pane, kind, ticket, reason, what it waits for, render version |
+| `FocusDirector` | One per window. Holds at most one pending request, and is the only caller of "enter this pane" |
+| `IFocusSurface` | Implemented by each window: where focus is, what is available, how to enter a pane. It never decides |
+
+The three kinds of request, strongest first:
+
+- **Move:** the user asked to go there. Opening a message is a Move.
+- **Return:** something closed, or the window is active again.
+- **Repair:** focus is nowhere.
+
+### Life of a request
+
+- **Made** when the key is handled, before any `await`. For opening, that is `OpenMessageFromListAsync` (MW:7545), not after the page loads. Today the open loop takes focus even if the user arrowed on while the message loaded (*inferred*, from MW:5164).
+- **Superseded** by a newer Move, or by a user move: a key or click in that window, a key relayed by the page, or leaving QuickMail for another program. Modifier keys don't count.
+- **Keys pressed while focus is nowhere don't cancel it.** This exception comes from #1413. The user hasn't gone anywhere, and leaving them nowhere is the bug.
+- **Keys pressed in a menu don't cancel a Return that waits for the menu to close.** They are how the menu is used.
+- **Leaving for another program cancels a Move, not a Return.** A Return says where the user was, and that is still true when they come back.
+- **Moving between QuickMail's own windows is not a user move.** #1413 counted every activation, which would cancel Move to Main Window as its window closes (*inferred*). `Application.Deactivated` tells the two apart.
+- **Held** while its window is inactive, then run on activation.
+- **Completed** by a real signal: this render's navigation completing, the row being generated, the menu closing, or activation.
+- **Merged:** a Return never runs after a Move made later, and two Returns to one place become one.
+- **A Return to a place that has gone** goes to the list, on its nearest row. With no list on show, it goes to the message, then its header, then the toolbar.
+
+A menu or the command palette asks for its Return when it *opens*, waiting for the close. A command that moves focus is then a later Move and wins, and the window's own activation adds nothing.
+
+The director logs every request and its outcome. It also logs any change of pane that had neither a request nor a user key. That log is the work list for a full rebuild.
+
+### Entering the message
+
+- `MessageBodyWebView` becomes the only way in, with Open, GoTo, Return and FromEnd, as #1247 suggests.
+- F6 and Ctrl+4 use GoTo, which keeps today's F6 path. That path made the first message readable 6 times of 6.
+- Return stays `ReturnFocus`.
+- One "the director is entering" check replaces the stand-aside tests at MW:5393-5401 and MsgW:1016.
+
+### Timers
+
+Nothing new is added.
+
+- The 50 ms step in `ReturnScript` stays. #1527 measured about half of returns silent without it, and found no signal to use instead.
+- The open loop's limits stay, as limits on failure.
+- The 600 ms second entry and the accessibility probe from #1413 are dropped. With the probe satisfied, NVDA still read nothing, 0 times of 5.
+
+### The eight places where two mechanisms decide
+
+| Mechanism | In the prototype |
+|---|---|
+| 1. Escape: MW:2875, 2883 and page relay 4851 | One `LeaveMessage()`. It does nothing if the message is already closed. In Tab mode it shows the list and keeps the tab. In Reading pane mode it closes the message |
+| 2. Menu or toolbar: MW:2502, 2508, 3240; MsgW:976 | Each asks for a Return. The entry flags stay as inputs. The synchronous return at 3240 must stay synchronous, because the chosen command reads focus next |
+| 3. Message window closed: MW:8158-8199 | One Return, to the row the window was opened from. `ReturnToOpener` is attached to the window (finding 18) |
+| 4. Activation: MW:5685, MsgW:962 | Asks the director. `_paletteRestoresFocus`, `_checkFocusOnActivation` and `_focusGoesToMovedMessage` stop deciding focus. `_paletteRestoresFocus` also times speech (MW:6775-6790), so it stays for that |
+| 5. List refill: MW:585-785, six "land on" methods | Unchanged, except that they stand aside for a pending Move |
+| 6. Going to the list: MW:5607, 5776, 7844, 7852 | One entry with a "show the list first" option. MW:5569 stays separate, because it must run before rows are removed (#667) |
+| 7. Folder tree: MW:3292 | Waits for #1219 |
+| 8. F6: MW:6160-6225, MsgW:1056 and `_f6FocusStop` | `FocusRing` |
+
+Tab changes (`MayMoveFocus`, MW:7732) keep their code and also need a current ticket.
+
+### Announcements
+
+The announcement system doesn't change. The prototype must say less than build 5, and adds nothing that isn't in this list.
+
+**Added, or newly audible:**
+
+| Text | Category | What would be missed without it |
+|---|---|---|
+| "No more messages." (Alt+Left or Alt+Right at an end, message window) | Result | Whether the key worked. Focus doesn't move |
+| "No message is open." (Ctrl+4) | Result | The same |
+| Main window load failure (VM:7015): existing text, Status becomes Result | Result | Why nothing opened, with Status turned off |
+| Message window load failure (MsgW:611): new. Focus goes to Subject | Result | That the window is empty because of an error |
+
+**Removed:**
+
+- "Message body. {subject}" (MW:5196, MsgW:893).
+- "Press Escape to return to message list." (MW:5197).
+- "Message loaded." becomes Silent (VM:7001). The text stays in the status bar.
+- "Status bar: …" (MW:5808).
+- "Opened tab: …" (VM:1869). The message getting focus covers it.
+
+**Kept as they are:**
+
+- "Tab 1 of 2: …", because focus doesn't give the position.
+- "Loading message…".
+- The tab strip's Hint on arrival.
+- "No attachments."
+- "Search cleared."
+
+Ordinary opening, F6 and moves between panes therefore say less. Only keys that can do nothing, and failures, say more.
+
+**While focus is in the page:**
+
+- "No more messages." goes through the existing `SayWhereFocusIs` (MW:6782, MsgW:1235). It writes to the page's live region, follows `WouldAnnounce`, and uses the window only if the page doesn't take the text.
+- The other three are raised with focus outside the page, so the window's announcement is right. Load failures must check where focus is and use the same helper.
+
+**Of the seven category problems in the rules:** the first four go in. Open Tabs' name, Assign Shortcut and `CLAUDE.md` wait, because none affects daily reading.
+
+## 2. Scope
+
+| Rule | In the prototype? |
+|---|---|
+| 6. Pane shows a message only on Enter | Already so. The Settings and guide text waits |
+| 7. Escape | Yes |
+| 8. Number keys | Yes, in the main window only. Ctrl+4 is a registered command, so it is in the palette and can be reassigned. Ctrl+5 to Ctrl+8 do nothing |
+| 9. F6 | Yes, both windows |
+| 10. Typed work | Waits. It is dialog work and doesn't depend on the director |
+| 11. Keys that can't do anything | Only the two reading keys above |
+| 12. Finished actions | Waits, for the same reason as 10 |
+| 13. Arriving in a message | Yes |
+
+Principles 1 to 5 apply to everything the prototype routes.
+
+**Main window findings that go in:**
+
+- 1 and 3 (#1556, #1554). Otherwise changing modes during the trial shows blank messages.
+- 4, 6, 10, 13 to 16, 18, 21, 23, 26, 28 and 29.
+- 11 mostly disappears, because Ctrl+number no longer picks tabs.
+- 22 in part.
+
+**Waiting:**
+
+- 2 (calendar message), 5, 7, 8, 9, 17, 19, 20, 24, 27, the document findings, and all dialog findings.
+- 24 matters if Report a Bug is used from a message during the trial.
+- Shift+F10 (#1240).
+
+## 3. How the rules are read
+
+These points were open in the rules or conflicted with something, and are settled for the prototype.
+
+- **Escape in the message list leaves an open message open.** It closes the message only from the message, its header fields or its attachments. In the search box it clears the search.
+- **Escape elsewhere now reaches Close Search Results and Close Contact Mail Results** (MW:1737, 1763), even with a message open. That fits "one step back", but it is new.
+- **In Tab mode, Escape from the message shows the list and keeps the tab.** It is a documented exception to rule 4.
+- **Ctrl+3 in Tab mode** shows the list and keeps the tab.
+- **Ctrl+4 while already in the message** does nothing, silently. Entering again would send some screen readers to the top.
+- **Ctrl+number stays out of message windows.**
+- **Closing a message window** returns to the row it was opened from, as today, even after Alt+Right.
+- **"The same place in the text" (rule 3) can't be promised.** #1527 measured NVDA keeping the line in 63 of 64 returns, and JAWS in 14 of 61. Changing tabs renders the page again, so the place is lost there. The page can keep a focused link, not a screen reader's own reading position.
+- **"Nowhere" (rule 2) needs its own check.** WPF reports nothing focused while the page has focus, so it must be tested against the browser's window.
+- **The search bar is part of the list area** and is hidden with it when a message tab fills the pane. It is an F6 stop only while both the search and the list are showing.
+
+## 4. Branches
+
+All five of the held focus fixes are already in the base, so there is nothing to merge.
+
+| Branch | Use |
+|---|---|
+| return-to-message-1408 | Build on it. `ReturnFocus` is the director's Return |
+| message-window-silent-1481 | Keep `KeptBrowser` as it is |
+| tab-close-focus-1489 | Keep the behavior and tests. Its version flags go in a full rebuild |
+| menu-return-to-message-1473 | Keep. Only its last step goes through the director |
+| list-first-row-1470 | Keep. `ListRowFocus` is how rows are entered |
+
+From #1413, take only `FocusIntent`, its tests and the input hooks.
+
+## 5. Build steps
+
+Real-key tests join the existing input suites, which run in CI or a VM.
+
+1. **Pure rules.** `Pane`, `FocusRing`, `EscapeRule`, `FocusIntent`.
+   *Tests:* tables for every pane, both directions, all three modes, with and without a message, search and tabs. Unknown places too.
+2. **Director with a fake surface.**
+   *Tests:*
+   - superseding, and holding while inactive
+   - merging, and Move beating Return
+   - leaving QuickMail, and changing between its windows
+   - a request completing only once
+3. **Speech recorder.** It collects text and category from `AccessibilityHelper.AnnouncementObserver`, and watches the page's live region, which the observer doesn't see.
+   *Tests:* it catches one of each. Today's announcements for the ordinary moves are recorded as the baseline. Category tests must restore the switches, because `AnnouncementSwitchGuard` checks them.
+4. **Main window F6 and number keys.** Includes the page relays, Ctrl+4 and removing "Status bar: …".
+   *Tests:*
+   - real F6 and Shift+F6 all the way around, and from Date, an attachment and Clear search
+   - each number key with the tab strip showing, and in the calendar
+   - no announcement on any of these
+   - "No message is open." once as Result, and not at all with Results off
+5. **Escape.**
+   *Tests:*
+   - from every pane, in Reading pane and Tab modes
+   - an open menu or link menu still gets its own Escape
+   - pressing it twice does nothing extra
+6. **Opening.** Ticket taken at Enter, one body entry, added words removed, load failures as Result.
+   *Tests:*
+   - Down, F6 or Ctrl+3 during a slow load leaves focus where the user went
+   - an ordinary open raises nothing but "Loading message…"
+   - a load failure is heard with Status off, and silent with Results off
+   - replace the two tests that count the old label (`TabCloseInputTests.cs`:558, 610)
+7. **Browser start on first need (#1554, #1556).** Rendering awaits one shared start task. `_webViewReady` is set before the page's handlers are attached (MW:4770), so it can't be that signal.
+   *Tests:* Window to Reading pane and to Tab without a restart; Move to Main Window; two opens at once start one browser.
+8. **Returns.** Activation, menu, palette and a closed message window.
+   *Tests:*
+   - existing `MessageReturnInputTests`, `MouseClickInputTests` and `TabCloseInputTests`
+   - exactly one body entry for each return
+   - a palette command that moves focus wins
+   - nothing announced
+9. **Message window.** Ring, opening, returns, and Alt+Left and Alt+Right at the ends.
+   *Tests:*
+   - F6 after Tab and after Alt+A
+   - "No more messages." once, as Result, in the page
+   - not at all with Results off
+   - the unavailable menu item stays silent
+10. **VM comparison with build 5,** with JAWS and NVDA and HTML mail, reading proved by pressing Down.
+    - Opening, second message, Alt+Tab, menu, palette, reply, Ctrl+Tab and Ctrl+W, at least 15 tries each for tab changes.
+    - Count the announcements QuickMail makes in both builds. The prototype must have fewer.
+    - Check that every "unowned" focus change in the log is explained.
+
+Steps 4 to 9 all edit the same two windows, so they are done in order.
+
+## 6. Risks, and what only a person can judge
+
+**Risks**
+
+- **The first message will be quieter with NVDA.** Today "Message body" and "Message loaded." are at least heard. After rule 13 there may be nothing at all. This is the trade to judge first.
+- **JAWS after a tab change:** one entry may help (*inferred*), but the cause isn't known, so there is no claim.
+- **Menu timing** is the most fragile part. An early return sends the menu's Escape to the page, which closes the message.
+- **The status bar line** was added for screen readers with slow updates. Step 10 must show that JAWS and NVDA read the bar without it.
+- **Focus calls outside the director** remain, over 100 of them. The prototype proves the rules and the reading path, not a whole rebuild.
+
+**To judge by using it**
+
+- Is silence on arrival right, including on that first message?
+- Is one more F6 stop worth it, and is Subject the right landing?
+- Does Escape doing nothing in the toolbar, tree and status bar feel right or broken?
+- Is Ctrl+number for tabs missed, or "Opened tab"?
