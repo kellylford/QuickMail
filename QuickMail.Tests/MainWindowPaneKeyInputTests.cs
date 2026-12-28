@@ -1,0 +1,509 @@
+using System;
+using System.Linq;
+using QuickMail.Models;
+using QuickMail.Views;
+using Xunit;
+using AppUnderMouse = QuickMail.Tests.MouseClickInputTests.AppUnderMouse;
+
+namespace QuickMail.Tests;
+
+/// <summary>
+/// The main window's F6, Shift+F6 and Ctrl+number keys, and Escape, with real keys (#1555, rules 7 to 10). Each arrival
+/// is proved by what the next key does there as well as by where focus is.
+/// </summary>
+[Collection("WpfTests")]
+public class MainWindowPaneKeyInputTests
+{
+    private const string TheFolderTree = "the folder tree";
+    private const string TheTabStrip = "the tab strip";
+
+    // ── F6 ──────────────────────────────────────────────────────────────────
+
+    /// <summary>All the way round and all the way back, from the message. Each F6 goes on from where the last one arrived.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(MessageOpenMode.ReadingPane)]
+    [InlineData(MessageOpenMode.Tab)]
+    public void F6GoesAllTheWayRoundAndShiftF6AllTheWayBack(MessageOpenMode mode) => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, mode);
+        using var speech = Listen(app);
+
+        (string Name, Func<bool> Arrived)[] stops =
+        [
+            ("the status bar", () => app.IsStatusBarFocused),
+            ("the toolbar", () => app.IsToolbarFocused),
+            ("the accounts", () => app.FocusedAccount is not null),
+            ("the folder tree", () => app.IsIn(TheFolderTree)),
+            mode == MessageOpenMode.Tab
+                ? ("the tab strip", () => app.IsIn(TheTabStrip))
+                : ("the message list", () => app.FocusedMessage == app.Messages[1]),
+            ("the header fields", () => app.FocusedField == "SubjectField"),
+        ];
+
+        GoRound(back: false);
+        GoRound(back: true);
+
+        void GoRound(bool back)
+        {
+            foreach (var stop in back ? stops.Reverse() : stops)
+            {
+                app.PressF6To(stop.Name, stop.Arrived, back);
+                CheckNothingSaid(speech, (back ? "Shift+F6 to " : "F6 to ") + stop.Name);
+            }
+            app.PressF6To("the message", () => app.BodyHasFocus && !app.IsOpeningMessageBody, back);
+            speech.TakeOnceQuiet();   // going into the message still says so
+            CheckEndReachesThePage(app);
+        }
+    });
+
+    /// <summary>The header fields and the attachments are one stop, whichever of them has focus.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("Date")]
+    [InlineData("an attachment")]
+    public void F6FromAFieldOfTheMessageGoesOnToTheTextAndBackToTheList(string from) => MouseClickInputTests.Run(app =>
+    {
+        app.AttachAFileToEveryMessage();
+        OpenOne(app, MessageOpenMode.ReadingPane);
+        using var speech = Listen(app);
+
+        GoToTheField();
+        app.PressF6To("the message", () => app.BodyHasFocus && !app.IsOpeningMessageBody);
+        CheckEndReachesThePage(app);
+        speech.TakeOnceQuiet();
+
+        GoToTheField();
+        app.PressF6To("the message list", () => app.FocusedMessage == app.Messages[1], back: true);
+        CheckNothingSaid(speech, "Shift+F6 from " + from);
+        CheckDownMoves(app);
+
+        void GoToTheField()
+        {
+            if (from == "Date") app.FocusField("DateField");
+            else app.FocusTheAttachment();
+            app.Settle();
+            speech.TakeOnceQuiet();
+        }
+    });
+
+    /// <summary>The Clear search button belongs to the search bar, so F6 goes on to the list and not back to the box.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void F6FromClearSearchGoesOnFromTheSearchBar() => MouseClickInputTests.Run(app =>
+    {
+        app.SearchFor("message", inTheCalendar: false);
+        using var speech = Listen(app);
+
+        GoToClearSearch(app);
+        app.PressF6To("the message list", () => app.FocusedMessage is not null);
+        CheckNothingSaid(speech, "F6 from Clear search");
+        CheckDownMoves(app);
+
+        app.PressF6To("the search box", () => app.FocusedField == "SearchBox", back: true);
+        CheckNothingSaid(speech, "Shift+F6 to the search box");
+        GoToClearSearch(app);
+        app.PressF6To("the folder tree", () => app.IsIn(TheFolderTree), back: true);
+        CheckNothingSaid(speech, "Shift+F6 from Clear search");
+        app.PressF6To("the search box", () => app.FocusedField == "SearchBox");
+        CheckNothingSaid(speech, "F6 to the search box");
+        Assert.Equal("message", app.SearchTextIn(theCalendar: false));
+    });
+
+    /// <summary>F6 stopped at a toolbar that could not take focus, and never went past it.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void F6PassesAToolbarWithNoButtonThatCanTakeFocus() => MouseClickInputTests.Run(app =>
+    {
+        app.ReadInTabs([], MessageOpenMode.ReadingPane);
+        app.FocusMessageRow(app.Messages[1]);
+        app.Settle();
+        app.TurnOffEveryToolbarButton();
+
+        app.PressF6To("the status bar", () => app.IsStatusBarFocused);
+        app.PressF6To("the accounts", () => app.FocusedAccount is not null);
+        app.PressF6To("the status bar", () => app.IsStatusBarFocused, back: true);
+    });
+
+    // ── The number keys ─────────────────────────────────────────────────────
+
+    /// <summary>
+    /// The same pane with the tab strip showing as without it. The keys used to choose tabs then. Ctrl+5 to Ctrl+8 do
+    /// nothing now.
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(MessageOpenMode.ReadingPane)]
+    [InlineData(MessageOpenMode.Tab)]
+    public void WithTabsOpenTheNumberKeysStillGoToThePanes(MessageOpenMode mode) => MouseClickInputTests.Run(app =>
+    {
+        app.OpenInTabs(mode, app.Messages[1], app.Messages[2]);
+        Assert.True(app.IsTabStripShown, "setup: the tab strip is not showing.");
+        var tabs = app.Tabs;
+        var rendered = app.BodiesRendered;
+        using var speech = Listen(app);
+
+        PressCtrlTo(app, '1', "the accounts", () => app.FocusedAccount is not null);
+        CheckNothingSaid(speech, "Ctrl+1");
+        foreach (var key in "5678")
+        {
+            OsInput.PressCtrlKey(key);
+            app.Settle();
+            Assert.True(app.FocusedAccount is not null, $"Ctrl+{key} moved focus to " + app.FocusedDescription);
+            CheckNothingSaid(speech, "Ctrl+" + key);
+        }
+
+        PressCtrlTo(app, '2', "the folder tree", () => app.IsIn(TheFolderTree));
+        CheckNothingSaid(speech, "Ctrl+2");
+        PressCtrlTo(app, '9', "the status bar", () => app.IsStatusBarFocused);
+        CheckNothingSaid(speech, "Ctrl+9");
+        PressCtrlTo(app, '4', "the message", () => app.BodyHasFocus && !app.IsOpeningMessageBody);
+        CheckEndReachesThePage(app);
+        speech.TakeOnceQuiet();   // going into the message still says so
+        Assert.Equal(tabs, app.Tabs);
+        Assert.Equal(rendered, app.BodiesRendered);   // the same message, not opened again
+
+        // From the message, where a tab that fills the window covers the list.
+        PressCtrlTo(app, '3', "the message list", () => app.FocusedMessage is not null);
+        CheckNothingSaid(speech, "Ctrl+3");
+        CheckDownMoves(app);
+        Assert.True(app.HasTabOf(app.Messages[1]) && app.HasTabOf(app.Messages[2]), "Ctrl+3 closed a tab: " + app.Tabs);
+        Assert.Equal(mode == MessageOpenMode.ReadingPane, app.IsMessageOpen);
+    });
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void InTheCalendarTheNumberKeysAndF6GoToThePanes() => MouseClickInputTests.Run(app =>
+    {
+        app.OpenTheCalendar();
+        app.FocusFolder(app.Inbox);
+        app.Settle();
+        using var speech = Listen(app);
+
+        PressCtrlTo(app, '3', "the calendar", () => app.IsCalendarListFocused);
+        CheckNothingSaid(speech, "Ctrl+3");
+        PressCtrlTo(app, '1', "the accounts", () => app.FocusedAccount is not null);
+        CheckNothingSaid(speech, "Ctrl+1");
+        PressCtrlTo(app, '3', "the calendar", () => app.IsCalendarListFocused);
+        PressCtrlTo(app, '2', "the folder tree", () => app.IsIn(TheFolderTree));
+        CheckNothingSaid(speech, "Ctrl+2");
+        app.PressF6To("the calendar", () => app.IsCalendarListFocused);
+        app.PressF6To("the status bar", () => app.IsStatusBarFocused);
+        app.PressF6To("the calendar", () => app.IsCalendarListFocused, back: true);
+        PressCtrlTo(app, '9', "the status bar", () => app.IsStatusBarFocused);
+        CheckNothingSaid(speech, "F6, Shift+F6 and Ctrl+9");
+        PressCtrlTo(app, '3', "the calendar", () => app.IsCalendarListFocused);
+
+        OsInput.PressCtrlKey('4');
+        app.Settle();
+        Assert.Equal("Result: No message is open.", Assert.Single(speech.TakeOnceQuiet()).ToString());
+        Assert.True(app.IsCalendarListFocused, "Ctrl+4 moved focus to " + app.FocusedDescription);
+    }, withCalendar: true);
+
+    /// <summary>With no message open Ctrl+4 says so, once, as a Result, and leaves focus alone.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WithNoMessageOpenCtrlFourSaysSo(bool resultsAreSpoken) => MouseClickInputTests.Run(app =>
+    {
+        app.ReadInTabs([], MessageOpenMode.ReadingPane);
+        app.FocusMessageRow(app.Messages[1]);
+        using var speech = Listen(app);
+        try
+        {
+            AccessibilityHelper.Configure(new ConfigModel { AnnounceResults = resultsAreSpoken });
+
+            OsInput.PressCtrlKey('4');
+            app.Settle();
+
+            var said = speech.TakeOnceQuiet();
+            if (resultsAreSpoken) Assert.Equal("Result: No message is open.", Assert.Single(said).ToString());
+            else Assert.Empty(said);
+        }
+        finally
+        {
+            AccessibilityHelper.Configure(new ConfigModel());
+        }
+        Assert.Equal(app.Messages[1], app.FocusedMessage);
+        CheckDownMoves(app);
+    });
+
+    /// <summary>The user keeps their place: a link with focus still has it.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void InsideTheMessageCtrlFourDoesNothing() => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, MessageOpenMode.ReadingPane);
+        PutFocusOnALink(app);
+        using var speech = Listen(app);
+
+        OsInput.PressCtrlKey('4');
+        app.Settle();
+
+        CheckNothingSaid(speech, "Ctrl+4 in the message");
+        Assert.True(app.BodyHasFocus, "focus left the message for " + app.FocusedDescription);
+        Assert.Equal("\"A\"", app.InThePage("document.activeElement.tagName"));
+    });
+
+    // ── Escape ──────────────────────────────────────────────────────────────
+
+    /// <summary>From the message, its fields and its attachments Escape goes back to the list, and a second one does nothing more.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(MessageOpenMode.ReadingPane, "the text")]
+    [InlineData(MessageOpenMode.ReadingPane, "Date")]
+    [InlineData(MessageOpenMode.ReadingPane, "an attachment")]
+    [InlineData(MessageOpenMode.Tab, "the text")]
+    [InlineData(MessageOpenMode.Tab, "Date")]
+    [InlineData(MessageOpenMode.Tab, "an attachment")]
+    public void EscapeInTheMessageGoesBackToTheList(MessageOpenMode mode, string from) => MouseClickInputTests.Run(app =>
+    {
+        app.AttachAFileToEveryMessage();
+        OpenOne(app, mode);
+        if (from == "Date") app.FocusField("DateField");
+        else if (from == "an attachment") app.FocusTheAttachment();
+        app.Settle();
+        using var speech = Listen(app);
+
+        OsInput.PressKey(OsInput.VK_ESCAPE);
+
+        app.WaitUntil(() => app.FocusedMessage == app.Messages[1], () => "Escape did not go to the message's row; focus is on " + app.FocusedDescription);
+        app.Settle();
+        Assert.False(app.IsMessageOpen, "the message is still on show.");
+        if (mode == MessageOpenMode.Tab) Assert.Equal("*Messages, Message 2", app.Tabs);
+        CheckNothingSaid(speech, "Escape");
+
+        OsInput.PressKey(OsInput.VK_ESCAPE);
+        app.Settle();
+        Assert.Equal(app.Messages[1], app.FocusedMessage);
+        if (mode == MessageOpenMode.Tab) Assert.Equal("*Messages, Message 2", app.Tabs);
+        CheckNothingSaid(speech, "a second Escape");
+        CheckDownMoves(app);
+    });
+
+    /// <summary>Anywhere else the message stays as it is, and so does focus.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(MessageOpenMode.ReadingPane)]
+    [InlineData(MessageOpenMode.Tab)]
+    public void EscapeOutsideTheMessageLeavesItOpen(MessageOpenMode mode) => MouseClickInputTests.Run(app =>
+    {
+        app.OpenInTabs(mode, app.Messages[1]);
+        var tabs = app.Tabs;
+        using var speech = Listen(app);
+
+        PressCtrlTo(app, '1', "the accounts", () => app.FocusedAccount is not null);
+        CheckEscapeDoesNothing("the accounts", () => app.FocusedAccount is not null);
+        PressCtrlTo(app, '2', "the folder tree", () => app.IsIn(TheFolderTree));
+        CheckEscapeDoesNothing("the folder tree", () => app.IsIn(TheFolderTree));
+        PressCtrlTo(app, '9', "the status bar", () => app.IsStatusBarFocused);
+        CheckEscapeDoesNothing("the status bar", () => app.IsStatusBarFocused);
+        OsInput.PressKeyWith(OsInput.VK_T, ctrl: true, shift: true);
+        app.WaitUntil(() => app.IsIn(TheTabStrip), () => "Ctrl+Shift+T did not go to the strip; focus is on " + app.FocusedDescription);
+        CheckEscapeDoesNothing("the tab strip", () => app.IsIn(TheTabStrip));
+        if (mode == MessageOpenMode.ReadingPane)
+        {
+            PressCtrlTo(app, '3', "the message list", () => app.FocusedMessage is not null);
+            CheckEscapeDoesNothing("the message list", () => app.FocusedMessage is not null);
+        }
+
+        // A Windows toolbar gives focus back on Escape, so only the message is checked.
+        PressCtrlTo(app, '0', "the toolbar", () => app.IsToolbarFocused);
+        CheckEscapeDoesNothing("the toolbar", () => true);
+
+        void CheckEscapeDoesNothing(string where, Func<bool> stillThere)
+        {
+            OsInput.PressKey(OsInput.VK_ESCAPE);
+            app.Settle();
+            Assert.True(app.IsMessageOpen, "Escape in " + where + " closed the message.");
+            Assert.True(app.Tabs == tabs, "Escape in " + where + " changed the tabs to " + app.Tabs);
+            Assert.True(stillThere(), "Escape in " + where + " moved focus to " + app.FocusedDescription);
+            CheckNothingSaid(speech, "Escape in " + where);
+        }
+    });
+
+    /// <summary>An open menu takes its own Escape, and then focus is back in the field it came from.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(MessageOpenMode.ReadingPane)]
+    [InlineData(MessageOpenMode.Tab)]
+    public void EscapeInAMenuClosesTheMenuAndNotTheMessage(MessageOpenMode mode) => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, mode);
+        app.FocusField("DateField");
+        app.Settle();
+        OsInput.PressAltKey(OsInput.VK_M);
+        app.WaitUntil(() => app.IsAMenuOpen, () => "setup: Alt+M opened no menu; focus is on " + app.FocusedDescription);
+        app.Settle();
+
+        for (var i = 0; i < 3 && app.FocusedField != "DateField"; i++)
+        {
+            OsInput.PressKey(OsInput.VK_ESCAPE);
+            app.Settle();
+            Assert.True(app.IsMessageOpen, "Escape in the menu closed the message.");
+        }
+        Assert.True(app.FocusedField == "DateField", "leaving the menu went to " + app.FocusedDescription);
+
+        OsInput.PressKey(OsInput.VK_ESCAPE);
+        app.WaitUntil(() => !app.IsMessageOpen && app.FocusedMessage == app.Messages[1],
+                      () => "Escape after the menu did not go to the list; focus is on " + app.FocusedDescription);
+    });
+
+    /// <summary>So does a link's menu. That it was open shows in the first Escape, which would close the message otherwise.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(MessageOpenMode.ReadingPane)]
+    [InlineData(MessageOpenMode.Tab)]
+    public void EscapeInALinksMenuClosesTheMenuAndNotTheMessage(MessageOpenMode mode) => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, mode);
+        PutFocusOnALink(app);
+        // A menu that opens under the pointer focuses the item there.
+        OsInput.ParkPointer();
+        OsInput.PressKey(OsInput.VK_F10, shift: true);
+        app.Settle();
+
+        OsInput.PressKey(OsInput.VK_ESCAPE);
+        app.Settle();
+        Assert.True(app.IsMessageOpen, "Escape in the link's menu closed the message.");
+        Assert.True(app.BodyHasFocus, "leaving the link's menu went to " + app.FocusedDescription);
+
+        OsInput.PressKey(OsInput.VK_ESCAPE);
+        app.WaitUntil(() => !app.IsMessageOpen && app.FocusedMessage == app.Messages[1],
+                      () => "Escape after the link's menu did not go to the list; focus is on " + app.FocusedDescription);
+    });
+
+    /// <summary>With a message open Escape in the search closed the message and left the search as it was.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("the box")]
+    [InlineData("Clear search")]
+    public void EscapeInTheSearchClearsItWithAMessageOpen(string from) => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, MessageOpenMode.ReadingPane);
+        OsInput.PressKeyWith(OsInput.VK_S, ctrl: true, shift: true);
+        app.WaitUntil(() => app.FocusedField == "SearchBox", () => "setup: Ctrl+Shift+S went to " + app.FocusedDescription);
+        app.Settle();
+        MouseClickInputTests.Type("message");
+        app.Settle();
+        Assert.Equal("message", app.SearchTextIn(theCalendar: false));
+        if (from == "Clear search") GoToClearSearch(app);
+        using var speech = Listen(app);
+        Assert.True(app.IsMessageOpen, "setup: searching closed the message.");
+
+        OsInput.PressKey(OsInput.VK_ESCAPE);
+
+        app.WaitUntil(() => app.FocusedMessage is not null, () => "Escape did not go to the list; focus is on " + app.FocusedDescription);
+        app.Settle();
+        Assert.Equal("", app.SearchTextIn(theCalendar: false));
+        Assert.True(app.IsMessageOpen, "Escape in the search closed the message.");
+        Assert.Equal("Result: Search cleared. 5 messages.", Assert.Single(speech.TakeOnceQuiet()).ToString());
+
+        OsInput.PressKey(OsInput.VK_ESCAPE);
+        app.Settle();
+        Assert.True(app.IsMessageOpen, "a second Escape, in the list, closed the message.");
+        CheckNothingSaid(speech, "a second Escape");
+        CheckDownMoves(app);
+    });
+
+    /// <summary>One step at a time: the message, then the contact's mail it was opened from.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EscapeInTheListClosesAContactsMailWithAMessageOpen(bool fromTheMessage) => MouseClickInputTests.Run(app =>
+    {
+        app.ClickFolderLabel(app.Inbox);
+        app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "setup: the click did not open Inbox");
+        app.Settle();
+        app.OpenAContactsMail();
+        app.Settle();
+        app.ListTheMessages();
+        app.Settle();
+        app.OpenMessageWithItsBody(app.Messages[1]);
+        Assert.True(app.IsShowingAContactsMail, "setup: no contact's mail is showing.");
+
+        if (fromTheMessage)
+        {
+            app.FocusAHeaderField();
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_ESCAPE);
+            app.WaitUntil(() => !app.IsMessageOpen && app.FocusedMessage == app.Messages[1],
+                          () => "Escape did not close the message; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.True(app.IsShowingAContactsMail, "Escape in the message closed the contact's mail too.");
+        }
+        else
+        {
+            PressCtrlTo(app, '3', "the message list", () => app.FocusedMessage is not null);
+            Assert.True(app.IsMessageOpen, "setup: the message closed.");
+        }
+
+        OsInput.PressKey(OsInput.VK_ESCAPE);
+        app.WaitUntil(() => !app.IsShowingAContactsMail, () => "Escape in the list did not close the contact's mail; focus is on " + app.FocusedDescription);
+    });
+
+    // ── Steps shared by the tests ───────────────────────────────────────────
+
+    /// <summary>Opens the second message in either mode, with focus in its text.</summary>
+    private static void OpenOne(AppUnderMouse app, MessageOpenMode mode)
+    {
+        app.ReadInTabs([], mode);
+        app.OpenMessageWithItsBody(app.Messages[1]);
+        app.WaitUntil(() => app.BodyHasFocus, () => "setup: focus is not in the message; it is on " + app.FocusedDescription);
+        app.Settle();
+    }
+
+    private static SpeechRecorder Listen(AppUnderMouse app)
+    {
+        var speech = app.RecordSpeech();
+        app.Settle();
+        speech.TakeOnceQuiet();   // what setting up said
+        return speech;
+    }
+
+    private static void CheckNothingSaid(SpeechRecorder speech, string move)
+    {
+        var said = speech.TakeOnceQuiet();
+        Assert.True(said.Count == 0, move + " said: " + string.Join(" | ", said));
+    }
+
+    private static void PressCtrlTo(AppUnderMouse app, char key, string where, Func<bool> arrived)
+    {
+        OsInput.PressCtrlKey(key);
+        app.WaitUntil(arrived, () => $"Ctrl+{key} did not go to {where}; focus is on " + app.FocusedDescription);
+        app.Settle();
+        Assert.True(arrived(), $"focus left {where} after Ctrl+{key}, for " + app.FocusedDescription);
+    }
+
+    private static void GoToClearSearch(AppUnderMouse app)
+    {
+        OsInput.PressKey(OsInput.VK_TAB, shift: true);
+        app.WaitUntil(() => app.IsClearSearchFocused, () => "setup: Shift+Tab did not go to Clear search; focus is on " + app.FocusedDescription);
+        app.Settle();
+    }
+
+    private static void PutFocusOnALink(AppUnderMouse app)
+    {
+        app.InThePage("document.body.innerHTML=\"<p><a id='l' href='https://example.com/'>Example</a></p>\";document.getElementById('l').focus();");
+        app.WaitUntil(() => app.InThePage("document.activeElement.tagName") == "\"A\"", "setup: the link did not take focus");
+        app.Settle();
+    }
+
+    private static void CheckDownMoves(AppUnderMouse app)
+    {
+        var from = app.FocusedMessage;
+        // The first message found can be the last row.
+        OsInput.PressKey(from == app.ListedMessage(app.ListedCount - 1) ? OsInput.VK_UP : OsInput.VK_DOWN);
+        app.WaitUntil(() => app.FocusedMessage is { } now && now != from, () => "the arrow key did nothing; focus is on " + app.FocusedDescription);
+        app.Settle();
+    }
+
+    private static void CheckEndReachesThePage(AppUnderMouse app)
+    {
+        var before = app.EndKeysInThePage();
+        OsInput.PressKey(OsInput.VK_END);
+        app.WaitUntil(() => app.EndKeysInThePage() == before + 1, () => "End did not reach the message; focus is on " + app.FocusedDescription);
+    }
+}

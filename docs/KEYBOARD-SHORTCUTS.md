@@ -9,18 +9,17 @@ A menu item or button names its command with `sc:CommandShortcut.Id` (`Helpers/C
 | Key | Command ID | Title |
 |---|---|---|
 | Ctrl+0 | *(hardcoded)* | Focus toolbar |
-| Ctrl+1 | *(hardcoded)* | Focus account list (or tab 1 when tabs are open) |
-| Ctrl+2 / Ctrl+Y | `view.focusFolders` | Focus Folder Tree (or tab 2 when tabs are open) |
-| Ctrl+3 | *(hardcoded)* | Focus message list (or tab 3 when tabs are open) |
-| Ctrl+4–8 | *(hardcoded)* | Jump to tab 4–8 (when tabs are open) |
-| Ctrl+9 | *(hardcoded)* | Jump to last tab (when tabs are open); with no tabs open, Ctrl+9 is `view.focusStatusBar`, the next row |
-| Ctrl+9 | `view.focusStatusBar` | Focus Status Bar (when no tabs are open). Left/Right move between the status bar regions: status, connection, rules, offline reading (when downloading is switched on, #717), sender-address update (only while the one-time update after upgrading runs, #803), sync progress |
+| Ctrl+1 | *(hardcoded)* | Focus account list. The number keys go to the same pane in every open mode, tabs or not (#1555) |
+| Ctrl+2 / Ctrl+Y | `view.focusFolders` | Focus Folder Tree |
+| Ctrl+3 | *(hardcoded)* | Focus message list. When a message fills its tab, the list is shown and the tab stays open |
+| Ctrl+4 | `view.focusMessage` | Focus Message — the open message's text. Does nothing from inside it. With none open, says "No message is open." |
+| Ctrl+9 | `view.focusStatusBar` | Focus Status Bar. Left/Right move between the status bar regions: status, connection, rules, offline reading (when downloading is switched on, #717), sender-address update (only while the one-time update after upgrading runs, #803), sync progress |
 | Ctrl+Alt+1 | `view.focusAccounts` | Focus Account List (always) |
 | Ctrl+Alt+2 | *(hardcoded)* | Focus Folder Tree (always) |
 | Ctrl+Alt+3 | `view.focusMessages` | Focus Message List (always) |
 | F6 / Shift+F6 | *(hardcoded)* | Cycle panes |
-| Escape | *(hardcoded)* | Close reading pane |
-| Escape | `view.closeContactMail` | Close Contact Mail Results — dispatched only when no earlier Escape case claims the key (reading pane, calendar, tab mode) and the search box does not have focus |
+| Escape | *(hardcoded)* | From the message, its header fields or its attachments: close the reading pane, or in Tab mode show the list and leave the tab open. In the search bar: clear the search. Elsewhere a message stays open (`Helpers/EscapeRule.cs`, #1555) |
+| Escape | `view.closeContactMail` | Close Contact Mail Results — dispatched only when no earlier Escape case claims the key (the message, the search bar, the calendar) and the search box does not have focus |
 | Escape | `view.closeSearchResults` | Close Search Results — the same conditions as Close Contact Mail Results; the two share Escape and never apply at once (#717) |
 | Ctrl+Shift+P | *(hardcoded)* | Command Palette |
 | Ctrl+N | `mail.new` | New Message. Also in a message window (`message.newMessage`) and a new message window (`compose.newMessage`), each on its File menu, from the default account, else the message's own account (#1350) |

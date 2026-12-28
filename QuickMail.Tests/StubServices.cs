@@ -26,10 +26,13 @@ sealed class StubImapMailService : IMailService
     /// <summary>Messages whose body was asked for, in order; with <see cref="NoBodies"/>, none is given.</summary>
     public System.Collections.Concurrent.ConcurrentQueue<string> BodiesAsked { get; } = new();
     public bool NoBodies { get; set; }
+    /// <summary>What every message has attached.</summary>
+    public List<AttachmentModel> Attachments { get; set; } = [];
     public Task<MailMessageDetail> GetMessageDetailAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
     {
         BodiesAsked.Enqueue(messageId);
-        return NoBodies ? Task.FromException<MailMessageDetail>(new InvalidOperationException("no body")) : Task.FromResult(new MailMessageDetail());
+        return NoBodies ? Task.FromException<MailMessageDetail>(new InvalidOperationException("no body"))
+            : Task.FromResult(new MailMessageDetail { Attachments = [.. Attachments] });
     }
     public Task<MailMessageDetail> PrefetchMessageDetailAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default) =>
         GetMessageDetailAsync(accountId, folderName, messageId, ct);

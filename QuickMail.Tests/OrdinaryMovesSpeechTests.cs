@@ -31,26 +31,28 @@ public class OrdinaryMovesSpeechTests
         moves.Open("Enter on a message", () => OsInput.PressKey(OsInput.VK_RETURN));
         moves.Do("F6 to the status bar", () => app.PressF6To("the status bar", () => app.IsStatusBarFocused));
         moves.Do("F6 to the toolbar", () => app.PressF6To("the toolbar", () => app.IsToolbarFocused));
-        moves.Do("F6 to the accounts", () => OsInput.PressKey(OsInput.VK_F6));
+        moves.Do("F6 to the accounts", () => app.PressF6To("the accounts", () => app.FocusedAccount is not null));
         moves.Do("F6 to the folders", () => app.PressF6To("the folder tree", () => app.IsIn("the folder tree")));
         moves.Do("F6 to the list", () => app.PressF6To("the list", () => app.FocusedMessage is not null));
+        moves.Do("F6 to the header fields", () => app.PressF6To("the header fields", () => app.FocusedField == "SubjectField"));
         moves.Do("F6 to the message", () => app.PressF6To("the message", () => app.BodyHasFocus && !app.IsOpeningMessageBody));
         moves.Do("Alt+M and Escape", () => OpenAMenuAndLeaveIt(app));
         moves.Do("Another window and back", app.SwitchToAnotherWindowAndBack);
         moves.Do("Escape", () => PressAndWait(app, OsInput.VK_ESCAPE, () => app.FocusedMessage is not null));
-        moves.Do("Ctrl+1", () => OsInput.PressCtrlKey(OsInput.VK_1));
-        moves.Do("Ctrl+2", () => OsInput.PressCtrlKey(OsInput.VK_2));
-        moves.Do("Ctrl+3", () => OsInput.PressCtrlKey(OsInput.VK_3));
-        moves.Do("Ctrl+9", () => OsInput.PressCtrlKey('9'));
+        moves.Do("Ctrl+1", () => PressCtrlAndWait(app, '1', () => app.FocusedAccount is not null));
+        moves.Do("Ctrl+2", () => PressCtrlAndWait(app, '2', () => app.IsIn("the folder tree")));
+        moves.Do("Ctrl+3", () => PressCtrlAndWait(app, '3', () => app.FocusedMessage is not null));
+        moves.Do("Ctrl+9", () => PressCtrlAndWait(app, '9', () => app.IsStatusBarFocused));
 
         moves.Check(
             """
             Enter on a message: Hint: Press Escape to return to message list. | Result: Message body | Status: Message loaded.
-            F6 to the status bar: Result: Status bar: Message loaded.
+            F6 to the status bar: nothing
             F6 to the toolbar: nothing
             F6 to the accounts: nothing
             F6 to the folders: nothing
             F6 to the list: nothing
+            F6 to the header fields: nothing
             F6 to the message: Hint: Press Escape to return to message list. | Result: Message body
             Alt+M and Escape: nothing
             Another window and back: nothing
@@ -58,7 +60,7 @@ public class OrdinaryMovesSpeechTests
             Ctrl+1: nothing
             Ctrl+2: nothing
             Ctrl+3: nothing
-            Ctrl+9: Result: Status bar: Message loaded.
+            Ctrl+9: nothing
             """);
     });
 
@@ -133,6 +135,12 @@ public class OrdinaryMovesSpeechTests
     {
         OsInput.PressKey(key);
         app.WaitUntil(arrived, () => $"key {key:X} did not go where it should; focus is on " + app.FocusedDescription);
+    }
+
+    private static void PressCtrlAndWait(AppUnderMouse app, char key, Func<bool> arrived)
+    {
+        OsInput.PressCtrlKey(key);
+        app.WaitUntil(arrived, () => $"Ctrl+{key} did not go where it should; focus is on " + app.FocusedDescription);
     }
 
     /// <summary>Makes each move and notes what is said for it, then compares them all at once.</summary>

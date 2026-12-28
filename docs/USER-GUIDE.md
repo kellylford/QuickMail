@@ -624,20 +624,28 @@ After approval, your users sign in normally with no further prompts.
 
 ## Main Window
 
-The main window has four panes reachable by pressing **F6** to cycle forward or **Shift+F6** to cycle backward:
+Press **F6** to go forward through the parts of the main window, or **Shift+F6** to go back:
 
-1. **Account list** — your email accounts
-2. **Folder tree** — folders for the selected account, or all accounts in unified view
-3. **Message list** — messages in the selected folder
-4. **Reading pane** — the currently selected message
+1. **Toolbar**
+2. **Account list** — your email accounts
+3. **Folder tree** — folders for the selected account, or all accounts in unified view
+4. **Search box** — while a search is open
+5. **Message list** — messages in the selected folder
+6. **Tab strip** — while it is showing
+7. **Header fields** — the open message's subject, addresses, date and attachments
+8. **Message** — the open message's text
+9. **Status bar**
 
-You can also jump directly to any pane:
+**Escape** in the message, its header fields or its attachments goes back to the message list. In the other parts of the window it leaves the message open.
+
+You can also jump directly to a pane, in every **Message Open Mode**:
 
 | Shortcut | Destination |
 |----------|-------------|
 | `Ctrl+1` | Account list |
 | `Ctrl+2` | Folder tree |
 | `Ctrl+3` | Message list |
+| `Ctrl+4` | The open message |
 | `Ctrl+9` | Status bar |
 
 ### Unified Inbox
@@ -1131,7 +1139,7 @@ QuickMail also checks for new mail by itself. Most mail servers tell QuickMail t
 
 ### The Status Bar
 
-Press **Ctrl+9** (unless **Message Open Mode** is **Tab** or a message tab is open, when it goes to the last tab), or cycle to it with **F6**, to reach the status bar. **Left** and **Right** move between its parts, and **Tab** leaves it.
+Press **Ctrl+9**, or cycle to it with **F6**, to reach the status bar. **Left** and **Right** move between its parts, and **Tab** leaves it.
 
 | Part | Shows |
 |------|-------|
@@ -1410,13 +1418,10 @@ Set **Settings → Windowing → Message Open Mode** to **Tab** and each message
 | Shortcut | Action |
 |----------|--------|
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
-| `Ctrl+1` … `Ctrl+8` | Go to tab 1 to 8 |
-| `Ctrl+9` | Go to the last tab |
+| `Ctrl+Shift+T` | Go to the tab strip |
 | `Ctrl+W` | Close the tab. In reading-pane mode, close the message you are reading; if you opened it from the list, a tab behind it stays open |
 | `F6` / `Shift+F6` | Next / previous pane. The tab strip is one of them while it is showing |
 | ``Ctrl+Shift+` `` | Tab list: **Up** and **Down** to choose, **Enter** to go there, **Escape** to leave it |
-
-These number keys choose tabs whenever the tab strip is showing: always in Tab mode, and in the other modes while a message tab is open. See [Keyboard Shortcuts](#keyboard-shortcuts) for how to reach the panes then.
 
 In the tab strip, **Left** and **Right** move through the tabs. Each tab has two stops: its name (**Enter** or **Space** shows it) and its close button (**Enter** or **Space** closes it).
 
@@ -2551,7 +2556,7 @@ With a window set, the sync at launch and each background check (**Check for new
 - Attachments are not included. Opening one still needs a connection.
 - POP3 accounts already keep every message whole, so the setting does not apply to them.
 - The text lives in `mail.db` in QuickMail's data folder, which grows accordingly — roughly tens of megabytes for a month of a busy Inbox, so a year or all mail can run to hundreds of megabytes or more.
-- The status bar says how it is going: "Messages: 1,240 of 2,000 downloaded", and "Messages: downloading 120 of 500" while a batch is coming down. Press **Ctrl+9** to reach the status bar (unless the tab strip is showing, in Tab mode or while a message tab is open, when **Ctrl+9** goes to the last tab) and **Right** to move along it. Nothing is said aloud as it changes; it is there to be read when you want it.
+- The status bar says how it is going: "Messages: 1,240 of 2,000 downloaded", and "Messages: downloading 120 of 500" while a batch is coming down. Press **Ctrl+9** to reach the status bar and **Right** to move along it. Nothing is said aloud as it changes; it is there to be read when you want it.
 - A large window fills in gradually. Each pass downloads up to 500 messages per Inbox, newest first, so a big Inbox set to a year or all mail takes many background checks to finish.
 
 ### Getting back online
@@ -3246,6 +3251,7 @@ Every announcement is optional and controlled by the settings above. No custom s
 | `Ctrl+1` | Focus account list |
 | `Ctrl+2` or `Ctrl+Y` | Focus folder tree |
 | `Ctrl+3` | Focus message list |
+| `Ctrl+4` | Focus the open message |
 | `Ctrl+9` | Focus status bar |
 | `Ctrl+Shift+P` | Command palette |
 | `Ctrl+/` | Advanced search |
@@ -3294,7 +3300,7 @@ Every announcement is optional and controlled by the settings above. No custom s
 
 **Move to Folder…** and **Copy to Folder…** are available from the context menu (Shift+F10) or the command palette; they have no default keyboard shortcut. **Manage Themes**, **Next Theme**, **Previous Theme**, **Message List Fields…**, **Density: Comfortable**, **Density: Compact**, **Manage Flags…**, **Expand Folder**, **Collapse Folder**, **Expand All Folders**, **Collapse All Folders**, and **Report a Bug** likewise have no default key — reach them from the menus or the command palette, or assign a shortcut yourself in File → Settings → Keyboard Shortcuts.
 
-`Ctrl+1`, `Ctrl+2`, `Ctrl+3`, and `Ctrl+9` jump to a pane unless the tab strip is showing (always in Tab mode, and otherwise while a message tab is open); then they select tab 1, 2, 3, and the last tab instead. **`Ctrl+Alt+1`, `Ctrl+Alt+2`, and `Ctrl+Alt+3` always** go to the account list, folder tree, and message list, whatever else is open. `Ctrl+0` moves to the toolbar.
+`Ctrl+1` to `Ctrl+4` and `Ctrl+9` go to the same pane in every **Message Open Mode**, with tabs open or not. When a message fills its tab, `Ctrl+3` shows the message list and leaves the tab open. `Ctrl+Alt+1`, `Ctrl+Alt+2`, and `Ctrl+Alt+3` go to the account list, folder tree, and message list too. `Ctrl+0` moves to the toolbar.
 
 **Calendar** (`Ctrl+Shift+C` to open): `A`/`D`/`W`/`M` switch views, `T` goes to today, `Ctrl+Left`/`Ctrl+Right` move between periods, `Ctrl+G` goes to a date, `N`/`E`/`Delete` create/edit/delete appointments, and `Ctrl+Shift+S` searches. See the [Calendar](#calendar) section for the full list.
 
@@ -3304,8 +3310,7 @@ Every announcement is optional and controlled by the settings above. No custom s
 |----------|--------|
 | `Ctrl+Tab` | Next tab |
 | `Ctrl+Shift+Tab` | Previous tab |
-| `Ctrl+1` … `Ctrl+8` | Go to tab 1 to 8 (while the tab strip is showing) |
-| `Ctrl+9` | Go to the last tab (while the tab strip is showing) |
+| `Ctrl+Shift+T` | Tab strip (while it is showing) |
 | `Ctrl+W` | Close tab |
 | `Ctrl+Shift+`` ` | Tab list |
 

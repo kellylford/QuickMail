@@ -894,8 +894,8 @@ public class MouseClickInputTests
     }
 
     /// <summary>
-    /// Delete in a message's tab closes the tab with the message. It used to stay, and Ctrl+1 and then Ctrl+2
-    /// showed the deleted message again, where a second Delete left focus in an empty page (#1469).
+    /// Delete in a message's tab closes the tab with the message. It used to stay, and going to the list and then the
+    /// tab showed the deleted message again, where a second Delete left focus in an empty page (#1469).
     /// </summary>
     [StaTheory(Skip = InputTests.SkipReason,
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
@@ -921,16 +921,16 @@ public class MouseClickInputTests
             app.Settle();
             CheckTheListHasFocus("after Delete");
 
-            OsInput.PressCtrlKey(OsInput.VK_1);
+            OsInput.PressCtrlKey(OsInput.VK_3);
             app.Settle();
-            CheckTheListHasFocus("after Ctrl+1");
+            CheckTheListHasFocus("after Ctrl+3");
 
-            OsInput.PressCtrlKey(OsInput.VK_2);
-            app.Settle();
+            // With no tab left there is none for Ctrl+Tab to go to.
             if (withAnotherTab)
-                app.WaitUntil(() => app.IsMessageOpen && app.SelectedMessageIs(app.Messages[3]), "Ctrl+2 did not go to the tab that is left");
-            else
-                CheckTheListHasFocus("after Ctrl+2");
+            {
+                OsInput.PressCtrlKey(OsInput.VK_TAB);
+                app.WaitUntil(() => app.IsMessageOpen && app.SelectedMessageIs(app.Messages[3]), "Ctrl+Tab did not go to the tab that is left");
+            }
             Assert.Equal("1", Assert.Single(app.Mail.Trashed));
 
             void CheckTheListHasFocus(string when)
@@ -1338,7 +1338,10 @@ public class MouseClickInputTests
         {
             app.ReadOneMessageWithAnotherSelected();
             if (way.StartsWith("from the message", StringComparison.Ordinal))
+            {
+                app.PressF6To("the header fields", () => app.FocusedField == "SubjectField", back: true);
                 app.PressF6To("the message list", () => app.FocusedMessage == app.Messages[2], back: true);
+            }
             else
             {
                 app.FocusMessageRow(app.Messages[2]);
@@ -1788,7 +1791,6 @@ public class MouseClickInputTests
             app.WaitUntil(() => app.FocusedTreeItemLabel == "Clients",
                           () => "End did not move to Clients; focus is on " + app.FocusedTreeItemLabel);
             app.Settle();
-            Assert.False(app.IsTabStripShown, "setup: the tab strip is showing, where Ctrl+2 picks a tab instead.");
             OsInput.PressCtrlKey(OsInput.VK_0);
             app.WaitUntil(() => app.IsToolbarFocused, () => "Ctrl+0 did not go to the toolbar; focus is on " + app.FocusedDescription);
             app.Settle();
@@ -1896,7 +1898,7 @@ public class MouseClickInputTests
     }
 
     /// <summary>Presses the key of each letter, digit, space or Backspace.</summary>
-    private static void Type(string text)
+    internal static void Type(string text)
     {
         foreach (var c in text) OsInput.PressKey(char.ToUpperInvariant(c));
     }
@@ -1916,7 +1918,6 @@ public class MouseClickInputTests
             app.ClickFolderLabel(app.Inbox);
             app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
             app.Settle();
-            Assert.False(app.IsTabStripShown, "setup: the tab strip is showing, where Ctrl+1 picks a tab instead.");
 
             OsInput.PressCtrlKey(OsInput.VK_1);
 
@@ -1960,7 +1961,6 @@ public class MouseClickInputTests
             app.ClickFolderLabel(app.Inbox);
             app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
             app.Settle();
-            Assert.False(app.IsTabStripShown, "setup: the tab strip is showing, where Ctrl+1 picks a tab instead.");
 
             OsInput.PressCtrlKey(OsInput.VK_1);
             OsInput.PressCtrlKey(OsInput.VK_2);
@@ -1990,7 +1990,6 @@ public class MouseClickInputTests
             app.Settle();
             app.AddMessages(3);
             app.Settle();
-            Assert.False(app.IsTabStripShown, "setup: the tab strip is showing, where Ctrl+3 picks a tab instead.");
             Assert.Null(app.FocusedMessage);
 
             OsInput.PressCtrlKey(OsInput.VK_3);
@@ -2026,7 +2025,6 @@ public class MouseClickInputTests
                           () => $"setup: the message body did not finish loading (rendered {app.BodiesRendered - rendered}, " +
                                 $"focus loop running {app.IsOpeningMessageBody})", seconds: 15);
             app.Settle();
-            Assert.False(app.IsTabStripShown, "setup: the tab strip is showing, where Ctrl+3 picks a tab instead.");
 
             OsInput.PressCtrlKey(OsInput.VK_0);
             app.WaitUntil(() => app.FocusedMessage is null && app.FocusedDescription != "nothing",
@@ -3267,10 +3265,7 @@ public class MouseClickInputTests
         public void SearchFor(string text, bool inTheCalendar)
         {
             if (inTheCalendar)
-            {
-                On(() => { _ = _vm.SelectFolderCommand.ExecuteAsync(MainViewModel.CalendarFolder); });
-                WaitUntil(() => On(() => _vm.IsCalendarView && _vm.CalendarVm is not null), "setup: the calendar did not open");
-            }
+                OpenTheCalendar();
             else
             {
                 // From the server, not ListTheMessages: a search looks through what the folder loaded.
@@ -3312,6 +3307,52 @@ public class MouseClickInputTests
         {
             Assert.True(Find<TextBox>("FromField").Focus(), "the From field did not take focus");
         });
+
+        // -- The keys that go to a pane, and Escape (#1555) --------------------
+
+        /// <summary>The name of the control with focus, such as a header field's, or null.</summary>
+        public string? FocusedField => On(() => (System.Windows.Input.Keyboard.FocusedElement as FrameworkElement)?.Name);
+
+        public void FocusField(string name) => On(() =>
+        {
+            Assert.True(Find<TextBox>(name).Focus(), $"{name} did not take focus");
+        });
+
+        /// <summary>Every message opened from here on has a file attached. Set it before a folder is opened.</summary>
+        public void AttachAFileToEveryMessage() => On(() =>
+        {
+            _mail.Attachments = [new AttachmentModel { FileName = "notes.txt", FileSize = 10 }];
+        });
+
+        public void FocusTheAttachment() => On(() =>
+        {
+            var list = Find<ListBox>("ReadingPaneAttachmentList");
+            list.UpdateLayout();
+            Assert.True(list.ItemContainerGenerator.ContainerFromIndex(0) is ListBoxItem row && row.Focus(), "the attachment did not take focus");
+        });
+
+        public bool IsTheAttachmentFocused => On(() =>
+            System.Windows.Input.Keyboard.FocusedElement is ListBoxItem { DataContext: AttachmentModel });
+
+        public bool IsClearSearchFocused => On(() =>
+            System.Windows.Input.Keyboard.FocusedElement is Button b && System.Windows.Automation.AutomationProperties.GetName(b) == "Clear search");
+
+        public void TurnOffEveryToolbarButton() => On(() =>
+        {
+            foreach (var button in ((ToolBar)_window.FindName("MainToolbar")).Items.OfType<System.Windows.Controls.Primitives.ButtonBase>())
+                button.IsEnabled = false;
+        });
+
+        public void OpenTheCalendar()
+        {
+            On(() => { _ = _vm.SelectFolderCommand.ExecuteAsync(MainViewModel.CalendarFolder); });
+            WaitUntil(() => On(() => _vm.IsCalendarView && _vm.CalendarVm is not null), "setup: the calendar did not open");
+            Settle();
+        }
+
+        public bool IsCalendarListFocused => On(() => Find<ListView>("CalendarList").IsKeyboardFocusWithin);
+
+        public bool IsShowingAContactsMail => On(() => _vm.IsContactMailView);
 
         /// <summary>Presses Down to a menu's item for a command, and Enter.</summary>
         public void ChooseOpenMenuItem(string commandId)

@@ -114,9 +114,9 @@ public class TabCloseInputTests
 
             // The tab can be gone to, and closed, as before.
             var rendered = app.BodiesRendered;
-            OsInput.PressCtrlKey(OsInput.VK_1);
+            ShowTheOnlyTabFromTheStrip(app);
             app.WaitUntil(() => app.BodiesRendered > rendered && app.BodyHasFocus,
-                          () => "Ctrl+1 did not go to the tab's message; focus is on " + app.FocusedDescription);
+                          () => "Enter in the strip did not go to the tab's message; focus is on " + app.FocusedDescription);
             app.Settle();
             OsInput.PressCtrlKey(OsInput.VK_W);
             app.WaitUntil(() => !app.HasTabOf(app.Messages[1]), "Ctrl+W in the tab's message did not close the tab");
@@ -306,7 +306,7 @@ public class TabCloseInputTests
         });
     }
 
-    /// <summary>After Escape in reading-pane mode the tab stays open, and Ctrl+1 goes back to it.</summary>
+    /// <summary>After Escape in reading-pane mode the tab stays open, and the strip goes back to it.</summary>
     [StaFact(Skip = InputTests.SkipReason,
              SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
     public void ATabWhoseMessageWasClosedWithEscapeCanBeGoneBackTo()
@@ -321,9 +321,9 @@ public class TabCloseInputTests
             app.Settle();
             var rendered = app.BodiesRendered;
 
-            OsInput.PressCtrlKey(OsInput.VK_1);
+            ShowTheOnlyTabFromTheStrip(app);
 
-            app.WaitUntil(() => app.BodiesRendered > rendered && app.BodyHasFocus, () => "Ctrl+1 did not show the tab's message; focus is on " + app.FocusedDescription);
+            app.WaitUntil(() => app.BodiesRendered > rendered && app.BodyHasFocus, () => "Enter in the strip did not show the tab's message; focus is on " + app.FocusedDescription);
             app.Settle();
             CheckReading(app, app.Messages[1]);
         });
@@ -636,7 +636,7 @@ public class TabCloseInputTests
             app.WaitUntil(() => app.FocusedMessage == app.Messages[1], () => "setup: focus is on " + app.FocusedDescription);
             app.Settle();
             var loading = app.HoldTheLoadOf(app.Messages[1]);
-            OsInput.PressCtrlKey(OsInput.VK_2);
+            OsInput.PressCtrlKey(OsInput.VK_TAB);
             app.Settle();
             OsInput.PressAltKey(OsInput.VK_M);
             app.WaitUntil(() => app.IsAMenuOpen, () => "setup: Alt+M opened no menu; focus is on " + app.FocusedDescription);
@@ -700,7 +700,7 @@ public class TabCloseInputTests
             if (!emptyList) CheckDownMoves(app);
 
             var rendered = app.BodiesRendered;
-            OsInput.PressCtrlKey(OsInput.VK_2);
+            OsInput.PressCtrlKey(OsInput.VK_TAB);
             app.WaitForABody(rendered);
             CheckReading(app, app.Messages[1]);
         });
@@ -772,11 +772,15 @@ public class TabCloseInputTests
             var message = app.Messages[1];
             app.OpenInTabs(mode, message);
             var loading = app.HoldTheLoadOf(message);
+            // The header fields go while it loads, so this leaves focus nowhere.
+            if (way == "Escape") app.FocusAHeaderField();
             app.ShowTheActiveTabAgain();
             app.Settle();
             Assert.False(app.IsMessageOpen, "setup: the message did not wait.");
             Assert.True(app.IsBusy, "setup: nothing is loading.");
-            app.FocusTheActiveTab();
+            // Escape in the strip does nothing.
+            if (way == "Escape") Assert.False(app.IsAControlFocused, "setup: focus is on " + app.FocusedDescription);
+            else app.FocusTheActiveTab();
             app.Settle();
 
             switch (way)
@@ -952,6 +956,15 @@ public class TabCloseInputTests
         app.FocusAHeaderField();
         app.Settle();
         return open;
+    }
+
+    /// <summary>Goes to the strip with its key and shows its tab with Enter. Ctrl+Tab needs a second tab to go to.</summary>
+    private static void ShowTheOnlyTabFromTheStrip(AppUnderMouse app)
+    {
+        OsInput.PressKeyWith(OsInput.VK_T, ctrl: true, shift: true);
+        app.WaitUntil(() => app.FocusedTab is not null, () => "Ctrl+Shift+T did not go to the tab; focus is on " + app.FocusedDescription);
+        app.Settle();
+        OsInput.PressKey(OsInput.VK_RETURN);
     }
 
     private static void CloseTheActiveTabFromTheTabList(AppUnderMouse app)
