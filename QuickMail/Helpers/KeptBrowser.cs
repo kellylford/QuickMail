@@ -33,7 +33,7 @@ internal sealed class KeptBrowser : IDisposable
     internal uint? ProcessId { get; private set; }
 
     /// <summary>
-    /// Starts the browser unless it is running or starting. Safe to call before every message window:
+    /// Starts the browser unless it is running or starting. Safe to call for every message window:
     /// a browser process that crashed is replaced by the next call. Never throws; without it, a message
     /// window starts its own process as it always could.
     /// </summary>
