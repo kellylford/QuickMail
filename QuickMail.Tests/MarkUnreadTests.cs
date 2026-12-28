@@ -289,9 +289,9 @@ public class MarkUnreadTests
     [Fact]
     public void AMovedMessageGetsFocusAndAHiddenListNeverDoes()
     {
-        // The windows can't be opened here; the VM pass covers the behavior.
+        // BrowserStartInputTests moves a message into a new tab. This is for one already on show, which loads nothing.
         var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
-        Assert.Contains("_focusGoesToMovedMessage = _vm.OpenMessageTab(showing, vm.MessageDetail);", source);
+        Assert.Matches(@"_focusGoesToMovedMessage = true;\s*movedMessageIsOnShow = _vm\.OpenMessageTab\(showing, vm\.MessageDetail\);", source);
         foreach (var method in new[] { "FocusActiveMessagePanel", "ReturnFocusToMessageList" })
             Assert.Matches($@"private void {method}\(\)\s*\{{\s*LogService\.Debug\([^\n]*\n\s*if \(FocusMessageIfListIsHidden\(\)\) return;", source);
         Assert.Matches(@"if \(_vm\.IsMessageListAreaVisible\) return false;\s*if \(_webViewReady\) ReturnFocusToMessageBody\(\);\s*else FocusLastHeaderField\(\);", source);
