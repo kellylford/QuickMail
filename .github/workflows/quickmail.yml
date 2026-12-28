@@ -309,6 +309,7 @@ jobs:
                            $_.testName -like '*ComposeToolbarArrowKeyTests.RealArrowKeys*' -or
                            $_.testName -like '*ComposeFocusCycleWindowTests.Real*' -or
                            $_.testName -like '*TabRingInputTests.Real*' -or
+                           $_.testName -like '*RadioGroupFocusEntryTests.RealKeys*' -or
                            $_.testName -like '*ClipboardMarkerTests*' -or
                            $_.testName -like '*TabCloseInputTests*' -or
                            $_.testName -like '*MessageReturnInputTests*' -or

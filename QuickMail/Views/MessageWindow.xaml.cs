@@ -23,7 +23,7 @@ namespace QuickMail.Views;
 /// <summary>
 /// Standalone window that shows a single message outside the main window.
 /// Opened via Ctrl+Enter or MessageOpenMode = Window.
-/// Each instance owns its own WebView2 process.
+/// Each has its own WebView2, in the one browser process they all share (see <see cref="KeptBrowser"/>).
 /// </summary>
 [SuppressMessage("Design", "CA1001", Justification = "_loadCts is cancelled and replaced in OnClosing; WPF never calls Dispose on a Window, so implementing IDisposable would be dead code.")]
 public partial class MessageWindow : Window, IParksMessageBodyFocus
