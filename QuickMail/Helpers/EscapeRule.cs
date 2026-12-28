@@ -28,8 +28,9 @@ public static class EscapeRule
         Pane.Search => EscapeAction.ClearSearch,
         Pane.Header or Pane.Body when messageOpen =>
             fillsTab ? EscapeAction.ShowListKeepTab : EscapeAction.CloseMessage,
-        // The tab's message is still loading: the list is covered and there is nothing in the tab to have focus.
-        Pane.Nowhere when fillsTab && !messageOpen => EscapeAction.ShowListKeepTab,
+        // The tab's message is still loading. The list shows until it has, so focus is on a row, or nowhere if the message
+        // before it had focus. Going to the list's tab drops the load.
+        Pane.List or Pane.Nowhere when fillsTab && !messageOpen => EscapeAction.ShowListKeepTab,
         _ => EscapeAction.NotOurs,
     };
 }

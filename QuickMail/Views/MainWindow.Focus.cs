@@ -225,11 +225,29 @@ public partial class MainWindow : IFocusSurface
 
     // ── The keys that go to a pane ──────────────────────────────────────────
 
-    private void GoToPane(Pane pane, string reason) => _focus.Request(pane, FocusRequestKind.Move, reason);
+    /// <summary>
+    /// Asks to go to a pane. With focus still in a menu this is a key pressed there, not a command chosen from it, as a
+    /// menu gives focus back before its command runs. The user has left the menu, so it holds nothing back, and it closes
+    /// as focus leaves it.
+    /// </summary>
+    private void GoToPane(Pane pane, string reason)
+    {
+        if (IsFocusInAMenu)
+        {
+            if (!IsPaneAvailable(pane)) return;   // the menu stays open
+            _menu = null;
+            _paneBeforeBar = null;
+            _focus.UserMoved();
+        }
+        _focus.Request(pane, FocusRequestKind.Move, reason);
+    }
 
-    /// <summary>F6 and Shift+F6.</summary>
-    private void GoToNextPane(bool forward) =>
-        GoToPane(FocusRing.Next(FocusedPane, IsPaneAvailable, forward), forward ? "F6" : "Shift+F6");
+    /// <summary>F6 and Shift+F6. From a menu they go on from where the user was before it.</summary>
+    private void GoToNextPane(bool forward)
+    {
+        var from = IsFocusInAMenu ? _paneBeforeBar ?? Pane.Nowhere : FocusedPane;
+        GoToPane(FocusRing.Next(from, IsPaneAvailable, forward), forward ? "F6" : "Shift+F6");
+    }
 
     private void FocusAccountList() => GoToPane(Pane.Accounts, "go to the accounts");
 
