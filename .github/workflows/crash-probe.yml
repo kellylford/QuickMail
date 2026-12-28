@@ -1,0 +1,30 @@
+name: Crash evidence probe (temporary)
+
+on:
+  push:
+    branches: ['fix/ci-crash-dump']
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: windows-latest
+    # The same permissions as the build job, so a step sees the same variables.
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Names only of the environment variables a step can see, and where a debugger is
+        shell: pwsh
+        run: |
+          Get-ChildItem Env: | Sort-Object Name | ForEach-Object { "$($_.Name) (length $($_.Value.Length))" }
+          '--- names that look like secrets'
+          Get-ChildItem Env: | Where-Object Name -match 'TOKEN|SECRET|PASS|KEY|CRED|AUTH' | ForEach-Object Name
+          '--- cdb'
+          Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\Debuggers' -Recurse -Filter cdb.exe -ErrorAction SilentlyContinue | ForEach-Object FullName
+          (Get-Command cdb, cdbx64, windbg -ErrorAction SilentlyContinue).Source
+          '--- git config keys (names only)'
+          git config --list --show-origin --name-only
+          exit 0
