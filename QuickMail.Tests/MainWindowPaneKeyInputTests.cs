@@ -330,6 +330,26 @@ public class MainWindowPaneKeyInputTests
         }
     });
 
+    /// <summary>The list shows until the message has loaded, with focus on the row. Escape there drops the load, and the
+    /// message does not open and take focus later.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void EscapeWhileATabsMessageLoadsKeepsTheUserInTheList() => MouseClickInputTests.Run(app =>
+    {
+        app.ReadInTabs([], MessageOpenMode.Tab);
+        var loading = StartASlowOpen(app, app.Messages[1]);
+
+        OsInput.PressKey(OsInput.VK_ESCAPE);
+        app.Settle();
+        app.LetGo(loading);
+        app.Settle();
+
+        Assert.False(app.IsMessageOpen, "the message opened after Escape.");
+        Assert.True(app.FocusedMessage == app.Messages[1], "focus went to " + app.FocusedDescription);
+        Assert.Equal("*Messages, Message 2", app.Tabs);
+        CheckDownMoves(app);
+    });
+
     /// <summary>WPF's type-ahead took Escape for the start of every name, and went to the first account.</summary>
     [StaFact(Skip = InputTests.SkipReason,
              SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
@@ -516,6 +536,63 @@ public class MainWindowPaneKeyInputTests
         CheckEndReachesThePage(app);
     });
 
+    /// <summary>
+    /// A pane key pressed in an open menu closes it and goes there now. Held until the menu closed, it seemed dead, and
+    /// then took the user away from the message. F6 goes on from where the menu was opened.
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("Alt", "Ctrl+2", MessageOpenMode.ReadingPane)]
+    [InlineData("Alt+M", "Ctrl+2", MessageOpenMode.ReadingPane)]
+    [InlineData("Alt+M", "Ctrl+1", MessageOpenMode.ReadingPane)]
+    [InlineData("Alt+M", "Ctrl+9", MessageOpenMode.ReadingPane)]
+    [InlineData("Alt+M", "Ctrl+3", MessageOpenMode.Tab)]
+    [InlineData("Alt", "F6", MessageOpenMode.ReadingPane)]
+    [InlineData("Alt+M", "F6", MessageOpenMode.ReadingPane)]
+    [InlineData("Alt+M", "Shift+F6", MessageOpenMode.ReadingPane)]
+    public void APaneKeyInAnOpenMenuClosesItAndGoesThere(string way, string key, MessageOpenMode mode) => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, mode);
+        OpenAMenu(app, way);
+        Func<bool> arrived = key switch
+        {
+            "Ctrl+1" => () => app.FocusedAccount is not null,
+            "Ctrl+2" => () => app.IsIn(TheFolderTree),
+            "Ctrl+3" => () => app.FocusedMessage is not null,
+            "Shift+F6" => () => app.FocusedField == "SubjectField",
+            _ => () => app.IsStatusBarFocused,
+        };
+
+        if (key.StartsWith("Ctrl+", StringComparison.Ordinal)) OsInput.PressCtrlKey(key[^1]);
+        else OsInput.PressKey(OsInput.VK_F6, shift: key == "Shift+F6");
+
+        app.WaitUntil(arrived, () => key + " in the menu went to " + app.FocusedDescription);
+        app.Settle();
+        Assert.True(arrived(), "focus did not stay; it is on " + app.FocusedDescription);
+        Assert.False(app.IsAMenuOpen || app.IsMenuBarFocused || app.IsAMenuReportedOpen, "the menu is still open.");
+        // The next F6 is the pane's own, and nothing held behind the menu runs later.
+        if (key != "Ctrl+3")
+        {
+            app.PressF6To("the pane before", () => !arrived(), back: true);
+            app.PressF6To("the same pane", arrived);
+        }
+        else CheckDownMoves(app);
+    });
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void CtrlFourInAnOpenMenuGoesToTheMessage() => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, MessageOpenMode.ReadingPane);
+        PressCtrlTo(app, '2', "the folder tree", () => app.IsIn(TheFolderTree));
+        OpenAMenu(app, "Alt+M");
+
+        PressCtrlTo(app, '4', "the message", () => app.BodyHasFocus && !app.IsOpeningMessageBody);
+
+        Assert.False(app.IsAMenuOpen || app.IsAMenuReportedOpen, "the menu is still open.");
+        CheckEndReachesThePage(app);
+    });
+
     /// <summary>The command runs with focus back in the message. The next key still has the last word.</summary>
     [StaFact(Skip = InputTests.SkipReason,
              SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
@@ -655,6 +732,19 @@ public class MainWindowPaneKeyInputTests
             app.Settle();
         }
         Assert.False(app.IsAMenuReportedOpen, "the menu was not reported closed; focus is on " + app.FocusedDescription);
+    }
+
+    /// <summary>Enter on a message whose load waits for <see cref="AppUnderMouse.LetGo"/>.</summary>
+    private static System.Threading.Tasks.TaskCompletionSource StartASlowOpen(AppUnderMouse app, MailMessageSummary message)
+    {
+        app.FocusMessageRow(message);
+        app.Settle();
+        var loading = app.HoldEveryLoad();
+        OsInput.PressKey(OsInput.VK_RETURN);
+        app.WaitUntil(() => app.IsBusy, () => "setup: Enter did not start to load the message; focus is on " + app.FocusedDescription);
+        app.Settle();
+        Assert.False(app.IsMessageOpen, "setup: the message did not wait.");
+        return loading;
     }
 
     /// <summary>Opens the second message in either mode, with focus in its text.</summary>

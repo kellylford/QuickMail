@@ -133,15 +133,15 @@ public class FocusRulesTests
                          EscapeRule.Decide(where, messageOpen: false, fillsTab: false));
     }
 
-    /// <summary>The list is covered while a tab's message loads, and nothing may have focus: Escape is the way back.</summary>
+    /// <summary>The list shows until a tab's message has loaded, and focus is still on its row, or nowhere: Escape drops the load.</summary>
     [Fact]
-    public void WhileATabsMessageLoadsEscapeFromNowhereShowsTheList()
+    public void WhileATabsMessageLoadsEscapeFromTheListOrNowhereGoesBackToTheList()
     {
         foreach (var where in Enum.GetValues<Pane>())
             Assert.Equal(where switch
                          {
                              Pane.Search => EscapeAction.ClearSearch,
-                             Pane.Nowhere => EscapeAction.ShowListKeepTab,
+                             Pane.Nowhere or Pane.List => EscapeAction.ShowListKeepTab,
                              _ => EscapeAction.NotOurs,
                          },
                          EscapeRule.Decide(where, messageOpen: false, fillsTab: true));

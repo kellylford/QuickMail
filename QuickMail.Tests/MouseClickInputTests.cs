@@ -3153,6 +3153,17 @@ public class MouseClickInputTests
             return Store.HoldDetails = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         });
 
+        /// <summary>Makes every load of a message wait until the result is completed.</summary>
+        public TaskCompletionSource HoldEveryLoad() => On(() =>
+            Store.HoldDetails = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+
+        /// <summary>Lets a held load finish, and the ones after it run without waiting.</summary>
+        public void LetGo(TaskCompletionSource held) => On(() =>
+        {
+            Store.HoldDetails = null;
+            held.TrySetResult();
+        });
+
         public bool IsBusy => On(() => _vm.IsBusy);
 
         /// <summary>Loads the active tab's message again, as opening it from the list does.</summary>
