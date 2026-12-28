@@ -86,7 +86,17 @@ Two of these need work before they can be made:
 2. On a later turn, at Input priority: `WindowActivated()`. A click that WPF sees has been counted by then too, and has ended the Return.
 3. If focus is still nowhere after that, because the click was on an empty part of the window: `Request(where the user was, Repair, reason)`.
 
-**How to tell that a click activated the window:** WPF doesn't see clicks in the page. Take it from Windows' own message instead: `WM_ACTIVATE` carries `WA_CLICKACTIVE`. This has not been tried. Check it with a probe in a VM first, including that it arrives before `Activated` for a click in the page.
+**How to tell that a click activated the window:** WPF doesn't see clicks in the page. Take it from Windows' own message instead, in a window hook added in `SourceInitialized`:
+
+1. On every `WM_ACTIVATE`, set `clickedContent` to true when the low word of `wParam` is `WA_CLICKACTIVE` and `WM_NCHITTEST` at `GetCursorPos` is `HTCLIENT`. Setting it every time keeps it from going stale.
+2. In `Activated`, copy the flag into the work queued for the later turn. If it is true, don't ask for the Return.
+
+This was tried in a small WPF app with a WebView2, in a VM with real mouse input and no screen reader running:
+
+- `WM_ACTIVATE` came before `Activated` every time. `WA_CLICKACTIVE` was set for every click in the page, on a row and on the title bar, and never for Alt+Tab or the taskbar.
+- With no check at all, returning focus on activation undid the click 20 of 20 times. With this rule, all 110 tries were right.
+- Both parts are needed. Alt+Tab with the mouse over the page also gives `HTCLIENT`.
+- Don't use `GetMessagePos`, which can hold an old position. Don't wait for `WM_MOUSEACTIVATE`, which the window never gets for a click in the page. Don't use `WM_PARENTNOTIFY` or the page's own click message, which can arrive late.
 
 An entry still on its way when the window was left counts as where the user was. So does a message window's message while it is still loading.
 
