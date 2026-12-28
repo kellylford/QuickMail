@@ -60,7 +60,7 @@ internal static class ForegroundThreadReport
     private static uint _mainThreadOsId;
 
     [DllImport("kernel32.dll")]
-    private static extern uint GetCurrentThreadId();
+    internal static extern uint GetCurrentThreadId();
 
     /// <summary>Records that the last test has run. Called once, by <see cref="TestsDoneMarker"/>.</summary>
     internal static void MarkTestsDone()

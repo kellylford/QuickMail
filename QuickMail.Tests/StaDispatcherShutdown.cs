@@ -48,9 +48,13 @@ public sealed class ShutDownStaDispatcherAttribute : BeforeAfterTestAttribute
     /// COM wait, a modal loop) is enough, which is why it struck at random. xunit's own advice is to
     /// mark worker threads background; these threads are test infrastructure, not anything a test
     /// asserts on, so a straggler has nothing left to do that the run is waiting for.
+    ///
+    /// <para>Also records which thread the test is on, for matching a crash to it
+    /// (<see cref="TestThreadLog"/>).</para>
     /// </summary>
     public override void Before(MethodInfo methodUnderTest, IXunitTest test)
     {
+        TestThreadLog.TestStarting(test.TestDisplayName);
         if (Thread.CurrentThread.GetApartmentState() == ApartmentState.STA)
             Thread.CurrentThread.IsBackground = true;
     }

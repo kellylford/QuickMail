@@ -61,6 +61,7 @@ internal static class WpfTestHost
 
             _host = new Thread(() =>
             {
+                TestThreadLog.HelperThreadStarting("WPF test Application host");
                 try
                 {
                     _app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };

@@ -251,6 +251,14 @@ jobs:
           # thread's stack here, and a minidump beside it; the script prints the report and both
           # are uploaded.
           QUICKMAIL_FOREGROUND_THREAD_REPORT: ${{ github.workspace }}/QuickMail.Tests/TestResults/foreground-threads.txt
+          # If the test process crashes, the runtime saves a small dump (1 = mini), which
+          # scripts/report-test-crash.ps1 turns into a text file of every thread's stack (#1560).
+          # NEVER UPLOAD THE DUMP: it holds part of the process's memory, which can include its environment
+          # variables, and artifacts here are public. These settings reach every .NET process in the step, not just
+          # the tests. The script says which tokens are within reach.
+          DOTNET_DbgEnableMiniDump: "1"
+          DOTNET_DbgMiniDumpType: "1"
+          DOTNET_DbgMiniDumpName: ${{ github.workspace }}\QuickMail.Tests\TestResults\crash-%p.dmp
         # Both classes that were excluded here for driving the real clipboard now assert against an
         # injected IClipboardService instead, so nothing in the unit suite touches the OS clipboard
         # and the filter that skipped them is gone. It had been silently costing two whole classes of
@@ -270,6 +278,10 @@ jobs:
             -Dump QuickMail.Tests/TestResults/test-host.dmp -- `
             QuickMail.Tests/QuickMail.Tests.csproj -c Release --logger "trx;LogFileName=results.trx"
           $testExit = $LASTEXITCODE
+          # First, because a crash leaves tests missing, and the checks below would each report that
+          # as something else (a variable not set, a class that never ran).
+          ./scripts/report-test-crash.ps1 -ResultsDir QuickMail.Tests/TestResults -TestExit $testExit
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           $trx = "QuickMail.Tests/TestResults/results.trx"
           if (-not (Test-Path $trx)) {
             Write-Error "No trx produced at $trx (dotnet test exit=$testExit); failing."
@@ -437,6 +449,8 @@ jobs:
             QuickMail.Tests/TestResults/foreground-threads.txt
             QuickMail.Tests/TestResults/tests-done.txt
             QuickMail.Tests/TestResults/test-host.dmp
+            QuickMail.Tests/TestResults/test-threads.txt
+            QuickMail.Tests/TestResults/crash-*.txt
           retention-days: 7
 
       - name: Publish
