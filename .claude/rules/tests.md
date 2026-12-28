@@ -33,7 +33,16 @@ inside the test process (at exit, then by a watch thread that looked only at for
 found nothing on the runs that failed (#1138), which is why the snapshot is out of process; the
 `thread-watch-proof` job proves it on every run with a deliberate straggler
 (`DeliberateStragglerTests`, enabled only by `QUICKMAIL_DELIBERATE_STRAGGLER`). A child process
-that runs this test assembly must not inherit the marker variable.
+that runs this test assembly must not inherit the marker variable, or `QUICKMAIL_TEST_THREADS`.
+
+**When the test process crashes** (#1560), no test fails and the tests after that point are missing
+from the trx. The Test step runs `scripts/report-test-crash.ps1`, which prints the runtime's crash
+text, every thread's stack (also uploaded as `crash-<pid>.txt`, the crashed thread first), and which
+tests ran on the crashed thread. That last part comes from `test-threads.txt` (`TestThreadLog`): each
+test's name and Windows thread id as it starts. Windows reuses thread ids, so read the last line for
+one. A test helper that starts its own thread for a window should call
+`TestThreadLog.HelperThreadStarting`. The stacks come from a dump that stays on the runner: never
+upload it, because it holds environment variables and other memory, and artifacts here are public.
 
 ```bat
 dotnet test QuickMail.Tests/QuickMail.Tests.csproj -c Release
