@@ -191,4 +191,192 @@ public class RadioGroupNavigationTests
         }
         finally { ModifiersWhenPressed = ModifierKeys.None; }
     }
+
+    // ── Issue #1531: the group is entered at the checked button ────────────────────────────
+    // WPF enters a TabNavigation="Once" group at the element it remembers for Tab, and at a second
+    // one for traversal made while Ctrl is held (Ctrl+Tab to a tab page). These check what is
+    // remembered; RadioGroupFocusEntryTests checks where real keys land.
+
+    private static (StackPanel panel, RadioButton[] buttons, TextBox outside) BuildEntryGroup(int? checkedIndex)
+    {
+        var root = new StackPanel();
+        var outside = new TextBox();
+        var panel = new StackPanel();
+        KeyboardNavigation.SetTabNavigation(panel, KeyboardNavigationMode.Once);
+        var buttons = new RadioButton[3];
+        for (var i = 0; i < buttons.Length; i++)
+        {
+            buttons[i] = new RadioButton { GroupName = "Mode", Content = $"Option {i}", IsChecked = i == checkedIndex };
+            panel.Children.Add(buttons[i]);
+        }
+        root.Children.Add(outside);
+        root.Children.Add(panel);
+        RadioGroupNavigation.SetSelectionFollowsFocus(panel, true);
+        return (panel, buttons, outside);
+    }
+
+    private static object? TabEntry(StackPanel panel) =>
+        RadioGroupNavigation.GetTabOnceActiveElementMethod!.Invoke(null, [panel]);
+
+    private static object? CtrlTabEntry(StackPanel panel) =>
+        RadioGroupNavigation.GetControlTabOnceActiveElementMethod!.Invoke(null, [panel]);
+
+    private static void LoseFocus(RadioButton from, IInputElement to) =>
+        from.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, from, to)
+        {
+            RoutedEvent = Keyboard.LostKeyboardFocusEvent,
+        });
+
+    [StaFact]
+    public void AButtonCheckedBeforeTheBehaviourIsSetIsTheEntry()
+    {
+        var (panel, buttons, _) = BuildEntryGroup(checkedIndex: 2);
+
+        Assert.Same(buttons[2], TabEntry(panel));
+        Assert.Same(buttons[2], CtrlTabEntry(panel));
+    }
+
+    [StaFact]
+    public void CheckingAButtonMakesItTheEntryForTabAndCtrlTab()
+    {
+        var (panel, buttons, _) = BuildEntryGroup(checkedIndex: 0);
+
+        buttons[2].IsChecked = true;
+
+        Assert.Same(buttons[2], TabEntry(panel));
+        Assert.Same(buttons[2], CtrlTabEntry(panel));
+    }
+
+    [StaFact]
+    public void WithNothingCheckedTheEntryIsLeftToWpf()
+    {
+        var (panel, _, _) = BuildEntryGroup(checkedIndex: null);
+
+        Assert.Null(TabEntry(panel));
+        Assert.Null(CtrlTabEntry(panel));
+    }
+
+    [StaFact]
+    public void AChoiceMadeWhileTheGroupIsDisabledBecomesTheEntryWhenItIsEnabled()
+    {
+        // Row Fields and the Flag Manager disable the group, change the check, then enable it.
+        var (panel, buttons, _) = BuildEntryGroup(checkedIndex: 0);
+        panel.IsEnabled = false;
+        buttons[2].IsChecked = true;
+        Assert.Same(buttons[0], TabEntry(panel));   // a disabled button is no place to enter
+
+        panel.IsEnabled = true;
+
+        Assert.Same(buttons[2], TabEntry(panel));
+        Assert.Same(buttons[2], CtrlTabEntry(panel));
+    }
+
+    [StaFact]
+    public void AChoiceMadeWhileItsButtonIsDisabledBecomesTheEntryWhenTheButtonIsEnabled()
+    {
+        // A button with its own IsEnabled binding.
+        var (panel, buttons, _) = BuildEntryGroup(checkedIndex: 0);
+        buttons[2].IsEnabled = false;
+        buttons[2].IsChecked = true;
+        Assert.Same(buttons[0], TabEntry(panel));
+
+        buttons[2].IsEnabled = true;
+
+        Assert.Same(buttons[2], TabEntry(panel));
+        Assert.Same(buttons[2], CtrlTabEntry(panel));
+    }
+
+    [StaFact]
+    public void ButtonsAddedAfterTheBehaviourAreWatchedOnceTheGroupLoads()
+    {
+        // XAML sets the behaviour before it adds the buttons, so they are hooked only when the group
+        // loads; that is what lets Row Fields and the Flag Manager re-enable their groups.
+        var panel = new StackPanel();
+        KeyboardNavigation.SetTabNavigation(panel, KeyboardNavigationMode.Once);
+        RadioGroupNavigation.SetSelectionFollowsFocus(panel, true);
+        var buttons = new RadioButton[3];
+        for (var i = 0; i < buttons.Length; i++)
+        {
+            buttons[i] = new RadioButton { GroupName = "Mode", Content = $"Option {i}", IsChecked = i == 0 };
+            panel.Children.Add(buttons[i]);
+        }
+        panel.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+        Assert.Same(buttons[0], TabEntry(panel));
+
+        panel.IsEnabled = false;
+        buttons[2].IsChecked = true;
+        panel.IsEnabled = true;
+
+        Assert.Same(buttons[2], TabEntry(panel));
+        Assert.Same(buttons[2], CtrlTabEntry(panel));
+    }
+
+    [StaFact]
+    public void FocusLeavingFromAnUncheckedButtonLeavesTheEntryOnTheCheckedOne()
+    {
+        // A screen reader's UI Automation SetFocus, or a mouse press dragged off, can rest focus on
+        // an unchecked button, and WPF then remembers that button as where the group is entered.
+        var (panel, buttons, outside) = BuildEntryGroup(checkedIndex: 2);
+        RadioGroupNavigation.RememberAsTabEntry(panel, buttons[0]);   // as WPF does when focus lands there
+
+        LoseFocus(buttons[0], outside);
+
+        Assert.Same(buttons[2], TabEntry(panel));
+        Assert.Same(buttons[2], CtrlTabEntry(panel));
+    }
+
+    [StaFact]
+    public void FocusMovingBetweenButtonsLeavesTheEntryAlone()
+    {
+        var (panel, buttons, _) = BuildEntryGroup(checkedIndex: 2);
+        RadioGroupNavigation.RememberAsTabEntry(panel, buttons[0]);
+
+        LoseFocus(buttons[0], buttons[1]);
+
+        Assert.Same(buttons[0], TabEntry(panel));
+    }
+
+    [StaFact]
+    public void WithoutTheBehaviourTheEntryIsLeftToWpf()
+    {
+        var (panel, buttons, _) = BuildEntryGroup(checkedIndex: 0);
+        RadioGroupNavigation.SetSelectionFollowsFocus(panel, false);
+
+        buttons[2].IsChecked = true;
+
+        Assert.Same(buttons[0], TabEntry(panel));
+    }
+
+    [StaFact]
+    public void TheGroupIsOneStopForCtrlTabTraversal()
+    {
+        // TabControl's Ctrl+Tab moves focus into the page while Ctrl is held, and WPF then reads
+        // ControlTabNavigation rather than TabNavigation.
+        var (panel, _, _) = BuildEntryGroup(checkedIndex: 0);
+
+        Assert.Equal(KeyboardNavigationMode.Once, KeyboardNavigation.GetControlTabNavigation(panel));
+    }
+
+    [StaFact]
+    public void TurningTheBehaviourOffTakesBackTheCtrlTabNavigationItSet()
+    {
+        var (panel, _, _) = BuildEntryGroup(checkedIndex: 0);
+
+        RadioGroupNavigation.SetSelectionFollowsFocus(panel, false);
+
+        Assert.Equal(DependencyProperty.UnsetValue, panel.ReadLocalValue(KeyboardNavigation.ControlTabNavigationProperty));
+    }
+
+    [StaFact]
+    public void AGroupThatSetsItsOwnCtrlTabNavigationKeepsIt()
+    {
+        var panel = new StackPanel();
+        KeyboardNavigation.SetControlTabNavigation(panel, KeyboardNavigationMode.Contained);
+        RadioGroupNavigation.SetSelectionFollowsFocus(panel, true);
+        Assert.Equal(KeyboardNavigationMode.Contained, KeyboardNavigation.GetControlTabNavigation(panel));
+
+        RadioGroupNavigation.SetSelectionFollowsFocus(panel, false);
+
+        Assert.Equal(KeyboardNavigationMode.Contained, KeyboardNavigation.GetControlTabNavigation(panel));
+    }
 }

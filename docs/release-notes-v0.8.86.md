@@ -10,6 +10,7 @@
 - If another program is using the clipboard when you paste messages, QuickMail keeps the messages you cut or copied and asks you to try again. It used to say there was nothing to paste, and forget them. (#1511)
 - If another program is using the clipboard when QuickMail finishes copying messages, it says they can be pasted into a folder but not as files. It used to say nothing. (#1511)
 - When QuickMail can't check whether a mail server's certificate has been revoked, it now says so in plain words. Antivirus mail scanning, or a network that blocks the check, may be the cause, and the message says what to try. It used to show a technical error, or say only that you were offline. QuickMail still does not connect in this case. With more than one account, Send and Receive names the accounts that have this problem. The user guide has a new entry about it. (#1503)
+- A group of radio buttons is now entered at the chosen button, by Tab, Shift+Tab, Ctrl+Tab to the group's tab and the group's access key. Before, Ctrl+Tab to the group's tab put focus on the first button, and Tab or the group's access key then came back to it, so an arrow key there could change a saved choice by accident. Message Open Mode in Settings was one such group. (#1531)
 
 ## Thank You to Contributors
 
