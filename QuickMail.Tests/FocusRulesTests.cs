@@ -83,6 +83,15 @@ public class FocusRulesTests
     }
 
     [Fact]
+    public void F6PassesOverAToolbarWithNoButtonThatCanTakeFocus()
+    {
+        var panes = new MainWindowPanes(true, false, false, false, true, ToolbarReady: false);
+        Assert.Equal(Pane.Accounts, FocusRing.Next(Pane.StatusBar, panes.IsAvailable, forward: true));
+        Assert.Equal(Pane.StatusBar, FocusRing.Next(Pane.Accounts, panes.IsAvailable, forward: false));
+        Assert.Equal(Parse("Accounts Folders List StatusBar"), Walk(panes.IsAvailable, forward: true));
+    }
+
+    [Fact]
     public void NowhereIsNeverAvailable() =>
         Assert.False(new MainWindowPanes(true, true, true, true, true).IsAvailable(Pane.Nowhere));
 

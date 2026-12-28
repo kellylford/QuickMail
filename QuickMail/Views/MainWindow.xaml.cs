@@ -302,6 +302,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         DataContext = vm;
         CommandShortcut.SetRegistry(this, _registry);
         PreviewGotKeyboardFocus += (_, _) => _focusChanges++;
+        _focus = new FocusDirector("main window", this);
+        WatchForUserMoves();
         // The region's own Visibility, not IsVisible: IsVisible also changes when the window hides to the tray, and
         // does not change at all when the region empties while the window is hidden (review of #806).
         SenderAddressRegionVisibility.AddValueChanged(SenderAddressStatusItem, SenderAddressStatusItem_VisibilityChanged);
@@ -1138,6 +1140,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         _renameFolderWindow?.Close(); // unowned too (#1083)
         _viewManagerWindow?.Close(); // unowned too (#1307)
         ComponentDispatcher.LeaveThreadModal -= OnLeaveThreadModal;   // a static event would hold this window
+        StopWatchingForUserMoves();
         // A DependencyPropertyDescriptor holds its handlers strongly, so the window would never be collected.
         SenderAddressRegionVisibility.RemoveValueChanged(SenderAddressStatusItem, SenderAddressStatusItem_VisibilityChanged);
         UnwireCalendarColumnFit(); // #547: the same, for the calendar list's font descriptors
@@ -1391,6 +1394,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             id: "view.focusStatusBar", category: "View", title: "Focus Status Bar",
             execute: FocusStatusBar,
             defaultKey: Key.D9, defaultModifiers: ModifierKeys.Control));
+
+        // Always available, so that with no message open the key says so rather than doing nothing.
+        _registry.Register(new CommandDefinition(
+            id: "view.focusMessage", category: "View", title: "Focus Message",
+            execute: FocusMessage,
+            defaultKey: Key.D4, defaultModifiers: ModifierKeys.Control));
 
         _registry.Register(new CommandDefinition(
             id: "view.showProperties", category: "View", title: "View Properties",
@@ -1696,15 +1705,15 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             isAvailable: IsFolderTreeLogicallyFocused,
             description: "Give the selected folder a new name"));
 
-        // ── Pane navigation (Ctrl+Alt+1/2/3 — always work regardless of tab mode) ──
+        // ── Pane navigation (Ctrl+Alt+1/2/3, the same as Ctrl+1/2/3) ──
         _registry.Register(new CommandDefinition(
             id: "view.focusAccounts", category: "View", title: "Focus Account List",
-            execute: () => ListRowFocus.FocusSelectedRow(AccountList),
+            execute: FocusAccountList,
             defaultKey: Key.D1, defaultModifiers: ModifierKeys.Control | ModifierKeys.Alt));
 
         _registry.Register(new CommandDefinition(
             id: "view.focusMessages", category: "View", title: "Focus Message List",
-            execute: FocusMessageListPane,
+            execute: () => GoToMessageList("go to the list"),
             defaultKey: Key.D3, defaultModifiers: ModifierKeys.Control | ModifierKeys.Alt));
 
         _registry.Register(new CommandDefinition(
@@ -2687,7 +2696,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     }
 
     // Global key handler (PreviewKeyDown so it fires before any child can swallow the event).
-    private async void OnWindowKeyDown(object sender, KeyEventArgs e)
+    private void OnWindowKeyDown(object sender, KeyEventArgs e)
     {
         var modifiers = e.KeyboardDevice.Modifiers;
         var key = e.Key == Key.System
@@ -2786,46 +2795,23 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         {
             switch (key)
             {
-                case Key.D0: ToolbarFirstButton.Focus(); e.Handled = true; return;
-
-                case Key.D1:
-                    if (_vm.ShowTabStrip) { _vm.ActivateTabByIndex(1); e.Handled = true; return; }
-                    ListRowFocus.FocusSelectedRow(AccountList); e.Handled = true; return;
-
+                // The same pane in every open mode, tabs or not (#1555, rule 8). Ctrl+4 (view.focusMessage) and Ctrl+9
+                // (view.focusStatusBar) are in the registry.
+                case Key.D0: GoToPane(Pane.Toolbar, "go to the toolbar"); e.Handled = true; return;
+                case Key.D1: FocusAccountList(); e.Handled = true; return;
                 case Key.D2:
-                    if (_vm.ShowTabStrip) { _vm.ActivateTabByIndex(2); e.Handled = true; return; }
-                    FocusFolderTree(); e.Handled = true; return;
-
                 case Key.NumPad2:
-                case Key.Y:
-                    FocusFolderTree(); e.Handled = true; return;
-
-                case Key.D3:
-                    if (_vm.ShowTabStrip) { _vm.ActivateTabByIndex(3); e.Handled = true; return; }
-                    FocusMessageListPane();
-                    e.Handled = true; return;
-
-                case Key.D4: if (_vm.ShowTabStrip) { _vm.ActivateTabByIndex(4); e.Handled = true; return; } break;
-                case Key.D5: if (_vm.ShowTabStrip) { _vm.ActivateTabByIndex(5); e.Handled = true; return; } break;
-                case Key.D6: if (_vm.ShowTabStrip) { _vm.ActivateTabByIndex(6); e.Handled = true; return; } break;
-                case Key.D7: if (_vm.ShowTabStrip) { _vm.ActivateTabByIndex(7); e.Handled = true; return; } break;
-                case Key.D8: if (_vm.ShowTabStrip) { _vm.ActivateTabByIndex(8); e.Handled = true; return; } break;
-
-                case Key.D9:
-                    if (_vm.ShowTabStrip) { _vm.ActivateLastTab(); e.Handled = true; return; }
-                    break; // falls through to registry (view.focusStatusBar)
+                case Key.Y: FocusFolderTree(); e.Handled = true; return;
+                case Key.D3: GoToMessageList("go to the list"); e.Handled = true; return;
             }
         }
         else if (modifiers == (ModifierKeys.Control | ModifierKeys.Alt))
         {
-            // Pane navigation via Ctrl+Alt+1/2/3 — always available regardless of tab mode.
             switch (key)
             {
-                case Key.D1: ListRowFocus.FocusSelectedRow(AccountList); e.Handled = true; return;
-                case Key.D2: FocusFolderTree();   e.Handled = true; return;
-                case Key.D3:
-                    FocusMessageListPane();
-                    e.Handled = true; return;
+                case Key.D1: FocusAccountList(); e.Handled = true; return;
+                case Key.D2: FocusFolderTree(); e.Handled = true; return;
+                case Key.D3: GoToMessageList("go to the list"); e.Handled = true; return;
             }
         }
         else if (modifiers == ModifierKeys.None)
@@ -2834,7 +2820,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             {
                 case Key.F6:
                     e.Handled = true;
-                    await CycleFocusAsync(true);
+                    GoToNextPane(forward: true);
                     return;
                 case Key.Escape when _vm.IsCalendarView && CalendarPaneFocused
                                      && _vm.CalendarVm?.IsSearchActive == true:
@@ -2889,7 +2875,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         else if (modifiers == ModifierKeys.Shift && key == Key.F6)
         {
             e.Handled = true;
-            await CycleFocusAsync(false);
+            GoToNextPane(forward: false);
             return;
         }
         else if (modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && key == Key.P)
@@ -3004,32 +2990,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         cm.PlacementTarget = ViewModeButton;
         cm.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
         cm.IsOpen = true;
-    }
-
-    private void FocusFolderTree()
-    {
-        if (FolderList.Items.Count == 0)
-        {
-            Report("Folders are still loading.");
-            return;
-        }
-
-        FolderList.Focus();
-        Dispatcher.InvokeAsync(() =>
-        {
-            if (FolderList.SelectedItem is FolderTreeNode selected &&
-                SelectTreeViewNode(FolderList, selected))
-                return;
-
-            if (FolderList.ItemContainerGenerator.ContainerFromIndex(0) is TreeViewItem first)
-            {
-                first.IsSelected = true;
-                first.Focus();
-                return;
-            }
-
-            FolderList.Focus();
-        }, DispatcherPriority.Input);
     }
 
     private async void OpenFolderPicker()
@@ -3180,6 +3140,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var backToTheMessage = NoteTheWayBackToTheMessage(e.OldFocus, e.NewFocus);
         _messageBodyHasFocus = MessageBodyFocusFlag.AfterWpfFocus(e.NewFocus, MessageBody);
         NoteWhereTheUserIs(e.NewFocus);
+        _focus.FocusChanged(FocusedPane);
         // Last: giving the message focus comes back through here.
         if (backToTheMessage) GiveFocusBackAfterTheBar();
     }
@@ -4837,6 +4798,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             MessageBody.CoreWebView2.WebMessageReceived += (_, args) =>
             {
                 var msg = args.TryGetWebMessageAsString();
+                // Every message is a key pressed in the page or a link activated there. Counted before what it runs.
+                _focus.UserPressedKey();
                 // The relays that run a command or open a window catch a synchronous failure and report
                 // it (#1123), which InvokeAsync alone would keep where nothing sees it. Async work a
                 // command starts reports through App's handler. Either box goes through SafeModal, which
@@ -4854,9 +4817,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                         Dispatcher.InvokeAsync(CloseReadingPane, DispatcherPriority.Input);
                 }
                 else if (msg == "f6")
-                    Dispatcher.InvokeAsync(() => _ = CycleFocusAsync(true), DispatcherPriority.Input);
+                    Dispatcher.InvokeAsync(() => GoToNextPane(forward: true), DispatcherPriority.Input);
                 else if (msg == "shift-f6")
-                    Dispatcher.InvokeAsync(() => _ = CycleFocusAsync(false), DispatcherPriority.Input);
+                    Dispatcher.InvokeAsync(() => GoToNextPane(forward: false), DispatcherPriority.Input);
                 else if (msg == "focus-folders")
                     Dispatcher.InvokeAsync(FocusFolderTree, DispatcherPriority.Input);
                 else if (msg == "shift-tab")
@@ -5146,7 +5109,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <param name="pageHasFocus">Focus is in the page already, put back there by a dialog that closed. Sent in
     /// again first, a screen reader hears the page arrive twice. The last step still runs: it moves focus from the
     /// first text to the body, which Ctrl+A needs (see <see cref="MessageBodyFocus"/>).</param>
-    private async Task FocusMessageBodyAsync(int renderVersion, string? subject, bool pageHasFocus = false)
+    /// <param name="stillWanted">Asked before focus first goes in, a turn after the key. Not after that: keys pressed
+    /// in the page are the user reading there, and focus leaving it ends the loop.</param>
+    private async Task FocusMessageBodyAsync(int renderVersion, string? subject, bool pageHasFocus = false, Func<bool>? stillWanted = null)
     {
         if (renderVersion != _messageBodyRenderVersion || !_webViewReady || !_vm.IsMessageOpen)
             return;
@@ -5167,12 +5132,16 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }
         try
         {
+            var wanted = true;
             if (!pageHasFocus) await Dispatcher.InvokeAsync(() =>
             {
                 if (!_vm.IsMessageOpen) return;
+                wanted = stillWanted?.Invoke() != false;
+                if (!wanted) return;
                 MessageBody.Focus();
                 Keyboard.Focus(MessageBody);
             }, DispatcherPriority.Input);
+            if (!wanted) return;
 
             var focusLabel = MessageBodyFocus.Label(subject);
             // Stops quietly if the user moves focus elsewhere while the page arrives.
@@ -5798,17 +5767,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         IsMessageBodyFocused ||
         ViewModeButton.IsKeyboardFocusWithin);
 
-    // Focuses the first status bar region and announces it to screen readers.
-    // The TextBox child exposes ControlType.Edit + ValuePattern, so screen readers
-    // read its value natively on focus. The Announce call provides a redundant
-    // spoken summary for screen readers with slow UIA update cycles.
-    private void FocusStatusBar()
-    {
-        FocusStatusBarRegion(1);
-        AccessibilityHelper.Announce(this, $"Status bar: {_vm.StatusText}",
-            category: AnnouncementCategory.Result);
-    }
-
     // ── Status bar Left/Right arrow navigation ───────────────────────────────
 
     /// <summary>
@@ -6169,54 +6127,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (IsMessageBodyFocused)               return 4;
         if (MainStatusBar.IsKeyboardFocusWithin) return 5;
         return 0;
-    }
-
-    // Moves keyboard focus to the pane at the given index.
-    private async Task FocusPaneAtAsync(int index)
-    {
-        switch (index)
-        {
-            case 0: ToolbarFirstButton.Focus(); break;
-            case 1: ListRowFocus.FocusSelectedRow(AccountList); break;
-            case 2: FolderList.Focus(); break;
-            case 6: SearchBox.Focus(); break;
-            case 3: FocusActiveMessagePanel(); break;
-            case 7: FocusTabStrip(); break;
-            case 4:
-                if (_vm.IsMessageOpen && _webViewReady)
-                {
-                    await FocusMessageBodyAsync(_messageBodyRenderVersion, _vm.MessageDetail?.Subject);
-                }
-                else
-                {
-                    FocusStatusBar();
-                }
-                break;
-            case 5: FocusStatusBar(); break;
-        }
-    }
-
-    // Cycles keyboard focus forward (F6) or backward (Shift+F6) through the pane ring.
-    // The tab strip (index 7) is included when visible, between message list and reading pane.
-    // The reading pane (index 4) is included only when a message is open.
-    // StatusBar (index 5) is always the last stop before wrapping back to Toolbar.
-    private async Task CycleFocusAsync(bool forward)
-    {
-        // Build the ordered list of active pane indices.
-        var panes = new System.Collections.Generic.List<int> { 0, 1, 2 };
-        if (_vm.IsSearchActive) panes.Add(6); // search box between folder tree and message list
-        if (_vm.IsMessageListAreaVisible) panes.Add(3); // skipped when a message tab fills the pane
-        if (_vm.ShowTabStrip) panes.Add(7);   // tab strip between message list and reading pane
-        if (_vm.IsMessageOpen && _webViewReady) panes.Add(4);
-        panes.Add(5); // StatusBar always included
-
-        int current    = GetFocusedPaneIndex();
-        int currentPos = panes.IndexOf(current);
-        if (currentPos < 0) currentPos = 0;
-        int nextPos = forward
-            ? (currentPos + 1) % panes.Count
-            : (currentPos - 1 + panes.Count) % panes.Count;
-        await FocusPaneAtAsync(panes[nextPos]);
     }
 
     // Focuses the first (or currently selected) TreeViewItem in the conversation tree.
@@ -7591,7 +7501,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     }
 
     /// <summary>
-    /// Shows the tab chosen in the strip with the mouse or by a screen reader. Enter and the number keys choose one too.
+    /// Shows the tab chosen in the strip with the mouse or by a screen reader. Enter chooses one too.
     /// The strip's selection is not bound to the active tab, because the arrow keys select a tab without showing it.
     /// While they made it the active one, commands acted on a tab that wasn't on show (#1523).
     /// </summary>
@@ -7633,7 +7543,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var onATab = TabStrip.IsKeyboardFocusWithin && !TabStrip.IsKeyboardFocused;
         _paneToLeave = PaneToLeave();
         if (_paneToLeave is null && _tabList is null) FindPaneToLeaveOnceFocusIsBack();
-        bool MayTakeFocus() => !leaving && MayMoveFocus();
+        var askedForSeparately = _focusIsAskedForSeparately;
+        bool MayTakeFocus() => !leaving && !askedForSeparately && MayMoveFocus();
 
         // The tab just left may be one kept only while it was being read. Queued: the strip is still changing.
         _ = Dispatcher.InvokeAsync(_vm.CloseTabsNoLongerRead, DispatcherPriority.Input);
@@ -7845,17 +7756,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (_vm.IsMessageOpen && _webViewReady) ReturnFocusToMessageBody();
         else FocusActiveMessagePanel();
-    }
-
-    /// <summary>Goes to the message list. In Tab mode an open message covers it, so its tab is chosen first, and
-    /// focus follows the change of tab (#1517).</summary>
-    private void FocusMessageListPane()
-    {
-        if (_vm.ActiveTab is MessageTabViewModel && _vm.ActivateMessageListTab()) return;
-        if (_vm.IsConversationsView) ConversationTree.Focus();
-        else if (_vm.IsFromView)     SenderGroupTree.Focus();
-        else if (_vm.IsToView)       ToGroupTree.Focus();
-        else                         ListRowFocus.FocusSelectedRow(MessageList);
     }
 
     /// <summary>Set while the tab list is up: a tab closed from it changes what shows here, but not focus.</summary>

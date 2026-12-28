@@ -8,13 +8,15 @@ namespace QuickMail.Helpers;
 /// <param name="TabStripShown">The tab strip is showing.</param>
 /// <param name="MessageOpen">A message is on show, in the reading pane or a tab.</param>
 /// <param name="BodyReady">Its browser has started, so the page can take focus.</param>
+/// <param name="ToolbarReady">One of the toolbar's buttons can take focus. With none, F6 would stop there for good.</param>
 public readonly record struct MainWindowPanes(
-    bool ListShown, bool SearchActive, bool TabStripShown, bool MessageOpen, bool BodyReady)
+    bool ListShown, bool SearchActive, bool TabStripShown, bool MessageOpen, bool BodyReady, bool ToolbarReady = true)
 {
     /// <summary>Whether <paramref name="pane"/> can take focus now.</summary>
     public bool IsAvailable(Pane pane) => pane switch
     {
-        Pane.Toolbar or Pane.Accounts or Pane.Folders or Pane.StatusBar => true,
+        Pane.Toolbar  => ToolbarReady,
+        Pane.Accounts or Pane.Folders or Pane.StatusBar => true,
         Pane.Search   => SearchActive && ListShown,
         Pane.List     => ListShown,
         Pane.TabStrip => TabStripShown,
