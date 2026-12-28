@@ -138,6 +138,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // Keeps message windows in one browser process while the reading pane has none (#1481).
     private KeptBrowser? _keptBrowser;
 
+    // True while the reading pane's WebView2 holds that process open. Not _webViewReady, which stays
+    // true after the process has crashed and the WebView2 with it.
+    private bool _readingPaneHoldsBrowser;
+
     /// <summary>Pairs the reading pane's navigations with the links the user activated (#728 review).</summary>
     private readonly LinkActivationGate _linkGate = new();
 
@@ -4835,13 +4839,18 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 LogService.Debug("Message body: refused a download started from the message.");
             };
             MessageBody.CoreWebView2.ProcessFailed += (_, args) =>
+            {
+                if (args.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
+                    _readingPaneHoldsBrowser = false;
                 LogService.Log($"[ERROR] WebView2 ProcessFailed kind={args.ProcessFailedKind} exit={args.ExitCode} reason={args.Reason}");
+            };
+            _readingPaneHoldsBrowser = true;
         }
         catch (Exception ex)
         {
             LogService.Log("WebView2 reading pane init failed", ex);
         }
-        if (_webViewReady)
+        if (_readingPaneHoldsBrowser)
         {
             // The reading pane's own WebView2 keeps the browser process running from here on.
             _keptBrowser?.Dispose();
@@ -4856,7 +4865,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// </summary>
     private void KeepBrowserForMessageWindows()
     {
-        if (_webViewReady || _closedForGood || _webViewEnvironment is not { } environment) return;
+        if (_readingPaneHoldsBrowser || _closedForGood || _webViewEnvironment is not { } environment) return;
         _ = (_keptBrowser ??= new KeptBrowser()).StartAsync(environment);
     }
 
