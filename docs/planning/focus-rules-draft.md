@@ -51,6 +51,33 @@ Sources:
 12. **Finished actions that say nothing,** such as saving to the address book. **Agreed 2026-12-28:** QuickMail says the result once, when moving focus doesn't already make it clear. (main 20, 22; dialogs 29 to 35)
 13. **Arriving in a message.** **Agreed 2026-12-28:** QuickMail adds nothing, and the screen reader reads the message. The Escape hint goes in the user guide. (main 16, 25, 28)
 
+## Which announcement category each rule uses
+
+Everything QuickMail says itself goes through `AccessibilityHelper.Announce` with a category, so the choices in Settings, General, Screen Reader Announcements decide whether it is spoken. First ask whether focus or the control already tells the user. If it does, there is no announcement.
+
+| What is said | Category |
+|---|---|
+| Why a key did nothing (rule 11): "No more messages", "Enter a folder name", "No attachments." | Result |
+| A finished action (rule 12): "Saved to address book", "Moved up", tabs closed, how messages open was changed | Result |
+| Delete, archive or move finished | MessageAction. Silent when the next row being read already makes it clear |
+| Any failure, including a failed delete or a message that won't load | Result, so it is heard with Status or MessageAction turned off |
+| Loading, syncing, connecting | Status |
+| How to use the place focus has landed | Hint, said on arrival only, never in a control's name |
+| Status bar text the user already has another way | Silent |
+
+- `force` is only for turning announcements themselves on or off.
+- While focus is in the message page, announcements raised on the window can be lost. The page's own live region has to be used there, and it must follow the same settings (`WouldAnnounce`).
+
+What doesn't follow this today, from reading the code:
+
+- **A message that fails to load in the main window** is plain status text, so it goes out as Status. With Status turned off, nothing is said (`MainViewModel.cs`:7015). It should be Result. In a message window it is only logged.
+- **"Message loaded."** is Status, though the message itself tells the user (`MainViewModel.cs`:7001). It should be Silent.
+- **"Message body. {subject}"** is Result, but it describes where focus is, which the page already reports (`MainWindow.xaml.cs`:5196). Rule 13 removes it.
+- **"Status bar: ..."** is Result, and repeats what the status bar reports on focus (`MainWindow.xaml.cs`:5808). It should go.
+- **Open Tabs** has its instructions in the list's name (`TabListWindow.xaml`:46). They should be a Hint.
+- **Assign Shortcut** announces with no category (`KeyCaptureDialog.xaml.cs`:109). `Announce` falls back to Result when none is given. Removing that default would make the compiler catch the next one.
+- **`CLAUDE.md`** lists only Hint, Status and Result. MessageAction and Silent are missing.
+
 ## How the rules get built
 
 One piece of code decides where focus goes, starting from the coordinator in draft #1413. It covers only the message body today. It needs to cover panes, tabs, menus and dialogs too. A prototype comes first, and nothing is rebuilt until that has been tried.
