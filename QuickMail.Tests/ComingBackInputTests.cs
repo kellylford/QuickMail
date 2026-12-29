@@ -45,9 +45,12 @@ public class ComingBackInputTests
         using var speech = Listen(app);
         var place = app.FocusedDescription;
         var entries = app.BodyEntries;
+        var finished = app.RequestsFinished;
 
         app.LeaveForAnotherProgramAndBack();
 
+        // Asked for, and not only what WPF did by itself.
+        Assert.True(app.WasReturnedTo(pane, finished), "the requests were " + app.RequestsSince(finished));
         if (pane == "Body")
         {
             CheckBackInTheMessage(app);
@@ -109,6 +112,159 @@ public class ComingBackInputTests
 
         app.WaitUntil(() => app.FocusedMessage == app.Messages[3], () => "focus is not on the selected row; it is on " + app.FocusedDescription);
         CheckDownMoves(app);
+    });
+
+    /// <summary>The row that had focus has gone, so WPF has nothing to give it back to.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void WhenTheRowsWereReplacedMeanwhileFocusGoesToTheSelectedRow() => MouseClickInputTests.Run(app =>
+    {
+        app.ListInbox();
+        app.SelectInTheList(app.Messages[2]);
+        app.FocusMessageRow(app.Messages[2]);
+        app.Settle();
+
+        app.LeaveForAnotherProgramAndBack(app.RefillTheList);
+
+        app.WaitUntil(() => app.FocusedMessage == app.Messages[2], () => "focus is not on the selected row; it is on " + app.FocusedDescription);
+        CheckDownMoves(app);
+    });
+
+    /// <summary>Ctrl+Down goes to a row without selecting it. Nothing changed meanwhile, so that is still the place.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void ComingBackKeepsTheRowReachedWhileChoosingSeveral() => MouseClickInputTests.Run(app =>
+    {
+        app.ListInbox();
+        app.SelectInTheList(app.Messages[0]);
+        app.FocusMessageRow(app.Messages[0]);
+        app.Settle();
+        OsInput.PressKey(OsInput.VK_DOWN, shift: true);
+        app.WaitUntil(() => app.SelectedMessageCount == 2, () => "setup: Shift+Down selected " + app.SelectedMessageCount);
+        for (var i = 0; i < 2; i++)
+        {
+            OsInput.PressKeyWith(OsInput.VK_DOWN, ctrl: true, shift: false);
+            app.Settle();
+        }
+        var row = app.FocusedMessage;
+        Assert.DoesNotContain(row, app.SelectedMessages);
+
+        app.LeaveForAnotherProgramAndBack();
+
+        Assert.True(app.FocusedMessage == row, "focus is not on the row it was on; it is on " + app.FocusedDescription);
+        Assert.Equal(2, app.SelectedMessageCount);
+        OsInput.PressKeyWith(OsInput.VK_SPACE, ctrl: true, shift: false);
+        app.WaitUntil(() => app.SelectedMessageCount == 3, () => "Ctrl+Space left " + app.SelectedMessageCount + " selected");
+        Assert.Contains(row, app.SelectedMessages);
+    });
+
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(ViewMode.Conversations)]
+    [InlineData(ViewMode.From)]
+    [InlineData(ViewMode.To)]
+    public void AltTabAndBackInAGroupedViewGoesBackToTheGroup(ViewMode view) => MouseClickInputTests.Run(app =>
+    {
+        app.ListInbox();
+        app.ShowGroups(view);
+        app.FocusFolder(app.Inbox);
+        app.Settle();
+        PressCtrlTo(app, '3', "the groups", () => app.IsAGroupFocused(view));
+        var place = app.FocusedDescription;
+        var finished = app.RequestsFinished;
+
+        app.LeaveForAnotherProgramAndBack();
+
+        Assert.True(app.WasReturnedTo("List", finished), "the requests were " + app.RequestsSince(finished));
+        Assert.True(app.IsAGroupFocused(view), "focus is not on a group; it is on " + app.FocusedDescription);
+        Assert.Equal(place, app.FocusedDescription);
+    });
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void AltTabAndBackInTheCalendarGoesBackToTheAppointment() => MouseClickInputTests.Run(app =>
+    {
+        ReadTheCalendar(app);
+        var finished = app.RequestsFinished;
+
+        app.LeaveForAnotherProgramAndBack();
+
+        Assert.True(app.WasReturnedTo("List", finished), "the requests were " + app.RequestsSince(finished));
+        Assert.True(app.IsAnAppointmentFocused, "focus is not on the appointment; it is on " + app.FocusedDescription);
+    }, withCalendar: true);
+
+    /// <summary>Another tab was shown while the user was away. Its message is a new one, and is read from its start.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void ComingBackToADifferentMessageGoesIntoItOnce() => MouseClickInputTests.Run(app =>
+    {
+        app.OpenInTabs(MessageOpenMode.Tab, app.Messages[1], app.Messages[2]);
+        app.WaitUntil(() => app.BodyHasFocus, () => "setup: focus is not in the message; it is on " + app.FocusedDescription);
+        app.Settle();
+        var before = app.OpenDetail;
+        var entries = app.BodyEntries;
+
+        app.LeaveForAnotherProgramAndBack(() =>
+        {
+            var rendered = app.BodiesRendered;
+            app.RunCommand("tabs.previous");
+            app.WaitForABody(rendered);
+        });
+
+        Assert.NotSame(before, app.OpenDetail);
+        app.WaitUntil(() => app.BodyHasFocus, () => "focus is not in the message; it is on " + app.FocusedDescription);
+        app.Settle();
+        Assert.Equal(entries + 1, app.BodyEntries);
+        CheckEndReachesThePage(app);
+    });
+
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("Body")]
+    [InlineData("List")]
+    public void MinimizingAndRestoringGoesBackToWhereTheUserWas(string pane) => MouseClickInputTests.Run(app =>
+    {
+        Read(app);
+        if (pane == "List") PressCtrlTo(app, '3', "the list", () => app.FocusedMessage is not null);
+        app.InThePage("window.seen=[];");
+        var entries = app.BodyEntries;
+        var finished = app.RequestsFinished;
+
+        app.MinimizeAndRestore();
+
+        if (pane == "Body")
+        {
+            CheckBackInTheMessage(app);
+            Assert.Equal(entries + 1, app.BodyEntries);
+            CheckEndReachesThePage(app);
+            return;
+        }
+        Assert.True(app.WasReturnedTo("List", finished), "the requests were " + app.RequestsSince(finished));
+        app.WaitUntil(() => app.FocusedMessage == app.Messages[1], () => "focus is not on the row; it is on " + app.FocusedDescription);
+        Assert.Equal(entries, app.BodyEntries);
+        CheckDownMoves(app);
+    });
+
+    /// <summary>
+    /// A click in the page moves Windows' focus and not WPF's, which still names the folder and gives focus back to it.
+    /// </summary>
+    [StaFact(Skip = InputTests.MouseSkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void AMessageEnteredByAClickFromTheFolderTreeIsWhereTheUserComesBackTo() => MouseClickInputTests.Run(app =>
+    {
+        Read(app);
+        PressCtrlTo(app, '2', TheFolderTree, () => app.IsIn(TheFolderTree));
+        app.ClickInTheMessageBody();
+        app.WaitUntil(() => app.BodyHasFocus, () => "setup: the click did not go into the message; focus is on " + app.FocusedDescription);
+        app.Settle();
+        app.InThePage("document.body.focus();window.seen=[];");
+        var entries = app.BodyEntries;
+
+        app.LeaveForAnotherProgramAndBack();
+
+        CheckBackInTheMessage(app);
+        Assert.Equal(entries + 1, app.BodyEntries);
+        CheckEndReachesThePage(app);
     });
 
     // ── A click that brings the window back ─────────────────────────────────
@@ -218,13 +374,16 @@ public class ComingBackInputTests
 
     [StaFact(Skip = InputTests.MouseSkipReason,
              SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
-    public void ComingBackByAClickOnNothingLeavesFocusSomewhere() => MouseClickInputTests.Run(app =>
+    public void ComingBackByAClickOnNothingGoesBackToTheMessage() => MouseClickInputTests.Run(app =>
     {
         Read(app);
+        var entries = app.BodyEntries;
 
         app.ComeBackFromAnotherWindowBy(app.ClickBelowTheFolderRows);
 
-        Assert.True(app.FocusedPane == "Body", "focus is in " + app.FocusedPane + ", on " + app.FocusedDescription);
+        // Windows can give focus back to the page by itself, and then only the page's own report says it is there.
+        CheckBackInTheMessage(app);
+        Assert.Equal(entries + 1, app.BodyEntries);
         CheckEndReachesThePage(app);
     });
 
@@ -276,16 +435,13 @@ public class ComingBackInputTests
     [InlineData('M', "mail.createRuleFromMessage")]
     [InlineData('T', "mail.watchManager")]
     [InlineData('V', "view.rowFields")]
+    [InlineData('V', "theme.manager.open")]
+    [InlineData('H', "help.reportBug")]
+    [InlineData('H', "help.soundTutorial")]
     public void AWindowOpenedFromAMenuGoesBackToTheMessageOnce(char menu, string command) => MouseClickInputTests.Run(app =>
     {
         Read(app);
-        OsInput.ParkPointer();
-        OsInput.PressAltKey(menu);
-        app.WaitUntil(() => app.IsAMenuOpen, () => $"Alt+{menu} opened no menu; focus is on " + app.FocusedDescription);
-        app.Settle();
-        app.ChooseOpenMenuItem(command);
-        app.WaitUntil(() => !app.IsMainWindowActive, command + " opened no window");
-        app.Settle();
+        OpenAWindowFromAMenu(app, menu, command);
         using var speech = Listen(app);
         app.InThePage("window.seen=[];");
         var entries = app.BodyEntries;
@@ -297,6 +453,165 @@ public class ComingBackInputTests
         CheckNothingSaid(speech, "coming back");
         CheckEndReachesThePage(app);
     }, withManagers: true);
+
+    /// <summary>Not to the top of the message, and with nothing else in it given focus on the way.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData('V', "view.rowFields")]
+    [InlineData('V', "theme.manager.open")]
+    [InlineData('H', "help.reportBug")]
+    [InlineData('H', "help.soundTutorial")]
+    public void AWindowOpenedFromAMenuGoesBackToTheLinkTheUserWasOn(char menu, string command) => MouseClickInputTests.Run(app =>
+    {
+        Read(app);
+        app.InThePage("document.querySelector('a').focus();");
+        OpenAWindowFromAMenu(app, menu, command);
+        app.InThePage("window.seen=[];");
+
+        EscapeToTheMainWindow(app);
+
+        app.WaitUntil(() => app.BodyHasFocus && app.InThePage("seen.length>0") == "true",
+                      () => "the page did not report its focus; it is on " + app.FocusedDescription);
+        app.Settle();
+        Assert.Equal("\"One\"", app.InThePage("document.activeElement.textContent"));
+        Assert.Equal("0", app.InThePage("seen.filter(t=>t!=='A').length"));
+    }, withManagers: true);
+
+    // ── Windows QuickMail opens over this one ───────────────────────────────
+
+    /// <summary>The control and not only its pane, though the user has been elsewhere in the window since.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void AWindowOpenedFromAControlGoesBackToIt() => MouseClickInputTests.Run(app =>
+    {
+        OpenAWindowFromTheToField(app);
+        app.ActivateTheMainWindow();
+        app.WaitUntil(() => app.IsMainWindowActive, "setup: the main window did not get activation back");
+        app.Settle();
+        PressCtrlTo(app, '2', TheFolderTree, () => app.IsIn(TheFolderTree));
+        app.ActivateTheOwnedWindow();
+        app.WaitUntil(() => !app.IsMainWindowActive, "setup: the window did not get activation back");
+        app.Settle();
+
+        EscapeToTheMainWindow(app);
+
+        app.WaitUntil(() => app.FocusedField == "ToField", () => "focus is not on the field; it is on " + app.FocusedDescription);
+        app.Settle();
+        Assert.Equal("ToField", app.FocusedField);
+    }, withManagers: true);
+
+    /// <summary>The message closed with the field in it, and the list stands in for the message.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void AWindowOpenedFromAControlThatHasGoneGoesToTheList() => MouseClickInputTests.Run(app =>
+    {
+        OpenAWindowFromTheToField(app);
+        app.CloseTheMessage();
+        app.Settle();
+
+        EscapeToTheMainWindow(app);
+
+        app.WaitUntil(() => app.FocusedMessage is not null, () => "focus is not in the list; it is on " + app.FocusedDescription);
+        CheckDownMoves(app);
+    }, withManagers: true);
+
+    /// <summary>The user is writing in another window. One that closes behind it leaves them there.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("view.rowFields")]
+    [InlineData("theme.manager.open")]
+    [InlineData("help.reportBug")]
+    [InlineData("help.soundTutorial")]
+    [InlineData("mail.rules")]
+    public void AWindowThatClosesBehindAnotherTakesNoFocus(string command) => MouseClickInputTests.Run(app =>
+    {
+        app.ListInbox();
+        app.SelectInTheList(app.Messages[1]);
+        app.FocusMessageRow(app.Messages[1]);
+        app.Settle();
+        app.StartCommand(command);
+        app.WaitUntil(() => !app.IsMainWindowActive, command + " opened no window");
+        app.Settle();
+        app.TypeInAnotherWindow();
+
+        app.CloseTheWindowsBehind();
+        app.Settle();
+
+        Assert.False(app.IsMainWindowActive, "the main window came to the front.");
+        Assert.True(app.IsOtherWindowsTextFocused, "the other window lost focus to " + app.FocusedDescription);
+        // It is given back when the user does come back.
+        app.CloseTheOtherWindow();
+        app.WaitUntil(() => app.IsMainWindowActive && app.FocusedMessage == app.Messages[1],
+                      () => "focus is not on the row; it is on " + app.FocusedDescription);
+    }, withManagers: true);
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void LeavingGoToDateGoesBackToTheAppointment() => MouseClickInputTests.Run(app =>
+    {
+        ReadTheCalendar(app);
+        app.StartCommand("calendar.goToDate");
+        app.WaitUntil(() => app.HasOwnedWindow && !app.IsMainWindowActive, "Go to Date did not open");
+        app.Settle();
+
+        EscapeToTheMainWindow(app);
+
+        app.WaitUntil(() => app.IsAnAppointmentFocused, () => "focus is not on the appointment; it is on " + app.FocusedDescription);
+        app.Settle();
+        Assert.True(app.IsAnAppointmentFocused, "focus left the appointment for " + app.FocusedDescription);
+    }, withCalendar: true);
+
+    // ── Dialogs ─────────────────────────────────────────────────────────────
+
+    /// <summary>It opens by itself, over whatever the user is doing, so closing it puts them back there.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void TheUpdateDialogGoesBackToTheMessageOnce() => MouseClickInputTests.Run(app =>
+    {
+        Read(app);
+        var entries = app.BodyEntries;
+        app.StartTheUpdateInstalledDialog();
+        app.InThePage("window.seen=[];");
+
+        EscapeToTheMainWindow(app);
+
+        CheckBackInTheMessage(app);
+        Assert.Equal(entries + 1, app.BodyEntries);
+        CheckEndReachesThePage(app);
+    });
+
+    /// <summary>Focus was only waiting on the Date field. The user was in the message.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void ADialogThatClosesWhileTheUserIsAwayGoesBackToTheMessage() => MouseClickInputTests.Run(app =>
+    {
+        Read(app);
+        var entries = app.BodyEntries;
+        app.OpenADialogOverTheWindow();
+        app.InThePage("window.seen=[];");
+
+        app.LeaveForAnotherProgramAndBack(app.CloseTheOwnedWindows);
+
+        CheckBackInTheMessage(app);
+        Assert.Equal(entries + 1, app.BodyEntries);
+        CheckEndReachesThePage(app);
+    });
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void TwoDialogsOneAfterTheOtherGoBackToTheMessage() => MouseClickInputTests.Run(app =>
+    {
+        Read(app);
+        app.OpenTwoDialogsOneAfterTheOther();
+        app.InThePage("window.seen=[];");
+        var entries = app.BodyEntries;
+
+        EscapeToTheMainWindow(app);
+
+        CheckBackInTheMessage(app);
+        Assert.Equal(entries + 1, app.BodyEntries);
+        CheckEndReachesThePage(app);
+    });
 
     /// <summary>Focus waits on the Date field while a dialog is over the message, and the page is entered once after it.</summary>
     [StaFact(Skip = InputTests.SkipReason,
@@ -417,6 +732,28 @@ public class ComingBackInputTests
         CheckDownMoves(app);
     });
 
+    /// <summary>
+    /// Opened by a notification, with the user in the folder tree. Coming back by itself would leave them there.
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void ClosingAMessageWindowGoesToTheListFromAnywhere() => MouseClickInputTests.Run(app =>
+    {
+        app.ReadInTabs([], MessageOpenMode.Window);
+        app.SelectInTheList(app.Messages[1]);
+        PressCtrlTo(app, '2', TheFolderTree, () => app.IsIn(TheFolderTree));
+        app.ClickTheNotificationFor(app.Messages[1]);
+        app.WaitUntil(() => app.IsAMessageWindowsBodyOpen, () => "setup: no message window opened; focus is on " + app.FocusedDescription, seconds: 20);
+        app.Settle();
+
+        OsInput.PressKey(OsInput.VK_ESCAPE);
+
+        app.WaitUntil(() => app.IsMainWindowActive && app.FocusedMessage is not null,
+                      () => "focus is not in the list; it is on " + app.FocusedDescription);
+        app.Settle();
+        CheckDownMoves(app);
+    });
+
     /// <summary>The user has gone back to the main window, and the message window closes behind it.</summary>
     [StaFact(Skip = InputTests.SkipReason,
              SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
@@ -469,6 +806,38 @@ public class ComingBackInputTests
         OpenOne(app, mode);
         app.InThePage(Prepare);
         app.WaitUntil(() => app.BodyHasFocus, () => "setup: focus is not in the message; it is on " + app.FocusedDescription);
+        app.Settle();
+    }
+
+    /// <summary>Opens the calendar with an appointment in it, and goes to that.</summary>
+    private static void ReadTheCalendar(AppUnderMouse app)
+    {
+        app.ReadInTabs([], MessageOpenMode.ReadingPane);
+        app.PutAnInvitationInTheCalendar(app.Messages[1]);
+        app.OpenTheCalendar();
+        app.FocusFolder(app.Inbox);
+        app.Settle();
+        PressCtrlTo(app, '3', "the appointment", () => app.IsAnAppointmentFocused);
+    }
+
+    private static void OpenAWindowFromAMenu(AppUnderMouse app, char menu, string command)
+    {
+        OsInput.ParkPointer();
+        OsInput.PressAltKey(menu);
+        app.WaitUntil(() => app.IsAMenuOpen, () => $"setup: Alt+{menu} opened no menu; focus is on " + app.FocusedDescription);
+        app.Settle();
+        app.ChooseOpenMenuItem(command);
+        app.WaitUntil(() => !app.IsMainWindowActive, command + " opened no window");
+        app.Settle();
+    }
+
+    private static void OpenAWindowFromTheToField(AppUnderMouse app)
+    {
+        Read(app);
+        app.FocusField("ToField");
+        app.Settle();
+        app.StartCommand("view.rowFields");
+        app.WaitUntil(() => app.HasOwnedWindow && !app.IsMainWindowActive, "setup: the window did not open");
         app.Settle();
     }
 

@@ -85,6 +85,9 @@ public class MessageReturnInputTests
     [InlineData("view.rowFields")]
     [InlineData("mail.pickFlag")]
     [InlineData("mail.openFlagManager")]
+    [InlineData("theme.manager.open")]
+    [InlineData("help.reportBug")]
+    [InlineData("help.soundTutorial")]
     public void ClosingAWindowOpenedFromTheMessageGoesBackToIt(string command)
     {
         Run(app =>
@@ -103,6 +106,9 @@ public class MessageReturnInputTests
     [InlineData("view.rowFields")]
     [InlineData("mail.pickFlag")]
     [InlineData("mail.openFlagManager")]
+    [InlineData("theme.manager.open")]
+    [InlineData("help.reportBug")]
+    [InlineData("help.soundTutorial")]
     public void ClosingAWindowOpenedFromTheListGoesBackToTheList(string command)
     {
         Run(app =>

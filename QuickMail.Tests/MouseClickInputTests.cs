@@ -2384,13 +2384,14 @@ public class MouseClickInputTests
 
         private readonly MessageOpenMode _startsIn;
 
-        /// <param name="withManagers">The windows for flags, watched conversations and message list fields can open.</param>
+        /// <param name="withManagers">The windows for flags, watched conversations, message list fields, themes, sounds and bug
+        /// reports can open.</param>
         /// <param name="startsIn">As for <see cref="Run"/>.</param>
         /// <param name="withThemes">The theme can be changed.</param>
         public AppUnderMouse(bool withCalendar = false, bool withManagers = false, MessageOpenMode startsIn = MessageOpenMode.ReadingPane,
                              bool withThemes = false)
         {
-            _themes = withThemes ? new StubThemeService() : null;
+            _themes = withThemes || withManagers ? new StubThemeService() : null;
             _startsIn = startsIn;
             LogService.DebugMode = true;   // for FocusLog
             _withManagers = withManagers;
@@ -2527,7 +2528,8 @@ public class MouseClickInputTests
             _vm = new MainViewModel(imap, accounts, creds, Store, new StubOAuthService(),
                 new StubSyncService(), config, registry, new StubViewService(), new StubRuleService(),
                 new StubSmtpService(), rowLayoutService: new StubRowLayoutService(), flagService: new StubFlagService(),
-                calendarService: _calendar);
+                calendarService: _calendar, themeService: _withManagers ? _themes : null,
+                soundService: _withManagers ? new RecordingSoundService() : null);
 
             // Before the window exists, because its start-up reads _vm.Accounts directly and opens
             // the modal Account Manager over itself when that is empty - the ViewModel does not fill
@@ -2543,7 +2545,8 @@ public class MouseClickInputTests
                 themeService: _themes,
                 flagService: _withManagers ? new StubFlagService() : null,
                 rowLayoutService: _withManagers ? new StubRowLayoutService() : null,
-                watchService: _withManagers ? new StubWatchService() : null);
+                watchService: _withManagers ? new StubWatchService() : null,
+                bugReportService: _withManagers ? new StubBugReportService() : null);
             _window.MessageBodyRendered += () => _bodiesRendered++;
             _window.ReadingPaneStarting = async () =>
             {
@@ -2562,6 +2565,7 @@ public class MouseClickInputTests
             _window.FocusRequestFinished = (request, outcome) =>
             {
                 if (request.Target == Helpers.Pane.Body && outcome == Helpers.FocusOutcome.Entered) _bodyEntries++;
+                _finished.Add((request.Target, request.Kind, outcome));
             };
 
             // Topmost so nothing can sit between the pointer and the row it is aiming at. Positioned
@@ -3305,14 +3309,112 @@ public class MouseClickInputTests
         {
             _dispatcher.BeginInvoke(() =>
             {
-                var dialog = new Window { Title = "Dialog", Width = 200, Height = 120, Owner = _window, Content = new TextBox() };
-                dialog.PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) dialog.Close(); };
-                dialog.Loaded += (_, _) => ((TextBox)dialog.Content).Focus();
-                SafeModal.RunParked(_window, _window.IsActive, dialog.ShowDialog, () => _window.IsActive);
+                SafeModal.RunParked(_window, _window.IsActive, NewDialog().ShowDialog, () => _window.IsActive);
             });
             WaitUntil(() => HasOwnedWindow && !IsMainWindowActive, "the dialog did not open");
             Settle();
         }
+
+        /// <summary>
+        /// Two dialogs over the window, one opening as the other closes, as a question and then a file dialog do.
+        /// </summary>
+        public void OpenTwoDialogsOneAfterTheOther()
+        {
+            _dispatcher.BeginInvoke(() =>
+            {
+                for (var i = 0; i < 2; i++) SafeModal.RunParked(_window, _window.IsActive, NewDialog().ShowDialog, () => _window.IsActive);
+            });
+            WaitUntil(() => HasOwnedWindow && !IsMainWindowActive, "the first dialog did not open");
+            Settle();
+            var first = On(() => _window.OwnedWindows[0]);
+            OsInput.PressKey(OsInput.VK_ESCAPE);
+            WaitUntil(() => On(() => _window.OwnedWindows.Count == 1 && !ReferenceEquals(_window.OwnedWindows[0], first)) && !IsMainWindowActive,
+                      "the second dialog did not open");
+            Settle();
+        }
+
+        private Window NewDialog()
+        {
+            var dialog = new Window { Title = "Dialog", Width = 200, Height = 120, Owner = _window, Content = new TextBox() };
+            dialog.PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) dialog.Close(); };
+            dialog.Loaded += (_, _) => ((TextBox)dialog.Content).Focus();
+            return dialog;
+        }
+
+        /// <summary>Closes the windows this one owns without going to them.</summary>
+        public void CloseTheOwnedWindows() => On(() =>
+        {
+            foreach (var window in _window.OwnedWindows.OfType<Window>().ToList()) window.Close();
+        });
+
+        /// <summary>Closes QuickMail's own windows without going to them, but for the main one and the other one with text.</summary>
+        public void CloseTheWindowsBehind() => On(() =>
+        {
+            var other = Window.GetWindow(_otherWindowsText!);
+            var behind = PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).OfType<Window>()
+                .Where(w => w != _window && w != other).ToList();
+            Assert.NotEmpty(behind);
+            foreach (var window in behind) window.Close();
+        });
+
+        /// <summary>Goes to the window a command opened, which is still open behind this one.</summary>
+        public void ActivateTheOwnedWindow() => On(() => Assert.True(_window.OwnedWindows[0].Activate(), "the window was not activated"));
+
+        /// <summary>The dialog that says an update was installed, over whatever the user is doing.</summary>
+        public void StartTheUpdateInstalledDialog()
+        {
+            _dispatcher.BeginInvoke(() =>
+            {
+                var raised = (EventHandler<(string, string)>?)typeof(MainViewModel)
+                    .GetField(nameof(MainViewModel.UpdateInstalledDialogRequested), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                    .GetValue(_vm);
+                raised!.Invoke(_vm, ("9.9.9", "https://example.invalid/new"));
+            });
+            WaitUntil(() => HasOwnedWindow && !IsMainWindowActive, "the dialog did not open");
+            Settle();
+        }
+
+        public void MinimizeAndRestore()
+        {
+            On(() => { _window.WindowState = WindowState.Minimized; });
+            WaitUntil(() => !IsMainWindowActive, "the minimized window stayed active");
+            Settle();
+            On(() => { _window.WindowState = WindowState.Normal; });
+            Assert.True(OsInput.TakeForeground(On(() => new WindowInteropHelper(_window).Handle)), "the restored window did not get the foreground.");
+            WaitUntil(() => IsMainWindowActive, "the restored window is not active");
+            Settle();
+        }
+
+        private readonly List<(Helpers.Pane Target, Helpers.FocusRequestKind Kind, Helpers.FocusOutcome Outcome)> _finished = [];
+
+        /// <summary>How many requests have finished. See <see cref="WasReturnedTo"/>.</summary>
+        public int RequestsFinished => On(() => _finished.Count);
+
+        /// <summary>
+        /// Since <paramref name="since"/>, the window asked to go back to this pane and focus is in it by that request. WPF
+        /// gives focus back to most controls by itself, so where focus ends says nothing about whether it was asked for.
+        /// </summary>
+        public bool WasReturnedTo(string pane, int since) => On(() => _finished.Skip(since).Any(f =>
+            f.Target.ToString() == pane && f.Kind == Helpers.FocusRequestKind.Return
+            && f.Outcome is Helpers.FocusOutcome.Entered or Helpers.FocusOutcome.AlreadyThere));
+
+        /// <summary>The requests finished since then, for failure messages.</summary>
+        public string RequestsSince(int since) => On(() => string.Join("; ", _finished.Skip(since)));
+
+        /// <summary>The list is filled again with the same messages, as a sync does. The rows that were there have gone.</summary>
+        public void RefillTheList() => On(() =>
+        {
+            var selected = MessageList.SelectedItem;
+            var messages = _vm.Messages.ToList();
+            _vm.Messages.Clear();
+            foreach (var message in messages) _vm.Messages.Add(message);
+            MessageList.SelectedItem = selected;
+            _window.UpdateLayout();
+        });
+
+        /// <summary>Focus is on an appointment's row, and not on the calendar's list itself.</summary>
+        public bool IsAnAppointmentFocused => On(() =>
+            System.Windows.Input.Keyboard.FocusedElement is ListBoxItem && Find<ListView>("CalendarList").IsKeyboardFocusWithin);
 
         /// <summary>Closes the window <see cref="TypeInAnotherWindow"/> opened.</summary>
         public void CloseTheOtherWindow() => On(() => Window.GetWindow(_otherWindowsText!)!.Close());
