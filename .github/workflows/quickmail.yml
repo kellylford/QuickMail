@@ -173,6 +173,13 @@ jobs:
         shell: pwsh
         run: ./scripts/prove-thread-watch.ps1 -Mode process-exit -ResultsDir proof/process-exit
 
+      # Made-up results, so no test runs in it. A hunt that crashed used to be able to finish green (#1560).
+      - name: A flaky test hunt that went wrong fails and says why
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        shell: pwsh
+        run: ./scripts/flaky-hunt.tests.ps1
+
       - name: Upload the proof
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
