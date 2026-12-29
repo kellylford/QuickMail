@@ -2961,6 +2961,29 @@ public class MouseClickInputTests
         });
 
         /// <summary>
+        /// The list is filled again with new collections, as a sync with much new mail or a folder's rows arriving does:
+        /// the message list, and the conversations when they are on show.
+        /// </summary>
+        public void FillTheListAgain()
+        {
+            On(() =>
+            {
+                _vm.Messages = new Helpers.BatchObservableCollection<MailMessageSummary>(_vm.Messages.ToList());
+                if (_vm.IsConversationsView)
+                    _vm.Conversations = new System.Collections.ObjectModel.ObservableCollection<ConversationGroup>(
+                        ConversationBuilder.Build(_vm.Messages.ToList()));
+            });
+            Settle();
+        }
+
+        /// <summary>Another folder is open and its rows have not come yet: the last folder's are still on show.</summary>
+        public void OpenAnotherFolderWithoutItsRows()
+        {
+            On(() => { _vm.SelectedFolder = Subfolder.Folder; });
+            Settle();
+        }
+
+        /// <summary>
         /// Puts keyboard focus on a message row. Opening a message by clicking it can leave focus in
         /// the reading pane; the keys under test are pressed in the list.
         /// </summary>

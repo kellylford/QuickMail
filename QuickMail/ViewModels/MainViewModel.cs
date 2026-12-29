@@ -5116,10 +5116,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// out, selects whichever row sits at the old focused index, overriding the selection made here.</summary>
     internal MailMessageSummary? RowKeptByReplacement { get; private set; }
 
-    /// <summary>True while <see cref="Messages"/> is being replaced with nobody having asked to go
-    /// anywhere. Unlike a navigation, that does not bring focus into the list from somewhere else.</summary>
-    internal bool IsReplacingInBackground { get; private set; }
-
     private void ReplaceMessagesKeepingPosition(BatchObservableCollection<MailMessageSummary> next)
     {
         var previous = SelectedMessage;
@@ -5131,9 +5127,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             : next[Math.Clamp(previousIndex, 0, next.Count - 1)];
 
         RowKeptByReplacement = keep;
-        IsReplacingInBackground = true;
         Messages = next;   // the ListView's two-way SelectedItem binding clears SelectedMessage here
-        IsReplacingInBackground = false;
         RowKeptByReplacement = null;
 
         if (previous != null) SelectedMessage = keep;
@@ -9001,9 +8995,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         else
         {
-            // In From/To/Conversations views focus is managed by LandOnSenderGroupAfterRebuild /
-            // LandOnToGroupAfterRebuild / LandOnConversationAfterRebuild.  Clearing SelectedMessage
-            // here is essential:
+            // In From/To/Conversations views the window lands the user once the groups are rebuilt
+            // (LandInGroups). Clearing SelectedMessage here is essential:
             // leaving it set makes HasSelectedMessage=true, which causes the global Delete
             // hotkey in OnWindowKeyDown to steal the next keypress and delete just that one
             // message instead of the whole selected group.
@@ -9447,7 +9440,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         else
         {
-            // From/To/Conversations focus is handled by the caller's LandOn*AfterRebuild. Clearing
+            // From/To/Conversations: the window lands the user (LandInGroups). Clearing
             // SelectedMessage keeps HasSelectedMessage=false so the global Archive/Delete hotkeys
             // don't steal the next keypress and act on a single message. (Same rationale as delete.)
             SelectedMessage = null;
@@ -12521,7 +12514,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         else if (selectionLeaving)
         {
-            // Conversations/From/To: LandOnX in the view handles focus after the rebuild. Clear the moved
+            // Conversations/From/To: the window lands the user after the rebuild (LandInGroups). Clear the moved
             // selection, as delete, archive and unwatch do, so the per-message hotkeys don't act on a
             // message that has gone.
             SelectedMessage = null;

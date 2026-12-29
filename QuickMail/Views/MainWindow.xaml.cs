@@ -567,178 +567,21 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // time PropertyChanged runs the binding has already replaced them, so the old index was -1.
         vm.PropertyChanging += (_, e) =>
         {
-            var tree = e.PropertyName switch
-            {
-                nameof(MainViewModel.Conversations) => ConversationTree,
-                nameof(MainViewModel.SenderGroups)  => SenderGroupTree,
-                nameof(MainViewModel.ToGroups)      => ToGroupTree,
-                _ => null,
-            };
-            // No selection means the previous rebuild's restore has not run yet (mail arriving quickly):
-            // the place it is restoring is still the user's place, so keep it.
-            if (tree?.SelectedItem != null)
-                _placeBeforeRebuild = new GroupedTreePlace(tree, _vm.SelectedFolder, tree.SelectedItem,
-                    GroupedPlace.IndexOf(tree.Items.Cast<object>().ToList(), tree.SelectedItem));
+            if (TreeShowing(e.PropertyName) is { } tree) NotePlaceInGroups(tree);
         };
 
-        // Re-focus the active message panel whenever the message collections are replaced
-        // (happens after Refresh, Load More, folder changes, and view-mode switches).
-        //
         vm.PropertyChanged += (_, e) =>
         {
-            // #719: a rebuild that finds focus in the folder tree, the account list or the status
-            // bar, with the same folder still open, is background work — a sync, a removal the
-            // server reported, F5 — and keeps focus where the user is. A different folder means the
-            // user went somewhere (Enter or a click on a folder, a saved-view hotkey), and focus
-            // follows it into the list as it always has.
-            var sameFolderRebuild = e.PropertyName is nameof(MainViewModel.Messages) or nameof(MainViewModel.Conversations)
-                                 or nameof(MainViewModel.SenderGroups) or nameof(MainViewModel.ToGroups)
-                             && IsSameFolderAsLastRebuild();
-            var stayInSidePane = sameFolderRebuild && IsFocusInSidePane() && !_focus.HasPendingMove;
-
-            // A replacement that is keeping the user's row. Once the new rows are laid out, WPF focuses
-            // whichever row sits at the old focused index, and focusing a row selects it, so the row the
-            // view model kept loses to its neighbour. That happens after an Input-priority operation
-            // queued here would run (measured), so this runs at Background, after every focus move
-            // queued below, and has the last word.
-            if (e.PropertyName == nameof(MainViewModel.Messages) && vm.RowKeptByReplacement is { } kept)
+            if (e.PropertyName == nameof(MainViewModel.Messages)) OnMessagesReplaced();
+            else if (TreeShowing(e.PropertyName) is { } tree)
             {
-                var keysBefore = _messageListKeyPresses;
-                Dispatcher.InvokeAsync(() =>
-                {
-                    if (keysBefore != _messageListKeyPresses) return;   // the user has moved on themselves
-                    if (ReferenceEquals(MessageList.SelectedItem, kept) || !MessageList.Items.Contains(kept)) return;
-                    LogService.Debug("[FOCUS] Replacement moved the selection; putting it back on the kept row");
-                    MessageList.SelectedItem = kept;
-                    if (IsActive && MessageList.IsKeyboardFocusWithin) FocusSelectedMessageRowNow();
-                }, DispatcherPriority.Background);
-            }
-
-            if (e.PropertyName == nameof(MainViewModel.Messages) && IsActive)
-            {
-                LogService.Debug($"[FOCUS] PropChanged:Messages viewMode={_vm.ViewMode} {FocusInfo()}");
-                if (IsMenuOrToolbarFocused())
-                {
-                    LogService.Debug("[FOCUS]   → skipped (menu/toolbar has focus)");
-                }
-                else if (vm.IsReplacingInBackground && vm.IsMessagesView && !MessageList.IsKeyboardFocusWithin)
-                {
-                    // Mail arrived in bulk, or a server search answered, while the user is elsewhere.
-                    LogService.Debug("[FOCUS]   → skipped (background replacement, focus not in the list)");
-                }
-                else if (_vm.IsMessageOpen || _vm.IsMessageOpenInWindow)
-                {
-                    // Reading pane is open (or a message window is open) — the message
-                    // collection changed but focus must not move.
-                    LogService.Debug("[FOCUS]   → skipped (reading pane open)");
-                }
-                else if (stayInSidePane)
-                {
-                    LogService.Debug("[FOCUS]   → background rebuild, focus in a side pane; stays there");
-                }
-                else if (sameFolderRebuild && !vm.IsMessagesView)
-                {
-                    // The grouped tree is about to be rebuilt too, and its own branch below puts the
-                    // user back on the group they were on rather than the top one.
-                    LogService.Debug("[FOCUS]   → reload of a grouped view; its rebuild keeps the place");
-                }
-                else if (vm.IsConversationsView)
-                {
-                    LogService.Debug("[FOCUS]   → LandOnConversationAfterRebuild(0)");
-                    LandOnConversationAfterRebuild(0);
-                }
-                else if (vm.IsFromView)
-                {
-                    LogService.Debug("[FOCUS]   → LandOnSenderGroupAfterRebuild(0)");
-                    LandOnSenderGroupAfterRebuild(0);
-                }
-                else if (vm.IsToView)
-                {
-                    LogService.Debug("[FOCUS]   → LandOnToGroupAfterRebuild(0)");
-                    LandOnToGroupAfterRebuild(0);
-                }
-                else
-                {
-                    LogService.Debug("[FOCUS]   → the list (dispatched)");
-                    // Park focus on the ListView so the rebuild can't null out Keyboard.FocusedElement and cause Shift+F10 to fall through to the Win32 system menu.
-                    if (MessageList.IsKeyboardFocusWithin)
-                        MessageList.Focus();
-                    ReturnToTheList("the list has filled");
-                }
-            }
-            else if (e.PropertyName == nameof(MainViewModel.Conversations) && vm.IsConversationsView)
-            {
-                if (IsMenuOrToolbarFocused())
-                {
-                    LogService.Debug("[FOCUS] PropChanged:Conversations skipped (menu/toolbar has focus)");
-                    RestoreGroupedPlace(ConversationTree, takeFocus: false);
-                }
-                else if (_vm.IsMessageOpen)
-                {
-                    // Reading pane is open — a background sync rebuilt the Conversations
-                    // collection but focus must stay in the reading pane.
-                    LogService.Debug("[FOCUS] PropChanged:Conversations skipped (reading pane open)");
-                    RestoreGroupedPlace(ConversationTree, takeFocus: false);
-                }
-                else
-                {
-                    // With focus in another pane (#719) or another window, the tree keeps its place
-                    // but focus stays with the user.
-                    var takeFocus = IsActive && !stayInSidePane;
-                    LogService.Debug($"[FOCUS] PropChanged:Conversations convCount={vm.Conversations.Count} takeFocus={takeFocus} {FocusInfo()}");
-                    RestoreGroupedPlace(ConversationTree, takeFocus);
-                }
-            }
-            else if (e.PropertyName == nameof(MainViewModel.SenderGroups) && vm.IsFromView)
-            {
-                if (IsMenuOrToolbarFocused())
-                {
-                    LogService.Debug("[FOCUS] PropChanged:SenderGroups skipped (menu/toolbar has focus)");
-                    RestoreGroupedPlace(SenderGroupTree, takeFocus: false);
-                }
-                else if (_vm.IsMessageOpen)
-                {
-                    // Reading pane is open — a background sync rebuilt the SenderGroups
-                    // collection but focus must stay in the reading pane.
-                    LogService.Debug("[FOCUS] PropChanged:SenderGroups skipped (reading pane open)");
-                    RestoreGroupedPlace(SenderGroupTree, takeFocus: false);
-                }
-                else
-                {
-                    // With focus in another pane (#719) or another window, the tree keeps its place
-                    // but focus stays with the user.
-                    var takeFocus = IsActive && !stayInSidePane;
-                    LogService.Debug($"[FOCUS] PropChanged:SenderGroups grpCount={vm.SenderGroups.Count} takeFocus={takeFocus} {FocusInfo()}");
-                    RestoreGroupedPlace(SenderGroupTree, takeFocus);
-                }
-            }
-            else if (e.PropertyName == nameof(MainViewModel.ToGroups) && vm.IsToView)
-            {
-                if (IsMenuOrToolbarFocused())
-                {
-                    LogService.Debug("[FOCUS] PropChanged:ToGroups skipped (menu/toolbar has focus)");
-                    RestoreGroupedPlace(ToGroupTree, takeFocus: false);
-                }
-                else if (_vm.IsMessageOpen)
-                {
-                    // Reading pane is open — a background sync rebuilt the ToGroups
-                    // collection but focus must stay in the reading pane.
-                    LogService.Debug("[FOCUS] PropChanged:ToGroups skipped (reading pane open)");
-                    RestoreGroupedPlace(ToGroupTree, takeFocus: false);
-                }
-                else
-                {
-                    // With focus in another pane (#719) or another window, the tree keeps its place
-                    // but focus stays with the user.
-                    var takeFocus = IsActive && !stayInSidePane;
-                    LogService.Debug($"[FOCUS] PropChanged:ToGroups grpCount={vm.ToGroups.Count} takeFocus={takeFocus} {FocusInfo()}");
-                    RestoreGroupedPlace(ToGroupTree, takeFocus);
-                }
+                if (tree == ActiveGroupedTree) OnGroupsReplaced(tree);
             }
             else if (e.PropertyName == nameof(MainViewModel.ViewMode))
             {
                 LogService.Debug($"[FOCUS] ViewMode → {vm.ViewMode} {FocusInfo()}");
                 _placeBeforeRebuild = null;   // a different view of the mail starts at its top
+                _landing = null;
                 // The list or tree the user was in is no longer the one on show.
                 if (FocusedPane is Pane.List or Pane.Body or Pane.Nowhere) ReturnToTheList("the view of the mail changed");
             }
@@ -752,6 +595,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 var sameFolder = e.PropertyName == nameof(MainViewModel.SelectedFolder)
                                  && IsSameFolder(_treeSyncedFolder, vm.SelectedFolder);
                 _treeSyncedFolder = vm.SelectedFolder;
+                if (e.PropertyName == nameof(MainViewModel.SelectedFolder) && !sameFolder && vm.SelectedFolder is not null)
+                    OnAnotherFolderOpened();
                 Dispatcher.InvokeAsync(() =>
                 {
                     // Not for a refresh while the user is in the tree (#719). Selecting a
@@ -1250,86 +1095,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         FolderList.IsKeyboardFocusWithin || AccountList.IsKeyboardFocusWithin || MainStatusBar.IsKeyboardFocusWithin
         || TabStrip.IsKeyboardFocusWithin;
 
-    private sealed record GroupedTreePlace(TreeView Tree, MailFolderModel? Folder, object Item, int Index);
-
-    // Where the user was in a grouped tree. Only good for that tree, in that folder.
-    private GroupedTreePlace? _placeBeforeRebuild;
-
-    // How many LandOn…AfterRebuild listeners are waiting for a grouped tree to be replaced.
-    private int _landingsPending;
-
-    /// <summary>
-    /// Puts a rebuilt grouped tree back where the user was: on the same message if they were inside
-    /// a group, otherwise on the same group, and failing that on whatever now sits at that position.
-    /// Deferred so the binding has finished replacing the items.
-    /// </summary>
-    private void RestoreGroupedPlace(TreeView tree, bool takeFocus)
-    {
-        // A folder change or a delete has said where the user lands; putting them back first would be a
-        // second focus move, on a row in a list they have left.
-        if (_landingsPending > 0) return;
-
-        var place = _placeBeforeRebuild;
-        if (place != null && (place.Tree != tree || !IsSameFolder(place.Folder, _vm.SelectedFolder)))
-            place = null;
-        var item = place?.Item;
-        var index = place?.Index ?? 0;
-        var messageOpen = _vm.IsMessageOpen;
-
-        Dispatcher.InvokeAsync(() =>
-        {
-            if (tree.Items.Count == 0)
-            {
-                if (takeFocus) tree.Focus();
-                return;
-            }
-
-            var groups = tree.Items.Cast<object>().ToList();
-            var (group, message) = GroupedPlace.Find(groups, item, index, messageOpen, m => GroupKeyFor(tree, m));
-            if (group == null) return;
-
-            if (message != null)
-            {
-                var where = TreeViewItemRealizer.FocusMessage(tree, tree.Items.IndexOf(group), group, message,
-                    GroupedPlace.MessagesOf(group)!.ToList().IndexOf(message), takeFocus);
-                if (where != GroupedMessageFocus.None) return;
-            }
-
-            if (!TreeViewItemRealizer.SelectGroup(tree, tree.Items.IndexOf(group), group, takeFocus) && takeFocus)
-                tree.Focus();
-        }, DispatcherPriority.Input);
-    }
-
-    private string? GroupKeyFor(TreeView tree, MailMessageSummary message)
-    {
-        if (tree == ConversationTree) return ConversationBuilder.NormalizeSubject(message.Subject);
-        return tree == ToGroupTree ? SenderGroupBuilder.ToKey(message) : SenderGroupBuilder.FromKey(message);
-    }
-
-    // Registered after a server call, a landing can outlive the rebuild it was waiting for, and the next
-    // rebuild, perhaps long after, would take focus from wherever the user has gone since.
-    private static bool IsStaleLanding(long registeredAtTicks) =>
-        Environment.TickCount64 - registeredAtTicks > 60_000;
-
-    // The open folder when a message collection was last rebuilt, and when the folder tree last
-    // followed it (#719). Compared by account and name, not by object: a folder refresh raises
-    // SelectedFolder for the very same mailbox, and an aggregate or a reconnect can hand it a new
-    // object for it. One record for all four collections, not one each: a
-    // collection seen for the first time (Conversations after a switch out of Messages view) would
-    // otherwise count as a folder change once and then never again.
-    private MailFolderModel? _folderAtLastRebuild;
-    private MailFolderModel? _treeSyncedFolder;
-
-    private bool IsSameFolderAsLastRebuild()
-    {
-        var before = _folderAtLastRebuild;
-        _folderAtLastRebuild = _vm.SelectedFolder;
-        return IsSameFolder(before, _vm.SelectedFolder);
-    }
-
-    private static bool IsSameFolder(MailFolderModel? a, MailFolderModel? b) =>
-        a != null && b != null && TreeViewFocusHelper.FoldersMatch(a, b);
-
     // On startup: initialise WebView2, connect to first account, open INBOX, focus message list
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -1577,7 +1342,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // When the message list has focus with multiple items selected, bypass the registry entirely
         // so MessageList_PreviewKeyDown handles it instead — that handler deletes them all.
         // Also bypass when a group tree has focus: those trees have their own PreviewKeyDown
-        // handlers that call LandOn* before deleting so focus lands on the next item correctly.
+        // handlers, which say where to land first so that focus goes to the next item (DeleteFromGroupsAsync).
         // And never in the calendar (#1014): this is registered before calendar.deleteEvent, so
         // whenever it is available it takes Delete from the appointment list.
         _registry.Register(new CommandDefinition(
@@ -5366,19 +5131,22 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Nothing selected means every row is leaving (move or unwatch, #670): there is no survivor, so focus goes
         // to the list itself, about to be empty, rather than staying on a row that has gone or in a message the
         // reading pane has just cleared.
-        if (_vm.SelectedMessage is not { } target)
-            return MessageList.Focus();
+        return _focus.MoveNow(Pane.List, "its row is about to go", () =>
+        {
+            if (_vm.SelectedMessage is not { } target)
+                return MessageList.Focus();
 
-        var idx = MessageList.Items.IndexOf(target);
-        if (idx < 0) return false;
+            var idx = MessageList.Items.IndexOf(target);
+            if (idx < 0) return false;
 
-        MessageList.ScrollIntoView(target);
-        // ScrollIntoView only schedules the panel's measure pass; without this the container for a
-        // row that was off screen does not exist yet and there is nothing to focus.
-        MessageList.UpdateLayout();
+            MessageList.ScrollIntoView(target);
+            // ScrollIntoView only schedules the panel's measure pass; without this the container for a
+            // row that was off screen does not exist yet and there is nothing to focus.
+            MessageList.UpdateLayout();
 
-        return MessageList.ItemContainerGenerator.ContainerFromIndex(idx) is ListViewItem row
-               && row.Focus();
+            return MessageList.ItemContainerGenerator.ContainerFromIndex(idx) is ListViewItem row
+                   && row.Focus();
+        });
     }
 
     // ── Status bar Left/Right arrow navigation ───────────────────────────────
@@ -5813,60 +5581,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         else if (e.Key == Key.Delete)
         {
             e.Handled = true;
-            if (ConversationTree.SelectedItem is MailMessageSummary toDelete)
-            {
-                var parentGroup = _vm.Conversations.FirstOrDefault(g => g.Messages.Contains(toDelete));
-                var groupIdx    = parentGroup != null ? _vm.Conversations.IndexOf(parentGroup) : 0;
-                // Where focus lands is registered only once the delete is going ahead: a No to the
-                // Delete-from-Trash question (#1282) must leave no landing to fire on a later rebuild.
-                await _vm.DeleteMessagesAsync([toDelete], beforeRemoval: () =>
-                {
-                    if (parentGroup != null && parentGroup.Messages.Count > 1)
-                    {
-                        int msgIdx = 0;
-                        for (int i = 0; i < parentGroup.Messages.Count; i++)
-                            if (parentGroup.Messages[i] == toDelete) { msgIdx = i; break; }
-                        LandOnConversationMessageAfterRebuild(parentGroup.NormalizedSubject, msgIdx, groupIdx);
-                    }
-                    else
-                        LandOnConversationAfterRebuild(groupIdx);
-                });
-            }
-            else if (ConversationTree.SelectedItem is ConversationGroup group)
-            {
-                var targetIdx = _vm.Conversations.IndexOf(group);
-                // Registered before the rebuild fires, and only once the delete is going ahead (#1282).
-                await _vm.DeleteMessagesAsync(group.Messages, beforeRemoval: () => LandOnConversationAfterRebuild(targetIdx));
-            }
+            await DeleteFromGroupsAsync(ConversationTree);
         }
         else if (IsArchiveGesture(e))
         {
-            // Archive (issue #318), mirroring the Delete branch: a message node archives that message;
-            // a conversation node archives the whole conversation. Focus lands via LandOn* after the
-            // rebuild, exactly as Delete does.
             e.Handled = true;
-            if (ConversationTree.SelectedItem is MailMessageSummary toArchive)
-            {
-                var parentGroup = _vm.Conversations.FirstOrDefault(g => g.Messages.Contains(toArchive));
-                var groupIdx    = parentGroup != null ? _vm.Conversations.IndexOf(parentGroup) : 0;
-                _vm.SelectedMessage = toArchive;
-                if (parentGroup != null && parentGroup.Messages.Count > 1)
-                {
-                    int msgIdx = 0;
-                    for (int i = 0; i < parentGroup.Messages.Count; i++)
-                        if (parentGroup.Messages[i] == toArchive) { msgIdx = i; break; }
-                    LandOnConversationMessageAfterRebuild(parentGroup.NormalizedSubject, msgIdx, groupIdx);
-                }
-                else
-                    LandOnConversationAfterRebuild(groupIdx);
-                await _vm.ArchiveMessageCommand.ExecuteAsync(null);
-            }
-            else if (ConversationTree.SelectedItem is ConversationGroup group)
-            {
-                var targetIdx = _vm.Conversations.IndexOf(group);
-                LandOnConversationAfterRebuild(targetIdx);   // register before the rebuild fires
-                await _vm.ArchiveMessagesAsync(group.Messages);
-            }
+            await ArchiveFromGroupsAsync(ConversationTree, group => _vm.ArchiveMessagesAsync(((ConversationGroup)group).Messages));
         }
     }
 
@@ -5882,161 +5602,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             await _vm.ToggleGroupFlagAsync(cg.Messages);
         else if (fe.Tag is SenderGroup sg)
             await _vm.ToggleGroupFlagAsync(sg.Messages);
-    }
-
-    // After an async conversation rebuild, selects and focuses the conversation
-    // at the given index (clamped to the new list size).
-    private void LandOnConversationAfterRebuild(int targetIdx, bool takeFocus = true)
-    {
-        LogService.Debug($"[FOCUS] LandOnConv: registered listener targetIdx={targetIdx} {FocusInfo()}");
-        var registeredAt = Environment.TickCount64;
-        void OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName != nameof(_vm.Conversations)) return;
-            _vm.PropertyChanged -= OnPropertyChanged;
-            _landingsPending--;
-            if (IsStaleLanding(registeredAt)) return;
-            LogService.Debug($"[FOCUS] LandOnConv: listener fired count={_vm.Conversations.Count} targetIdx={targetIdx} {FocusInfo()}");
-            Dispatcher.InvokeAsync(() =>
-            {
-                if (_vm.Conversations.Count == 0)
-                {
-                    LogService.Debug("[FOCUS] LandOnConv: dispatch skipped — Conversations empty");
-                    return;
-                }
-                var idx = Math.Max(0, Math.Min(targetIdx, _vm.Conversations.Count - 1));
-                var conv = _vm.Conversations[idx];
-                if (ConversationTree.ItemContainerGenerator.ContainerFromItem(conv) is TreeViewItem tvi)
-                {
-                    LogService.Debug($"[FOCUS] LandOnConv: tvi.Focus() idx={idx} {FocusInfo()}");
-                    tvi.IsSelected = true;
-                    if (takeFocus) tvi.Focus();
-                }
-                else
-                {
-                    LogService.Debug($"[FOCUS] LandOnConv: container not realized idx={idx} — retry at Background");
-                    // Container not yet realized — retry at a lower priority.
-                    Dispatcher.InvokeAsync(() =>
-                    {
-                        if (ConversationTree.ItemContainerGenerator.ContainerFromItem(conv) is TreeViewItem tvi2)
-                        {
-                            LogService.Debug($"[FOCUS] LandOnConv: retry tvi.Focus() idx={idx}");
-                            tvi2.IsSelected = true;
-                            if (takeFocus) tvi2.Focus();
-                        }
-                        else
-                        {
-                            LogService.Debug($"[FOCUS] LandOnConv: retry also failed idx={idx} — giving up");
-                        }
-                    }, DispatcherPriority.Background);
-                }
-            }, DispatcherPriority.Input);
-        }
-        _landingsPending++;
-        _vm.PropertyChanged += OnPropertyChanged;
-    }
-
-    // After an async sender-group rebuild, selects and focuses the sender group
-    // at the given index (clamped to the new list size).
-    private void LandOnSenderGroupAfterRebuild(int targetGroupIdx, bool takeFocus = true)
-    {
-        LogService.Debug($"[FOCUS] LandOnSender: registered listener targetIdx={targetGroupIdx} {FocusInfo()}");
-        var registeredAt = Environment.TickCount64;
-        void OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName != nameof(_vm.SenderGroups)) return;
-            _vm.PropertyChanged -= OnPropertyChanged;
-            _landingsPending--;
-            if (IsStaleLanding(registeredAt)) return;
-            LogService.Debug($"[FOCUS] LandOnSender: listener fired count={_vm.SenderGroups.Count} targetIdx={targetGroupIdx} {FocusInfo()}");
-            Dispatcher.InvokeAsync(() =>
-            {
-                if (_vm.SenderGroups.Count == 0)
-                {
-                    LogService.Debug("[FOCUS] LandOnSender: dispatch skipped — SenderGroups empty");
-                    return;
-                }
-                var idx   = Math.Max(0, Math.Min(targetGroupIdx, _vm.SenderGroups.Count - 1));
-                var group = _vm.SenderGroups[idx];
-                if (SenderGroupTree.ItemContainerGenerator.ContainerFromItem(group) is TreeViewItem tvi)
-                {
-                    LogService.Debug($"[FOCUS] LandOnSender: tvi.Focus() idx={idx} {FocusInfo()}");
-                    tvi.IsSelected = true;
-                    if (takeFocus) tvi.Focus();
-                }
-                else
-                {
-                    LogService.Debug($"[FOCUS] LandOnSender: container not realized idx={idx} — retry at Background");
-                    // Container not yet realized — retry at a lower priority.
-                    Dispatcher.InvokeAsync(() =>
-                    {
-                        if (SenderGroupTree.ItemContainerGenerator.ContainerFromItem(group) is TreeViewItem tvi2)
-                        {
-                            LogService.Debug($"[FOCUS] LandOnSender: retry tvi.Focus() idx={idx}");
-                            tvi2.IsSelected = true;
-                            if (takeFocus) tvi2.Focus();
-                        }
-                        else
-                        {
-                            LogService.Debug($"[FOCUS] LandOnSender: retry also failed idx={idx} — giving up");
-                        }
-                    }, DispatcherPriority.Background);
-                }
-            }, DispatcherPriority.Input);
-        }
-        _landingsPending++;
-        _vm.PropertyChanged += OnPropertyChanged;
-    }
-
-    // After an async to-group rebuild, selects and focuses the recipient group
-    // at the given index (clamped to the new list size).
-    private void LandOnToGroupAfterRebuild(int targetGroupIdx, bool takeFocus = true)
-    {
-        LogService.Debug($"[FOCUS] LandOnToGroup: registered listener targetIdx={targetGroupIdx} {FocusInfo()}");
-        var registeredAt = Environment.TickCount64;
-        void OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName != nameof(_vm.ToGroups)) return;
-            _vm.PropertyChanged -= OnPropertyChanged;
-            _landingsPending--;
-            if (IsStaleLanding(registeredAt)) return;
-            LogService.Debug($"[FOCUS] LandOnToGroup: listener fired count={_vm.ToGroups.Count} targetIdx={targetGroupIdx} {FocusInfo()}");
-            Dispatcher.InvokeAsync(() =>
-            {
-                if (_vm.ToGroups.Count == 0)
-                {
-                    LogService.Debug("[FOCUS] LandOnToGroup: dispatch skipped — ToGroups empty");
-                    return;
-                }
-                var idx   = Math.Max(0, Math.Min(targetGroupIdx, _vm.ToGroups.Count - 1));
-                var group = _vm.ToGroups[idx];
-                if (ToGroupTree.ItemContainerGenerator.ContainerFromItem(group) is TreeViewItem tvi)
-                {
-                    LogService.Debug($"[FOCUS] LandOnToGroup: tvi.Focus() idx={idx} {FocusInfo()}");
-                    tvi.IsSelected = true;
-                    if (takeFocus) tvi.Focus();
-                }
-                else
-                {
-                    LogService.Debug($"[FOCUS] LandOnToGroup: container not realized idx={idx} — retry at Background");
-                    Dispatcher.InvokeAsync(() =>
-                    {
-                        if (ToGroupTree.ItemContainerGenerator.ContainerFromItem(group) is TreeViewItem tvi2)
-                        {
-                            LogService.Debug($"[FOCUS] LandOnToGroup: retry tvi.Focus() idx={idx}");
-                            tvi2.IsSelected = true;
-                            if (takeFocus) tvi2.Focus();
-                        }
-                        else
-                        {
-                            LogService.Debug($"[FOCUS] LandOnToGroup: retry also failed idx={idx} — giving up");
-                        }
-                    }, DispatcherPriority.Background);
-                }
-            }, DispatcherPriority.Input);
-        }
-        _landingsPending++;
-        _vm.PropertyChanged += OnPropertyChanged;
     }
 
     // ── Group-boundary navigation (< / >) ────────────────────────────────────
@@ -6288,117 +5853,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             ConversationTree, _vm.Conversations.IndexOf(group), group, group.Messages[msgIdx], msgIdx);
     }
 
-    private void LandOnSenderMessageAfterRebuild(string senderKey, int msgIdx, int fallbackGroupIdx)
-    {
-        var registeredAt = Environment.TickCount64;
-        void OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName != nameof(_vm.SenderGroups)) return;
-            _vm.PropertyChanged -= OnPropertyChanged;
-            _landingsPending--;
-            if (IsStaleLanding(registeredAt)) return;
-            Dispatcher.InvokeAsync(() =>
-            {
-                var group = _vm.SenderGroups.FirstOrDefault(g =>
-                    string.Equals(g.SenderKey, senderKey, StringComparison.OrdinalIgnoreCase));
-                if (group != null && group.Messages.Count > 0)
-                {
-                    FocusSenderGroupMessage(group, Math.Min(msgIdx, group.Messages.Count - 1));
-                }
-                else
-                {
-                    if (_vm.SenderGroups.Count == 0) return;
-                    var idx      = Math.Max(0, Math.Min(fallbackGroupIdx, _vm.SenderGroups.Count - 1));
-                    var fallback = _vm.SenderGroups[idx];
-                    if (SenderGroupTree.ItemContainerGenerator.ContainerFromItem(fallback) is TreeViewItem tvi)
-                    { tvi.IsSelected = true; tvi.Focus(); }
-                    else
-                        Dispatcher.InvokeAsync(() =>
-                        {
-                            if (SenderGroupTree.ItemContainerGenerator.ContainerFromItem(fallback) is TreeViewItem tvi2)
-                            { tvi2.IsSelected = true; tvi2.Focus(); }
-                        }, DispatcherPriority.Background);
-                }
-            }, DispatcherPriority.Input);
-        }
-        _landingsPending++;
-        _vm.PropertyChanged += OnPropertyChanged;
-    }
-
-    private void LandOnToMessageAfterRebuild(string senderKey, int msgIdx, int fallbackGroupIdx)
-    {
-        var registeredAt = Environment.TickCount64;
-        void OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName != nameof(_vm.ToGroups)) return;
-            _vm.PropertyChanged -= OnPropertyChanged;
-            _landingsPending--;
-            if (IsStaleLanding(registeredAt)) return;
-            Dispatcher.InvokeAsync(() =>
-            {
-                var group = _vm.ToGroups.FirstOrDefault(g =>
-                    string.Equals(g.SenderKey, senderKey, StringComparison.OrdinalIgnoreCase));
-                if (group != null && group.Messages.Count > 0)
-                {
-                    FocusToGroupMessage(group, Math.Min(msgIdx, group.Messages.Count - 1));
-                }
-                else
-                {
-                    if (_vm.ToGroups.Count == 0) return;
-                    var idx      = Math.Max(0, Math.Min(fallbackGroupIdx, _vm.ToGroups.Count - 1));
-                    var fallback = _vm.ToGroups[idx];
-                    if (ToGroupTree.ItemContainerGenerator.ContainerFromItem(fallback) is TreeViewItem tvi)
-                    { tvi.IsSelected = true; tvi.Focus(); }
-                    else
-                        Dispatcher.InvokeAsync(() =>
-                        {
-                            if (ToGroupTree.ItemContainerGenerator.ContainerFromItem(fallback) is TreeViewItem tvi2)
-                            { tvi2.IsSelected = true; tvi2.Focus(); }
-                        }, DispatcherPriority.Background);
-                }
-            }, DispatcherPriority.Input);
-        }
-        _landingsPending++;
-        _vm.PropertyChanged += OnPropertyChanged;
-    }
-
-    private void LandOnConversationMessageAfterRebuild(string normalizedSubject, int msgIdx, int fallbackGroupIdx)
-    {
-        var registeredAt = Environment.TickCount64;
-        void OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName != nameof(_vm.Conversations)) return;
-            _vm.PropertyChanged -= OnPropertyChanged;
-            _landingsPending--;
-            if (IsStaleLanding(registeredAt)) return;
-            Dispatcher.InvokeAsync(() =>
-            {
-                var group = _vm.Conversations.FirstOrDefault(g =>
-                    string.Equals(g.NormalizedSubject, normalizedSubject, StringComparison.OrdinalIgnoreCase));
-                if (group != null && group.Messages.Count > 0)
-                {
-                    FocusConversationMessage(group, Math.Min(msgIdx, group.Messages.Count - 1));
-                }
-                else
-                {
-                    if (_vm.Conversations.Count == 0) return;
-                    var idx      = Math.Max(0, Math.Min(fallbackGroupIdx, _vm.Conversations.Count - 1));
-                    var fallback = _vm.Conversations[idx];
-                    if (ConversationTree.ItemContainerGenerator.ContainerFromItem(fallback) is TreeViewItem tvi)
-                    { tvi.IsSelected = true; tvi.Focus(); }
-                    else
-                        Dispatcher.InvokeAsync(() =>
-                        {
-                            if (ConversationTree.ItemContainerGenerator.ContainerFromItem(fallback) is TreeViewItem tvi2)
-                            { tvi2.IsSelected = true; tvi2.Focus(); }
-                        }, DispatcherPriority.Background);
-                }
-            }, DispatcherPriority.Input);
-        }
-        _landingsPending++;
-        _vm.PropertyChanged += OnPropertyChanged;
-    }
-
     // ── SenderGroup tree event handlers ─────────────────────────────────────
 
     private void SenderGroupTree_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
@@ -6460,57 +5914,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         else if (e.Key == Key.Delete)
         {
             e.Handled = true;
-            if (SenderGroupTree.SelectedItem is MailMessageSummary toDelete)
-            {
-                var parentGroup = _vm.SenderGroups.FirstOrDefault(g => g.Messages.Contains(toDelete));
-                var groupIdx    = parentGroup != null ? _vm.SenderGroups.IndexOf(parentGroup) : 0;
-                // Landing registered only once the delete is going ahead (#1282), as in the conversations tree.
-                await _vm.DeleteMessagesAsync([toDelete], beforeRemoval: () =>
-                {
-                    if (parentGroup != null && parentGroup.Messages.Count > 1)
-                    {
-                        int msgIdx = 0;
-                        for (int i = 0; i < parentGroup.Messages.Count; i++)
-                            if (parentGroup.Messages[i] == toDelete) { msgIdx = i; break; }
-                        LandOnSenderMessageAfterRebuild(parentGroup.SenderKey, msgIdx, groupIdx);
-                    }
-                    else
-                        LandOnSenderGroupAfterRebuild(groupIdx);
-                });
-            }
-            else if (SenderGroupTree.SelectedItem is SenderGroup group && group.Messages.Count > 0)
-            {
-                var targetIdx = _vm.SenderGroups.IndexOf(group);
-                // Registered before the rebuild fires, and only once the delete is going ahead (#1282).
-                await _vm.DeleteMessagesAsync(group.Messages, beforeRemoval: () => LandOnSenderGroupAfterRebuild(targetIdx));
-            }
+            await DeleteFromGroupsAsync(SenderGroupTree);
         }
         else if (IsArchiveGesture(e))
         {
-            // Archive (issue #318), mirroring the Delete branch above.
             e.Handled = true;
-            if (SenderGroupTree.SelectedItem is MailMessageSummary toArchive)
-            {
-                var parentGroup = _vm.SenderGroups.FirstOrDefault(g => g.Messages.Contains(toArchive));
-                var groupIdx    = parentGroup != null ? _vm.SenderGroups.IndexOf(parentGroup) : 0;
-                _vm.SelectedMessage = toArchive;
-                if (parentGroup != null && parentGroup.Messages.Count > 1)
-                {
-                    int msgIdx = 0;
-                    for (int i = 0; i < parentGroup.Messages.Count; i++)
-                        if (parentGroup.Messages[i] == toArchive) { msgIdx = i; break; }
-                    LandOnSenderMessageAfterRebuild(parentGroup.SenderKey, msgIdx, groupIdx);
-                }
-                else
-                    LandOnSenderGroupAfterRebuild(groupIdx);
-                await _vm.ArchiveMessageCommand.ExecuteAsync(null);
-            }
-            else if (SenderGroupTree.SelectedItem is SenderGroup group)
-            {
-                var targetIdx = _vm.SenderGroups.IndexOf(group);
-                LandOnSenderGroupAfterRebuild(targetIdx);   // register before the rebuild fires
-                await _vm.ArchiveSenderGroupCommand.ExecuteAsync(group);
-            }
+            await ArchiveFromGroupsAsync(SenderGroupTree, group => _vm.ArchiveSenderGroupCommand.ExecuteAsync((SenderGroup)group));
         }
     }
 
@@ -6556,7 +5965,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         var targetIdx = _vm.SenderGroups.IndexOf(group);
         if (await FileMessagesAsync(group.Messages, destination, copy: false, "Move to Folder"))
-            LandOnSenderGroupAfterRebuild(targetIdx);
+            LandInGroups(new GroupedPlace.Landing(targetIdx));
     }
 
     private async Task CopySenderGroupAsync(MailFolderModel? destination)
@@ -6626,57 +6035,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         else if (e.Key == Key.Delete)
         {
             e.Handled = true;
-            if (ToGroupTree.SelectedItem is MailMessageSummary toDelete)
-            {
-                var parentGroup = _vm.ToGroups.FirstOrDefault(g => g.Messages.Contains(toDelete));
-                var groupIdx    = parentGroup != null ? _vm.ToGroups.IndexOf(parentGroup) : 0;
-                // Landing registered only once the delete is going ahead (#1282), as in the conversations tree.
-                await _vm.DeleteMessagesAsync([toDelete], beforeRemoval: () =>
-                {
-                    if (parentGroup != null && parentGroup.Messages.Count > 1)
-                    {
-                        int msgIdx = 0;
-                        for (int i = 0; i < parentGroup.Messages.Count; i++)
-                            if (parentGroup.Messages[i] == toDelete) { msgIdx = i; break; }
-                        LandOnToMessageAfterRebuild(parentGroup.SenderKey, msgIdx, groupIdx);
-                    }
-                    else
-                        LandOnToGroupAfterRebuild(groupIdx);
-                });
-            }
-            else if (ToGroupTree.SelectedItem is SenderGroup group && group.Messages.Count > 0)
-            {
-                var targetIdx = _vm.ToGroups.IndexOf(group);
-                // Registered before the rebuild fires, and only once the delete is going ahead (#1282).
-                await _vm.DeleteMessagesAsync(group.Messages, beforeRemoval: () => LandOnToGroupAfterRebuild(targetIdx));
-            }
+            await DeleteFromGroupsAsync(ToGroupTree);
         }
         else if (IsArchiveGesture(e))
         {
-            // Archive (issue #318), mirroring the Delete branch above.
             e.Handled = true;
-            if (ToGroupTree.SelectedItem is MailMessageSummary toArchive)
-            {
-                var parentGroup = _vm.ToGroups.FirstOrDefault(g => g.Messages.Contains(toArchive));
-                var groupIdx    = parentGroup != null ? _vm.ToGroups.IndexOf(parentGroup) : 0;
-                _vm.SelectedMessage = toArchive;
-                if (parentGroup != null && parentGroup.Messages.Count > 1)
-                {
-                    int msgIdx = 0;
-                    for (int i = 0; i < parentGroup.Messages.Count; i++)
-                        if (parentGroup.Messages[i] == toArchive) { msgIdx = i; break; }
-                    LandOnToMessageAfterRebuild(parentGroup.SenderKey, msgIdx, groupIdx);
-                }
-                else
-                    LandOnToGroupAfterRebuild(groupIdx);
-                await _vm.ArchiveMessageCommand.ExecuteAsync(null);
-            }
-            else if (ToGroupTree.SelectedItem is SenderGroup group)
-            {
-                var targetIdx = _vm.ToGroups.IndexOf(group);
-                LandOnToGroupAfterRebuild(targetIdx);
-                await _vm.ArchiveToGroupCommand.ExecuteAsync(group);
-            }
+            await ArchiveFromGroupsAsync(ToGroupTree, group => _vm.ArchiveToGroupCommand.ExecuteAsync((SenderGroup)group));
         }
     }
 
@@ -6719,7 +6083,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         var targetIdx = _vm.ToGroups.IndexOf(group);
         if (await FileMessagesAsync(group.Messages, destination, copy: false, "Move to Folder"))
-            LandOnToGroupAfterRebuild(targetIdx);
+            LandInGroups(new GroupedPlace.Landing(targetIdx));
     }
 
     private async Task CopyToGroupAsync(MailFolderModel? destination)
@@ -8998,17 +8362,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             || treeKeepsPlace)
             return;
 
-        // Conversations/From: LandOnX waits for the async rebuild before focusing.
-        // Messages view: MoveSelectedMessagesToFolderAsync lands focus before the rows leave (#670), with
-        // MessageListFocusRequested only as its fallback.
         // Filing a whole group empties its row, so land where it was — the row that takes its place,
         // as the group context menus do — rather than jumping the user back to the top of the list.
-        if (_vm.IsConversationsView)
-            LandOnConversationAfterRebuild(targetIdx);
-        else if (_vm.IsFromView)
-            LandOnSenderGroupAfterRebuild(targetIdx);
-        else if (_vm.IsToView)
-            LandOnToGroupAfterRebuild(targetIdx);
+        // In the Messages view, MoveSelectedMessagesToFolderAsync lands focus before the rows leave (#670), with
+        // MessageListFocusRequested only as its fallback.
+        LandInGroups(new GroupedPlace.Landing(targetIdx));
     }
 
     /// <summary>
@@ -9189,14 +8547,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (!await _vm.DeleteMessagesAsync(messages)) return;
 
         // Land focus the same way the Move context-menu handler does.
-        if (_vm.IsConversationsView)
-            LandOnConversationAfterRebuild(0);
-        else if (_vm.IsFromView)
-            LandOnSenderGroupAfterRebuild(0);
-        else if (_vm.IsToView)
-            LandOnToGroupAfterRebuild(0);
-        else
-            KeepTheListsRow("messages were deleted");
+        LandInGroups(new GroupedPlace.Landing(0));
+        if (_vm.IsMessagesView) KeepTheListsRow("messages were deleted");
     }
 
     // Context-menu Archive — acts on the whole selection, mirroring the Delete context-menu handler
@@ -9208,14 +8560,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         await _vm.ArchiveMessagesAsync(messages);
 
-        if (_vm.IsConversationsView)
-            LandOnConversationAfterRebuild(0);
-        else if (_vm.IsFromView)
-            LandOnSenderGroupAfterRebuild(0);
-        else if (_vm.IsToView)
-            LandOnToGroupAfterRebuild(0);
-        else
-            KeepTheListsRow("messages were archived");
+        LandInGroups(new GroupedPlace.Landing(0));
+        if (_vm.IsMessagesView) KeepTheListsRow("messages were archived");
     }
 
     // ── Conversation context menu handlers ───────────────────────────────────
@@ -9232,7 +8578,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         var targetIdx = _vm.Conversations.IndexOf(group);
         if (await FileMessagesAsync(group.Messages, destination, copy: false, "Move Conversation to Folder"))
-            LandOnConversationAfterRebuild(targetIdx);
+            LandInGroups(new GroupedPlace.Landing(targetIdx));
     }
 
     private async Task CopyConversationAsync(MailFolderModel? destination)

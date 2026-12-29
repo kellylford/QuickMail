@@ -395,23 +395,6 @@ public class ReloadKeepsPlaceTests
     }
 
     [Fact]
-    public async Task Reload_ManyNewMessages_SaysTheReplacementIsNotANavigation()
-    {
-        var f = await Fixture.CreateAsync();
-        var background = new List<bool>();
-        f.Vm.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(MainViewModel.Messages)) background.Add(f.Vm.IsReplacingInBackground);
-        };
-        for (var i = 1; i <= 15; i++) f.Server.Insert(0, Msg($"new{i}", -i));
-
-        await f.ReloadAsync();
-
-        Assert.Equal([true], background);
-        Assert.False(f.Vm.IsReplacingInBackground);
-    }
-
-    [Fact]
     public async Task GoingToTheFolder_EvenTheOpenOne_IsNotAReload()
     {
         // Enter on a folder in the tree is the user going there: it loads afresh and lands at the top,
@@ -574,6 +557,46 @@ public class ReloadKeepsPlaceTests
         new() { NormalizedSubject = key, Messages = messages };
 
     private static readonly Func<MailMessageSummary, string?> ConversationKey = m => m.Subject;
+
+    /// <summary>Delete on a message in a group: the next one takes its place, or the last one when it was the last.</summary>
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 1)]
+    [InlineData(2, 1)]
+    public void AfterAMessageLeavesItsGroupTheOneInItsPlaceIsNext(int leaving, int expected)
+    {
+        var messages = new[] { Msg("a", 0), Msg("b", 1), Msg("c", 2) };
+        var landing = GroupedPlace.After([Conv("other", Msg("x", 0)), Conv("thread", messages)], messages[leaving]);
+
+        // The conversation can have moved too: its newest message may be the one that went.
+        var left = messages.Where((_, i) => i != leaving).ToArray();
+        var thread = Conv("THREAD", left);
+        var (group, message) = GroupedPlace.Find([thread, Conv("other", Msg("x", 0))], landing);
+        Assert.Same(thread, group);
+        Assert.Same(left[expected], message);
+    }
+
+    /// <summary>A whole group, or the only message in one: the group that takes its place, or the last.</summary>
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 1)]
+    [InlineData(2, 1)]
+    public void AfterAGroupLeavesTheOneInItsPlaceIsNext(int leaving, int expected)
+    {
+        object[] groups = [Conv("a", Msg("1", 0)), Conv("b", Msg("2", 1)), Conv("c", Msg("3", 2))];
+        var left = groups.Where((_, i) => i != leaving).ToArray();
+
+        foreach (var going in new[] { groups[leaving], GroupedPlace.MessagesOf(groups[leaving])![0] })
+        {
+            var (group, message) = GroupedPlace.Find(left, GroupedPlace.After(groups, going));
+            Assert.Same(left[expected], group);
+            Assert.Null(message);
+        }
+    }
+
+    [Fact]
+    public void WithNoGroupsLeftThereIsNowhereToLand() =>
+        Assert.Null(GroupedPlace.Find([], new GroupedPlace.Landing(3, "thread", 2)).Group);
 
     [Fact]
     public void GroupedPlace_FindsAMessageWhereverItsGroupHasGone()
