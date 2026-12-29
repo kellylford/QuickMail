@@ -100,6 +100,19 @@ This was tried in a small WPF app with a WebView2, in a VM with real mouse input
 
 An entry still on its way when the window was left counts as where the user was. So does a message window's message while it is still loading.
 
+In the main window (step 8):
+
+- **There is one way back,** `OnActivated` and then `ComeBack`, for another program, another window of QuickMail's, a dialog, a closed message window and the notification area.
+- **Only `Application.Deactivated` ends a pending Move.** Another window of QuickMail's opening does not, the tab list included. The message takes focus once the user is back.
+- **What closed a window can have put focus somewhere itself** by the later turn, as the rules window does. That counts as the user's move, unless an entry or a Move is on its way.
+- **The selected row can have changed meanwhile.** WPF gives focus back to the old row, and `ComeBack` moves it to the selected one.
+- **A closed message window asks for its own Return,** with `FocusWait.Activation`. One that closes behind another window asks for nothing.
+- **A dialog over the message** puts focus on the Date field while it is up. Its Return is asked for as it closes and takes the place of the one from `Activated`. After the tab list it waits a turn, so that a Move to the chosen tab's message goes first (#1515).
+
+Not covered by the input tests, because the test window has a thread of its own and the application another: `Application.Deactivated` itself (the tests pass on the same Windows message), `SafeModal` finding the window to park (they call the step after that), and `ReturnToOpener` on a message window.
+
+**For the VM:** restoring from the notification area while reading was silent with NVDA 6 of 6 times. It is now the same Return as Alt+Tab. Listen for whether that is enough: the page may still count as hidden when the script runs.
+
 **Menus and the palette**
 
 Only menus and the palette are overlays. **The toolbar is not one: it is a pane.** Reported as an overlay, it would hold the next F6 and trap the user in it.
@@ -143,7 +156,7 @@ In the main window every render goes through one method, `RenderMessageAsync`, w
 - **A new page ends a Return into the old one** through `RenderStarted` and `PageClosed`. `NavigationStarting` no longer does.
 - **Waiting for the browser is part of the render.** `RenderStarted` comes before the wait, so F6 and Ctrl+4 wait for the message too. After a start that failed, F6 passes the message by, and Ctrl+4 or opening a message tries again.
 - **Focus on something hidden is nowhere.** WPF leaves it on a covered row for a moment, and a Repair made then found it "in the list".
-- **The tab list is a window, but not a way out of this one.** A message chosen in it can still be loading when it closes, so its opening does not drop a pending Move. What was asked for while another window was active runs on `Activated`, by `WindowActivated`.
+- **The tab list is a window, but not a way out of this one.** A message chosen in it can still be loading when it closes, so its opening does not drop a pending Move. No other window of QuickMail's does either.
 
 **`Enter`**
 
@@ -359,7 +372,7 @@ Real-key tests join the existing input suites, which run in CI or a VM.
    - existing `MessageReturnInputTests`, `MouseClickInputTests` and `TabCloseInputTests`
    - exactly one body entry for each return
    - a palette command that moves focus wins, also when the palette was opened from a menu
-   - a click on a folder that activates the window leaves focus there, and one on an empty part goes back to the message
+   - a click on a folder that activates the window does what it does at any other time (the folder opens, and focus goes to its list), and one on an empty part goes back to the message
    - Alt and a letter that no menu has, and then Ctrl+2 still works
    - nothing announced
 9. **Message window.** Ring, opening, returns, and Alt+Left and Alt+Right at the ends.

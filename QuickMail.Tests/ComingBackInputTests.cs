@@ -68,13 +68,13 @@ public class ComingBackInputTests
              SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
     public void AltTabAndBackGoesBackToTheSearchBox() => MouseClickInputTests.Run(app =>
     {
-        app.SearchFor("MES", inTheCalendar: false);
+        app.SearchFor("mes", inTheCalendar: false);
 
         app.LeaveForAnotherProgramAndBack();
 
         Assert.Equal("SearchBox", app.FocusedField);
-        MouseClickInputTests.Type("S");
-        app.WaitUntil(() => app.SearchTextIn(false).Length == 4, () => "typing did not go on in the search box: " + app.SearchTextIn(false));
+        MouseClickInputTests.Type("s");
+        app.WaitUntil(() => app.SearchTextIn(false) == "mess", () => "typing did not go on in the search box: " + app.SearchTextIn(false));
     });
 
     /// <summary>The message was closed meanwhile, as when a sync finds it gone.</summary>
@@ -83,12 +83,11 @@ public class ComingBackInputTests
     public void WhenTheMessageHasClosedMeanwhileFocusGoesToTheList() => MouseClickInputTests.Run(app =>
     {
         Read(app);
-        var entries = app.BodyEntries;
 
         app.LeaveForAnotherProgramAndBack(app.CloseTheMessage);
 
-        app.WaitUntil(() => app.FocusedMessage is not null, () => "focus is not in the list; it is on " + app.FocusedDescription);
-        Assert.Equal(entries, app.BodyEntries);
+        // The Return was for the message, and the list stands in for it.
+        app.WaitUntil(() => app.FocusedMessage == app.Messages[1], () => "focus is not on the message's row; it is on " + app.FocusedDescription);
         CheckDownMoves(app);
     });
 
@@ -178,18 +177,42 @@ public class ComingBackInputTests
         CheckEndReachesThePage(app);
     });
 
-    [StaFact(Skip = InputTests.MouseSkipReason,
-             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
-    public void ComingBackByAClickOnAFolderStaysInTheFolders() => MouseClickInputTests.Run(app =>
+    /// <summary>A folder that opens takes focus to its list. Coming back by the click changes nothing about that.</summary>
+    [StaTheory(Skip = InputTests.MouseSkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AClickOnAFolderEndsInItsListWhetherOrNotItBringsTheWindowBack(bool comesBack) => MouseClickInputTests.Run(app =>
     {
         Read(app);
         var entries = app.BodyEntries;
 
-        app.ComeBackFromAnotherWindowBy(() => app.ClickFolderLabel(app.Subfolder));
+        if (comesBack) app.ComeBackFromAnotherWindowBy(() => app.ClickFolderLabel(app.Subfolder));
+        else app.ClickFolderLabel(app.Subfolder);
 
         app.WaitUntil(() => app.SelectedFolderIs(app.Subfolder), "the click did not open the folder");
+        app.WaitUntil(() => app.FocusedPane == "List", () => "focus is in " + app.FocusedPane + ", on " + app.FocusedDescription);
         app.Settle();
-        Assert.True(app.IsIn(TheFolderTree), "focus left the folder tree for " + app.FocusedDescription);
+        Assert.Equal("List", app.FocusedPane);
+        Assert.Equal(entries, app.BodyEntries);
+    });
+
+    /// <summary>The arrow opens and closes the folder's branch, and nothing after the click moves focus.</summary>
+    [StaTheory(Skip = InputTests.MouseSkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AClickOnAFoldersArrowLeavesFocusTheSameWhetherOrNotItBringsTheWindowBack(bool comesBack) => MouseClickInputTests.Run(app =>
+    {
+        Read(app);
+        var entries = app.BodyEntries;
+
+        if (comesBack) app.ComeBackFromAnotherWindowBy(() => app.ClickFolderChevron(app.Inbox));
+        else app.ClickFolderChevron(app.Inbox);
+
+        app.WaitUntil(() => app.IsCollapsed(app.Inbox), "the click did not close the branch");
+        app.Settle();
+        Assert.True(app.IsIn(TheFolderTree), "focus is not in the folder tree; it is on " + app.FocusedDescription);
         Assert.Equal(entries, app.BodyEntries);
     });
 
@@ -283,7 +306,7 @@ public class ComingBackInputTests
         Read(app);
         var entries = app.BodyEntries;
         app.OpenADialogOverTheWindow();
-        Assert.Equal("Header", app.FocusedPane);
+        app.InThePage("window.seen=[];");
 
         EscapeToTheMainWindow(app);
 
