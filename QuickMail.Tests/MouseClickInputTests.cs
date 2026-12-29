@@ -3386,6 +3386,29 @@ public class MouseClickInputTests
         /// <summary>Goes to the window a command opened, which is still open behind this one.</summary>
         public void ActivateTheOwnedWindow() => On(() => Assert.True(_window.OwnedWindows[0].Activate(), "the window was not activated"));
 
+        /// <summary>The same for the only window that is open besides the main one, which it may not own.</summary>
+        public void ActivateTheWindowOverThisOne() => On(() => Assert.True(
+            PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).OfType<Window>()
+                .Single(w => w != _window && w.IsVisible).Activate(), "the window was not activated"));
+
+        /// <summary>Opens a window that has no command, only a menu item or an event, by the method they call.</summary>
+        public void StartWindow(string method)
+        {
+            var opens = typeof(MainWindow).GetMethod(method, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Assert.True(opens is not null, method + " is gone.");
+            _dispatcher.BeginInvoke(() => opens!.Invoke(_window, null));
+        }
+
+        /// <summary>A folder for the profile, holding the report of settings that were imported at start.</summary>
+        public void HaveImportedSettings() => On(() =>
+        {
+            _saveFolder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "quickmail-tests-" + Guid.NewGuid().ToString("N"));
+            System.IO.Directory.CreateDirectory(_saveFolder);
+            System.IO.File.WriteAllText(System.IO.Path.Combine(_saveFolder, SettingsImporter.ResultFileName),
+                System.Text.Json.JsonSerializer.Serialize(new SettingsImportResult { Succeeded = true, DeviceName = "Other", Lines = ["Views: 1"] }));
+            _vm.ProfileDirectory = _saveFolder;
+        });
+
         /// <summary>The dialog that says an update was installed, over whatever the user is doing.</summary>
         public void StartTheUpdateInstalledDialog()
         {

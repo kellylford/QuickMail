@@ -1043,12 +1043,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             OpenCalendarSearch();
             return;
         }
+        // A message that fills a tab covers the box and what it filters.
+        if (_vm.ActiveTab is MessageTabViewModel) _vm.ActivateMessageListTab();
         _vm.IsSearchActive = true;
-        Dispatcher.InvokeAsync(() =>
-        {
-            SearchBox.Focus();
-            AccessibilityHelper.Announce(this, "Search box. Type to filter messages.", interrupt: true, category: AnnouncementCategory.Hint);
-        }, DispatcherPriority.Input);
+        GoToPane(Pane.Search, "search");
+        Dispatcher.InvokeAsync(
+            () => AccessibilityHelper.Announce(this, "Search box. Type to filter messages.", interrupt: true, category: AnnouncementCategory.Hint),
+            DispatcherPriority.Input);
     }
 
     private void SearchBox_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -2659,19 +2660,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // Queued at Input priority, behind a chosen command, which the palette queues before it closes. Going
             // back into the WebView2 first would open a dialog with a text box (Go to Folder, New Folder, Save
             // View) straight over a focused message body. While a dialog the command opened is up this window is
-            // not active, and the return waits until it is; and after a command it leaves focus alone if the command
-            // put focus somewhere of its own. A message the command closed without placing focus gets the message list.
-            //
-            // A pane the command asked the director for has been held until the palette is reported closed.
-            Dispatcher.InvokeAsync(() =>
-            {
-                var mayGiveBack = MayGiveFocusBack();
-                var goesOnToAPane = IsActive && _focus.HasMoveSince(overlay);
-                var toTheList = mayGiveBack && !_vm.IsMessageOpen && !_focus.HasPendingMove;
-                if (IsActive && !goesOnToAPane && !(mayGiveBack && _vm.IsMessageOpen)) _focus.UserMoved();
-                _focus.OverlayClosed(overlay);
-                if (toTheList) ReturnToTheList("the palette has closed");
-            }, DispatcherPriority.Input);
+            // not active, and the return waits until it is. A pane the command asked for has been held until now, and
+            // comes first; and when the command closed the message, the list stands in for it.
+            Dispatcher.InvokeAsync(() => _focus.OverlayClosed(overlay), DispatcherPriority.Input);
 
             // Cleared behind that return, so an activation that arrives late is covered too.
             Dispatcher.InvokeAsync(() => _paletteRestoresFocus = false, DispatcherPriority.Input);
@@ -2682,14 +2673,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             _paletteRestoresFocus = false;
             _focus.Cancel(overlay);
             throw;
-        }
-
-        bool MayGiveFocusBack()
-        {
-            if (!IsActive) return false;
-            if (!palette.CommandChosen) return true;
-            var focused = Keyboard.FocusedElement;
-            return focused is null || ReferenceEquals(focused, this) || ReferenceEquals(focused, previousFocus) || IsMessageBodyFocused;
         }
     }
 
@@ -3140,19 +3123,23 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private static System.Collections.Generic.IEnumerable<object> GetVisibleSenderItems(System.Collections.Generic.IEnumerable<SenderGroup> groups)
         => ListEdgePosition.VisibleRows(groups);
 
-    private static void FocusTreeItem(TreeView tree, object item)
+    /// <summary>
+    /// Goes to another row of the tree focus is in, on a later turn, when it has been made. Nothing happens if focus has
+    /// left the tree by then. To go to a row from anywhere else, ask the director: see <see cref="ReturnToTheFolder"/>.
+    /// </summary>
+    private static void MoveWithinTree(TreeView tree, object item) => tree.Dispatcher.InvokeAsync(() =>
     {
-        tree.Dispatcher.InvokeAsync(() =>
-        {
-            tree.UpdateLayout();
+        if (tree.IsKeyboardFocusWithin) FocusTreeItem(tree, item);
+    }, DispatcherPriority.Input);
 
-            if (FindTreeViewItem(tree, item) is TreeViewItem tvi)
-            {
-                tvi.IsSelected = true;
-                tvi.BringIntoView();
-                tvi.Focus();
-            }
-        }, DispatcherPriority.Input);
+    /// <summary>Selects a row of the tree and puts focus on it now. False when it has no row, or did not take focus.</summary>
+    private static bool FocusTreeItem(TreeView tree, object item)
+    {
+        tree.UpdateLayout();
+        if (FindTreeViewItem(tree, item) is not { } row) return false;
+        row.IsSelected = true;
+        row.BringIntoView();
+        return row.Focus();
     }
 
     private static TreeViewItem? FindTreeViewItem(ItemsControl parent, object target)
@@ -3192,7 +3179,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (idx < 0)
             return false;
 
-        FocusTreeItem(tree, visibleItems[idx]);
+        MoveWithinTree(tree, visibleItems[idx]);
         return true;
     }
 
@@ -3220,8 +3207,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (e.Key != Key.Tab || Keyboard.Modifiers != ModifierKeys.Shift) return false;
         e.Handled = true;
-        if (!SyncFolderTreeSelection(true))
-            FolderList.Focus();
+        GoToPane(Pane.Folders, "Shift+Tab to the folders", at: () => SyncFolderTreeSelection(true));
         return true;
     }
 
@@ -3424,7 +3410,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     /// <summary>
     /// Opens the modeless Go To Date picker seeded with <paramref name="initial"/>. On confirm it
-    /// jumps the calendar; either way focus returns to where it was on close. Modeless per the
+    /// goes to that date in the calendar; Escape goes back to where the user was. Modeless per the
     /// CLAUDE.md modal rules (editable DatePicker over the live WebView2 reading pane). Only one
     /// picker is shown at a time — a second request activates the existing one.
     /// </summary>
@@ -3437,7 +3423,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }
 
         var pickerVm = new GoToDateViewModel(initial);
-        pickerVm.Saved += date => _vm.CalendarVm?.GoToDate(date);
+        pickerVm.Saved += date =>
+        {
+            if (_vm.CalendarVm is not { } calendar) return;
+            calendar.GoToDate(date);
+            // Held until the picker has closed, and ahead of the way back to where it was opened from.
+            GoToMessageList("Go To Date");
+        };
         var picker = new GoToDateWindow(pickerVm) { Owner = this };
         _goToDateWindow = picker;
         ReturnWhenClosed(picker);
@@ -3479,12 +3471,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             };
         }
 
-        Dispatcher.InvokeAsync(() =>
-        {
-            CalendarSearchBox.Focus();
-            AccessibilityHelper.Announce(this, "Search appointments. Type to filter.",
-                interrupt: true, category: AnnouncementCategory.Hint);
-        }, DispatcherPriority.Input);
+        GoToPane(Pane.List, "search the calendar", at: CalendarSearchBox.Focus);
+        Dispatcher.InvokeAsync(
+            () => AccessibilityHelper.Announce(this, "Search appointments. Type to filter.",
+                interrupt: true, category: AnnouncementCategory.Hint),
+            DispatcherPriority.Input);
     }
 
     private void CalendarSearchBox_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -3865,7 +3856,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             if (e.Key == Key.Home) scroller.ScrollToTop();
             else scroller.ScrollToBottom();
         }
-        FocusTreeItem(tree, e.Key == Key.Home ? rows[0] : rows[^1]);
+        MoveWithinTree(tree, e.Key == Key.Home ? rows[0] : rows[^1]);
         return true;
     }
 
@@ -4966,7 +4957,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (ReadingPaneAttachmentList.Visibility == Visibility.Visible
             && ReadingPaneAttachmentList.Items.Count > 0)
         {
-            ReadingPaneAttachmentList.Focus();
+            GoToPane(Pane.Header, "go to the attachments", at: ReadingPaneAttachmentList.Focus);
         }
         else
         {
@@ -4998,16 +4989,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     // Focuses the last visible field in the reading-pane header so Shift+Tab from the
     // WebView2 body lands in the right place (attachments list if present, else Date).
-    private void FocusLastHeaderField()
-    {
-        if (ReadingPaneAttachmentList.Visibility == Visibility.Visible)
-        {
-            LogService.Debug($"[ATTLOG] FocusLastHeaderField: focusing ReadingPaneAttachmentList");
-            ReadingPaneAttachmentList.Focus();
-        }
-        else
-            DateField.Focus();
-    }
+    private void FocusLastHeaderField() => GoToPane(Pane.Header, "Shift+Tab to the last field",
+        at: () => ReadingPaneAttachmentList.Visibility == Visibility.Visible ? ReadingPaneAttachmentList.Focus() : DateField.Focus());
 
     private void ReadingPaneAttachmentList_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
@@ -5630,7 +5613,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 _                      => null
             };
             if (group?.Messages.Count > 0)
-                FocusConversationMessage(group, first ? 0 : group.Messages.Count - 1);
+                GoToMessageIn(() => FocusConversationMessage(group, first ? 0 : group.Messages.Count - 1));
         }
         else if (_vm.IsFromView)
         {
@@ -5641,7 +5624,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 _                      => null
             };
             if (group?.Messages.Count > 0)
-                FocusSenderGroupMessage(group, first ? 0 : group.Messages.Count - 1);
+                GoToMessageIn(() => FocusSenderGroupMessage(group, first ? 0 : group.Messages.Count - 1));
         }
         else if (_vm.IsToView)
         {
@@ -5652,8 +5635,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 _                      => null
             };
             if (group?.Messages.Count > 0)
-                FocusToGroupMessage(group, first ? 0 : group.Messages.Count - 1);
+                GoToMessageIn(() => FocusToGroupMessage(group, first ? 0 : group.Messages.Count - 1));
         }
+
+        void GoToMessageIn(Func<GroupedMessageFocus> focus) =>
+            GoToPane(Pane.List, "go to the end of a group", at: () => focus() != GroupedMessageFocus.None);
     }
 
     // ── Next / previous unread message (Alt+Down / Alt+Up) ──────────────────
@@ -5730,7 +5716,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // message landed on is the only one selected — what arrowing onto it would have done.
         MessageList.SelectedIndex = idx;
         MessageList.ScrollIntoView(MessageList.Items[idx]);
-        ListRowFocus.FocusRow(MessageList, idx);
+        GoToPane(Pane.List, "go to an unread message", at: static () => false);   // its row, from another row too
     }
 
     private void GoToUnreadInGroupTree<TGroup>(
@@ -5761,9 +5747,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         // Only None is announced. Landing on the group header instead of the message is still a
         // focus move, and the platform reports that one itself.
-        if (focusMessage(flat[idx].Group, flat[idx].MessageIndex) == GroupedMessageFocus.None)
+        GoToPane(Pane.List, "go to an unread message", at: () =>
+        {
+            if (focusMessage(flat[idx].Group, flat[idx].MessageIndex) != GroupedMessageFocus.None) return true;
             AccessibilityHelper.Announce(this, "Could not move to the unread message.",
                 category: AnnouncementCategory.Result);
+            return false;
+        });
     }
 
     // "Below"/"above" rather than "newer"/"older": which of those a direction means depends on the
@@ -6271,12 +6261,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // Cancelled before adding anything. With no accounts the main window has nothing to land
             // on, and focus was left on the window itself. Put it on the toolbar's Accounts button —
             // the way back in, so Enter is all it takes — and say so.
-            Dispatcher.BeginInvoke(new Action(() =>
-            {
-                // A narrow window can push the button into the toolbar's overflow, where it cannot
-                // take focus; the Accounts list is the next best place, and Ctrl+1 reaches it too.
-                if (!ManageAccountsToolbarButton.Focus()) AccountList.Focus();
-            }), DispatcherPriority.Input);
+            // A narrow window can push the button into the toolbar's overflow, where it cannot
+            // take focus; the Accounts list is the next best place, and Ctrl+1 reaches it too.
+            if (ManageAccountsToolbarButton.IsVisible)
+                ReturnOnALaterTurn(Pane.Toolbar, "no account was added", at: ManageAccountsToolbarButton.Focus);
+            else ReturnOnALaterTurn(Pane.Accounts, "no account was added");
             Dispatcher.BeginInvoke(new Action(() => AccessibilityHelper.Announce(this,
                     "No account added. Press Enter here to add one, or choose Manage Accounts on the File menu.",
                     category: AnnouncementCategory.Hint)),
@@ -6350,7 +6339,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (account == null) return;
 
         _vm.SelectedAccount = account;   // AccountList.SelectedItem is bound two-way to this
-        Dispatcher.InvokeAsync(() => ListRowFocus.FocusRow(AccountList, account), DispatcherPriority.Input);
+        ReturnOnALaterTurn(Pane.Accounts, "an account was added", at: static () => false);   // its row, from another too
     }
 
     // ── Tab & Window Management handlers ────────────────────────────────────────
@@ -7086,7 +7075,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (_vm.SavedViewForNode(node) is { } view)
         {
-            await DeleteTreeNodeWithFocusAsync(node!, () => _vm.DeleteSavedViewAsync(view), landLast: true);
+            await DeleteTreeNodeWithFocusAsync(node!, () => _vm.DeleteSavedViewAsync(view));
             return;
         }
         if (_vm.DeleteFolderRefusal(node) is { } refusal)
@@ -7199,9 +7188,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             landing = visibleBefore.Take(Math.Max(0, visibleBefore.FindIndex(n => ReferenceEquals(n, node))))
                                    .LastOrDefault(IsInFolderTree);
         if (landing == null) return;
-        // Queued behind the menu or palette closing, which restores focus to where it was taken
-        // from: the item that no longer exists.
-        Dispatcher.InvokeAsync(() => FocusTreeItem(FolderList, landing), DispatcherPriority.Input);
+        ReturnToTheFolder(landing, "a folder was hidden");
     }
 
     // The node above `node` that will still be in the tree once it is hidden. Path segments that hold
@@ -7289,7 +7276,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <summary>
     /// Selects and focuses <paramref name="folder"/> in the folder tree, expanding the branch it is in,
     /// in the same top-level part of the tree the user was in — a favorite's copy in Favorites, say,
-    /// rather than the folder under its account. Returns false when it is not in the tree.
+    /// rather than the folder under its account. Returns whether it has focus.
     /// </summary>
     private bool FocusFolderInTree(MailFolderModel folder, string? rootKey)
     {
@@ -7300,11 +7287,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         IEnumerable<FolderTreeNode> search = scope != null ? new[] { scope } : roots;
         if (TreeViewFocusHelper.FindFolderTreeNode(search, folder) == null) search = roots;
 
-        if (!TreeViewFocusHelper.FindAndExpandFolderPath(search, folder)) return false;
-        FolderList.UpdateLayout();
-        if (TreeViewFocusHelper.FindFolderTreeNode(search, folder) is not { } node) return false;
-        FocusTreeItem(FolderList, node);
-        return true;
+        return TreeViewFocusHelper.FindAndExpandFolderPath(search, folder)
+               && TreeViewFocusHelper.FindFolderTreeNode(search, folder) is { } node
+               && FocusTreeItem(FolderList, node);
     }
 
     // Which top-level item of the folder tree holds the node: an account, or a section.
@@ -7432,13 +7417,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     // Runs the move, reports where the item landed, and puts keyboard focus back on it. The move is a
     // Move inside the live collection, which regenerates the item's TreeViewItem, so without the
-    // re-focus the user is left on a container that no longer exists. Queued behind a menu or the
-    // palette closing, which restore focus to where it was taken from.
+    // re-focus the user is left on a container that no longer exists.
     private void MoveTreeNode(FolderTreeNode? node, TreeMove move)
     {
         Report(_vm.MoveFolderTreeNode(node, move));
-        if (node == null || !IsInFolderTree(node)) return;
-        Dispatcher.InvokeAsync(() => FocusTreeItem(FolderList, node), DispatcherPriority.Input);
+        if (node != null && IsInFolderTree(node)) ReturnToTheFolder(node, "an item in the folder tree was moved");
     }
 
     // ── Favorite folders (#1056) ─────────────────────────────────────────────────
@@ -7514,8 +7497,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (landing != null && !IsInFolderTree(landing))
             landing = visibleBefore.Take(Math.Max(0, index)).LastOrDefault(IsInFolderTree);
         landing ??= _vm.FolderTree?.FirstOrDefault();
-        if (landing == null) return;
-        Dispatcher.InvokeAsync(() => FocusTreeItem(FolderList, landing), DispatcherPriority.Input);
+        if (landing != null) ReturnToTheFolder(landing, "a favorite was removed");
     }
 
     // ── Account order ────────────────────────────────────────────────────────────
@@ -7540,10 +7522,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         var account = AccountList.SelectedItem as AccountModel;
         Report(move(account));
-        if (account == null) return;
-
-        // Queued so the moved row has its new container; ListRowFocus scrolls it into view.
-        Dispatcher.InvokeAsync(() => ListRowFocus.FocusRow(AccountList, account), DispatcherPriority.Input);
+        // Entering the list goes to its selected row, which is the one that moved, and scrolls it into view.
+        if (account != null)
+            AskOnceLaidOut(Pane.Accounts, FocusRequestKind.Return, "an account was moved", at: static () => false);
     }
 
     // Deletes the folder and lands focus on the folder above. The VM usually splices the node out of
@@ -7557,12 +7538,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // The focus half of the above, shared with deleting a saved view (#1102), whose rebuild of the
     // tree can take the neighbour with it the same way: the view's "— All" entry goes with the view.
     //
-    // <paramref name="landLast"/>: deleting a view rebuilds the tree and, when the view was showing,
-    // changes the open folder; each of those queues a tree-selection sync at Input priority, and a
-    // selection in a focused tree takes focus. Landing is then queued behind them, so it is the last
-    // word rather than racing them. (Who owns focus after a node leaves the tree is spread over
-    // several handlers; this keeps the view delete from adding a race, it does not unify them.)
-    private async Task DeleteTreeNodeWithFocusAsync(FolderTreeNode node, Func<Task<bool>> delete, bool landLast = false)
+    // Queued: deleting a view rebuilds the tree and, when the view was showing, changes the open
+    // folder; each of those queues a tree-selection sync at Input priority, and a selection in a
+    // focused tree takes focus. This comes behind them.
+    private async Task DeleteTreeNodeWithFocusAsync(FolderTreeNode node, Func<Task<bool>> delete)
     {
         var visibleBefore = FlattenVisibleFolderNodes(_vm.FolderTree).ToList();
         var index = visibleBefore.FindIndex(n => ReferenceEquals(n, node));
@@ -7575,24 +7554,18 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // user where they were.
         if (!await delete()) return;
 
-        void Land()
+        // The delete waits for the server. If the user has gone on meanwhile (F6 to the message list, say), focus stays
+        // where they put it (#1102).
+        _ = Dispatcher.InvokeAsync(() =>
         {
-            // Deleting the view on screen leaves it, which can mean a fetch from the server before
-            // the delete returns. If the user has gone on meanwhile (F6 to the message list, say),
-            // focus stays where they put it (#1102; #1219 is about one owner for tree focus).
-            if (landLast && !FolderList.IsKeyboardFocusWithin &&
-                Keyboard.FocusedElement is not null && !ReferenceEquals(Keyboard.FocusedElement, this))
-                return;
             var target = above;
             if (target != null && !IsInFolderTree(target))
                 target = visibleBefore.Take(Math.Max(0, index)).LastOrDefault(IsInFolderTree)
                          ?? _vm.FolderTree?.FirstOrDefault();
-            if (target != null)
-                FocusTreeItem(FolderList, target);
-        }
-
-        if (landLast) _ = Dispatcher.InvokeAsync(Land, DispatcherPriority.Input);
-        else Land();
+            if (target != null && IsActive)
+                _focus.Request(Pane.Folders, FocusRequestKind.Repair, "an item in the folder tree was deleted",
+                    at: () => FocusTreeItem(FolderList, target));
+        }, DispatcherPriority.Input);
     }
 
     // Invoked by the folder.delete command (Delete key on the folder tree).
@@ -7710,7 +7683,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // The node keeps focus and the platform reports its own expanded state, so announcing
             // on top of that would say it twice; the status bar takes it without speaking.
             _vm.SetStatusWithoutSpeaking(outcome);
-            FocusTreeItem(FolderList, node);
+            ReturnToTheFolder(node, "a folder was expanded or collapsed");
             return;
         }
 
@@ -7747,7 +7720,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         if (DeepestVisibleAncestor(landing) is not { } visible) return;
         if (cameFrom != null || FolderList.IsKeyboardFocusWithin)
-            FocusTreeItem(FolderList, visible);
+            ReturnToTheFolder(visible, "all folders were expanded or collapsed");
         else
             SelectTreeViewNode(FolderList, visible, focusNode: false);
     }
@@ -7761,7 +7734,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             return;
 
         if (FolderList.IsKeyboardFocusWithin)
-            FocusTreeItem(FolderList, visible);
+            MoveWithinTree(FolderList, visible);
         else
             SelectTreeViewNode(FolderList, visible, focusNode: false);
     }
@@ -7832,7 +7805,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (near == null || DeepestVisibleAncestor(near) is not { } target) return false;
 
         LogService.Debug($"[FOCUS] folder tree: focused '{spot.Node.Label}' was removed — landing on '{target.Label}'");
-        FocusTreeItem(FolderList, target);
+        MoveWithinTree(FolderList, target);
         return true;
     }
 

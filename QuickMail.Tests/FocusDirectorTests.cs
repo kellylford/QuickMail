@@ -117,18 +117,24 @@ public class FocusDirectorTests : FocusDirectorHarness
         Assert.Equal([Pane.Body], Window.Entered);
     }
 
-    /// <summary>What a command chosen from a menu asks for is told apart from what was on its way before the menu.</summary>
-    [Fact]
-    public void AMoveMadeBeforeAMenuIsNotOneItsCommandAskedFor()
+    /// <summary>
+    /// The window need not say whether a command chosen from a menu or the palette moved focus: what the command asks for
+    /// takes the place of the way back.
+    /// </summary>
+    [Theory]
+    [InlineData(FocusRequestKind.Move)]
+    [InlineData(FocusRequestKind.Return)]
+    public void WhereAChosenCommandGoesTakesThePlaceOfTheWayBack(FocusRequestKind kind)
     {
-        Open();
         Window.Where = Pane.Nowhere;
         var menu = Director.OverlayOpened(Pane.List, "a menu");
-        Assert.True(Director.HasPendingMove);
-        Assert.False(Director.HasMoveSince(menu));
+        var command = Director.Request(Pane.Folders, kind, "the command");
+        Assert.Empty(Window.Entered);
 
-        Director.Request(Pane.Folders, Move, "the command");
-        Assert.True(Director.HasMoveSince(menu));
+        Director.OverlayClosed(menu);
+
+        Assert.Equal([Pane.Folders], Window.Entered);
+        Assert.Equal((Entered, Superseded), (OutcomeOf(command), OutcomeOf(menu)));
     }
 
     [Fact]

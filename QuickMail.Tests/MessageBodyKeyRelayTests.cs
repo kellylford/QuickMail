@@ -69,7 +69,7 @@ public class MessageBodyKeyRelayTests
         Assert.True(closed >= 0 && closed < shown, "The return must be wired to the palette closing, before it is shown.");
         var reported = body.IndexOf("var overlay = _focus.OverlayOpened(Pane.Body,", StringComparison.Ordinal);
         Assert.True(reported >= 0 && reported < closed, "The palette must be reported open, to go back to the message, before it is shown.");
-        Assert.Contains("_focus.OverlayClosed(overlay);", body[closed..shown], StringComparison.Ordinal);
+        Assert.Contains("_focus.OverlayClosed(overlay)", body[closed..shown], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -102,7 +102,7 @@ public class MessageBodyKeyRelayTests
     {
         // The palette queues the chosen command at Input priority. Putting focus into the WebView2 before it
         // runs would open a dialog with a text box over a focused message body. So with a command chosen, the
-        // return is queued behind it, and only taken while this window is active with the message still open.
+        // return is queued behind it. Whether it is still wanted is the director's to say, and not worked out here.
         var code = Source("MainWindow.xaml.cs");
         var start = code.IndexOf("private void OpenCommandPalette(", StringComparison.Ordinal);
         Assert.True(start >= 0, "OpenCommandPalette is gone.");
@@ -111,15 +111,10 @@ public class MessageBodyKeyRelayTests
         var closed = body.IndexOf("palette.Closed +=", StringComparison.Ordinal);
         Assert.True(closed >= 0, "The return to the message must be wired to the palette closing.");
         var handler = body[closed..];
-        Assert.Contains("Dispatcher.InvokeAsync(", handler, StringComparison.Ordinal);
-        Assert.Contains("DispatcherPriority.Input", handler, StringComparison.Ordinal);
-        Assert.Contains("if (!IsActive) return false;", handler, StringComparison.Ordinal);
-        Assert.Contains("if (IsActive && !goesOnToAPane && !(mayGiveBack && _vm.IsMessageOpen)) _focus.UserMoved();", handler, StringComparison.Ordinal);
         // Every way it closes is reported, or the director would hold the next move.
-        Assert.Contains("_focus.OverlayClosed(overlay);", handler, StringComparison.Ordinal);
+        Assert.Contains("Dispatcher.InvokeAsync(() => _focus.OverlayClosed(overlay), DispatcherPriority.Input);", handler, StringComparison.Ordinal);
         Assert.Contains("_focus.Cancel(overlay);", handler, StringComparison.Ordinal);
-        // A command that closed the message without placing focus still ends on the list.
-        Assert.Contains("if (toTheList) ReturnToTheList(", handler, StringComparison.Ordinal);
+        Assert.DoesNotContain("UserMoved", handler, StringComparison.Ordinal);
 
         // The palette queues the command before it closes, so the return queued on close runs after it.
         var palette = Source("CommandPaletteWindow.xaml.cs");

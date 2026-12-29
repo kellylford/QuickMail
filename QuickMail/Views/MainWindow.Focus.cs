@@ -440,13 +440,17 @@ public partial class MainWindow : IFocusSurface
     private void ReturnToTheList(string reason, Func<bool>? at = null)
     {
         // Entered again even with focus in it already: focus can be on a row that has gone, or beside the rows.
-        AskForTheListOnceLaidOut(FocusRequestKind.Return, reason, at ?? (static () => false));
+        AskOnceLaidOut(Pane.List, FocusRequestKind.Return, reason, at ?? (static () => false));
     }
 
+    /// <summary>Goes to an item of the folder tree that a command the user gave has moved, changed or left them on.</summary>
+    private void ReturnToTheFolder(FolderTreeNode node, string reason) =>
+        AskOnceLaidOut(Pane.Folders, FocusRequestKind.Return, reason, () => FocusTreeItem(FolderList, node));
+
     /// <summary>On a later turn, when what has just changed has been laid out.</summary>
-    private void AskForTheListOnceLaidOut(FocusRequestKind kind, string reason, Func<bool>? at)
+    private void AskOnceLaidOut(Pane pane, FocusRequestKind kind, string reason, Func<bool>? at)
     {
-        var request = _focus.Request(Pane.List, kind, reason, FocusWait.List, at: at);
+        var request = _focus.Request(pane, kind, reason, FocusWait.List, at: at);
         Dispatcher.InvokeAsync(() => _focus.ListReady(request), DispatcherPriority.Input);
     }
 
@@ -469,7 +473,8 @@ public partial class MainWindow : IFocusSurface
     /// menu gives focus back before its command runs. The user has left the menu, so it holds nothing back, and it closes
     /// as focus leaves it.
     /// </summary>
-    private void GoToPane(Pane pane, string reason)
+    /// <param name="at">For one place in the pane. See <see cref="FocusRequest.At"/>.</param>
+    private void GoToPane(Pane pane, string reason, Func<bool>? at = null)
     {
         if (IsFocusInAMenu)
         {
@@ -478,7 +483,7 @@ public partial class MainWindow : IFocusSurface
             _paneBeforeBar = null;
             _focus.UserMoved();
         }
-        _focus.Request(pane, FocusRequestKind.Move, reason);
+        _focus.Request(pane, FocusRequestKind.Move, reason, at: at);
     }
 
     /// <summary>
@@ -595,7 +600,7 @@ public partial class MainWindow : IFocusSurface
         // After a tab closes in a grouped view, its message's row, or its group's if that is collapsed.
         var row = _vm.ClosedTabsRow;
         _vm.ClosedTabsRow = null;
-        AskForTheListOnceLaidOut(FocusRequestKind.Move, "the list has taken a tab's place", row is null ? null : () => FocusGroupedRow(row));
+        AskOnceLaidOut(Pane.List, FocusRequestKind.Move, "the list has taken a tab's place", row is null ? null : () => FocusGroupedRow(row));
     }
 
     private async Task ShowTabMessageAsync(MessageTabViewModel tab, int version, bool asksForFocus)
@@ -788,23 +793,11 @@ public partial class MainWindow : IFocusSurface
     {
         if (_menu is not { } menu) return;
         _menu = null;
-        ReportClosed(menu, newFocus);
+        // Back on the toolbar button that opened it. The toolbar gives focus back to the place before it, later.
+        if (PaneOf(newFocus) == Pane.Toolbar) _focus.Cancel(menu);
+        else _focus.OverlayClosed(menu);
         // A click can close a menu and go nowhere itself, or what had focus can have gone. Behind the click and the command.
         Dispatcher.InvokeAsync(() => RepairIfNowhere(menu.Target, "a menu has closed"), DispatcherPriority.Background);
-    }
-
-    /// <summary>
-    /// Reports a menu or the palette closed, with focus now on <paramref name="newFocus"/>. Focus on a control other than
-    /// what had it before was put there by a command or a click, and stays. When a dialog the command opened is up, focus
-    /// is given back once it has closed.
-    /// </summary>
-    private void ReportClosed(FocusRequest overlay, object? newFocus)
-    {
-        var pane = FocusedPane;
-        var isPlaced = newFocus is not (null or Window) && (pane == Pane.Nowhere || pane != overlay.Target);
-        // A Move the command asked for was held until now, and goes ahead.
-        if (isPlaced && !_focus.HasMoveSince(overlay)) _focus.UserMoved();
-        _focus.OverlayClosed(overlay);
     }
 
     /// <summary>
@@ -927,13 +920,8 @@ public partial class MainWindow : IFocusSurface
         // Active for a moment only, while one window handed over to another (#333).
         if (!IsActive) return;
         if (_menu is not null) CheckMenuHasClosed();
-        var now = FocusedPane;
-        var isOnItsWay = _focus.IsEntering || _focus.HasPendingMove;
-        // Focus is where a click or a command put it, and not only where WPF gave it back.
-        if (!isOnItsWay && now != Pane.Nowhere && now != _left?.Pane
-            && (by != ActivatedBy.NoClick || !ReferenceEquals(Keyboard.FocusedElement, _left?.Focused))) _focus.UserMoved();
         // A click that landed on nothing. Windows can have given focus back to the page, which has yet to report it.
-        if (!isOnItsWay && by == ActivatedBy.ClickElsewhere && now is Pane.Nowhere or Pane.Body && _left is { Pane: not Pane.Nowhere } left)
+        if (by == ActivatedBy.ClickElsewhere && FocusedPane is Pane.Nowhere or Pane.Body && _left is { Pane: not Pane.Nowhere } left)
             _focus.Request(left.Pane, FocusRequestKind.Return, "a click that landed on nothing", FocusWait.Activation);
         _focus.WindowActivated();
         if (_left is { } place) RepairIfNowhere(place.Pane, "nothing has focus in the window that is active again");

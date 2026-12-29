@@ -235,11 +235,13 @@ public class ContextMenuFocusPolicyTests
         Assert.Contains("IsMessageBodyFocused", pane, System.StringComparison.Ordinal);
         Assert.DoesNotContain("MessageBody.IsKeyboardFocusWithin", pane, System.StringComparison.Ordinal);
 
-        var restore = source[source.IndexOf("ShouldRestoreMessagePanelFocusAfterViewModeChange() =>",
-                                            System.StringComparison.Ordinal)..];
-        restore = restore[..restore.IndexOf(");", System.StringComparison.Ordinal)];
-        Assert.Contains("IsMessageBodyFocused", restore, System.StringComparison.Ordinal);
-        Assert.DoesNotContain("MessageBody.IsKeyboardFocusWithin", restore, System.StringComparison.Ordinal);
+        // A change of view goes by FocusedPane, which asks about the page before anything WPF reports.
+        Assert.Contains("if (FocusedPane is Pane.List or Pane.Body or Pane.Nowhere) ReturnToTheList(\"the view of the mail changed\");",
+                        source, System.StringComparison.Ordinal);
+        var focus = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.Focus.cs"));
+        Assert.Contains("if (IsFocusInThePage) return Pane.Body;", focus, System.StringComparison.Ordinal);
+        Assert.Contains("private bool IsFocusInThePage =>\n        IsMessageBodyFocused", focus.ReplaceLineEndings("\n"),
+                        System.StringComparison.Ordinal);
     }
 
     private static string MainWindowSource() =>

@@ -89,12 +89,6 @@ public sealed class FocusDirector
     public bool HasPendingMove => _current is { Kind: FocusRequestKind.Move };
 
     /// <summary>
-    /// A Move made after <paramref name="earlier"/> is waiting or being entered. After a menu or the palette, that is one
-    /// the chosen command asked for, and not one that was already on its way.
-    /// </summary>
-    public bool HasMoveSince(FocusRequest earlier) => HasPendingMove && _current!.Id > earlier.Id;
-
-    /// <summary>
     /// Where a Return that has not finished goes. That is where the user was, though focus can be somewhere else until
     /// then, as while a dialog is over the message.
     /// </summary>
