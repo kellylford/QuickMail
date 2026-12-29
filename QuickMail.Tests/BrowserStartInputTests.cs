@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using System.Threading.Tasks;
 using QuickMail.Models;
 using QuickMail.Views;
 using Xunit;
@@ -19,8 +21,8 @@ public class BrowserStartInputTests
 
     [StaTheory(Skip = InputTests.SkipReason,
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
-    [InlineData("ReadingPane")]
-    [InlineData("Tab")]
+    [InlineData("readingPane")]
+    [InlineData("tab")]
     public void ChangingHowMessagesOpenNeedsNoRestart(string mode) => RunInWindowMode(app =>
     {
         app.ReadInTabs([], MessageOpenMode.Window);
@@ -33,6 +35,7 @@ public class BrowserStartInputTests
         app.WaitForABody(rendered);
 
         CheckInTheMessage(app);
+        Assert.Equal(mode == "tab", app.HasTabOf(app.Messages[1]));
         OsInput.PressKey(OsInput.VK_ESCAPE);
         app.WaitUntil(() => app.FocusedMessage == app.Messages[1], () => "Escape went to " + app.FocusedDescription);
         rendered = app.BodiesRendered;
@@ -83,30 +86,164 @@ public class BrowserStartInputTests
         Assert.Equal(rendered + 1, app.BodiesRendered);   // the second message alone
     });
 
-    /// <summary>The message is open, and its text can't have focus yet. The keys wait for it.</summary>
-    [StaTheory(Skip = InputTests.SkipReason,
-               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
-    [InlineData("F6")]
-    [InlineData("Ctrl+4")]
-    public void AKeyThatGoesToTheMessageWaitsForTheBrowser(string key) => RunInWindowMode(app =>
+    /// <summary>The message is open, and its text can't have focus yet. Ctrl+4 waits for it.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void CtrlFourWaitsForTheBrowser() => RunInWindowMode(app =>
     {
-        app.ReadInTabs([], MessageOpenMode.ReadingPane);
-        var start = app.HoldTheBrowserStart();
-        PressEnterOn(app, app.Messages[1]);
-        app.WaitUntil(() => app.IsMessageOpen, "setup: the message did not load");
-        if (key == "F6") app.PressF6To("the header fields", () => app.FocusedField == "SubjectField");
-        else PressCtrlTo(app, '2', TheFolderTree, () => app.IsIn(TheFolderTree));
+        var start = OpenOneBeforeTheBrowserStarts(app);
+        PressCtrlTo(app, '2', TheFolderTree, () => app.IsIn(TheFolderTree));
         using var speech = Listen(app);
 
-        if (key == "F6") OsInput.PressKey(OsInput.VK_F6);
-        else OsInput.PressCtrlKey('4');
+        OsInput.PressCtrlKey('4');
         app.Settle();
+        Assert.True(app.IsIn(TheFolderTree), "Ctrl+4 went to " + app.FocusedDescription + " before there was a page.");
         var rendered = app.BodiesRendered;
         start.SetResult();
         app.WaitForABody(rendered);
 
         CheckInTheMessage(app);
-        CheckNothingSaid(speech, key);
+        CheckNothingSaid(speech, "Ctrl+4");
+    });
+
+    /// <summary>
+    /// F6 goes on round the window in both directions meanwhile. It used to wait, and every press after it came to the
+    /// message again, so nothing past it could be reached.
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void F6GoesPastAMessageThatWaitsForTheBrowser() => RunInWindowMode(app =>
+    {
+        var start = OpenOneBeforeTheBrowserStarts(app);
+
+        app.PressF6To("the header fields", () => app.FocusedField == "SubjectField");
+        app.PressF6To("the status bar", () => app.IsStatusBarFocused);
+        app.PressF6To("the header fields", () => app.FocusedField == "SubjectField", back: true);
+        app.PressF6To("the list", () => app.FocusedMessage is not null, back: true);
+        using var speech = Listen(app);
+        var rendered = app.BodiesRendered;
+        start.SetResult();
+        app.WaitForABody(rendered);
+
+        Assert.Equal(app.Messages[1], app.FocusedMessage);
+        Assert.Equal("Status: Message loaded.", Assert.Single(speech.TakeOnceQuiet()).ToString());
+        app.PressF6To("the header fields", () => app.FocusedField == "SubjectField");
+        app.PressF6To("the message", () => app.BodyHasFocus && !app.IsOpeningMessageBody);
+        CheckInTheMessage(app);
+    });
+
+    /// <summary>It is a failure like any other, said once. When it does start after all, the message can be gone to.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void ABrowserThatNeverStartsIsReported() => RunInWindowMode(app =>
+    {
+        app.ReadInTabs([], MessageOpenMode.ReadingPane);
+        app.LimitTheBrowserStartTo(TimeSpan.FromMilliseconds(500));
+        var start = app.HoldTheBrowserStart();
+        using var speech = Listen(app);
+
+        PressEnterOn(app, app.Messages[1]);
+        app.WaitUntil(() => speech.Heard.Any(s => s.Category == AnnouncementCategory.Result), "nothing was said of it");
+        Assert.Equal("Result: " + CouldNotStart, Assert.Single(speech.TakeOnceQuiet()).ToString());
+        Assert.Equal(app.Messages[1], app.FocusedMessage);
+        CheckDownMoves(app);
+
+        app.LimitTheBrowserStartTo(TimeSpan.FromMinutes(1));
+        start.SetResult();
+        app.Settle();
+        CheckNothingSaid(speech, "the late start");
+        var rendered = app.BodiesRendered;
+        OsInput.PressCtrlKey('4');
+        app.WaitForABody(rendered);
+        CheckInTheMessage(app);
+        Assert.Equal(1, app.BrowserStarts);
+    });
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void ClosingTheWindowWhileTheBrowserStartsEndsQuietly() => RunInWindowMode(app =>
+    {
+        var start = OpenOneBeforeTheBrowserStarts(app);
+        using var speech = Listen(app);
+        var rendered = app.BodiesRendered;
+
+        app.CloseTheMainWindow();
+        start.SetResult();
+        app.Settle();   // fails if the window's thread has ended
+
+        CheckNothingSaid(speech, "closing the window");
+        Assert.Equal(rendered, app.BodiesRendered);
+    });
+
+    // ── A browser that crashes ──────────────────────────────────────────────
+
+    /// <summary>
+    /// The message has lost its page. That is said once, focus is somewhere the keys work, and the message can be shown
+    /// again. A theme changed at that moment reads the browser that has gone.
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(MessageOpenMode.ReadingPane, false)]
+    [InlineData(MessageOpenMode.Tab, false)]
+    [InlineData(MessageOpenMode.ReadingPane, true)]
+    public void AfterACrashWhileReadingTheMessageCanBeShownAgain(MessageOpenMode mode, bool changingTheTheme) => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, mode);
+        using var speech = Listen(app);
+
+        app.CrashTheBrowser(changingTheTheme ? () => app.ChangeTheThemeTo("dark") : null);
+
+        var said = speech.TakeOnceQuiet().Where(s => !s.Text.StartsWith("Theme changed", StringComparison.Ordinal));
+        Assert.Equal("Result: " + CouldNotStart, Assert.Single(said).ToString());
+        if (mode == MessageOpenMode.ReadingPane) Assert.True(app.FocusedMessage is not null, "focus is on " + app.FocusedDescription);
+        else Assert.True(app.FocusedPane == "Header", "focus is on " + app.FocusedDescription);
+        app.PressF6To("the next pane", () => app.FocusedPane == (mode == MessageOpenMode.ReadingPane ? "Header" : "StatusBar"));
+
+        var rendered = app.BodiesRendered;
+        OsInput.PressCtrlKey('4');
+        app.WaitForABody(rendered);
+        CheckInTheMessage(app);
+        OsInput.PressKey(OsInput.VK_ESCAPE);
+        app.WaitUntil(() => app.FocusedMessage == app.Messages[1], () => "Escape went to " + app.FocusedDescription);
+        Assert.Equal(2, app.BrowserStarts);
+    }, withThemes: true);
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void ACrashWithFocusElsewhereLeavesItThere() => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, MessageOpenMode.ReadingPane);
+        PressCtrlTo(app, '2', TheFolderTree, () => app.IsIn(TheFolderTree));
+        using var speech = Listen(app);
+
+        app.CrashTheBrowser();
+
+        Assert.Equal("Result: " + CouldNotStart, Assert.Single(speech.TakeOnceQuiet()).ToString());
+        Assert.True(app.IsIn(TheFolderTree), "focus went to " + app.FocusedDescription);
+        var rendered = app.BodiesRendered;
+        PressEnterOn(app, app.Messages[2]);
+        app.WaitForABody(rendered);
+        CheckInTheMessage(app);
+    });
+
+    /// <summary>Nothing on show is lost, so nothing is said, and the message that was loading opens in a new browser.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void ACrashWhileAMessageLoadsDoesNotStopItOpening() => MouseClickInputTests.Run(app =>
+    {
+        app.ReadInTabs([], MessageOpenMode.ReadingPane);
+        var loading = StartASlowOpen(app, app.Messages[1]);
+        using var speech = Listen(app);
+
+        app.CrashTheBrowser();
+        CheckNothingSaid(speech, "the crash");
+        var rendered = app.BodiesRendered;
+        app.LetGo(loading);
+        app.WaitForABody(rendered);
+
+        CheckInTheMessage(app);
+        CheckNothingSaid(speech, "the message arriving");
+        Assert.Equal(2, app.BrowserStarts);
     });
 
     /// <summary>It is said once, focus is somewhere the keys work, and Ctrl+4 tries again.</summary>
@@ -142,6 +279,17 @@ public class BrowserStartInputTests
 
     private static void RunInWindowMode(Action<AppUnderMouse> test) =>
         MouseClickInputTests.Run(test, startsIn: MessageOpenMode.Window);
+
+    /// <summary>Opens the second message, whose page waits until the browser may start. Focus is on its row.</summary>
+    private static TaskCompletionSource OpenOneBeforeTheBrowserStarts(AppUnderMouse app)
+    {
+        app.ReadInTabs([], MessageOpenMode.ReadingPane);
+        var start = app.HoldTheBrowserStart();
+        PressEnterOn(app, app.Messages[1]);
+        app.WaitUntil(() => app.IsMessageOpen, "setup: the message did not load");
+        app.Settle();
+        return start;
+    }
 
     private static void PressEnterOn(AppUnderMouse app, MailMessageSummary message)
     {

@@ -2297,7 +2297,7 @@ public class MouseClickInputTests
 
     /// <param name="startsIn">How messages open when QuickMail starts. In Window mode the reading pane has no browser yet.</param>
     internal static void Run(Action<AppUnderMouse> test, bool withCalendar = false, bool withManagers = false,
-                             MessageOpenMode startsIn = MessageOpenMode.ReadingPane)
+                             MessageOpenMode startsIn = MessageOpenMode.ReadingPane, bool withThemes = false)
     {
         // A locked screen or a UAC prompt puts the secure desktop in front: input goes there instead,
         // and the test would fail for a reason that has nothing to do with the code.
@@ -2315,7 +2315,7 @@ public class MouseClickInputTests
             // mouse test on "another top-level window is in front" and takes the other windowed
             // classes in this collection with it. One seeding regression, a whole-suite failure that
             // looks nothing like its cause.
-            using var app = new AppUnderMouse(withCalendar, withManagers, startsIn);
+            using var app = new AppUnderMouse(withCalendar, withManagers, startsIn, withThemes);
             test(app);
         }
         finally
@@ -2376,7 +2376,9 @@ public class MouseClickInputTests
         public FolderTreeNode Subfolder => Inbox.Children[0];
         public List<MailMessageSummary> Messages { get; } = BuildMessages();
 
-        private readonly bool _withCalendar;
+        private readonly StubCalendarService? _calendar;
+
+        private readonly StubThemeService? _themes;
 
         private readonly bool _withManagers;
 
@@ -2384,12 +2386,15 @@ public class MouseClickInputTests
 
         /// <param name="withManagers">The windows for flags, watched conversations and message list fields can open.</param>
         /// <param name="startsIn">As for <see cref="Run"/>.</param>
-        public AppUnderMouse(bool withCalendar = false, bool withManagers = false, MessageOpenMode startsIn = MessageOpenMode.ReadingPane)
+        /// <param name="withThemes">The theme can be changed.</param>
+        public AppUnderMouse(bool withCalendar = false, bool withManagers = false, MessageOpenMode startsIn = MessageOpenMode.ReadingPane,
+                             bool withThemes = false)
         {
+            _themes = withThemes ? new StubThemeService() : null;
             _startsIn = startsIn;
             LogService.DebugMode = true;   // for FocusLog
             _withManagers = withManagers;
-            _withCalendar = withCalendar;
+            _calendar = withCalendar ? new StubCalendarService() : null;
             // The Application itself stays on the shared host thread (issue #211); only the window
             // is ours.
             WpfTestHost.EnsureStyles("AccessibleStyles", "ThemedControls");
@@ -2522,7 +2527,7 @@ public class MouseClickInputTests
             _vm = new MainViewModel(imap, accounts, creds, Store, new StubOAuthService(),
                 new StubSyncService(), config, registry, new StubViewService(), new StubRuleService(),
                 new StubSmtpService(), rowLayoutService: new StubRowLayoutService(), flagService: new StubFlagService(),
-                calendarService: _withCalendar ? new StubCalendarService() : null);
+                calendarService: _calendar);
 
             // Before the window exists, because its start-up reads _vm.Accounts directly and opens
             // the modal Account Manager over itself when that is empty - the ViewModel does not fill
@@ -2535,6 +2540,7 @@ public class MouseClickInputTests
                 new StubOAuthService(), registry, new StubContactService(), config, Store,
                 new StubViewService(), new StubRuleService(), new StubTemplateService(),
                 new StubFeatureGate(),
+                themeService: _themes,
                 flagService: _withManagers ? new StubFlagService() : null,
                 rowLayoutService: _withManagers ? new StubRowLayoutService() : null,
                 watchService: _withManagers ? new StubWatchService() : null);
@@ -2543,6 +2549,15 @@ public class MouseClickInputTests
             {
                 _browserStarts++;
                 if (_browserStart is { } held) await held.Task;
+            };
+            _window.AddHandler(System.Windows.Input.Keyboard.GotKeyboardFocusEvent, new System.Windows.Input.KeyboardFocusChangedEventHandler((_, e) =>
+            {
+                if (ReferenceEquals(e.NewFocus, Body)) _timesSentIntoTheMessage++;
+            }), handledEventsToo: true);
+            _window.MessagePageStarting = async () =>
+            {
+                _pagesStarted++;
+                if (_pageStart is { } held) await held.Task;
             };
             _window.FocusRequestFinished = (request, outcome) =>
             {
@@ -2769,6 +2784,113 @@ public class MouseClickInputTests
 
         /// <summary>The next start goes ahead without waiting.</summary>
         public void LetTheBrowserStart() => On(() => { _browserStart = null; });
+
+        /// <summary>How long the reading pane's browser has to start.</summary>
+        public void LimitTheBrowserStartTo(TimeSpan limit) => On(() => { _window.ReadingPaneStartLimit = limit; });
+
+        private int _pagesStarted;
+        private TaskCompletionSource? _pageStart;
+
+        /// <summary>How many pages the reading pane has begun to show so far, with a browser to show them in.</summary>
+        public int PagesStarted => On(() => _pagesStarted);
+
+        /// <summary>Makes the next message's page wait until <see cref="LetThePageShow"/>. The message itself has loaded then.</summary>
+        public TaskCompletionSource HoldThePage() => On(() =>
+            _pageStart = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+
+        public void LetThePageShow(TaskCompletionSource held) => On(() =>
+        {
+            _pageStart = null;
+            held.TrySetResult();
+        });
+
+        private int _timesSentIntoTheMessage;
+
+        /// <summary>
+        /// How many times the message's control has been given focus so far. A screen reader can say the page's title for each
+        /// (#1515).
+        /// </summary>
+        public int TimesSentIntoTheMessage => On(() => _timesSentIntoTheMessage);
+
+        /// <summary>
+        /// Leaves the page on show unable to do anything for a while. A page that replaces it comes only after that.
+        /// </summary>
+        public void KeepThePageBusyFor(TimeSpan time) => On(() =>
+        {
+            _ = Body.CoreWebView2.ExecuteScriptAsync(FormattableString.Invariant(
+                $"(function(){{const until=Date.now()+{time.TotalMilliseconds:0};while(Date.now()<until);}})()"));
+        });
+
+        /// <summary>
+        /// Ends the process of the reading pane's browser, as a crash does, and waits until the window has put a new
+        /// control in its place.
+        /// </summary>
+        /// <param name="meanwhile">Run on the window's thread as soon as the process has gone.</param>
+        public void CrashTheBrowser(Action? meanwhile = null)
+        {
+            var (ended, id) = On(() => (Body, (int)Body.CoreWebView2.BrowserProcessId));
+            using (var browser = System.Diagnostics.Process.GetProcessById(id))
+            {
+                browser.Kill();
+                Assert.True(browser.WaitForExit(10_000), "setup: the browser did not end.");
+            }
+            if (meanwhile is not null) On(meanwhile);
+            WaitUntil(() => On(() => !ReferenceEquals(Body, ended)), () => "the window still has the control whose browser ended", seconds: 15);
+            Settle();
+        }
+
+        /// <summary>Focus on the window itself, where a control that goes leaves it.</summary>
+        public void PutFocusNowhere()
+        {
+            On(() =>
+            {
+                // Or the window gives focus back to the control it remembers.
+                System.Windows.Input.FocusManager.SetFocusedElement(_window, null);
+                System.Windows.Input.Keyboard.Focus(_window);
+            });
+            Assert.True(FocusedPane == "Nowhere", "setup: focus is on " + FocusedDescription);
+        }
+
+        public void CloseTheMainWindow() => On(() => _window.Close());
+
+        /// <summary>A click on the notification for a new message.</summary>
+        public void ClickTheNotificationFor(MailMessageSummary message) => On(() =>
+        {
+            // One for an account that is not connected yet waits until it is.
+            _vm.MarkAccountConnected(message.AccountId, folders: null, MainViewModel.ServerEvidence.None, "test");
+            _window.HandleNotificationActivation(new NotificationActivation(message.AccountId, message.FolderName, message.MessageId));
+        });
+
+        /// <summary>Changes the theme. The test has to be run with themes.</summary>
+        public void ChangeTheThemeTo(string id) => On(() => _themes!.ApplyTheme(id));
+
+        /// <summary>Every message opened from here on has a picture on the web.</summary>
+        public void PutAPictureInEveryMessage() => On(() =>
+        {
+            Store.SeededDetail = new MailMessageDetail
+            {
+                HtmlBody = "<p>Winter sale.</p><p><img alt='A coat' src='https://pictures.invalid/coat.png'></p>",
+            };
+        });
+
+        /// <summary>Puts an appointment that came with an invitation in the calendar, tomorrow. Before the calendar opens.</summary>
+        public void PutAnInvitationInTheCalendar(MailMessageSummary invitation) => On(() =>
+        {
+            _calendar!.StoredEvents =
+            [
+                new CalendarEvent
+                {
+                    Uid = "lunch",
+                    AccountId = invitation.AccountId,
+                    Summary = "Lunch",
+                    StartTimeTicks = DateTime.UtcNow.AddDays(1).Ticks,
+                    EndTimeTicks = DateTime.UtcNow.AddDays(1).AddHours(1).Ticks,
+                    ResponseStatus = CalendarResponseStatus.Accepted,   // an unanswered one opens a menu
+                    SourceMessageId = invitation.MessageId,
+                    SourceFolder = invitation.FolderName,
+                },
+            ];
+        });
 
         /// <summary>Move to Main Window, in the message window on show.</summary>
         public void MoveTheMessageToTheMainWindow() => On(() =>

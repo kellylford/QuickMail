@@ -100,9 +100,11 @@ public sealed class FocusDirector
     /// Asks for focus to go to <paramref name="target"/>, at once if nothing stands in the way. The result names the
     /// request in later calls, whatever has become of it already.
     /// </summary>
-    public FocusRequest Request(Pane target, FocusRequestKind kind, string reason, FocusWait waitsFor = FocusWait.None)
+    /// <param name="focusIsAlreadyInPage">See <see cref="FocusRequest.FocusIsAlreadyInPage"/>.</param>
+    public FocusRequest Request(Pane target, FocusRequestKind kind, string reason, FocusWait waitsFor = FocusWait.None,
+        bool focusIsAlreadyInPage = false)
     {
-        var request = new FocusRequest(++_lastId, target, kind, reason, waitsFor);
+        var request = new FocusRequest(++_lastId, target, kind, reason, waitsFor) { FocusIsAlreadyInPage = focusIsAlreadyInPage };
         Log($"asked, waits for {waitsFor}", request);
         if (waitsFor == FocusWait.Render) _opening = request.Id;
         Accept(request);
@@ -221,7 +223,8 @@ public sealed class FocusDirector
         _page = _pageShown = _pageEntered = null;
         _opening = null;
         _pageReplaced = false;
-        if (_entering == Pane.Body || _current is { Kind: FocusRequestKind.Move, Target: Pane.Body })
+        if (_entering == Pane.Body || _current is { Kind: FocusRequestKind.Move, Target: Pane.Body }
+                                   || _current is { WaitsFor: FocusWait.Render })
             End(FocusOutcome.Cancelled);
         RunIfReady();
     }
@@ -243,12 +246,25 @@ public sealed class FocusDirector
 
     /// <summary>
     /// The pane did not take focus: it goes to a stand-in. Ignored for an entry that was interrupted. During the call to
-    /// <see cref="IFocusSurface.Enter"/> itself, return <see cref="FocusEntry.Refused"/> instead.
+    /// <see cref="IFocusSurface.Enter"/> itself, return <see cref="FocusEntry.Refused"/> instead. Also for a message that
+    /// has focus but whose page never came: focus stays there, and the entry is made again when a page still on its way
+    /// is ready.
     /// </summary>
     public void EntryFailed(FocusRequest entry)
     {
         if (!IsStillEntering(entry)) return;
         var after = _entering;
+        if (after == Pane.Body && _surface.Where == Pane.Body)
+        {
+            if (_page == _pageShown || _current!.Target != Pane.Body) End(FocusOutcome.Unavailable);
+            else
+            {
+                Interrupt();
+                _current = _current with { WaitsFor = FocusWait.Render, RenderVersion = _page?.Render };
+            }
+            RunIfReady();
+            return;
+        }
         _entering = null;
         EnterFirstOf(_current!, PanesFor(_current!).SkipWhile(p => p != after).Skip(1));
         RunIfReady();
@@ -395,8 +411,16 @@ public sealed class FocusDirector
     /// </summary>
     private bool IsOnItsWay(Pane pane) => pane == Pane.Body && IsMessageOnItsWay;
 
-    /// <summary>No message can take focus yet, but one is loading.</summary>
-    public bool IsMessageOnItsWay => (_opening is not null || _page != _pageShown) && !_surface.IsAvailable(Pane.Body);
+    /// <summary>
+    /// A message is loading and there is nothing to go into yet: no message can take focus, or the one that can is new and
+    /// its page is still blank. One being rendered again can be gone into meanwhile.
+    /// </summary>
+    public bool IsMessageOnItsWay =>
+        _page?.Message != _pageShown?.Message
+        || ((_opening is not null || _page != _pageShown) && !_surface.IsAvailable(Pane.Body));
+
+    /// <summary>A request to go to <paramref name="pane"/> is waiting or being entered.</summary>
+    public bool IsGoingTo(Pane pane) => _current?.Target == pane;
 
     /// <summary>
     /// Focus has just been put back for <paramref name="target"/>, and nothing has happened since: a second Return

@@ -73,7 +73,14 @@ public enum FocusOutcome
 /// <param name="Attempt">Tells an entry from an earlier one of the same request that was interrupted.</param>
 public sealed record FocusRequest(
     int Id, Pane Target, FocusRequestKind Kind, string Reason, FocusWait WaitsFor,
-    int? RenderVersion = null, int Attempt = 0);
+    int? RenderVersion = null, int Attempt = 0)
+{
+    /// <summary>
+    /// Whoever asked has seen focus go back into the message's page already, and only its text is left to go to. Sent in
+    /// again first, a screen reader hears the page arrive twice (#1515).
+    /// </summary>
+    public bool FocusIsAlreadyInPage { get; init; }
+}
 
 /// <summary>
 /// A window, as its <see cref="FocusDirector"/> sees it: where focus is, what can take it, and how to put it there.

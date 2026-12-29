@@ -98,8 +98,7 @@ public class MessageBodyFocusTests
     /// <summary>
     /// One loop per render (F6 during an open must not start a second that announces again), always
     /// released in a finally, and the loop stops when the user moves focus away; after it, the host
-    /// step and the announcement only when <c>ShouldFinish</c> says so. In the main window the director sees to all but
-    /// the last, and its own tests cover it.
+    /// step and the announcement only when <c>ShouldFinish</c> says so.
     /// </summary>
     [Fact]
     public void OpenLoop_IsGatedAndFinishesOnlyWhenItShould()
@@ -116,17 +115,43 @@ public class MessageBodyFocusTests
     }
 
     /// <summary>
+    /// The same in the main window, where the director says whether the entry still stands (#975): the loop stops when
+    /// focus leaves the page, the entry goes on or a newer page comes; the last step waits for <c>ShouldFinish</c>; and
+    /// the director is always told how it ended, or it holds every later request behind this one.
+    /// </summary>
+    [Fact]
+    public void TheMainWindowsOpenLoopIsGatedAndAlwaysReportsItsEnd()
+    {
+        var body = Method(View("MainWindow.Focus.cs"), "private async Task EnterThePageFromItsStartAsync(");
+
+        var last = body.IndexOf("finally { FinishEntry(entry, Pane.Body, reached); }", StringComparison.Ordinal);
+        Assert.True(last >= 0, "The end of the loop is not always reported.");
+        var finish = body.IndexOf("if (GoesOn() && MessageOpenFocusPolicy.ShouldFinish(result, MessageBodyHoldsFocus)) FocusMessageBodyHost();", StringComparison.Ordinal);
+        Assert.True(finish >= 0 && finish < last, "The last step is not gated.");
+        Assert.Contains("MessageBodyFocus.FocusUntilReadyAsync(Dispatcher, GoesOn,", body);
+        Assert.Contains("if (sendFocusIn && GoesOn()) FocusMessageBodyHost();", body);
+
+        var goesOn = body[body.IndexOf("bool GoesOn() =>", StringComparison.Ordinal)..];
+        foreach (var condition in new[]
+                 {
+                     "IsActive", "_focus.IsStillEntering(entry)", "renderVersion == _messageBodyRenderVersion",
+                     "_vm.IsMessageOpen", "MessageBodyHoldsFocus",
+                 })
+            Assert.Contains(condition, goesOn);
+    }
+
+    /// <summary>
     /// The tab list, closed over a message it was opened from, has put focus back in the page already. Sent in again,
-    /// JAWS said the page's title twice (#1515). Checked in the source: focus is put back only in an active window,
-    /// which these tests do not have. The last step stays for every caller, or focus is left on the first text (#786).
+    /// JAWS said the page's title twice (#1515). TabCloseInputTests checks it with a real window. The last step stays
+    /// for every caller, or focus is left on the first text (#786).
     /// </summary>
     [Fact]
     public void TheTabListDoesNotSendFocusIntoThePageTwice()
     {
-        Assert.Contains("FocusRequestKind.Move, TabListClosed);", Method(View("MainWindow.xaml.cs"), "private void OpenTabList("));
+        Assert.Contains("focusIsAlreadyInPage: true);", Method(View("MainWindow.xaml.cs"), "private void OpenTabList("));
 
         var body = Method(View("MainWindow.Focus.cs"), "private async Task EnterThePageFromItsStartAsync(");
-        Assert.Contains("var sendFocusIn = !(entry.Reason == TabListClosed && IsMessageBodyFocused);", body);
+        Assert.Contains("var sendFocusIn = !(entry.FocusIsAlreadyInPage && IsMessageBodyFocused);", body);
         var finish = body[body.IndexOf("MessageOpenFocusPolicy.ShouldFinish(result, MessageBodyHoldsFocus)", StringComparison.Ordinal)..];
         Assert.Contains("FocusMessageBodyHost();", finish);
         Assert.DoesNotContain("sendFocusIn", finish);

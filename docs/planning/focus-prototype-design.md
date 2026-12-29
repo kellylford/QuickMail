@@ -136,7 +136,7 @@ Opening asks for `Request(Body, Move, reason, FocusWait.Render)`. `RenderStarted
 - `sameMessage: false` for the page of a message being opened. It goes to whichever Move to the message is waiting for one, so the window doesn't have to say which request it is for.
 - `sameMessage: true` when the message in the latest page is rendered again, for a change of theme or Load Pictures. A message still being fetched goes on waiting.
 
-**Ctrl+4 while a message loads** is a plain `Request(Body, Move, reason)`. The key has ended the open, and the new request waits for the page by itself. With another message still on show, it enters that one, and then the new one when it is ready.
+**Ctrl+4 while a message loads** is a plain `Request(Body, Move, reason)`. The key has ended the open, and the new request waits for the page by itself. It waits even when the message before it is still on show in the page: going there would count as arriving, and the new page would then come with focus on nothing in it. Pressed in a menu, it closes the menu, and focus goes back to where the user was until the message comes.
 
 Every way out of a render must then report one of these:
 
@@ -144,7 +144,8 @@ Every way out of a render must then report one of these:
 |---|---|
 | Navigation completed, or the 4-second limit passed | `RenderReady(version)` |
 | A newer render took over (MW:5114, 5130) | Nothing more. The newer one's `RenderStarted` covers it, and it has to be called |
-| The browser could not start, or building or navigating threw | `RenderFailed(version)` |
+| The browser could not start, or not within 30 seconds, or building or navigating threw | `RenderFailed(version)` |
+| The browser ended while a message was on show | `RenderFailed` for the page on show |
 | The message closed (`CloseReadingPane`, MW:5544) | `PageClosed()`, after the message is unavailable and before asking for the list. The window always asks for the list next, on the right row: the director doesn't do it |
 | No render started: the load failed | `Cancel(the open's request)`, even if the user has moved on since. Something else may be waiting for the same message |
 
@@ -154,7 +155,11 @@ In the main window every render goes through one method, `RenderMessageAsync`, w
 - **A tab dropped while its message was loading** needs its own `PageClosed`: no message was open, so nothing changes to tell by.
 - **After a tab's message is shown, ask for a Repair.** It covers the list, so it can have taken the place focus was in after the user moved on.
 - **A new page ends a Return into the old one** through `RenderStarted` and `PageClosed`. `NavigationStarting` no longer does.
-- **Waiting for the browser is part of the render.** `RenderStarted` comes before the wait, so F6 and Ctrl+4 wait for the message too. After a start that failed, F6 passes the message by, and Ctrl+4 or opening a message tries again.
+- **Waiting for the browser is part of the render.** `RenderStarted` comes before the wait, so Ctrl+4 waits for the message too. After a start that failed, Ctrl+4 or opening a message tries again.
+- **F6 passes by a message that is on its way** or could not be shown. Waiting for it, F6 left focus where it was, and every press after it came to the message again.
+- **The browser has 30 seconds to start.** That is a limit on failure: nothing waits it out when the browser starts. One that is only late is used by the next open or Ctrl+4.
+- **A browser that ends takes its control with it.** The window puts a new control in its place, and the next open or Ctrl+4 starts a browser in that. With a message on show, focus that was in it goes to a stand-in, and the user is told.
+- **An entry whose page never came has not landed.** It stays where it is, and is made again when the page is ready.
 - **Focus on something hidden is nowhere.** WPF leaves it on a covered row for a moment, and a Repair made then found it "in the list".
 - **The tab list is a window, but not a way out of this one.** A message chosen in it can still be loading when it closes, so its opening does not drop a pending Move. No other window of QuickMail's does either.
 
@@ -241,13 +246,14 @@ The announcement system doesn't change. The prototype must say less than build 5
 | "No message is open." (Ctrl+4) | Result | The same |
 | Main window load failure (VM:7015): existing text, Status becomes Result | Result | Why nothing opened, with Status turned off |
 | Message window load failure (MsgW:611): new. Focus goes to Subject | Result | That the window is empty because of an error |
-| "The message can't be shown. QuickMail could not start its browser.": new | Result | Why the message has no text. Until now it was blank |
+| "The message can't be shown. QuickMail could not start its browser.": new. Also when the browser ends with a message on show | Result | Why the message has no text. Until now it was blank |
+| A load that timed out: the failure text above, where nothing was said | Result | Why nothing opened |
 
 **Removed:**
 
 - "Message body. {subject}" (MW:5196, MsgW:893).
 - "Press Escape to return to message list." (MW:5197).
-- "Message loaded." becomes Silent (VM:7001). The text stays in the status bar.
+- "Message loaded." becomes Silent (VM:7001). The text stays in the status bar. It is still said, as Status, when a message arrives and focus isn't going into it, because the user has gone somewhere else since. Nothing else would tell them.
 - "Status bar: …" (MW:5808).
 - "Opened tab: …" (VM:1869). The message getting focus covers it.
 
@@ -289,10 +295,11 @@ Principles 1 to 5 apply to everything the prototype routes.
 - 4, 6, 10, 13 to 16, 18, 21, 23, 26, 28 and 29.
 - 11 mostly disappears, because Ctrl+number no longer picks tabs.
 - 22 in part.
+- 2. The invitation behind a calendar event opens as any message does, by the setting for opening messages.
 
 **Waiting:**
 
-- 2 (calendar message), 5, 7, 8, 9, 17, 19, 20, 24, 27, the document findings, and all dialog findings.
+- 5, 7, 8, 9, 17, 19, 20, 24, 27, the document findings, and all dialog findings.
 - 24 matters if Report a Bug is used from a message during the trial.
 - Shift+F10 (#1240).
 
@@ -303,6 +310,7 @@ These points were open in the rules or conflicted with something, and are settle
 - **Escape in the message list leaves an open message open.** It closes the message only from the message, its header fields or its attachments. In the search box it clears the search.
 - **Escape elsewhere now reaches Close Search Results and Close Contact Mail Results** (MW:1737, 1763), even with a message open. That fits "one step back", but it is new.
 - **In Tab mode, Escape from the message shows the list and keeps the tab.** It is a documented exception to rule 4. So does Escape while the tab's message is loading, from the list or from nowhere, and the load is dropped.
+- **In Reading pane mode, Escape while a message loads drops it** in the same way, and focus stays in the list. In the calendar that comes before Escape's own step to the folder tree. With nothing loading, Escape there is as it was.
 - **Ctrl+3 in Tab mode** shows the list and keeps the tab.
 - **Ctrl+4 while already in the message** does nothing, silently. Entering again would send some screen readers to the top.
 - **Ctrl+number stays out of message windows.**

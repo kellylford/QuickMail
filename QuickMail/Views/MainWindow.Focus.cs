@@ -96,11 +96,10 @@ public partial class MainWindow : IFocusSurface
         SearchActive: _vm.IsSearchActive,
         TabStripShown: _vm.ShowTabStrip,
         MessageOpen: _vm.IsMessageOpen,
-        BodyReady: _webViewReady).IsAvailable(pane);
+        BodyReady: _webViewReady && !IsOpenMessageNotShown).IsAvailable(pane);
 
-    /// <summary>As well as the panes there are, a message whose browser is still starting: going to it waits for that.</summary>
-    private bool CanGoTo(Pane pane) =>
-        IsPaneAvailable(pane) || (pane == Pane.Body && _vm.IsMessageOpen && _focus.IsMessageOnItsWay);
+    /// <summary>As well as the panes there are, a message that is on its way: going to it waits for that.</summary>
+    private bool CanGoTo(Pane pane) => IsPaneAvailable(pane) || (pane == Pane.Body && _focus.IsMessageOnItsWay);
 
     private ButtonBase? FirstToolbarStop() =>
         MainToolbar.Items.OfType<ButtonBase>().FirstOrDefault(b => b is { IsVisible: true, IsEnabled: true, Focusable: true });
@@ -144,12 +143,14 @@ public partial class MainWindow : IFocusSurface
     /// Reports how an entry that took more than one turn ended. One that lost focus to something else, or to another
     /// window, has not failed: the user is somewhere, and a stand-in would take them away from it.
     /// </summary>
-    private void FinishEntry(FocusRequest entry, Pane pane)
+    /// <param name="reached">False when what was to be entered never came, though its pane has focus.</param>
+    private void FinishEntry(FocusRequest entry, Pane pane, bool reached = true)
     {
         if (!_focus.IsStillEntering(entry)) return;
         var now = FocusedPane;
-        if (now == pane) _focus.EntryLanded(entry);
-        else if (IsActive && now == Pane.Nowhere && Keyboard.FocusedElement is null or Window) _focus.EntryFailed(entry);
+        if (now == pane && reached) _focus.EntryLanded(entry);
+        else if (IsActive && (now == pane || (now == Pane.Nowhere && Keyboard.FocusedElement is null or Window)))
+            _focus.EntryFailed(entry);
         else _focus.UserMoved();
     }
 
@@ -197,9 +198,6 @@ public partial class MainWindow : IFocusSurface
         return FocusEntry.Arriving;
     }
 
-    /// <summary>The reason given when the tab list has closed over a message, which is gone into differently.</summary>
-    private const string TabListClosed = "the tab list has closed";
-
     /// <summary>
     /// Gives the page the keyboard at once, so that a second F6 goes on from the message, and puts focus on its first text
     /// when it is ready (see <see cref="MessageOpenFocusPolicy"/>). Nothing is announced: the page has focus, and a screen
@@ -209,7 +207,8 @@ public partial class MainWindow : IFocusSurface
     {
         // The tab list, closed over a message, has put focus back in the page already. Sent in again first, a screen
         // reader hears the page arrive twice (#1515). A second attempt sends it in: the first found it was not there.
-        var sendFocusIn = !(entry.Reason == TabListClosed && IsMessageBodyFocused);
+        var sendFocusIn = !(entry.FocusIsAlreadyInPage && IsMessageBodyFocused);
+        var reached = false;
         try
         {
             if (sendFocusIn)
@@ -226,6 +225,7 @@ public partial class MainWindow : IFocusSurface
                     sendFocusIn = true;
                 },
                 ExecuteInMessageBodyAsync, RenderToken(renderVersion), "Reading pane");
+            reached = result != FocusScriptResult.Stale;   // the page on show was never this one
             await Dispatcher.InvokeAsync(() =>
             {
                 // Not into another message's page. From the first text to the whole message, which Ctrl+A needs.
@@ -236,7 +236,7 @@ public partial class MainWindow : IFocusSurface
         {
             LogService.Log("EnterThePageFromItsStart", ex);
         }
-        finally { FinishEntry(entry, Pane.Body); }
+        finally { FinishEntry(entry, Pane.Body, reached); }
 
         bool GoesOn() => IsActive && _focus.IsStillEntering(entry) && renderVersion == _messageBodyRenderVersion
                          && _vm.IsMessageOpen && MessageBodyHoldsFocus;
@@ -262,14 +262,16 @@ public partial class MainWindow : IFocusSurface
     {
         // The load closes the message on show as it starts, which ends every request for it. So it goes first.
         var load = _vm.SelectMessageCommand.ExecuteAsync(summary);
+        var loadVersion = _vm.MessageLoadVersion;
         var open = _focus.Request(Pane.Body, FocusRequestKind.Move, "open a message", FocusWait.Render);
         var shown = false;
         try
         {
             await load;
-            // Another message may have been opened while this one loaded, and shows itself.
-            if (_vm.IsMessageOpen && _vm.MessageDetail is { } detail && _vm.OpenMessage?.MessageId == summary.MessageId)
-                shown = await RenderMessageAsync(detail, sameMessage: false);
+            // A message opened while this one loaded shows itself, and it can be the same one.
+            if (loadVersion == _vm.MessageLoadVersion && ReferenceEquals(_vm.OpenMessage, summary)
+                && _vm.IsMessageOpen && _vm.MessageDetail is { } detail)
+                shown = await RenderMessageAsync(detail, sameMessage: false, afterReady: SayMessageLoadedIfNotGoingToIt);
         }
         finally
         {
@@ -282,7 +284,7 @@ public partial class MainWindow : IFocusSurface
     {
         var open = _focus.Request(Pane.Body, FocusRequestKind.Move, "go to a message with no page", FocusWait.Render);
         var shown = false;
-        try { shown = await RenderMessageAsync(detail, sameMessage: false); }
+        try { shown = await RenderMessageAsync(detail, sameMessage: false, afterReady: SayMessageLoadedIfNotGoingToIt); }
         finally
         {
             if (!shown) _focus.Cancel(open);
@@ -290,28 +292,53 @@ public partial class MainWindow : IFocusSurface
     }
 
     /// <summary>
+    /// A message has arrived and focus is not going into it, because the user has gone somewhere since asking for it.
+    /// Nothing else would tell them. Otherwise the message is read, and this says nothing.
+    /// </summary>
+    private void SayMessageLoadedIfNotGoingToIt()
+    {
+        if (FocusedPane != Pane.Body && !_focus.IsGoingTo(Pane.Body))
+            AccessibilityHelper.Announce(this, MainViewModel.MessageLoadedStatus, category: AnnouncementCategory.Status);
+    }
+
+    /// <summary>The message whose page could not be shown, which has been said. Going to it tries again.</summary>
+    private MailMessageDetail? _notShown;
+
+    private bool IsOpenMessageNotShown => _notShown is not null && ReferenceEquals(_notShown, _vm.MessageDetail);
+
+    /// <summary>For tests: runs once a page's browser is ready, before the page is built.</summary>
+    internal Func<Task>? MessagePageStarting { get; set; }
+
+    /// <summary>
     /// Shows a message in the reading pane, and reports its page to the director, which decides whether focus goes into it.
     /// </summary>
     /// <param name="sameMessage">The message on show is rendered again, for a change of theme or its pictures.</param>
     /// <param name="beforeReady">Called when the page has loaded, before focus can go into it.</param>
+    /// <param name="afterReady">Called when the page has loaded and the director has begun going into it, if it will.</param>
     /// <returns>False when nothing was rendered, as there is no browser. True also when a later page took over.</returns>
-    private async Task<bool> RenderMessageAsync(MailMessageDetail detail, bool sameMessage, Action? beforeReady = null)
+    private async Task<bool> RenderMessageAsync(MailMessageDetail detail, bool sameMessage, Action? beforeReady = null,
+        Action? afterReady = null)
     {
         ReleaseLinkMenuClaim();
-        // The browser could not start, and that has been said. A change of theme is no reason to try again.
-        if (sameMessage && _readingPaneStart is not { IsCompleted: false } && !_webViewReady) return false;
+        // It could not be shown, and that has been said. A change of theme is no reason to try again.
+        if (sameMessage && ReferenceEquals(_notShown, detail)) return false;
 
+        _notShown = null;
         var renderVersion = Interlocked.Increment(ref _messageBodyRenderVersion);
         _focus.RenderStarted(renderVersion, sameMessage);
         try
         {
-            var hasBrowser = await StartReadingPaneAsync();
+            var hasBrowser = await HasReadingPaneStartedAsync();
             if (IsOver()) return true;
             if (!hasBrowser)
             {
-                _focus.RenderFailed(renderVersion);
-                SayWhyNoMessage("The message can't be shown. QuickMail could not start its browser.");
+                ReportNotShown(detail, renderVersion);
                 return false;
+            }
+            if (MessagePageStarting is { } starting)
+            {
+                await starting();
+                if (IsOver()) return true;
             }
 
             var opened = System.Diagnostics.Stopwatch.StartNew();
@@ -335,15 +362,25 @@ public partial class MainWindow : IFocusSurface
         }
         catch
         {
+            if (!IsOver()) _notShown = detail;
             _focus.RenderFailed(renderVersion);
             throw;
         }
         beforeReady?.Invoke();
         _focus.RenderReady(renderVersion);
+        afterReady?.Invoke();
         return true;
 
         // A newer page, or the message closing, has been reported in this one's place.
         bool IsOver() => renderVersion != _messageBodyRenderVersion || !_vm.IsMessageOpen;
+    }
+
+    /// <summary>There is no browser to show the message in. Focus that was going to it goes elsewhere, and the user is told.</summary>
+    private void ReportNotShown(MailMessageDetail detail, int renderVersion)
+    {
+        _notShown = detail;
+        _focus.RenderFailed(renderVersion);
+        SayWhyNoMessage("The message can't be shown. QuickMail could not start its browser.");
     }
 
     /// <summary>The Return into the page whose script has not finished yet.</summary>
@@ -408,12 +445,17 @@ public partial class MainWindow : IFocusSurface
         _focus.Request(pane, FocusRequestKind.Move, reason);
     }
 
-    /// <summary>F6 and Shift+F6. From a menu they go on from where the user was before it.</summary>
+    /// <summary>
+    /// F6 and Shift+F6. From a menu they go on from where the user was before it. They pass over a message that is on its
+    /// way: waiting for it would leave focus where it was, and the next press would come to the message again.
+    /// </summary>
     /// <param name="pressedIn">Where the key was pressed, for one the page relays. Null for where focus is.</param>
     private void GoToNextPane(bool forward, Pane? pressedIn = null)
     {
         var from = pressedIn ?? (IsFocusInAMenu ? _paneBeforeBar ?? Pane.Nowhere : FocusedPane);
-        GoToPane(FocusRing.Next(from, CanGoTo, forward), forward ? "F6" : "Shift+F6");
+        GoToPane(FocusRing.Next(from, IsAStop, forward), forward ? "F6" : "Shift+F6");
+
+        bool IsAStop(Pane pane) => IsPaneAvailable(pane) && !(pane == Pane.Body && _focus.IsMessageOnItsWay);
     }
 
     private void FocusAccountList() => GoToPane(Pane.Accounts, "go to the accounts");
@@ -431,16 +473,37 @@ public partial class MainWindow : IFocusSurface
     private void FocusStatusBar() => GoToPane(Pane.StatusBar, "go to the status bar");
 
     /// <summary>
-    /// Ctrl+4. From inside the message it does nothing: going in again would lose the user's place. While a message loads
-    /// it goes there when it has. When its browser could not start, this tries again.
+    /// Ctrl+4. From inside the message it does nothing: going in again would lose the user's place. While a message is on
+    /// its way it goes there when it has come. When its page could not be shown, this tries again.
     /// </summary>
     private void FocusMessage()
     {
         if (_vm.IsMessageOpen && !CanGoTo(Pane.Body) && _vm.MessageDetail is { } detail)
+        {
+            LeaveMenuToWaitForTheMessage();
             ShowOpenMessageAsync(detail).LogFaults("show the open message");
-        else if (_vm.IsMessageOpen) GoToPane(Pane.Body, "go to the message");
-        else if (_focus.IsMessageOnItsWay) _focus.Request(Pane.Body, FocusRequestKind.Move, "go to the message");
+        }
+        else if (CanGoTo(Pane.Body))
+        {
+            if (_focus.IsMessageOnItsWay) LeaveMenuToWaitForTheMessage();
+            GoToPane(Pane.Body, "go to the message");
+        }
         else AccessibilityHelper.Announce(this, "No message is open.", interrupt: true, category: AnnouncementCategory.Result);
+    }
+
+    /// <summary>
+    /// An open menu closes as focus leaves it, and the message can't take focus yet. Until it can, focus goes back to where
+    /// the user was before the menu, or to the nearest thing to it when that was the message before this one.
+    /// </summary>
+    private void LeaveMenuToWaitForTheMessage()
+    {
+        if (!IsFocusInAMenu) return;
+        Pane[] places = [_paneBeforeBar ?? Pane.List, Pane.List, Pane.Header, Pane.Toolbar];
+        var place = places.FirstOrDefault(p => p != Pane.Body && IsPaneAvailable(p));
+        _menu = null;
+        _paneBeforeBar = null;
+        _focus.UserMoved();
+        _focus.Request(place, FocusRequestKind.Return, "left a menu to wait for the message");
     }
 
     /// <summary>
@@ -707,8 +770,14 @@ public partial class MainWindow : IFocusSurface
     private bool LeaveMessage(Pane? pressedIn = null)
     {
         var fillsTab = _vm.MessageOpenMode == MessageOpenMode.Tab && _vm.ActiveTab is MessageTabViewModel;
-        switch (EscapeRule.Decide(pressedIn ?? FocusedPane, _vm.IsMessageOpen, fillsTab))
+        switch (EscapeRule.Decide(pressedIn ?? FocusedPane, _vm.IsMessageOpen, fillsTab, _vm.IsLoadingMessage))
         {
+            case EscapeAction.DropLoad:
+                _vm.DropMessageLoad();
+                _vm.LeaveTabOpen();
+                _focus.PageClosed();   // no change to tell by: no message was open yet
+                GoToMessageList("Escape");
+                return true;
             case EscapeAction.CloseMessage:
                 CloseReadingPane();
                 return true;

@@ -332,14 +332,13 @@ public class FocusDirectorTests : FocusDirectorHarness
         Assert.Equal([Pane.Body], Window.Entered);
     }
 
-    /// <summary>F6 into a page that is still loading waits there for it, and is not sent in again when it is ready.</summary>
+    /// <summary>F6 into a message being rendered again waits there for its page, and is not sent in again when it is ready.</summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void APageEnteredWhileItLoadsIsEnteredOnce(bool readyFirst)
     {
-        Window.BodyArrivesLater = true;
-        Window.WhereWhileArriving = Pane.Body;
+        ReadThenGoToTheList();
         StartPageAgain(3);
         var f6 = Director.Request(Pane.Body, Move, "F6");
         Assert.Equal(3, Window.EnteredFor[^1].RenderVersion);
@@ -348,7 +347,94 @@ public class FocusDirectorTests : FocusDirectorHarness
         if (!readyFirst) Director.RenderReady(3);
         Director.WindowActivated();
         Assert.Equal(Entered, OutcomeOf(f6));
+        Assert.Equal([Pane.Body, Pane.Body], Window.Entered);
+    }
+
+    /// <summary>Ctrl+4 once a message has loaded and before its page has. Going in then would be into a blank page, and
+    /// would stand for the real entry.</summary>
+    [Theory]
+    [InlineData(Move)]
+    [InlineData(Return)]
+    public void ANewMessageIsNotEnteredBeforeItsPageIsReady(FocusRequestKind kind)
+    {
+        Open(1);
+        Director.UserPressedKey();
+        var key = Director.Request(Pane.Body, kind, "Ctrl+4");
+        Assert.True(Director.IsMessageOnItsWay);
+        Assert.Empty(Window.Entered);
+
+        Director.RenderReady(1);
+        Assert.False(Director.IsMessageOnItsWay);
+        Assert.Equal(Entered, OutcomeOf(key));
+        Assert.Equal(1, Assert.Single(Window.EnteredFor).RenderVersion);
+    }
+
+    /// <summary>A message rendered again is entered at once. If its page is slower than the entry waits, the entry has not
+    /// landed, and the page is entered when it is ready.</summary>
+    [Theory]
+    [InlineData(Move)]
+    [InlineData(Return)]
+    public void AnEntryThatGaveUpBeforeItsPageWasReadyIsMadeAgainWhenItIs(FocusRequestKind kind)
+    {
+        ReadThenGoToTheList();
+        StartPageAgain(2);
+        var request = Director.Request(Pane.Body, kind, "back");
+        Director.EntryFailed(Window.EnteredFor[^1]);
+        Director.WindowActivated();
+        Assert.Null(OutcomeOf(request));
+        Assert.Equal(2, Window.Entered.Count);
+
+        Director.RenderReady(2);
+        Assert.Equal(3, Window.Entered.Count);
+        Assert.Equal(2, Window.EnteredFor[^1].RenderVersion);
+        Land();
+        Assert.Equal(Entered, OutcomeOf(request));
+    }
+
+    [Theory]
+    [InlineData(Move)]
+    [InlineData(Return)]
+    public void AnEntryWaitingForItsPageEndsWhenTheMessageCloses(FocusRequestKind kind)
+    {
+        ReadThenGoToTheList();
+        StartPageAgain(2);
+        var request = Director.Request(Pane.Body, kind, "back");
+        Director.EntryFailed(Window.EnteredFor[^1]);
+        Window.Showing.Remove(Pane.Body);
+        Director.PageClosed();
+        Assert.Equal(Cancelled, OutcomeOf(request));
+    }
+
+    /// <summary>The page has had as long as it gets, and still shows nothing. Focus is in it, and stays, but it has not
+    /// been read: going to it again starts from its top.</summary>
+    [Theory]
+    [InlineData(Move)]
+    [InlineData(Return)]
+    public void AnEntryThatGaveUpInAReadyPageLeavesFocusThereAndThePageNew(FocusRequestKind kind)
+    {
+        Window.BodyArrivesLater = true;
+        Window.WhereWhileArriving = Pane.Body;
+        Open(1);
+        Director.UserPressedKey();
+        Director.RenderReady(1);
+        var request = Director.Request(Pane.Body, kind, "back");
+        Director.EntryFailed(Window.EnteredFor[^1]);
+        Assert.Equal(Unavailable, OutcomeOf(request));
         Assert.Equal([Pane.Body], Window.Entered);
+
+        Director.Request(Pane.Body, Move, "Ctrl+4");
+        Assert.Equal([1, 1], Window.EnteredFor.Select(r => r.RenderVersion));
+    }
+
+    /// <summary>The message has been read, focus is in the list, and the page takes several turns from here on.</summary>
+    private void ReadThenGoToTheList()
+    {
+        Open(1);
+        Director.RenderReady(1);
+        Director.UserPressedKey();
+        Window.Where = Pane.List;
+        Window.BodyArrivesLater = true;
+        Window.WhereWhileArriving = Pane.Body;
     }
 
     /// <summary>The page being entered is replaced: the entry starts again, on the new one.</summary>
@@ -834,7 +920,7 @@ public class FocusDirectorTests : FocusDirectorHarness
     public void ACommandThatOpensAMessageAndFailsGivesTheReturnBack()
     {
         var back = OpenOverlay(Pane.Body, "palette");
-        var open = Open();
+        var open = Director.Request(Pane.Body, Move, "open", FocusWait.Render);
         CloseOverlay(back);
         Assert.Empty(Window.Entered);
         Director.Cancel(open);

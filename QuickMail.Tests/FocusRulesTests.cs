@@ -144,7 +144,21 @@ public class FocusRulesTests
                              Pane.Nowhere or Pane.List => EscapeAction.ShowListKeepTab,
                              _ => EscapeAction.NotOurs,
                          },
-                         EscapeRule.Decide(where, messageOpen: false, fillsTab: true));
+                         EscapeRule.Decide(where, messageOpen: false, fillsTab: true, loading: true));
+    }
+
+    /// <summary>The same in the reading pane, where there is no tab to go back from.</summary>
+    [Fact]
+    public void WhileAMessageLoadsEscapeFromTheListOrNowhereDropsIt()
+    {
+        foreach (var where in Enum.GetValues<Pane>())
+            Assert.Equal(where switch
+                         {
+                             Pane.Search => EscapeAction.ClearSearch,
+                             Pane.Nowhere or Pane.List => EscapeAction.DropLoad,
+                             _ => EscapeAction.NotOurs,
+                         },
+                         EscapeRule.Decide(where, messageOpen: false, fillsTab: false, loading: true));
     }
 
     // ── The user's own moves ────────────────────────────────────────────────
