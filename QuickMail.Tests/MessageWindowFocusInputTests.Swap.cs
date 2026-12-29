@@ -122,6 +122,9 @@ public partial class MessageWindowFocusInputTests
     public void ACommandQueuedAsTheNextMessageComesActsOnTheOneOnShow(DispatcherPriority queuedAt) => MouseClickInputTests.Run(app =>
     {
         Open(app, 1);
+        // A load asked for by a key in the page goes on at that key's own priority, behind what is queued. One asked for
+        // here goes ahead.
+        GoTo(app, "Header");
         var shown = Selected(app);
         var loading = AskForTheNext(app);
 
@@ -390,7 +393,8 @@ public partial class MessageWindowFocusInputTests
             using var process = Process.GetProcessById((int)BodyOf(w).CoreWebView2.BrowserProcessId);
             process.Kill();
             Assert.True(process.WaitForExit(10_000), "setup: the browser did not end.");
-            return Task.CompletedTask;
+            // What using it then throws, before the browser has said that it ended.
+            return Task.FromException(new InvalidOperationException("the browser has gone"));
         });
 
         OsInput.PressAltKey(OsInput.VK_RIGHT);
