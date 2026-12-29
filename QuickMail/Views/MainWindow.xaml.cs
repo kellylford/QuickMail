@@ -459,7 +459,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // (FolderList_GotKeyboardFocus, #1273).
         // Empty Trash goes by the folder tree's selection from the key, the menu, the toolbar and the
         // palette alike, when the tree is where the user was (#1278).
-        vm.FolderTreePlaceRequested = () => (_origin.Current == FocusPlace.FolderTree, FolderList.SelectedItem as FolderTreeNode);
+        vm.FolderTreePlaceRequested = () => (_origin.Current?.Pane == Pane.Folders, FolderList.SelectedItem as FolderTreeNode);
         vm.InformationRequested = (message, title) =>
             SafeModal.MessageBox(SafeModal.OwnerFor(this), message, title, MessageBoxButton.OK, MessageBoxImage.Warning);
         // Win32 file dialogs are View-layer (CLAUDE.md MVVM rules); the VM requests a
@@ -547,6 +547,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             if (e.PropertyName == nameof(MainViewModel.IsMessageOpen) && !_vm.IsMessageOpen)
             {
                 _origin.MessageClosed();
+                _covered = null;
                 _focus.PageClosed();
             }
             if (e.PropertyName == nameof(MainViewModel.IsMessageOpen) && !_vm.IsMessageOpen && _webViewReady)
@@ -2209,7 +2210,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (Enum.TryParse<Key>(char.IsDigit(letter) ? "D" + letter : letter.ToString().ToUpperInvariant(), out var key)
             && _registry.FindByGesture(key, ModifierKeys.Alt) is { } command)
         {
-            _origin.Run(FocusPlace.MessageBody, command.Execute);
+            _origin.Run(new UsersPlace(Pane.Body), command.Execute);
             return;
         }
         _menuEnteredFromBody = _vm.IsMessageOpen;
@@ -2587,7 +2588,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (e.OriginalSource is TextBoxBase { IsReadOnly: false } && TextBoxKeys.Uses(key, modifiers)) return;
 
         // ── Registry-based action commands ───────────────────────────────────────
-        var place = ReferenceEquals(e.OriginalSource, MessageBody) ? FocusPlace.MessageBody : PlaceNow();
+        var place = ReferenceEquals(e.OriginalSource, MessageBody) ? new UsersPlace(Pane.Body) : PlaceNow();
         // Which command it is, whether it is available and what it acts on are all answered from the same place.
         _origin.Run(place, () =>
         {
@@ -2619,9 +2620,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     }
 
     /// <param name="from">Where the user was, when that isn't where focus is now: chosen from a menu.</param>
-    private void OpenCommandPalette(FocusPlace? from = null)
+    private void OpenCommandPalette(UsersPlace? from = null)
     {
         var place = from ?? PlaceNow();
+        // What is there now, as a message can arrive while the palette is open.
+        place = place with { Target = place.Target ?? TargetFrom(place.Pane) };
         // Remember what had focus so it can be restored. Inside the message body WPF reports nothing focused
         // (#672), so note that separately: otherwise closing a palette opened while reading (#676) dropped
         // the user on the message list.
@@ -2827,12 +2830,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Before the body flag below moves on: it says whether the body is where focus is coming from. Leaving is
         // noted as well as landing: the browser can take focus with no report of it here, and WPF can lose track.
         NoteWhereTheUserIs(e.OldFocus);
-        if (IsInMenuOrToolbar(e.NewFocus)) _origin.EnteredBar(IsInListContextMenu(e.NewFocus) ? FocusPlace.Elsewhere : ComingFrom(e.OldFocus));
-        else LeaveBar();
+        if (!IsInMenuOrToolbar(e.NewFocus)) LeaveBar();
         var giveFocusBack = NoteMenusAndTheToolbar(e.OldFocus, e.NewFocus);
         _messageBodyHasFocus = MessageBodyFocusFlag.AfterWpfFocus(e.NewFocus, MessageBody);
         NoteWhereTheUserIs(e.NewFocus);
-        _focus.FocusChanged(FocusedPane);
+        var pane = FocusedPane;
+        if (pane is not (Pane.Nowhere or Pane.Toolbar or Pane.StatusBar)) _covered = null;
+        _focus.FocusChanged(pane);
         // Last: giving the message focus comes back through here.
         giveFocusBack?.Invoke();
     }
@@ -2842,7 +2846,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (!IsMessageBodyFocused
             && (focused is null || ReferenceEquals(focused, this) || IsInMenuOrToolbar(focused) || IsInStatusBar(focused))) return;
-        _origin.WasIn(PlaceOf(focused));
+        _origin.WasIn(IsMessageBodyFocused ? Pane.Body : PaneOf(focused));
     }
 
     private bool IsInStatusBar(object? focused) =>
@@ -2856,32 +2860,19 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             Dispatcher.InvokeAsync(() => _origin.Forget(visit), DispatcherPriority.Background);
     }
 
-    // Null when focus was already in a menu or the toolbar, or nowhere: the window was activated again.
-    private FocusPlace? ComingFrom(object? oldFocus) =>
-        IsInMenuOrToolbar(oldFocus) || (oldFocus is null && !IsMessageBodyFocused) ? null : PlaceOf(oldFocus);
-
-    // The body is asked about first: while it has focus, nothing WPF reports can be where the user is.
-    private FocusPlace PlaceOf(object? focused) =>
-        IsMessageBodyFocused ? FocusPlace.MessageBody
-        : focused is not DependencyObject element ? FocusPlace.Elsewhere
-        : IsInStatusBar(element) ? _origin.LastIn
-        : IsDescendantOf(FolderList, element) ? FocusPlace.FolderTree
-        // The attachments are in the same panel as the fields.
-        : DateField.Parent is { } fields && IsDescendantOf(fields, element) ? FocusPlace.MessageFields
-        : FocusPlace.Elsewhere;
-
-    // The message list's context menu, or a grouped tree's, is about the rows, wherever focus was before it.
+    // The message list's context menu, or    // The message list's context menu, or a grouped tree's, is about the rows, wherever focus was before it.
     private bool IsInListContextMenu(object? focused) =>
         focused is DependencyObject element
         && FocusManager.GetFocusScope(element) is ContextMenu { PlacementTarget: { } on }
         && (IsDescendantOf(MessageList, on) || IsDescendantOf(ConversationTree, on)
             || IsDescendantOf(SenderGroupTree, on) || IsDescendantOf(ToGroupTree, on));
 
-    // Where the user is as they press a key. In a menu or the toolbar, where they went in from.
-    private FocusPlace PlaceNow() =>
-        IsInMenuOrToolbar(Keyboard.FocusedElement)
-            ? _origin.Current ?? FocusPlace.Elsewhere
-            : PlaceOf(Keyboard.FocusedElement);
+    // Where the user is as they press a key. In a menu, what they were on as it opened. On the toolbar, where they went in
+    // from: it stays open while its keys act on one row after another.
+    private UsersPlace PlaceNow() =>
+        !IsInMenuOrToolbar(Keyboard.FocusedElement) ? new UsersPlace(FocusedPane)
+        : IsFocusInAMenu && _origin.Current is { } place ? place
+        : new UsersPlace(_origin.Current?.Pane ?? Pane.Nowhere);
 
     private void FolderList_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
@@ -2911,7 +2902,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // following the open folder there changed which folder the button acted on (#1278).
         // A request for one folder, such as the one just renamed, has gone to that folder.
         if (e.NewFocus is TreeViewItem &&
-            (IsFocusReturning(e.OldFocus) || _origin is { InBar: true, Current: FocusPlace.FolderTree }
+            (IsFocusReturning(e.OldFocus) || _origin is { InBar: true, Current.Pane: Pane.Folders }
              || _focus.IsEnteringAPlaceIn(Pane.Folders)))
         {
             LogService.Debug("[FOCUS] folder tree: focus returned from a menu, the toolbar or another window, or was sent to this item; the item keeps it");
@@ -3978,19 +3969,26 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private MessageTarget CurrentMessageTarget()
     {
         var place = _origin.Current ?? PlaceNow();
-        return _vm.MessageTargetFor(
-            reading: place is FocusPlace.MessageBody or FocusPlace.MessageFields,
-            SelectedGroupTarget(),
-            GetSelectedMessages,
-            folderTreeFocused: place == FocusPlace.FolderTree,
-            coversTheUsersRow: _messageCoversTheUsersRow);
+        return place.Target is { } target ? _vm.StillThere(target) : TargetFrom(place.Pane);
     }
 
+    /// <summary>What a message command acts on for someone in <paramref name="pane"/> now.</summary>
+    private MessageTarget TargetFrom(Pane pane)
+    {
+        var reading = pane is Pane.Body or Pane.Header || (pane == Pane.StatusBar && _origin.WasLastInTheMessage);
+        if (!reading && _covered is { } covered) return _vm.StillThere(covered);
+        return _vm.MessageTargetFor(reading, SelectedGroupTarget(), GetSelectedMessages,
+            folderTreeFocused: pane == Pane.Folders, isNowhere: pane == Pane.Nowhere);
+    }
+
+    private MessageTarget TargetInTheCoveredList() => _vm.MessageTargetFor(
+        reading: false, SelectedGroupTarget(), GetSelectedMessages, folderTreeFocused: false, isListCovered: true);
+
     /// <summary>
-    /// The user went to another row while a tab's message loaded, and the message has covered the list before its page has
-    /// come. The row is the last thing they heard, so until then it is what a command acts on.
+    /// What the user was on in the list, when they went on there while a tab's message loaded and it has come and covered
+    /// it. It is the last thing they heard, so it is what a command acts on until focus goes into the message or a pane.
     /// </summary>
-    private bool _messageCoversTheUsersRow;
+    private MessageTarget? _covered;
 
     // Keeps the Message menu's Watch Conversation check state, and which items are unavailable, honest: what
     // the commands act on can change without SelectedMessage changing (a group header selection), so it is
@@ -6138,7 +6136,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         Dispatcher.InvokeAsync(() =>
         {
             if (BodyKeyRelay.CanRun(this))
-                FailureReport.RunCommand(() => _origin.Run(FocusPlace.MessageBody, command), FailureReport.ChooseOwner(this, this));
+                FailureReport.RunCommand(() => _origin.Run(new UsersPlace(Pane.Body), command), FailureReport.ChooseOwner(this, this));
         }, DispatcherPriority.Input);
 
     Action? IParksMessageBodyFocus.MoveFocusOutOfMessageBody() => MoveFocusOutOfMessageBody();
@@ -7348,7 +7346,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // still name the tree item the user left (#672). While a command is being asked for, where it was
     // asked from is recorded, and that settles it (#1278).
     private bool IsFolderTreeLogicallyFocused() =>
-        _origin.Current is { } place ? place == FocusPlace.FolderTree :
+        _origin.Current is { } place ? place.Pane == Pane.Folders :
         !IsMessageBodyFocused &&
         (FolderList.IsKeyboardFocusWithin ||
          (FocusManager.GetFocusedElement(this) is DependencyObject logical && IsDescendantOf(FolderList, logical)));
@@ -7776,18 +7774,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     private List<MailMessageSummary> GetSelectedMessages()
     {
-        // MessageList (standard view)
-        var isCovered = _messageCoversTheUsersRow && ReferenceEquals(ListOnShow, MessageList);
-        if ((MessageList.IsVisible || isCovered) && MessageList.SelectedItems.Count > 0)
+        // Not by what can be seen: a message can have just covered them.
+        if (ActiveGroupedTree is { } tree)
+        {
+            if (tree.SelectedItem is MailMessageSummary message) return [message];
+        }
+        else if (ReferenceEquals(ListOnShow, MessageList) && MessageList.SelectedItems.Count > 0)
             return MessageList.SelectedItems.OfType<MailMessageSummary>().ToList();
-
-        // ConversationTree child node (individual message)
-        if (ConversationTree.IsVisible && ConversationTree.SelectedItem is MailMessageSummary convMsg)
-            return [convMsg];
-
-        // SenderGroupTree child node (individual message)
-        if (SenderGroupTree.IsVisible && SenderGroupTree.SelectedItem is MailMessageSummary senderMsg)
-            return [senderMsg];
 
         // Fallback: VM's selected message
         if (_vm.SelectedMessage != null)
@@ -8243,7 +8236,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     }
 
     private void MenuCommandPalette_Click(object sender, RoutedEventArgs e)
-        => OpenCommandPalette(_origin.Current ?? FocusPlace.Elsewhere);
+        => OpenCommandPalette(_origin.Current ?? new UsersPlace(Pane.Nowhere));
 
     private void MenuFolderPicker_Click(object sender, RoutedEventArgs e)
         => OpenFolderPicker();

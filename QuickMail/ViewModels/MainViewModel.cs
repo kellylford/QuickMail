@@ -241,7 +241,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     internal int MessageLoadVersion => _messageLoadVersion;
 
     /// <summary>The latest message asked for has not loaded yet.</summary>
-    internal bool IsLoadingMessage { get; private set; }
+    internal bool IsLoadingMessage => _loadingMessage is not null;
+    private MailMessageSummary? _loadingMessage;
 
     private bool _announceFlagStatus;
 
@@ -6813,7 +6814,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     internal void DropMessageLoad()
     {
         if (!IsLoadingMessage) return;
-        IsLoadingMessage = false;
+        _loadingMessage = null;
         _isLoadingTab = false;
         Interlocked.Increment(ref _messageLoadVersion);
         _messageLoadCts?.Cancel();
@@ -6845,7 +6846,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         var loadVersion = Interlocked.Increment(ref _messageLoadVersion);
         _isLoadingTab = tab != null;
-        IsLoadingMessage = true;
+        _loadingMessage = summary;
         SelectedMessage = summary;
         MessageDetail   = null;
         IsMessageOpen   = false;
@@ -6978,7 +6979,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (loadVersion == _messageLoadVersion)
             {
                 _isLoadingTab = false;
-                IsLoadingMessage = false;
+                _loadingMessage = null;
                 IsBusy = false;
             }
         }
@@ -8623,21 +8624,46 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// and focus is not in it yet. That row is the last thing they heard, so it is still what they act on.</param>
     internal MessageTarget MessageTargetFor(
         bool reading, (object Header, IReadOnlyList<MailMessageSummary> Messages)? selectedGroup,
-        Func<IReadOnlyList<MailMessageSummary>> selectedMessages, bool folderTreeFocused, bool coversTheUsersRow = false)
+        Func<IReadOnlyList<MailMessageSummary>> selectedMessages, bool folderTreeFocused, bool isListCovered = false, bool isNowhere = false)
     {
         // The calendar hides the mail selection, and a command must not act on what can't be seen (#1014).
         if (IsCalendarView && !IsMessageOpen)
             return new MessageTarget([], FolderTreeFocused: false)
                 { HiddenByCalendar = selectedGroup != null || selectedMessages().Count > 0 };
 
-        if (IsMessageOpen && (reading || (!IsMessageListAreaVisible && !coversTheUsersRow)))
+        if (IsMessageOpen && (reading || (!IsMessageListAreaVisible && !isListCovered)))
             // Its row now, if it has one: a background reload replaces rows, and a delete takes them out by reference.
             return new MessageTarget(OpenMessage is { } open ? CurrentRowsFor([open]) : [], FolderTreeFocused: false, IsOpenMessage: true);
+        // The user has gone to a message that is on its way. What a grouped tree has selected is what they left behind.
+        if (isNowhere && _loadingMessage is { } coming)
+            return new MessageTarget(CurrentRowsFor([coming]), FolderTreeFocused: false);
         if (selectedGroup is { } group)
             return new MessageTarget(group.Messages, folderTreeFocused) { Group = group.Header };
         var selected = selectedMessages();
         return new MessageTarget(selected, folderTreeFocused)
             { One = SelectedMessage is { } current && selected.Contains(current) ? current : null };
+    }
+
+    /// <summary>
+    /// What a command acts on that was asked for from <paramref name="before"/>, by a menu or the palette opened a while
+    /// ago (#1555): the same messages, as the rows they are now. Those that have gone since are left out, and when all have,
+    /// it acts on nothing, not on whatever took their place.
+    /// </summary>
+    internal MessageTarget StillThere(MessageTarget before)
+    {
+        if (before.Messages.Count == 0) return before;
+        var here = _rawMessages.Concat(Messages).Concat(OpenTabs.OfType<MessageTabViewModel>().Select(tab => tab.Summary))
+            .Select(MessageClipboard.KeyOf).ToHashSet();
+        var messages = CurrentRowsFor(before.Messages)
+            .Where(m => here.Contains(MessageClipboard.KeyOf(m)) || IsOpenMessageAmong([m])
+                        || (_loadingMessage is { } coming && IsSameMessage(m, coming))).ToList();
+        // Not in the folder tree either: with no message, Mark as Read would mark the whole folder.
+        if (messages.Count == 0) return new MessageTarget([], FolderTreeFocused: false);
+        return new MessageTarget(messages, before.FolderTreeFocused, before.IsOpenMessage && IsOpenMessageAmong(messages))
+        {
+            Group = before.Group,
+            One = before.One is { } one ? messages.FirstOrDefault(m => IsSameMessage(m, one)) : null,
+        };
     }
 
     private bool IsOpenMessageAmong(IReadOnlyList<MailMessageSummary> messages) =>

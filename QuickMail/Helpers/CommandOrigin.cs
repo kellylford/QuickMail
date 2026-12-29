@@ -1,74 +1,77 @@
 using System;
+using QuickMail.ViewModels;
 
 namespace QuickMail.Helpers;
 
-/// <summary>Where the user was, as far as a command that can act on the folder tree or on the message being
-/// read is concerned.</summary>
-public enum FocusPlace
-{
-    /// <summary>Anywhere else, the message list included, or not known. Never read as the folder tree, nor
-    /// as reading.</summary>
-    Elsewhere,
-    FolderTree,
-    MessageBody,
-    /// <summary>The open message's header fields or attachments.</summary>
-    MessageFields,
-}
+/// <summary>Where the user was, and what they were on.</summary>
+/// <param name="Target">
+/// What a message command acts on from there, as it was then. Null for a key, which acts on what is there as it is pressed.
+/// </param>
+internal sealed record UsersPlace(Pane Pane, MessageTarget? Target = null);
 
 /// <summary>
-/// Where the user was when they asked for a command (#1278). A menu, the toolbar and the command
-/// palette borrow keyboard focus, and WPF gives it back before the command runs, to the element the
-/// window's logical focus names. That can be a folder tree item the user left long ago: a message body
-/// takes focus without WPF moving its logical focus. So neither live nor logical focus says, by then,
-/// where the user was. This is recorded from where real focus was when they went in, and kept until
-/// the command has run.
+/// Where the user was when they went into a menu, the toolbar or the palette: where focus goes back to, and what the
+/// command they choose acts on (#1278, #1555). Neither live nor logical focus says so by the time the command runs: a
+/// message body takes focus without WPF moving its logical focus, which can still name a folder the user left long ago.
+/// And a message can arrive meanwhile and cover the row they were on. So both are recorded as they go in.
 /// </summary>
-public sealed class CommandOrigin
+internal sealed class CommandOrigin
 {
-    // From going into a menu or the toolbar until the command it ran is over.
-    private FocusPlace? _borrowed;
+    // Until focus is given back.
+    private UsersPlace? _before;
+    // Until the command that was chosen is over, which is later.
+    private UsersPlace? _asked;
     // While a command run by a key or the palette is starting, which knows its own place.
-    private FocusPlace? _running;
+    private UsersPlace? _running;
     private int _visit;
-    // The message, or not: which of the two the user was in last.
-    private FocusPlace _lastIn = FocusPlace.Elsewhere;
 
     /// <summary>Whether focus is in a menu or the toolbar, as last reported.</summary>
     public bool InBar { get; private set; }
 
     /// <summary>Where the command being run, or about to be, was asked for; null when none is.</summary>
-    public FocusPlace? Current => _running ?? _borrowed;
+    public UsersPlace? Current => _running ?? _asked;
 
     /// <summary>
-    /// Where the user is taken to be in a place they only pass through, which is the status bar: still in the
-    /// message, if that is what they were in last (#1469). F6 goes from the message to the toolbar by way of it.
-    /// Never the folder tree, which only the tree itself, or a menu or the toolbar entered from it, counts as.
+    /// Where focus goes back to from the menu or the toolbar the user is in: the pane before both, when a toolbar button
+    /// opened the menu. Null when they are in neither, or have been taken back.
     /// </summary>
-    public FocusPlace LastIn => _lastIn;
+    public Pane? PaneBefore => _before?.Pane;
 
-    /// <summary>Focus landed in, or is leaving, <paramref name="place"/>, which is not one only passed through.</summary>
-    public void WasIn(FocusPlace place) =>
-        _lastIn = place is FocusPlace.MessageBody or FocusPlace.MessageFields ? place : FocusPlace.Elsewhere;
+    /// <summary>
+    /// The pane the user was in last, not counting those they only pass through: the status bar, the toolbar and the menus.
+    /// From the status bar they are still in the message, if that is what they were in (#1469).
+    /// </summary>
+    public Pane LastIn { get; private set; } = Pane.Nowhere;
+
+    public bool WasLastInTheMessage => LastIn is Pane.Body or Pane.Header;
+
+    /// <summary>Focus landed in, or is leaving, <paramref name="pane"/>, which is not one only passed through.</summary>
+    public void WasIn(Pane pane) => LastIn = pane;
 
     /// <summary>The message was closed, so nobody is in it.</summary>
-    public void MessageClosed() => _lastIn = FocusPlace.Elsewhere;
+    public void MessageClosed()
+    {
+        if (WasLastInTheMessage) LastIn = Pane.Nowhere;
+    }
 
     /// <summary>Focus landed in a menu or the toolbar.</summary>
     /// <param name="from">
-    /// Where real focus was before. Null when it was already in one, or nowhere, as when the window is
-    /// activated again and focus goes back to the button that had it: neither is a new visit, and the
-    /// record stays.
+    /// The pane focus was in. Nowhere or the toolbar when it was in one already, or the window is active again. Neither is a
+    /// new visit, and the record stays.
     /// </param>
-    public void EnteredBar(FocusPlace? from)
+    /// <param name="targetFrom">What a command acts on from a pane.</param>
+    public void EnteredBar(Pane from, Func<Pane, MessageTarget> targetFrom)
     {
-        if (!(InBar && from is null)) _borrowed = from ?? FocusPlace.Elsewhere;
+        ArgumentNullException.ThrowIfNull(targetFrom);
+        if (_before is null || from is not (Pane.Nowhere or Pane.Toolbar)) _before = new UsersPlace(from, targetFrom(from));
+        _asked = _before;
         InBar = true;
         _visit++;
     }
 
     /// <summary>
-    /// Focus landed outside a menu or the toolbar. The record stays, since the command has still to
-    /// run: when this returns a visit, pass it to <see cref="Forget"/> once it has.
+    /// Focus landed outside a menu or the toolbar. The command has still to run, so what it was asked for from stays: when
+    /// this returns a visit, pass it to <see cref="Forget"/> once it has.
     /// </summary>
     public int? LeftBar()
     {
@@ -77,14 +80,17 @@ public sealed class CommandOrigin
         return _visit;
     }
 
-    /// <summary>Drops the record of <paramref name="visit"/>, unless a menu or the toolbar has been entered since.</summary>
+    /// <summary>Focus has been given back, or has gone somewhere else for good.</summary>
+    public void GaveBack() => _before = null;
+
+    /// <summary>The command chosen on <paramref name="visit"/> has run, unless a menu or the toolbar has been entered since.</summary>
     public void Forget(int visit)
     {
-        if (visit == _visit) _borrowed = null;
+        if (visit == _visit) _asked = null;
     }
 
     /// <summary>Runs a command asked for at <paramref name="place"/>, by a key or from the palette.</summary>
-    public void Run(FocusPlace place, Action command)
+    public void Run(UsersPlace place, Action command)
     {
         ArgumentNullException.ThrowIfNull(command);
         var outer = _running;

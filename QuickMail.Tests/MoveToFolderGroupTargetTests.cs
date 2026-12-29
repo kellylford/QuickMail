@@ -44,8 +44,8 @@ public class MoveToFolderGroupTargetTests
     public void OnlyTheResolverReadsWhatIsSelected()
     {
         var source = ReadSource(MainWindow);
-        // Outside comments: its declaration, and the resolver.
-        Assert.Equal(2, Regex.Count(source, @"(?m)^(?!\s*//).*\bSelectedGroupTarget\(\)"));
+        // Outside comments: its declaration, and the resolver, now and as a message covers the list (#1555).
+        Assert.Equal(3, Regex.Count(source, @"(?m)^(?!\s*//).*\bSelectedGroupTarget\(\)"));
         // Its declaration. The resolver is handed it uncalled.
         Assert.Equal(1, Regex.Count(source, @"(?m)^(?!\s*//).*\bGetSelectedMessages\(\)"));
     }

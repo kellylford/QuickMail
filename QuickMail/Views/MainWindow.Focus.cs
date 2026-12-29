@@ -522,7 +522,7 @@ public partial class MainWindow : IFocusSurface
         {
             if (!CanGoTo(pane)) return;   // the menu stays open
             _menu = null;
-            _paneBeforeBar = null;
+            _origin.GaveBack();
             _focus.UserMoved();
         }
         _focus.Request(pane, FocusRequestKind.Move, reason, at: at);
@@ -535,7 +535,7 @@ public partial class MainWindow : IFocusSurface
     /// <param name="pressedIn">Where the key was pressed, for one the page relays. Null for where focus is.</param>
     private void GoToNextPane(bool forward, Pane? pressedIn = null)
     {
-        var from = pressedIn ?? (IsFocusInAMenu ? _paneBeforeBar ?? Pane.Nowhere : FocusedPane);
+        var from = pressedIn ?? (IsFocusInAMenu ? _origin.PaneBefore ?? Pane.Nowhere : FocusedPane);
         GoToPane(FocusRing.Next(from, IsAStop, forward), forward ? "F6" : "Shift+F6");
 
         bool IsAStop(Pane pane) => IsPaneAvailable(pane) && !(pane == Pane.Body && _focus.IsMessageOnItsWay);
@@ -581,10 +581,10 @@ public partial class MainWindow : IFocusSurface
     private void LeaveMenuToWaitForTheMessage()
     {
         if (!IsFocusInAMenu) return;
-        Pane[] places = [_paneBeforeBar ?? Pane.List, Pane.List, Pane.Header, Pane.Toolbar];
+        Pane[] places = [_origin.PaneBefore ?? Pane.List, Pane.List, Pane.Header, Pane.Toolbar];
         var place = places.FirstOrDefault(p => p != Pane.Body && IsPaneAvailable(p));
         _menu = null;
-        _paneBeforeBar = null;
+        _origin.GaveBack();
         _focus.UserMoved();
         _focus.Request(place, FocusRequestKind.Return, "left a menu to wait for the message");
     }
@@ -649,9 +649,8 @@ public partial class MainWindow : IFocusSurface
     {
         // Handles SelectedMessage and the cache, and marks the message read if this is opening it. It closes the message
         // on show as it starts, which ends every request for that one, so focus is asked for after it.
-        _messageCoversTheUsersRow = false;
+        _covered = null;
         var load = _vm.ShowTabMessageAsync(tab);
-        var row = SelectedRow();
         var open = asksForFocus
             ? _focus.Request(Pane.Body, FocusRequestKind.Move, "show a tab's message", FocusWait.Render)
             : null;
@@ -662,7 +661,8 @@ public partial class MainWindow : IFocusSurface
             // MessageDetail and not IsMessageOpen, which goes by how messages open. A tab needs the reading pane whatever
             // that is, as after Move to Main Window.
             if (version != _tabChangedVersion || _vm.MessageDetail is not { } detail) return;
-            _messageCoversTheUsersRow = (open is null || !_focus.IsStillWanted(open)) && !ReferenceEquals(row, SelectedRow());
+            // They have gone on in the list, and it is covered now, whatever menu or window they are in.
+            if ((open is null || !_focus.IsStillWanted(open)) && _origin.LastIn == Pane.List) _covered = TargetInTheCoveredList();
             _vm.IsMessageOpen = true;
             // Another message may have been opened while this one loaded.
             if (MainViewModel.IsDetailOf(detail, tab.Summary))
@@ -680,10 +680,8 @@ public partial class MainWindow : IFocusSurface
         }
         finally
         {
-            if (version == _tabChangedVersion) _messageCoversTheUsersRow = false;
             if (!shown && open is not null) _focus.Cancel(open);
         }
-        object? SelectedRow() => CurrentTreeSelection() ?? _vm.SelectedMessage;
     }
 
     /// <summary>
@@ -750,12 +748,6 @@ public partial class MainWindow : IFocusSurface
 
     // ── Menus and the palette ───────────────────────────────────────────────
 
-    /// <summary>
-    /// Where the user was before the menu or the toolbar they are in, or before both when a toolbar button opened the
-    /// menu. Null when they are in neither.
-    /// </summary>
-    private Pane? _paneBeforeBar;
-
     /// <summary>The open menu, as reported to the director.</summary>
     private FocusRequest? _menu;
 
@@ -773,18 +765,19 @@ public partial class MainWindow : IFocusSurface
         {
             // From the old focus: by now nothing else says where the user was.
             var left = IsMessageBodyFocused ? Pane.Body : PaneOf(oldFocus);
-            if (left is Pane.Nowhere or Pane.Toolbar) _paneBeforeBar ??= left;
-            else _paneBeforeBar = left;
+            // The list's own context menu is about its rows, wherever focus was before it.
+            if (IsInListContextMenu(newFocus) && (left != Pane.Nowhere || _origin.PaneBefore is null)) left = Pane.List;
+            _origin.EnteredBar(left, TargetFrom);
             // A menu and the toolbar give focus back to the window's logical focus, which a click in the page does not
             // move, so it can still name a folder in the tree (#1473). With none, focus comes to the window itself,
             // and goes on to the message from there.
-            if (_paneBeforeBar == Pane.Body) FocusManager.SetFocusedElement(this, null);
+            if (_origin.PaneBefore == Pane.Body) FocusManager.SetFocusedElement(this, null);
 
             if (!IsInMenu((DependencyObject)newFocus!)) return _menu is null ? null : () => ReportMenuClosed(newFocus);
             ReportMenuOpen(fromAnotherItem: oldFocus is null || (oldFocus is DependencyObject old && IsInMenu(old)));
             return null;
         }
-        if (_menu is null && _paneBeforeBar is null) return null;
+        if (_menu is null && _origin.PaneBefore is null) return null;
         if (ReferenceEquals(newFocus, this))
         {
             // In another window by now: this comes again when they are back in this one.
@@ -820,7 +813,7 @@ public partial class MainWindow : IFocusSurface
         if (_menu is not null && fromAnotherItem) return;
         // One that closed without giving focus to anything here is reported closed behind the new one.
         var before = _menu;
-        _menu = _focus.OverlayOpened(_paneBeforeBar ?? Pane.Nowhere, "a menu");
+        _menu = _focus.OverlayOpened(_origin.PaneBefore ?? Pane.Nowhere, "a menu");
         if (before is not null) _focus.OverlayClosed(before);
     }
 
@@ -828,8 +821,9 @@ public partial class MainWindow : IFocusSurface
     // gives focus back to a control. Dialogs, the palette and Delete all go by that.
     private Action? LeaveMenuOrToolbar(object? newFocus)
     {
-        var before = _paneBeforeBar;
-        _paneBeforeBar = null;
+        LeaveBar();   // when no change of focus told of it
+        var before = _origin.PaneBefore;
+        _origin.GaveBack();
         if (_menu is not null) return () => ReportMenuClosed(newFocus);
         // Focus on any control was put there by a command or the user, and stays.
         if (!ReferenceEquals(newFocus, this) || before is not { } pane || pane == Pane.Nowhere) return null;
@@ -867,7 +861,8 @@ public partial class MainWindow : IFocusSurface
     /// </summary>
     private void NoteThePageTookFocus()
     {
-        _paneBeforeBar = null;
+        _origin.GaveBack();
+        _covered = null;
         if (_menu is { } menu)
         {
             _menu = null;
@@ -922,7 +917,7 @@ public partial class MainWindow : IFocusSurface
         // and a dialog opening take focus away before this. What had it then says where it was, and what WPF will give it
         // back to does not: for a toolbar button, that is what had focus before the toolbar.
         if (pane == Pane.Nowhere) pane = PaneOf(_lostFocus);
-        pane = _focus.ReturningTo ?? (pane == Pane.Nowhere ? _paneBeforeBar ?? PaneOf(focused) : pane);
+        pane = _focus.ReturningTo ?? (pane == Pane.Nowhere ? _origin.PaneBefore ?? PaneOf(focused) : pane);
         _left = new PlaceLeft(pane, focused, ListOnShow?.SelectedItem);
         if (LogService.DebugMode) LogService.Debug($"[FOCUS] Deactivated, left {pane} {FocusInfo()}");
         _focus.WindowDeactivated();
@@ -1026,10 +1021,10 @@ public partial class MainWindow : IFocusSurface
         // The window's own focus outlasts a menu and the palette.
         if (focused is null or Window || IsInMenu(focused) || GetWindow(focused) != this)
             focused = FocusManager.GetFocusedElement(this) as UIElement;
-        if (_vm.IsMessageOpen && (_origin.Current ?? PlaceNow()) == FocusPlace.MessageBody) return () => GoBackTo(Pane.Body);
+        if (_vm.IsMessageOpen && (_origin.Current ?? PlaceNow()).Pane == Pane.Body) return () => GoBackTo(Pane.Body);
 
         var pane = PaneOf(focused);
-        if (pane == Pane.Nowhere) pane = _focus.ReturningTo ?? _paneBeforeBar ?? Pane.List;
+        if (pane == Pane.Nowhere) pane = _focus.ReturningTo ?? _origin.PaneBefore ?? Pane.List;
         // A list makes its rows again as it scrolls and refills. The list knows which one to go to.
         var isARow = focused is System.Windows.Controls.ListBoxItem or System.Windows.Controls.TreeViewItem
                      && pane is Pane.Accounts or Pane.Folders or Pane.List or Pane.TabStrip;

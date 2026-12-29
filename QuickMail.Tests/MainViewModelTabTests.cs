@@ -466,10 +466,96 @@ public class MainViewModelTabTests
         vm.SelectedMessage = row;
         Assert.False(vm.IsMessageListAreaVisible);
 
-        var target = vm.MessageTargetFor(reading, null, () => [row], folderTreeFocused: false, coversTheUsersRow: true);
+        var target = vm.MessageTargetFor(reading, null, () => [row], folderTreeFocused: false, isListCovered: true);
 
         Assert.Equal(expected, Assert.Single(target.Messages).MessageId);
         Assert.Equal(reading, target.IsOpenMessage);
+    }
+
+    /// <summary>
+    /// The user has gone to a tab whose message is still loading, and focus is in no pane. What a grouped tree has selected
+    /// is what they left behind (#1555).
+    /// </summary>
+    [Theory]
+    [InlineData(true, "1")]
+    [InlineData(false, "2")]
+    public async Task WhileATabLoadsAndFocusIsNowhereItsMessageIsWhatACommandActsOn(bool isNowhere, string expected)
+    {
+        var loading = new TaskCompletionSource();
+        var vm = MakeVm(MessageOpenMode.Tab, new StubLocalStoreService { HoldDetails = loading });
+        vm.SelectedAccount = new AccountModel { Id = Guid.NewGuid() };
+        MailMessageSummary opened = Msg("1", accountId: vm.SelectedAccount.Id), left = Msg("2", accountId: vm.SelectedAccount.Id);
+        vm.Messages.Add(opened);
+        vm.Messages.Add(left);
+        var load = StartLoading(vm, opened, MessageOpenMode.Tab);
+
+        var target = vm.MessageTargetFor(false, (new object(), [left]), () => [left], folderTreeFocused: false, isNowhere: isNowhere);
+
+        Assert.Equal(expected, Assert.Single(target.Messages).MessageId);
+        loading.SetResult();
+        await load;
+    }
+
+    // ── What a menu or the palette was opened on (#1555) ────────────────────
+
+    [Fact]
+    public void WhatAMenuWasOpenedOnIsActedOnAsTheRowsItIsNow()
+    {
+        var vm = MakeVm(MessageOpenMode.Tab);
+        var account = Guid.NewGuid();
+        MailMessageSummary first = Msg("1", accountId: account), second = Msg("2", accountId: account), other = Msg("3", accountId: account);
+        MailMessageSummary secondAgain = Msg("2", accountId: account);
+        vm.Messages.Add(secondAgain);   // the list has been filled again, and the first has gone
+        vm.Messages.Add(other);
+        vm.SelectedMessage = other;
+
+        var target = vm.StillThere(new MessageTarget([first, second], FolderTreeFocused: false) { One = first });
+
+        Assert.Same(secondAgain, Assert.Single(target.Messages));
+        Assert.Same(secondAgain, target.One);
+    }
+
+    /// <summary>Not on the row that took its place, nor, from the folder tree, on the whole folder.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WhenWhatAMenuWasOpenedOnHasGoneACommandActsOnNothing(bool inTheFolderTree)
+    {
+        var vm = MakeVm(MessageOpenMode.Tab);
+        var account = Guid.NewGuid();
+        MailMessageSummary gone = Msg("1", accountId: account), other = Msg("2", accountId: account);
+        vm.Messages.Add(other);
+        vm.SelectedMessage = other;
+
+        var target = vm.StillThere(new MessageTarget([gone], inTheFolderTree));
+
+        Assert.Empty(target.Messages);
+        Assert.Empty(target.ForMarkAsRead([other]));
+    }
+
+    [Fact]
+    public void AMenuOpenedInTheFolderTreeWithNothingSelectedIsStillAboutTheFolder()
+    {
+        var vm = MakeVm(MessageOpenMode.Tab);
+        MailMessageSummary other = Msg("2", accountId: Guid.NewGuid());
+        vm.Messages.Add(other);
+
+        Assert.Same(other, Assert.Single(vm.StillThere(new MessageTarget([], FolderTreeFocused: true)).ForMarkAsRead([other])));
+    }
+
+    /// <summary>A tab's message can be from another folder than the list's.</summary>
+    [Fact]
+    public async Task TheOpenMessageIsStillThereWithoutARow()
+    {
+        var vm = MakeVm(MessageOpenMode.Tab);
+        vm.SelectedAccount = new AccountModel { Id = Guid.NewGuid() };
+        MailMessageSummary opened = Msg("1", accountId: vm.SelectedAccount.Id);
+        await StartLoading(vm, opened, MessageOpenMode.Tab);
+
+        var target = vm.StillThere(vm.MessageTargetFor(true, null, () => [], folderTreeFocused: false));
+
+        Assert.Same(opened, Assert.Single(target.Messages));
+        Assert.True(target.IsOpenMessage);
     }
 
     /// <summary>Going from a loading tab to another one loads that one: only the list drops a load.</summary>
