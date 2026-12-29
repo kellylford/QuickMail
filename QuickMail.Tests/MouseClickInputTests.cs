@@ -1860,6 +1860,7 @@ public class MouseClickInputTests
                 finally { ready.Set(); }
 
                 if (failure is null) Dispatcher.Run();
+                StaTextServices.TurnOff();
             })
             {
                 IsBackground = true,
@@ -2428,6 +2429,7 @@ public class MouseClickInputTests
                 other.Activate();
                 shown.Set();
                 Dispatcher.Run();
+                StaTextServices.TurnOff();
             }) { IsBackground = true };
             thread.SetApartmentState(ApartmentState.STA);
             thread.Start();

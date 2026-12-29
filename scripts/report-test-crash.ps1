@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
   Says why the unit-test process crashed, if it did (#1560). Exits 1 if it crashed, 0 if it did not or
-  if it crashed only after the last test and `dotnet test` succeeded.
+  if it crashed only after the last test and `dotnet test` succeeded. With -FailOnLateCrash, for the
+  flaky test hunt, any crash after the last test exits 2.
 
 .DESCRIPTION
   A crash leaves no failed test: the log shows only "[FATAL ERROR] TestPipelineException", and the
@@ -28,6 +29,7 @@
 param(
   [Parameter(Mandatory)] [string] $ResultsDir,
   [Parameter(Mandatory)] [int] $TestExit,
+  [switch] $FailOnLateCrash,
   [string] $TrxName = 'results.trx',
   [string] $Cdb = 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe'
 )
@@ -132,11 +134,11 @@ if (-not $reason) { $reason = "It printed nothing about why; dotnet test exited 
 # failing a run that did all its work.
 if ($finished -and $TestExit -eq 0) {
   Write-Host "::warning::The unit test process crashed after its last test. $reason See the groups above, and #1560."
-  exit 0
+  exit ($FailOnLateCrash ? 2 : 0)
 }
 $what = if ($finished) { 'crashed after its last test' }
         elseif ($saysSo -or $dumps.Count -gt 0) { 'crashed partway, so the tests after that point never ran' }
         else { 'stopped before its last test, so some tests never ran' }
 Write-Host ("::error::The unit test process $what" +
   "$(if ($failed -gt 0) { " ($failed test(s) also failed)" }). $reason See the groups above, and #1560.")
-exit 1
+exit ($finished -and $FailOnLateCrash ? 2 : 1)
