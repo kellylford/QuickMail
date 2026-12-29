@@ -151,6 +151,24 @@ public sealed class FocusDirector
     }
 
     /// <summary>
+    /// Whether focus loses its place as messages leave the list: it is on the row of one, in the message on show and that
+    /// is one, or nowhere. Someone anywhere else stays there (rule 1). A Return on its way says where the user is. Asked
+    /// before anything has gone.
+    /// </summary>
+    public bool LosesItsPlace(bool rowGoes, bool messageGoes)
+    {
+        if (!_surface.IsActive) return false;
+        var place = _surface.Where;
+        if (place == Pane.Nowhere) place = ReturningTo ?? Pane.Nowhere;
+        return place switch
+        {
+            Pane.List                => rowGoes,
+            Pane.Body or Pane.Header => messageGoes,
+            _                        => place == Pane.Nowhere,
+        };
+    }
+
+    /// <summary>
     /// For focus that has to be out of the way before this returns, because the rows it is on are about to go (#667). The
     /// one move that is not a request. It takes the place of a Return, and the user's own Move still runs after it.
     /// </summary>

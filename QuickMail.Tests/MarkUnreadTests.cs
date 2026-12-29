@@ -296,9 +296,6 @@ public class MarkUnreadTests
         // A hidden list can't take focus, so the director goes to the message in its place (FocusDirectorTests).
         var focus = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.Focus.cs"));
         Assert.Contains("ListShown: _vm.IsMessageListAreaVisible,", focus);
-        // The view model's request can come late, so it does nothing while the list is hidden.
-        Assert.Contains("vm.MessageListFocusRequested += () => { if (_vm.IsMessageListAreaVisible) ReturnToTheList(\"a command changed the list\"); };", source);
-        Assert.Single(Regex.Matches(source, @"MessageListFocusRequested \+="));
     }
 
     [Fact]

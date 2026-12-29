@@ -461,20 +461,17 @@ public class WatchedConversationsPhase2Tests
         vm.SelectedMessage = leaving;
 
         var calls = new System.Collections.Generic.List<(string? Selected, bool LeavingStillListed)>();
-        vm.MessageListFocusNowRequested += () =>
+        vm.MessagesLeaving += _ => () =>
         {
             calls.Add((vm.SelectedMessage?.MessageId, vm.Messages.Contains(leaving)));
             return true;
         };
-        var queued = 0;
-        vm.MessageListFocusRequested += () => queued++;
 
         vm.ToggleWatchConversationFor("Budget Review");   // unwatch
 
         var call = Assert.Single(calls);
         Assert.True(call.LeavingStillListed);   // asked for while the row was still there …
         Assert.Equal("2", call.Selected);       // … with the selection already on the survivor
-        Assert.Equal(0, queued);                // landed, so no second focus move afterwards
         Assert.Equal(["2"], vm.Messages.Select(m => m.MessageId).ToArray());
     }
 
@@ -495,15 +492,11 @@ public class WatchedConversationsPhase2Tests
         vm.SelectedMessage = vm.Messages.Single(m => m.MessageId == "3");
         vm.IsMessageOpen = true;
 
-        var focusNow = 0;
-        vm.MessageListFocusNowRequested += () => { focusNow++; return true; };
-        var queued = 0;
-        vm.MessageListFocusRequested += () => queued++;
+        var window = new WindowBesideTheList(vm);
 
         vm.ToggleWatchConversationFor("Budget Review");   // unwatch
 
-        Assert.Equal(0, focusNow);
-        Assert.Equal(0, queued);
+        Assert.Empty(window.Moves);
         Assert.Equal("3", vm.SelectedMessage?.MessageId);
         Assert.True(vm.IsMessageOpen);
         Assert.DoesNotContain(vm.Messages, m => m.MessageId == "1");
@@ -525,7 +518,7 @@ public class WatchedConversationsPhase2Tests
         vm.IsMessageOpen = true;
 
         var calls = new System.Collections.Generic.List<(string? Selected, bool StillListed)>();
-        vm.MessageListFocusNowRequested += () =>
+        vm.MessagesLeaving += _ => () =>
         {
             calls.Add((vm.SelectedMessage?.MessageId, vm.Messages.Contains(only)));
             return true;
@@ -578,7 +571,7 @@ public class WatchedConversationsPhase2Tests
         watch.Watch("Trip to Dublin");
         await vm.SelectFolderCommand.ExecuteAsync(MainViewModel.AllWatchedFolder);
         vm.SelectedMessage = vm.Messages.Single(m => m.MessageId == "1");
-        vm.MessageListFocusNowRequested += () => lands;
+        _ = new WindowBesideTheList(vm) { Lands = lands };
         var status = StatusAnnouncementRecorder.Watch(vm);
 
         vm.ToggleWatchConversationFor("Budget Review");   // unwatch

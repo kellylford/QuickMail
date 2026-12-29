@@ -24,7 +24,7 @@ public class FocusStopTest
     private const string InsideAPane = "stays inside the pane that has focus";
     private const string AtOfARequest = "run by a request, as where in its pane to go";
     private const string ShiftF10 = "the Shift+F10 repair: Windows needs focus on a control before the key's own message returns";
-    private const string BeforeRowsGo = "before its row is removed, or focus goes with the row (#667); the director is told";
+    private const string BeforeRowsGo = "before its row is removed, or focus goes with the row (#667); the director has said that it moves";
     private const string TabOrder= "Tab and Shift+Tab, in the order WPF gives";
 
     private static readonly Dictionary<string, (int Calls, string Why)> Allowed = new()
@@ -55,9 +55,7 @@ public class FocusStopTest
         ["MainWindow.xaml.cs SyncFolderTreeSelection"] = (3, AtOfARequest),
         ["MainWindow.xaml.cs SelectTreeViewNode"] = (1, AtOfARequest),
 
-        ["MainWindow.xaml.cs FocusSelectedMessageRowNow"] = (2, BeforeRowsGo),
-        ["MainWindow.xaml.cs MainWindow"] = (1, BeforeRowsGo),
-        ["MainWindow.ListRows.cs KeepSelectedOnceLaidOut"] = (1, InsideAPane),
+        ["MainWindow.ListRows.cs GoToTheSelectedRowNow"] = (2, BeforeRowsGo),
         ["MainWindow.ListRows.cs OnMessagesReplaced"] = (1, InsideAPane),
 
         ["MainWindow.xaml.cs FocusPanelSynchronously"] = (5, ShiftF10),

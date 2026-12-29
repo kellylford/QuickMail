@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using QuickMail.Helpers;
 using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.ViewModels;
@@ -409,17 +410,14 @@ public class MessageClipboardTests
     [Fact]
     public async Task ACutPastedFromTheFolderTree_DoesNotPullFocusIntoTheList()
     {
-        // moveFocus: false is what the folder tree passes, so focus stays on the folder pasted into.
         var f = await Fixture.CreateAsync();
-        var focusRequests = 0;
-        f.Vm.MessageListFocusNowRequested += () => { focusRequests++; return true; };
-        f.Vm.MessageListFocusRequested    += () => focusRequests++;
+        var window = new WindowBesideTheList(f.Vm) { FocusIsIn = () => Pane.Folders };
         f.Vm.SelectedMessage = f.Row("b");
         await f.Vm.CutMessagesToClipboardAsync([f.Row("b")]);
 
-        await f.Vm.PasteMessagesAsync(f.Archive, moveFocus: false);
+        await f.Vm.PasteMessagesAsync(f.Archive, fromFolderTree: true);
 
-        Assert.Equal(0, focusRequests);
+        Assert.Empty(window.Moves);
         Assert.DoesNotContain(f.Vm.Messages, m => m.MessageId == "b");
         Assert.NotEqual("b", f.Vm.SelectedMessage?.MessageId); // the selection still moved off the row that left
     }
@@ -432,7 +430,7 @@ public class MessageClipboardTests
         var f = await Fixture.CreateAsync();
         await f.Vm.CutMessagesToClipboardAsync([f.Row("b")]);
 
-        await f.Vm.PasteMessagesAsync(f.Archive, moveFocus: false);
+        await f.Vm.PasteMessagesAsync(f.Archive, fromFolderTree: true);
 
         Assert.Equal(("1 message moved to Archive.", AnnouncementCategory.MessageAction), f.Announced.Last);
     }

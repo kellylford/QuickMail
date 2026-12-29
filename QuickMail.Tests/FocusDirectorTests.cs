@@ -1395,4 +1395,47 @@ public class FocusDirectorTests : FocusDirectorHarness
         Director.FocusChanged(Pane.Body);      // not expected a second time
         Assert.Equal(2, Log.Count(line => line.Contains("unowned", StringComparison.Ordinal)));
     }
+
+    // ── Messages leaving ────────────────────────────────────────────────────
+
+    /// <summary>Focus loses its place only with the row it is on, or with the message it is in.</summary>
+    [Theory]
+    [InlineData(Pane.List, true, false, true)]
+    [InlineData(Pane.List, false, true, false)]
+    [InlineData(Pane.Body, false, true, true)]
+    [InlineData(Pane.Body, true, false, false)]
+    [InlineData(Pane.Header, false, true, true)]
+    [InlineData(Pane.Header, true, false, false)]
+    [InlineData(Pane.Folders, true, true, false)]
+    [InlineData(Pane.Search, true, true, false)]
+    [InlineData(Pane.TabStrip, true, true, false)]
+    [InlineData(Pane.Nowhere, false, false, true)]
+    public void MessagesLeavingMoveFocusOnlyFromWhatGoesWithThem(Pane where, bool rowGoes, bool messageGoes, bool loses)
+    {
+        Window.Where = where;
+        Assert.Equal(loses, Director.LosesItsPlace(rowGoes, messageGoes));
+    }
+
+    [Fact]
+    public void MessagesLeavingWhileTheUserIsInAnotherWindowMoveNothing()
+    {
+        LeaveWindow();
+        Assert.False(Director.LosesItsPlace(rowGoes: true, messageGoes: true));
+    }
+
+    /// <summary>In a menu opened from the folders, the user is in the folders.</summary>
+    [Fact]
+    public void AMenuCountsAsWhereItWasOpened()
+    {
+        OpenOverlay(Pane.Folders);
+        Assert.False(Director.LosesItsPlace(rowGoes: true, messageGoes: true));
+    }
+
+    [Fact]
+    public void AMenuOpenedFromTheListIsInTheList()
+    {
+        OpenOverlay(Pane.List);
+        Assert.True(Director.LosesItsPlace(rowGoes: true, messageGoes: false));
+        Assert.False(Director.LosesItsPlace(rowGoes: false, messageGoes: true));
+    }
 }

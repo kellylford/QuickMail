@@ -90,7 +90,8 @@ public class ReloadKeepsPlaceTests
 
         public int Resets { get; private set; }
         public int Replacements { get; private set; }
-        public List<List<MailMessageSummary>> FocusNowCalls { get; } = new();
+        public IEnumerable<IReadOnlyList<MailMessageSummary>> FocusNowCalls => Window.Moves.Select(move => move.Rows);
+        public required WindowBesideTheList Window { get; init; }
         public bool ListHasFocus { get; set; }
         public bool ReadingPaneHasFocus { get; set; }
         public MailMessageSummary? KeptDuringReplacement { get; private set; }
@@ -113,12 +114,11 @@ public class ReloadKeepsPlaceTests
             await vm.SelectFolderCommand.ExecuteAsync(folder);
             await SettleAsync(vm, () => vm.Messages.Count == server.Count);
 
-            var f = new Fixture { Vm = vm, Sync = sync, Server = server };
+            var window = new WindowBesideTheList(vm);
+            var f = new Fixture { Vm = vm, Sync = sync, Server = server, Window = window };
             vm.Messages.CollectionChanged += f.OnCollectionChanged;
             vm.PropertyChanged += f.OnPropertyChanged;
-            vm.MessageListFocusNowRequested += () => { f.FocusNowCalls.Add(vm.Messages.ToList()); return true; };
-            vm.MessageListHasFocusQuery += () => f.ListHasFocus;
-            vm.ReadingPaneHasFocusQuery += () => f.ReadingPaneHasFocus;
+            window.FocusIsIn = () => f.ListHasFocus ? Pane.List : f.ReadingPaneHasFocus ? Pane.Body : Pane.Folders;
             return f;
         }
 
@@ -349,7 +349,7 @@ public class ReloadKeepsPlaceTests
         f.Vm.SelectedMessage = doomed;
         f.Vm.IsMessageOpen = true;
         bool? openWhenAsked = null;
-        f.Vm.ReadingPaneHasFocusQuery += () => { openWhenAsked ??= f.Vm.IsMessageOpen; return true; };
+        f.Window.FocusIsIn = () => { openWhenAsked ??= f.Vm.IsMessageOpen; return Pane.Body; };
 
         f.Sync.RaiseRemoved(doomed);
 

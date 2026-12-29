@@ -1128,19 +1128,27 @@ public partial class MainWindow : IFocusSurface
     {
         var input = e.StagingItem.Input;
         if (input.RoutedEvent == Keyboard.PreviewKeyDownEvent && input is KeyEventArgs key
-            && IsAMove(key) && IsFromThisWindow(key.InputSource)) _focus.UserPressedKey();
+            && IsAMove(key) && IsFromThisWindow(key.InputSource)) NoteAKey();
     }
 
     // Clicks on menu items come here too, through the logical tree. They choose a command, and what the menu gives
     // focus back to still stands.
     private void OnClickForFocus(object sender, MouseButtonEventArgs e)
     {
-        if (e.OriginalSource is DependencyObject clicked && !IsInMenu(clicked)) _focus.UserMoved();
+        if (e.OriginalSource is not DependencyObject clicked || IsInMenu(clicked)) return;
+        DropLandingAfterRemoval();
+        _focus.UserMoved();
     }
 
     private void OnKeyInTheMessageBody(object sender, KeyEventArgs e)
     {
-        if (ReferenceEquals(e.OriginalSource, MessageBody) && IsAMove(e)) _focus.UserPressedKey();
+        if (ReferenceEquals(e.OriginalSource, MessageBody) && IsAMove(e)) NoteAKey();
+    }
+
+    private void NoteAKey()
+    {
+        DropLandingAfterRemoval();
+        _focus.UserPressedKey();
     }
 
     // The key for the tab list opens it over a message that is still loading, and goes nowhere itself.

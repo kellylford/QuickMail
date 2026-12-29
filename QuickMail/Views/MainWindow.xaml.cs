@@ -378,15 +378,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // way in (toolbar, File menu, palette) goes to Add Account instead, as first run does (#834).
         vm.ManageAccountsRequested += () => { if (_vm.Accounts.Count == 0) OpenFirstAccountSetup(); else OpenAccountManager(); };
         vm.OpenAccountSettingsRequested += OpenAccountManagerForAccount;
-        // It can come late, after a question answered over another window, so it never pulls focus into a message.
-        vm.MessageListFocusRequested += () => { if (_vm.IsMessageListAreaVisible) ReturnToTheList("a command changed the list"); };
+        vm.MessagesLeaving += OnMessagesLeaving;
         vm.MessageLoadFailed += SayWhyNoMessage;
-        // Never out of another window, such as a reply being written, nor after a move out of a menu or the toolbar.
-        vm.MessagePanelFocusRequested += afterMove => Dispatcher.InvokeAsync(() =>
-        {
-            if (!IsActive || (afterMove && (InputManager.Current.IsInMenuMode || IsMenuOrToolbarFocused()))) return;
-            ReturnToTheList("a command is done with a message");
-        }, DispatcherPriority.Input);
         // In Tab mode the list's tab is active before this window exists to hear of it.
         TabStrip.Loaded += (_, _) => SelectActiveTabInStrip();
         vm.OpenTabs.CollectionChanged += (_, e) =>
@@ -395,10 +388,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         };
         // An opened .eml file or attached email (#939) gets its own message window.
         vm.OpenedMessageRequested += detail => OpenMessageInNewWindow(detail, detail);
-        vm.MessageListFocusNowRequested += FocusSelectedMessageRowNow;
-        vm.MessageListHasFocusQuery += () => IsActive && MessageList.IsKeyboardFocusWithin;
-        vm.ReadingPaneHasFocusQuery += () => IsActive && IsReadingPaneFocused;
-        vm.SidePaneHasFocusQuery += IsFocusInSidePane;
         // Normally the main window is where a VM announcement belongs. _announceTarget redirects it
         // for the duration of a call made on behalf of another window — a UIA notification raised on
         // a background window's peer is not what the user is looking at.
@@ -471,7 +460,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Empty Trash goes by the folder tree's selection from the key, the menu, the toolbar and the
         // palette alike, when the tree is where the user was (#1278).
         vm.FolderTreePlaceRequested = () => (_origin.Current == FocusPlace.FolderTree, FolderList.SelectedItem as FolderTreeNode);
-        vm.FolderTreeHoldsFocusRequested = IsFolderTreeLogicallyFocused;
         vm.InformationRequested = (message, title) =>
             SafeModal.MessageBox(SafeModal.OwnerFor(this), message, title, MessageBoxButton.OK, MessageBoxImage.Warning);
         // Win32 file dialogs are View-layer (CLAUDE.md MVVM rules); the VM requests a
@@ -1093,19 +1081,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             GoToPane(Pane.List, "Shift+Tab from Clear search");
     }
 
-    // Returns true when the main menu bar or toolbar currently holds keyboard focus,
-    // meaning sync-triggered focus restoration should be suppressed so the user's
-    // deliberate navigation is not interrupted.
-    private bool IsMenuOrToolbarFocused() =>
-        MainMenuBar.IsKeyboardFocusWithin || MainToolbar.IsKeyboardFocusWithin || SearchBox.IsKeyboardFocusWithin;
-
-    // A pane beside the message list that the user moves around in on their own (#719). A rebuild
-    // of the message list — a background sync, a removal the server reported — must not pull focus
-    // out of one of these: the user did nothing to the list.
-    private bool IsFocusInSidePane() =>
-        FolderList.IsKeyboardFocusWithin || AccountList.IsKeyboardFocusWithin || MainStatusBar.IsKeyboardFocusWithin
-        || TabStrip.IsKeyboardFocusWithin;
-
     // On startup: initialise WebView2, connect to first account, open INBOX, focus message list
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -1353,7 +1328,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // When the message list has focus with multiple items selected, bypass the registry entirely
         // so MessageList_PreviewKeyDown handles it instead — that handler deletes them all.
         // Also bypass when a group tree has focus: those trees have their own PreviewKeyDown
-        // handlers, which say where to land first so that focus goes to the next item (DeleteFromGroupsAsync).
+        // handlers.
         // And never in the calendar (#1014): this is registered before calendar.deleteEvent, so
         // whenever it is available it takes Delete from the appointment list.
         _registry.Register(new CommandDefinition(
@@ -3803,9 +3778,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 .OfType<MailMessageSummary>()
                 .ToList();
             LogService.Debug($"Delete key: SelectedItems.Count={MessageList.SelectedItems.Count} toDelete={toDelete.Count}");
-            // A No to the Delete-from-Trash question (#1282) leaves focus on the row it was on.
-            if (await _vm.DeleteMessagesAsync(toDelete))
-                KeepTheListsRow("messages were deleted");
+            await _vm.DeleteMessagesAsync(toDelete);
         }
         else if (IsArchiveGesture(e) && MessageList.SelectedItems.Count > 0)
         {
@@ -3815,7 +3788,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 .OfType<MailMessageSummary>()
                 .ToList();
             await _vm.ArchiveMessagesAsync(toArchive);
-            KeepTheListsRow("messages were archived");
         }
         else if ((e.Key == Key.Up || e.Key == Key.Down) && Keyboard.Modifiers == ModifierKeys.Shift)
         {
@@ -3999,20 +3971,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     }
 
     /// <summary>
-    /// Where a group sits in its view's collection, so focus can land on the row that replaces it
-    /// once it is filed away. Kept apart from <see cref="SelectedGroupTarget"/> because only the
-    /// move path needs it and the scan is wasted work everywhere else. Falls back to 0 when the
-    /// collection was rebuilt out from under the selection.
-    /// </summary>
-    private int SelectedGroupIndex(object group) => group switch
-    {
-        ConversationGroup cg          => Math.Max(0, _vm.Conversations.IndexOf(cg)),
-        SenderGroup sg when _vm.IsFromView => Math.Max(0, _vm.SenderGroups.IndexOf(sg)),
-        SenderGroup sg                => Math.Max(0, _vm.ToGroups.IndexOf(sg)),
-        _                             => 0,
-    };
-
-    /// <summary>
     /// What a message command acts on now, for the VM and this window alike. It goes by where the user is,
     /// or was when they opened the menu, toolbar or palette the command came from, so all of them agree.
     /// Ask before any dialog, await or later dispatcher turn: <see cref="_origin"/> holds only until then.
@@ -4128,7 +4086,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         vmWc.GoToRequested += subject =>
         {
             _watchedConversationsWindow?.Close();
-            _ = _vm.ShowWatchedConversationAsync(subject);
+            GoToWatchedConversationAsync(subject).LogFaults("go to a watched conversation");
         };
         // Stopping a watch from the manager must reach the VM, or the main window keeps showing
         // that conversation's rows as watched — and keeps them in the watched folder, which is
@@ -4139,6 +4097,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         ReturnWhenClosed(_watchedConversationsWindow);
         _watchedConversationsWindow.Closed += (_, _) => _watchedConversationsWindow = null;
         _watchedConversationsWindow.Show();
+    }
+
+    private async Task GoToWatchedConversationAsync(string subject)
+    {
+        if (await _vm.ShowWatchedConversationAsync(subject) && _vm.IsMessageListAreaVisible) ReturnToTheList("go to a watched conversation");
     }
 
     private async Task ToggleFlagCommandAsync()
@@ -5138,56 +5101,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         GoToPane(Pane.List, "the message was closed");
     }
 
-    // Puts keyboard focus on the selected message row before this method returns, rather than
-    // asking for it the way ReturnToTheList does.
-    //
-    // This exists for one caller: the ViewModel is about to remove rows from the list, and focus
-    // has to be off the doomed rows BEFORE they go, or the user hears "unavailable" (issue #667 —
-    // the reasoning is in MainViewModel.LandFocusBeforeRemoval). A queued focus move lands after
-    // the removal has already happened, which is exactly the case being avoided, so this one
-    // realizes the container synchronously and focuses it.
-    // Returns whether keyboard focus actually reached the row; false leaves the ViewModel to fall
-    // back to its queued MessageListFocusRequested.
-    private bool FocusSelectedMessageRowNow()
-    {
-        // The flat list only, and only when it is the list on screen. ViewMode is orthogonal to
-        // IsCalendarView — that one comes from the selected folder — so ViewMode == Messages alone
-        // does not mean MessageList is visible.
-        if (_vm.IsCalendarView || _vm.ViewMode != ViewMode.Messages) return false;
-
-        // Not while another window is active: a message window or the Watched Conversations manager that
-        // unwatched a conversation, or wherever the user went during a slow move (#670). Focusing a row here
-        // would pull them back. Reported as landed, so no queued focus move follows either; ComeBack puts
-        // focus on the list's selection, the survivor, when they come back.
-        if (!IsActive) return true;
-
-        // From the ViewModel's own selection, not MessageList.SelectedIndex: the caller set
-        // SelectedMessage a statement ago and the two-way binding is what would have to have
-        // propagated for SelectedIndex to be right. Reading the source removes the assumption —
-        // and a stale index here would focus the row that is about to be removed, which is the
-        // whole bug.
-        //
-        // Nothing selected means every row is leaving (move or unwatch, #670): there is no survivor, so focus goes
-        // to the list itself, about to be empty, rather than staying on a row that has gone or in a message the
-        // reading pane has just cleared.
-        return _focus.MoveNow(Pane.List, "its row is about to go", () =>
-        {
-            if (_vm.SelectedMessage is not { } target)
-                return MessageList.Focus();
-
-            var idx = MessageList.Items.IndexOf(target);
-            if (idx < 0) return false;
-
-            MessageList.ScrollIntoView(target);
-            // ScrollIntoView only schedules the panel's measure pass; without this the container for a
-            // row that was off screen does not exist yet and there is nothing to focus.
-            MessageList.UpdateLayout();
-
-            return MessageList.ItemContainerGenerator.ContainerFromIndex(idx) is ListViewItem row
-                   && row.Focus();
-        });
-    }
-
     // ── Status bar Left/Right arrow navigation ───────────────────────────────
 
     /// <summary>
@@ -5620,12 +5533,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         else if (e.Key == Key.Delete)
         {
             e.Handled = true;
-            await DeleteFromGroupsAsync(ConversationTree);
+            await _vm.DeleteMessageCommand.ExecuteAsync(null);
         }
         else if (IsArchiveGesture(e))
         {
             e.Handled = true;
-            await ArchiveFromGroupsAsync(ConversationTree, group => _vm.ArchiveMessagesAsync(((ConversationGroup)group).Messages));
+            await _vm.ArchiveMessageCommand.ExecuteAsync(null);
         }
     }
 
@@ -5863,11 +5776,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }
     }
 
-    // Focus itself, so not the status bar, which PlaceOf can count as the message.
-    private bool IsReadingPaneFocused =>
-        !IsInStatusBar(Keyboard.FocusedElement) &&
-        PlaceOf(Keyboard.FocusedElement) is FocusPlace.MessageBody or FocusPlace.MessageFields;
-
     private void MenuMarkRead_Click(object sender, RoutedEventArgs e) => _registry.FindById("mail.markRead")?.Execute();
 
     private void MenuMarkUnread_Click(object sender, RoutedEventArgs e) => _registry.FindById("mail.markUnread")?.Execute();
@@ -5960,12 +5868,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         else if (e.Key == Key.Delete)
         {
             e.Handled = true;
-            await DeleteFromGroupsAsync(SenderGroupTree);
+            await _vm.DeleteMessageCommand.ExecuteAsync(null);
         }
         else if (IsArchiveGesture(e))
         {
             e.Handled = true;
-            await ArchiveFromGroupsAsync(SenderGroupTree, group => _vm.ArchiveSenderGroupCommand.ExecuteAsync((SenderGroup)group));
+            await _vm.ArchiveMessageCommand.ExecuteAsync(null);
         }
     }
 
@@ -6009,9 +5917,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (SenderGroupTree.SelectedItem is not SenderGroup group || group.Messages.Count == 0) return;
 
-        var targetIdx = _vm.SenderGroups.IndexOf(group);
-        if (await FileMessagesAsync(group.Messages, destination, copy: false, "Move to Folder"))
-            LandInGroups(new GroupedPlace.Landing(targetIdx));
+        await FileMessagesAsync(group.Messages, destination, copy: false, "Move to Folder");
     }
 
     private async Task CopySenderGroupAsync(MailFolderModel? destination)
@@ -6081,12 +5987,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         else if (e.Key == Key.Delete)
         {
             e.Handled = true;
-            await DeleteFromGroupsAsync(ToGroupTree);
+            await _vm.DeleteMessageCommand.ExecuteAsync(null);
         }
         else if (IsArchiveGesture(e))
         {
             e.Handled = true;
-            await ArchiveFromGroupsAsync(ToGroupTree, group => _vm.ArchiveToGroupCommand.ExecuteAsync((SenderGroup)group));
+            await _vm.ArchiveMessageCommand.ExecuteAsync(null);
         }
     }
 
@@ -6127,9 +6033,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (ToGroupTree.SelectedItem is not SenderGroup group || group.Messages.Count == 0) return;
 
-        var targetIdx = _vm.ToGroups.IndexOf(group);
-        if (await FileMessagesAsync(group.Messages, destination, copy: false, "Move to Folder"))
-            LandInGroups(new GroupedPlace.Landing(targetIdx));
+        await FileMessagesAsync(group.Messages, destination, copy: false, "Move to Folder");
     }
 
     private async Task CopyToGroupAsync(MailFolderModel? destination)
@@ -8369,7 +8273,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     /// <summary>Pastes into the folder the context menu was opened on, and leaves focus in the tree.</summary>
     private async void FolderContextMenu_PasteMessages_Click(object sender, RoutedEventArgs e)
-        => await _vm.PasteMessagesAsync(GetContextMenuFolderNode(sender)?.Folder, moveFocus: false);
+        => await _vm.PasteMessagesAsync(GetContextMenuFolderNode(sender)?.Folder, fromFolderTree: true);
 
     /// <param name="destination">
     /// A recent folder chosen from the Move to Folder submenu, or null to open the folder picker.
@@ -8379,24 +8283,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var target = CurrentMessageTarget();
         if (target.Messages.Count == 0) return;
 
-        // Read now, not after the move: by then the view has been rebuilt and the group this came
-        // from is no longer in the collection to be found. The group context menus do the same.
-        var targetIdx = target.Group is { } header ? SelectedGroupIndex(header) : 0;
-        // The message being read, with something else selected in the tree: that keeps its place.
-        var treeKeepsPlace = target.IsOpenMessage && !ReferenceEquals(CurrentTreeSelection(), target.One);
-
         // Naming the conversation is the only signal the picker gives that this files the whole
         // thread rather than one message, and its title is what a screen reader reads on open.
-        if (!await FileMessagesAsync(target.Messages, destination, copy: false,
-                target.Group is ConversationGroup ? "Move Conversation to Folder" : "Move to Folder")
-            || treeKeepsPlace)
-            return;
-
-        // Filing a whole group empties its row, so land where it was — the row that takes its place,
-        // as the group context menus do — rather than jumping the user back to the top of the list.
-        // In the Messages view, MoveSelectedMessagesToFolderAsync lands focus before the rows leave (#670), with
-        // MessageListFocusRequested only as its fallback.
-        LandInGroups(new GroupedPlace.Landing(targetIdx));
+        await FileMessagesAsync(target.Messages, destination, copy: false,
+            target.Group is ConversationGroup ? "Move Conversation to Folder" : "Move to Folder");
     }
 
     /// <summary>
@@ -8427,32 +8317,25 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <summary>
     /// Moves or copies <paramref name="messages"/> to <paramref name="destination"/> — a recent folder
     /// chosen from a Move or Copy to Folder submenu — or, when it is null, to the folder the user picks
-    /// in the folder picker titled <paramref name="pickerTitle"/>. True when messages were filed: a copy that
-    /// succeeded, or a move that took at least some rows out of the list. A caller lands focus only on true.
+    /// in the folder picker titled <paramref name="pickerTitle"/>.
     /// </summary>
-    private async Task<bool> FileMessagesAsync(IReadOnlyList<MailMessageSummary> messages,
+    private async Task FileMessagesAsync(IReadOnlyList<MailMessageSummary> messages,
         MailFolderModel? destination, bool copy, string pickerTitle)
     {
         var report = ReportIfReading();   // before the picker, which takes the menu's or palette's place
         if (destination == null)
         {
-            if (!FoldersAreReady()) return false;
+            if (!FoldersAreReady()) return;
 
             var picker = BuildMessageFolderPicker(messages, pickerTitle, copy);
             var pickerOpened = SafeModal.ShowDialog(picker);
             _vm.CommitPendingFolderTreeRebuild(); // apply a folder created inside the picker, even on cancel (no-op otherwise)
-            if (pickerOpened != true || picker.SelectedFolder == null) return false;
+            if (pickerOpened != true || picker.SelectedFolder == null) return;
             destination = picker.SelectedFolder;
         }
 
-        if (copy) return await _vm.CopySelectedMessagesToFolderAsync(messages, destination, report);
-
-        // Lands focus only if rows actually left: a partial move rebuilds the view as a full one does,
-        // while a failed or refused move leaves it alone, and a landing armed for a rebuild that never
-        // comes would pull the user back to this row on the next background sync.
-        var moved = new List<MailMessageSummary>();
-        await _vm.MoveSelectedMessagesToFolderAsync(messages, destination, movedOut: moved, report: report);
-        return moved.Count > 0;
+        if (copy) await _vm.CopySelectedMessagesToFolderAsync(messages, destination, report);
+        else await _vm.MoveSelectedMessagesToFolderAsync(messages, destination, report: report);
     }
 
     // ── Copy, cut and paste messages (#929) ──────────────────────────────────
@@ -8480,7 +8363,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private Task PasteMessagesAsync()
     {
         var (folder, inTree) = PasteDestination();
-        return _vm.PasteMessagesAsync(folder, moveFocus: !inTree, ReportIfReading());
+        return _vm.PasteMessagesAsync(folder, fromFolderTree: inTree, ReportIfReading());
     }
 
     // ── Save / Save As / Print (#728) ────────────────────────────────────────
@@ -8563,36 +8446,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private async void MessageContextMenu_CopyToFolder_Click(object sender, RoutedEventArgs e)
         => await CopyMessageToFolderAsync(null);
 
-    // Context-menu Delete must act on the whole selection, exactly like the Delete key and the
-    // Move/Copy context-menu items. Binding to the VM's DeleteMessageCommand deleted only
-    // SelectedMessage (a single item), which is why Ctrl+A then context-menu Delete removed just
-    // the focused message. GetSelectedMessages() returns every selected row in the flat list, or
-    // the single message node in a grouped tree.
+    // As the Delete key, on the whole selection.
     private async void MessageContextMenu_Delete_Click(object sender, RoutedEventArgs e)
-    {
-        var messages = GetSelectedMessages();
-        if (messages.Count == 0) return;
+        => await _vm.DeleteMessageCommand.ExecuteAsync(null);
 
-        // A No to the Delete-from-Trash question (#1282) leaves focus where it was.
-        if (!await _vm.DeleteMessagesAsync(messages)) return;
-
-        // Land focus the same way the Move context-menu handler does.
-        LandInGroups(new GroupedPlace.Landing(0));
-        if (_vm.IsMessagesView) KeepTheListsRow("messages were deleted");
-    }
-
-    // Context-menu Archive — acts on the whole selection, mirroring the Delete context-menu handler
-    // (issue #318). Focus lands the same way afterwards.
     private async void MessageContextMenu_Archive_Click(object sender, RoutedEventArgs e)
-    {
-        var messages = GetSelectedMessages();
-        if (messages.Count == 0) return;
-
-        await _vm.ArchiveMessagesAsync(messages);
-
-        LandInGroups(new GroupedPlace.Landing(0));
-        if (_vm.IsMessagesView) KeepTheListsRow("messages were archived");
-    }
+        => await _vm.ArchiveMessageCommand.ExecuteAsync(null);
 
     // ── Conversation context menu handlers ───────────────────────────────────
 
@@ -8606,9 +8465,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (ConversationTree.SelectedItem is not ConversationGroup group || group.Messages.Count == 0) return;
 
-        var targetIdx = _vm.Conversations.IndexOf(group);
-        if (await FileMessagesAsync(group.Messages, destination, copy: false, "Move Conversation to Folder"))
-            LandInGroups(new GroupedPlace.Landing(targetIdx));
+        await FileMessagesAsync(group.Messages, destination, copy: false, "Move Conversation to Folder");
     }
 
     private async Task CopyConversationAsync(MailFolderModel? destination)

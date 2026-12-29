@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -22,8 +22,11 @@ public partial class MainWindow
     /// <summary>Where the user was in a grouped tree. Only good for that tree, in that folder.</summary>
     private GroupedTreePlace? _placeBeforeRebuild;
 
-    /// <summary>Where the user lands when the groups are next made again, instead of where they were.</summary>
-    private (GroupedPlace.Landing Place, MailFolderModel? Folder, long AskedAt)? _landing;
+    /// <summary>
+    /// Where the user lands when the groups are next made again, instead of where they were. After a removal it is good
+    /// only until they press a key or click: then where they went is their place.
+    /// </summary>
+    private (GroupedPlace.Landing Place, MailFolderModel? Folder, bool AfterRemoval)? _landing;
 
     /// <summary>The folder that was open when the folder tree last followed it (#719).</summary>
     private MailFolderModel? _treeSyncedFolder;
@@ -47,7 +50,7 @@ public partial class MainWindow
     /// </summary>
     private void OnAnotherFolderOpened()
     {
-        LandInGroups(new GroupedPlace.Landing(0));
+        _landing = (new GroupedPlace.Landing(0), _vm.SelectedFolder, AfterRemoval: false);
         if (IsActive && !_focus.HasPendingMove)
             _focus.Request(Pane.List, FocusRequestKind.Return, "another folder is open", FocusWait.List, at: static () => false);
     }
@@ -86,7 +89,7 @@ public partial class MainWindow
             if (ReferenceEquals(MessageList.SelectedItem, kept) || !MessageList.Items.Contains(kept)) return;
             LogService.Debug("[FOCUS] Replacement moved the selection; putting it back on the kept row");
             MessageList.SelectedItem = kept;
-            if (IsActive && MessageList.IsKeyboardFocusWithin) FocusSelectedMessageRowNow();
+            if (IsActive && MessageList.IsKeyboardFocusWithin) GoToTheSelectedRowNow("a new list moved it off the kept row");
         }, DispatcherPriority.Background);
     }
 
@@ -107,7 +110,7 @@ public partial class MainWindow
     /// </summary>
     private void OnGroupsReplaced(TreeView tree)
     {
-        var landing = LandingNow();
+        var landing = _landing is { } asked && IsSameFolder(asked.Folder, _vm.SelectedFolder) ? asked.Place : null;
         if (tree.Items.Count > 0) _landing = null;   // cleared on the way to another folder, it has yet to fill
         var place = _placeBeforeRebuild is { } noted && noted.Tree == tree && IsSameFolder(noted.Folder, _vm.SelectedFolder) ? noted : null;
         var messageOpen = _vm.IsMessageOpen;
@@ -140,39 +143,75 @@ public partial class MainWindow
         return tree == ToGroupTree ? SenderGroupBuilder.ToKey(message) : SenderGroupBuilder.FromKey(message);
     }
 
-    // ── Landing after messages have left a group ────────────────────────────
+    // ── Messages leaving ────────────────────────────────────────────────────
 
-    /// <summary>Says where the user lands when the groups are next made again. In a view without groups it says nothing.</summary>
-    private void LandInGroups(GroupedPlace.Landing landing)
+    /// <summary>
+    /// Messages are about to leave the list: by a command, which can have waited for the server while the user went on, or
+    /// because the server says so. The view model says which. The director says whether focus moves, from where it is now,
+    /// before the page closes. It moves in what this returns, while the rows are still there (#667).
+    /// </summary>
+    private Func<bool> OnMessagesLeaving(LeavingMessages leaving)
     {
-        if (!_vm.IsMessagesView) _landing = (landing, _vm.SelectedFolder, Environment.TickCount64);
-    }
-
-    // Asked for around a server call, a landing can outlive the rebuild it was meant for, and the next can be long after.
-    private GroupedPlace.Landing? LandingNow() =>
-        _landing is { } asked && IsSameFolder(asked.Folder, _vm.SelectedFolder) && Environment.TickCount64 - asked.AskedAt <= 60_000
-            ? asked.Place : null;
-
-    /// <summary>Delete in a grouped tree: the message the user is on, or every message of the group.</summary>
-    private async Task DeleteFromGroupsAsync(TreeView tree)
-    {
-        if (tree.SelectedItem is not { } leaving) return;
-        var landing = GroupedPlace.After(GroupsIn(tree), leaving);
-        // Only once the delete is going ahead: a No to the Delete-from-Trash question (#1282) must leave no landing behind.
-        await _vm.DeleteMessagesAsync(leaving is MailMessageSummary message ? [message] : [.. GroupedPlace.MessagesOf(leaving) ?? []],
-            beforeRemoval: () => LandInGroups(landing));
-    }
-
-    /// <summary>Archive in a grouped tree (#318), as <see cref="DeleteFromGroupsAsync"/> does.</summary>
-    private async Task ArchiveFromGroupsAsync(TreeView tree, Func<object, Task> archiveGroup)
-    {
-        if (tree.SelectedItem is not { } leaving) return;
-        LandInGroups(GroupedPlace.After(GroupsIn(tree), leaving));   // before the rebuild
-        if (leaving is MailMessageSummary message)
+        var selected = _vm.SelectedMessage;
+        var rowGoes = selected is null || leaving.Messages.Contains(selected)
+                      || (FocusedOrBeforeTheMenu() as FrameworkElement)?.DataContext is MailMessageSummary row && leaving.Messages.Contains(row);
+        // A control outside the panes, such as the tutorial's, is somewhere.
+        var losesItsPlace = (FocusedPane != Pane.Nowhere || IsFocusInAMenu || IsFocusNowhere)
+                            && _focus.LosesItsPlace(rowGoes, leaving.ClosesPage);
+        return () =>
         {
-            _vm.SelectedMessage = message;
-            await _vm.ArchiveMessageCommand.ExecuteAsync(null);
-        }
-        else await archiveGroup(leaving);
+            if (ActiveGroupedTree is { } tree) LandAfter(tree, leaving.Messages);
+            // Groups and the calendar are made again a while after, and focus is seen to then. Nothing is when no row goes.
+            var isTheList = ReferenceEquals(ListOnShow, MessageList);
+            var isMadeAgain = !isTheList && !_vm.IsCalendarView && leaving.Messages.Any(_vm.Messages.Contains);
+            if (!losesItsPlace || isMadeAgain)
+                // In a window that isn't active, the next row is read when the user is back.
+                return isTheList && !IsActive && !ReferenceEquals(selected, _vm.SelectedMessage);
+            if (isTheList && !IsFocusInAMenu && GoToTheSelectedRowNow("its row or message is about to go")) return true;
+            // From a menu once it closes. A message that stays on show covers the list, and is gone to when it can be.
+            if (_vm.IsMessageListAreaVisible) ReturnToTheList("its row or message has gone");
+            return false;
+        };
+    }
+
+    /// <summary>What has focus, or had it before the menu that is open.</summary>
+    private IInputElement? FocusedOrBeforeTheMenu() =>
+        IsFocusInAMenu ? FocusManager.GetFocusedElement(this) : Keyboard.FocusedElement;
+
+    /// <summary>
+    /// Goes to the selected row before this returns, or to the list itself when none is, as when every row is leaving
+    /// (#670). A move that waited its turn would come after the rows have gone.
+    /// </summary>
+    private bool GoToTheSelectedRowNow(string reason) => _focus.MoveNow(Pane.List, reason, () =>
+    {
+        // The view model's selection, which the list's own may not have caught up with.
+        if (_vm.SelectedMessage is not { } target) return MessageList.Focus();
+        var index = MessageList.Items.IndexOf(target);
+        if (index < 0) return false;
+        MessageList.ScrollIntoView(target);
+        MessageList.UpdateLayout();   // makes the row, when it was out of view
+        return MessageList.ItemContainerGenerator.ContainerFromIndex(index) is ListViewItem row && row.Focus();
+    });
+
+    /// <summary>
+    /// When the group or message selected in the tree is one of those leaving, the user lands on what follows it once the
+    /// groups are made again. One that stays keeps its place, whatever else goes.
+    /// </summary>
+    private void LandAfter(TreeView tree, IReadOnlyList<MailMessageSummary> leaving)
+    {
+        var goes = tree.SelectedItem switch
+        {
+            // Still on show, it has only left this view. Its neighbor is one the user can't see, and Delete would act on it.
+            MailMessageSummary message => leaving.Contains(message) && !(_vm.IsMessageOpen && ReferenceEquals(message, _vm.OpenMessage)),
+            { } group                  => GroupedPlace.MessagesOf(group)?.All(leaving.Contains) == true,
+            null                       => false,
+        };
+        if (goes) _landing = (GroupedPlace.After(GroupsIn(tree), tree.SelectedItem!), _vm.SelectedFolder, AfterRemoval: true);
+    }
+
+    /// <summary>The user has pressed a key or clicked, so a landing nothing has used yet is not where they are.</summary>
+    private void DropLandingAfterRemoval()
+    {
+        if (_landing is { AfterRemoval: true }) _landing = null;
     }
 }

@@ -138,8 +138,7 @@ public class DeleteFromTrashQuestionTests
         var b = f.Row("b");
         f.Vm.SelectedMessage = b;
         var statusBefore = f.Vm.StatusText;
-        var focusRequests = 0;
-        f.Vm.MessageListFocusRequested += () => focusRequests++;
+        var window = new WindowBesideTheList(f.Vm);
         var landed = false;
 
         var went = await f.Vm.DeleteMessagesAsync([b], beforeRemoval: () => landed = true);
@@ -150,7 +149,7 @@ public class DeleteFromTrashQuestionTests
         Assert.Empty(f.Mail.Trashed);
         Assert.Equal(AllThree, Ids(f));
         Assert.Same(b, f.Vm.SelectedMessage);
-        Assert.Equal(0, focusRequests);
+        Assert.Empty(window.Told);
         Assert.Equal(statusBefore, f.Vm.StatusText);
     }
 
