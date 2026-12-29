@@ -129,7 +129,7 @@ public class MessageBodyFocusTests
         var finish = body.IndexOf("if (GoesOn() && MessageOpenFocusPolicy.ShouldFinish(result, MessageBodyHoldsFocus)) FocusMessageBodyHost();", StringComparison.Ordinal);
         Assert.True(finish >= 0 && finish < last, "The last step is not gated.");
         Assert.Contains("MessageBodyFocus.FocusUntilReadyAsync(Dispatcher, GoesOn,", body);
-        Assert.Contains("if (sendFocusIn && GoesOn()) FocusMessageBodyHost();", body);
+        Assert.Contains("if (GoesOn()) FocusMessageBodyHost();", body);
 
         var goesOn = body[body.IndexOf("bool GoesOn() =>", StringComparison.Ordinal)..];
         foreach (var condition in new[]
@@ -141,20 +141,14 @@ public class MessageBodyFocusTests
     }
 
     /// <summary>
-    /// The tab list, closed over a message it was opened from, has put focus back in the page already. Sent in again,
-    /// JAWS said the page's title twice (#1515). TabCloseInputTests checks it with a real window. The last step stays
-    /// for every caller, or focus is left on the first text (#786).
+    /// The last step of going into a page, for every caller. Without it focus is left on the first text (#786).
     /// </summary>
     [Fact]
-    public void TheTabListDoesNotSendFocusIntoThePageTwice()
+    public void GoingIntoThePageEndsOnTheWholeMessage()
     {
-        Assert.Contains("focusIsAlreadyInPage: true);", Method(View("MainWindow.xaml.cs"), "private void OpenTabList("));
-
         var body = Method(View("MainWindow.Focus.cs"), "private async Task EnterThePageFromItsStartAsync(");
-        Assert.Contains("var sendFocusIn = !(entry.FocusIsAlreadyInPage && IsMessageBodyFocused);", body);
         var finish = body[body.IndexOf("MessageOpenFocusPolicy.ShouldFinish(result, MessageBodyHoldsFocus)", StringComparison.Ordinal)..];
         Assert.Contains("FocusMessageBodyHost();", finish);
-        Assert.DoesNotContain("sendFocusIn", finish);
     }
 
     /// <summary>

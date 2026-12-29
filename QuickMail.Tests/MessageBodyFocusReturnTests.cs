@@ -134,21 +134,15 @@ public class MessageBodyFocusReturnTests
         }
     }
 
-    /// <summary>A message a change of tab is still to open is not gone back to as well. Reported both ways, JAWS had
-    /// nothing to read on from. What counts is in <see cref="TabMessageOpeningTests"/>.</summary>
+    /// <summary>The tab on show, chosen again in the tab list, is asked for as the list closes. Asked for after it has
+    /// closed, the message would be gone back to first and then gone into again.</summary>
     [Fact]
-    public void AMessageATabIsStillToOpenIsNotReturnedTo()
+    public void ATabChosenAgainInTheTabListIsAskedForBeforeTheListHasClosed()
     {
-        var code = View("MainWindow.xaml.cs");
-        Assert.Contains("return () => { if (_tabList is null) _focus.WindowActivated(); };",
-            Method(code, "private Action? MoveFocusOutOfMessageBody("), StringComparison.Ordinal);
-        // One that loaded behind the list is opened when the list closes, also with nothing changed there.
-        var list = Method(code, "private void OpenTabList(");
-        Assert.Contains("_shownBeforeTheTabList = _tabShownVersion;", list, StringComparison.Ordinal);
-        Assert.Contains("else if (!sameTab || (_tabShownVersion != _shownBeforeTheTabList && MayMoveFocus()))", list, StringComparison.Ordinal);
-        // A failed load ends the wait too, or every later return to a message would be silent.
-        Assert.Contains("finally { if (version == _tabChangedVersion) _tabShownVersion = version; }",
-            Method(code, "private async Task OnActiveTabChangedAsync("), StringComparison.Ordinal);
+        var list = Method(View("MainWindow.Focus.cs"), "private void OpenTabList(");
+        var closing = list.IndexOf("tabs.Closing +=", StringComparison.Ordinal);
+        var shown = list.IndexOf("OnActiveTabChangedAsync()", StringComparison.Ordinal);
+        Assert.True(closing >= 0 && shown > closing && shown < list.IndexOf("SafeModal.ShowDialog(tabs)", StringComparison.Ordinal));
     }
 
     /// <summary>Closing the tab the arrow keys went to puts focus in the message first, where NVDA ignores the
@@ -156,7 +150,7 @@ public class MessageBodyFocusReturnTests
     [Fact]
     public void ATabThatFocusLeavesBeforeItClosesIsReportedWhereFocusIs()
     {
-        var close = Method(View("MainWindow.xaml.cs"), "private void CloseTabAndKeepFocus(");
+        var close = Method(View("MainWindow.Focus.cs"), "private void CloseTabAndKeepFocus(");
         Assert.Contains("_vm.CloseTab(tab, wasActive || IsMessageStillToOpen ? null : SayWhereFocusIs);", close, StringComparison.Ordinal);
     }
 

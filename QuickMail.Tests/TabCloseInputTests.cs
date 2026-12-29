@@ -483,14 +483,57 @@ public class TabCloseInputTests
         MouseClickInputTests.Run(app =>
         {
             var open = OpenThree(app, MessageOpenMode.Tab, 1);
+            var loading = app.HoldTheLoadOf(open[2]);
+            app.ClickInTheMessageBody();
+            OsInput.PressCtrlKey('W');
+            app.WaitUntil(() => app.Tabs.Contains("*" + open[2].Subject, StringComparison.Ordinal), () => "the tab did not close; the tabs are " + app.Tabs);
+            app.Settle();
+            if (to == "another window") app.TypeInAnotherWindow();
+            else if (to == "the tab strip") OsInput.PressKeyWith(OsInput.VK_T, ctrl: true, shift: true);
+            else OsInput.PressCtrlKey('2');
+            app.WaitUntil(() => app.IsIn(to), () => "setup: focus is on " + app.FocusedDescription);
+            app.Settle();
+
             var rendered = app.BodiesRendered;
-
-            app.CloseActiveTabAndGoTo(to);
-
+            loading.SetResult();
             app.WaitUntil(() => app.BodiesRendered > rendered, "the next message was not shown");
             app.Settle();
-            Assert.Contains("*" + open[2].Subject, app.Tabs);
             Assert.True(app.IsIn(to), "focus was taken from " + to + "; it is on " + app.FocusedDescription);
+        });
+    }
+
+    /// <summary>
+    /// The same after a return to the message was asked for, as the tab list asks for one when it closes. The message
+    /// arriving is no reason to go through with that either.
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void AMessageThatArrivesAfterTheUserHasMovedOnBringsBackNoOlderReturn()
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            var open = OpenThree(app, MessageOpenMode.Tab, 1);
+            var loading = app.HoldTheLoadOf(open[2]);
+            app.ClickInTheMessageBody();
+            OsInput.PressKeyWith(OsInput.VK_OEM_3, ctrl: true, shift: true);
+            app.WaitUntil(() => app.IsTabListFocused, () => "setup: the tab list did not open; focus is on " + app.FocusedDescription);
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_DELETE);
+            app.WaitUntil(() => app.Tabs.Contains("*" + open[2].Subject, StringComparison.Ordinal), () => "setup: the tabs are " + app.Tabs);
+            OsInput.PressKey(OsInput.VK_ESCAPE);
+            app.WaitUntil(() => app.IsMainWindowActive, () => "setup: the tab list did not close");
+            app.Settle();
+            OsInput.PressCtrlKey('2');
+            app.WaitUntil(() => app.IsIn("the folder tree"), () => "setup: focus is on " + app.FocusedDescription);
+            app.Settle();
+
+            var before = app.BodyEntries;
+            var rendered = app.BodiesRendered;
+            loading.SetResult();
+            app.WaitUntil(() => app.BodiesRendered > rendered, "the message was not shown");
+            app.Settle();
+            Assert.True(app.IsIn("the folder tree"), "focus was taken from the folder tree; it is on " + app.FocusedDescription);
+            Assert.Equal(before, app.BodyEntries);
         });
     }
 
@@ -513,7 +556,8 @@ public class TabCloseInputTests
             app.WaitUntil(() => app.Tabs.Contains("*" + open[2].Subject, System.StringComparison.Ordinal), () => "setup: the tabs are " + app.Tabs);
             app.Settle();
             Assert.False(app.IsMessageOpen, "setup: the message did not wait.");
-            app.FocusFolder(app.Inbox);
+            OsInput.PressCtrlKey('2');
+            app.WaitUntil(() => app.IsIn("the folder tree"), () => "setup: focus is on " + app.FocusedDescription);
             app.Settle();
 
             var rendered = app.BodiesRendered;
@@ -545,7 +589,8 @@ public class TabCloseInputTests
             Assert.False(app.IsMessageOpen, "setup: the message did not wait.");
             if (goneToTheFolderTree)
             {
-                app.FocusFolder(app.Inbox);
+                OsInput.PressCtrlKey('2');
+                app.WaitUntil(() => app.IsIn("the folder tree"), () => "setup: focus is on " + app.FocusedDescription);
                 app.Settle();
             }
             OsInput.PressKeyWith(OsInput.VK_OEM_3, ctrl: true, shift: true);

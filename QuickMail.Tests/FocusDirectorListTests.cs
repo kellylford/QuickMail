@@ -64,6 +64,47 @@ public class FocusDirectorListTests : FocusDirectorHarness
         Assert.Equal(Entered, OutcomeOf(back));
     }
 
+    /// <summary>
+    /// A folder opened from a message's tab shows the list's tab too, which is laid out long before the folder's rows come.
+    /// Going there then would read a row of the last folder.
+    /// </summary>
+    [Fact]
+    public void AChangeOfTabDoesNotHurryAFolderThatIsLoading()
+    {
+        Window.Where = Pane.Folders;
+        var folder = Director.Request(Pane.List, Move, "Enter on a folder", FocusWait.List);
+        var tab = Director.Request(Pane.List, Move, "the list has taken a tab's place", FocusWait.List);
+        Assert.Equal(Merged, OutcomeOf(tab));
+        Director.ListReady(tab);
+        Assert.Empty(Window.Entered);
+
+        Director.ListReady(folder);
+        Assert.Equal(Entered, OutcomeOf(folder));
+    }
+
+    [Fact]
+    public void AListReadyForAReturnBehindAMoveLeavesTheMoveWaiting()
+    {
+        Window.Where = Pane.Folders;
+        var folder = Director.Request(Pane.List, Move, "Enter on a folder", FocusWait.List);
+        var back = Director.Request(Pane.List, Return, "a command changed the list", FocusWait.List, at: () => false);
+        Director.ListReady(back);
+        Assert.Null(OutcomeOf(folder));
+        Assert.Empty(Window.Entered);
+    }
+
+    /// <summary>The closed tab's own row is asked for by name, and that is more than the list.</summary>
+    [Fact]
+    public void AMoveToOneRowTakesThePlaceOfAMoveToTheList()
+    {
+        Window.Where = Pane.Folders;
+        var list = Director.Request(Pane.List, Move, "the list", FocusWait.List);
+        var row = Director.Request(Pane.List, Move, "the closed tab's row", FocusWait.List, at: () => true);
+        Assert.Equal(Superseded, OutcomeOf(list));
+        Director.ListReady(row);
+        Assert.Equal(Entered, OutcomeOf(row));
+    }
+
     [Fact]
     public void AListThatFillsDoesNotHurryAnythingElse()
     {

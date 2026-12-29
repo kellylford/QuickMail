@@ -206,25 +206,15 @@ public partial class MainWindow : IFocusSurface
     /// </summary>
     private async Task EnterThePageFromItsStartAsync(FocusRequest entry, int renderVersion)
     {
-        // The tab list, closed over a message, has put focus back in the page already. Sent in again first, a screen
-        // reader hears the page arrive twice (#1515). A second attempt sends it in: the first found it was not there.
-        var sendFocusIn = !(entry.FocusIsAlreadyInPage && IsMessageBodyFocused);
         var reached = false;
         try
         {
-            if (sendFocusIn)
-            {
-                MessageBody.Focus();
-                Keyboard.Focus(MessageBody);
-            }
+            MessageBody.Focus();
+            Keyboard.Focus(MessageBody);
             await Dispatcher.Yield(DispatcherPriority.Input);
             // Stops quietly if the user moves focus elsewhere while the page arrives.
-            var result = await MessageBodyFocus.FocusUntilReadyAsync(Dispatcher, GoesOn, () =>
-                {
-                    // Queued, so a key can come first.
-                    if (sendFocusIn && GoesOn()) FocusMessageBodyHost();
-                    sendFocusIn = true;
-                },
+            var result = await MessageBodyFocus.FocusUntilReadyAsync(Dispatcher, GoesOn,
+                () => { if (GoesOn()) FocusMessageBodyHost(); },   // queued, so a key can come first
                 ExecuteInMessageBodyAsync, RenderToken(renderVersion), "Reading pane");
             reached = result != FocusScriptResult.Stale;   // the page on show was never this one
             await Dispatcher.InvokeAsync(() =>
@@ -314,11 +304,9 @@ public partial class MainWindow : IFocusSurface
     /// Shows a message in the reading pane, and reports its page to the director, which decides whether focus goes into it.
     /// </summary>
     /// <param name="sameMessage">The message on show is rendered again, for a change of theme or its pictures.</param>
-    /// <param name="beforeReady">Called when the page has loaded, before focus can go into it.</param>
     /// <param name="afterReady">Called when the page has loaded and the director has begun going into it, if it will.</param>
     /// <returns>False when nothing was rendered, as there is no browser. True also when a later page took over.</returns>
-    private async Task<bool> RenderMessageAsync(MailMessageDetail detail, bool sameMessage, Action? beforeReady = null,
-        Action? afterReady = null)
+    private async Task<bool> RenderMessageAsync(MailMessageDetail detail, bool sameMessage, Action? afterReady = null)
     {
         ReleaseLinkMenuClaim();
         // It could not be shown, and that has been said. A change of theme is no reason to try again.
@@ -367,7 +355,6 @@ public partial class MainWindow : IFocusSurface
             _focus.RenderFailed(renderVersion);
             throw;
         }
-        beforeReady?.Invoke();
         _focus.RenderReady(renderVersion);
         afterReady?.Invoke();
         return true;
@@ -453,9 +440,14 @@ public partial class MainWindow : IFocusSurface
     private void ReturnToTheList(string reason, Func<bool>? at = null)
     {
         // Entered again even with focus in it already: focus can be on a row that has gone, or beside the rows.
-        _focus.Request(Pane.List, FocusRequestKind.Return, reason, FocusWait.List, at: at ?? (static () => false));
-        // On a later turn, when what has just changed has been laid out.
-        Dispatcher.InvokeAsync(_focus.ListReady, DispatcherPriority.Input);
+        AskForTheListOnceLaidOut(FocusRequestKind.Return, reason, at ?? (static () => false));
+    }
+
+    /// <summary>On a later turn, when what has just changed has been laid out.</summary>
+    private void AskForTheListOnceLaidOut(FocusRequestKind kind, string reason, Func<bool>? at)
+    {
+        var request = _focus.Request(Pane.List, kind, reason, FocusWait.List, at: at);
+        Dispatcher.InvokeAsync(() => _focus.ListReady(request), DispatcherPriority.Input);
     }
 
     /// <summary>
@@ -556,17 +548,153 @@ public partial class MainWindow : IFocusSurface
     /// </summary>
     private void GoToMessageList(string reason)
     {
-        if (_vm.ActiveTab is MessageTabViewModel)
-        {
-            _focusIsAskedForSeparately = true;
-            try { _vm.ActivateMessageListTab(); }
-            finally { _focusIsAskedForSeparately = false; }
-        }
+        // The change of tab asks for the list once it is laid out, and this goes there now.
+        if (_vm.ActiveTab is MessageTabViewModel) _vm.ActivateMessageListTab();
         GoToPane(Pane.List, reason);
     }
 
-    /// <summary>Set while a tab is changed by something that asks for focus itself, so the change of tab doesn't.</summary>
-    private bool _focusIsAskedForSeparately;
+    // ── Tabs ────────────────────────────────────────────────────────────────
+
+    // Counts the changes of tab, so that one still loading can tell that another has taken over.
+    private int _tabChangedVersion;
+
+    /// <summary>
+    /// Shows what the active tab holds. Focus is asked for now, whatever has to load first, so whatever the user does
+    /// meanwhile has the last word. While the tab list is open that waits, as this window is not active.
+    /// </summary>
+    private async Task OnActiveTabChangedAsync()
+    {
+        var version = Interlocked.Increment(ref _tabChangedVersion);
+        var asksForFocus = !_vm.IsLeavingTabWithoutFocus;   // read before any await
+
+        // The tab just left may be one kept only while it was being read. Queued: the strip is still changing.
+        _ = Dispatcher.InvokeAsync(_vm.CloseTabsNoLongerRead, DispatcherPriority.Input);
+        if (_vm.IsLeavingTabOpen) return;
+
+        if (_vm.ActiveTab is MessageTabViewModel tab)
+        {
+            _vm.ClosedTabsRow = null;
+            _ = Dispatcher.InvokeAsync(() =>
+            {
+                if (TabStrip.SelectedItem != null) TabStrip.ScrollIntoView(TabStrip.SelectedItem);
+            }, DispatcherPriority.Loaded);
+            await ShowTabMessageAsync(tab, version, asksForFocus);
+            return;
+        }
+
+        // The message list's tab, or none: the last message's tab has closed in reading-pane mode.
+        _vm.IsMessageOpen = false;
+        if (_vm.ActiveTab is not null)
+        {
+            _vm.MessageDetail = null;
+            // Back to a list that is showing the calendar: the message tab's email is not in it (#1014).
+            if (_vm.IsCalendarView) _vm.SelectedMessage = null;
+        }
+        _focus.PageClosed();   // no change to tell by, when its message was still loading
+        if (!asksForFocus) return;
+        // After a tab closes in a grouped view, its message's row, or its group's if that is collapsed.
+        var row = _vm.ClosedTabsRow;
+        _vm.ClosedTabsRow = null;
+        AskForTheListOnceLaidOut(FocusRequestKind.Move, "the list has taken a tab's place", row is null ? null : () => FocusGroupedRow(row));
+    }
+
+    private async Task ShowTabMessageAsync(MessageTabViewModel tab, int version, bool asksForFocus)
+    {
+        // Handles SelectedMessage and the cache, and marks the message read if this is opening it. It closes the message
+        // on show as it starts, which ends every request for that one, so focus is asked for after it.
+        var load = _vm.ShowTabMessageAsync(tab);
+        var open = asksForFocus
+            ? _focus.Request(Pane.Body, FocusRequestKind.Move, "show a tab's message", FocusWait.Render)
+            : null;
+        var shown = false;
+        try
+        {
+            await load;
+            // MessageDetail and not IsMessageOpen, which goes by how messages open. A tab needs the reading pane whatever
+            // that is, as after Move to Main Window.
+            if (version != _tabChangedVersion || _vm.MessageDetail is not { } detail) return;
+            _vm.IsMessageOpen = true;
+            // Another message may have been opened while this one loaded.
+            if (MainViewModel.IsDetailOf(detail, tab.Summary))
+            {
+                tab.Detail   = detail;
+                tab.IsLoaded = true;
+            }
+            shown = await RenderMessageAsync(detail, sameMessage: false, afterReady: () =>
+            {
+                if (version != _tabChangedVersion || open is null) return;
+                // The message covers the list, so it can have taken the place the user went to meanwhile.
+                _focus.Request(Pane.Body, FocusRequestKind.Repair, "the message covers what had focus");
+                SayMessageLoadedIfNotGoingToIt();
+            });
+        }
+        finally
+        {
+            if (!shown && open is not null) _focus.Cancel(open);
+        }
+    }
+
+    /// <summary>
+    /// A message a tab opened is still to be gone into, which reads it. What is said meanwhile would be lost with the page
+    /// it replaces.
+    /// </summary>
+    private bool IsMessageStillToOpen => _focus.IsMessageOnItsWay || (_focus.HasPendingMove && _focus.IsGoingTo(Pane.Body));
+
+    private void OpenTabList()
+    {
+        var tabs = new TabListWindow(_vm) { Owner = this };
+        // Near the centre and top of the main window.
+        tabs.Left = Left + (ActualWidth  - tabs.Width) / 2;
+        tabs.Top  = Top  + (ActualHeight - 400) / 3;
+
+        var before = _vm.ActiveTab;
+        // The tab on show, chosen again, is shown again. Any other has been, when it became the active one. As the list
+        // closes, so that this is asked for before the way back to the message it was opened from.
+        tabs.Closing += (_, _) =>
+        {
+            if (tabs.DialogResult == true && before is not null && ReferenceEquals(before, _vm.ActiveTab)) _ = OnActiveTabChangedAsync();
+        };
+        SafeModal.ShowDialog(tabs);
+    }
+
+    private void CloseTabAndKeepFocus(TabSessionViewModel tab)
+    {
+        var wasActive = ReferenceEquals(tab, _vm.ActiveTab);
+        var takesFocusWithIt = ReferenceEquals(FocusedStripTab(), tab);
+        // Before a tab behind the message goes. Focus can then be in the message, where some screen readers ignore what
+        // the window says (#329), so it is said where focus is. A page about to be replaced would take the words with it,
+        // so the window says them then.
+        if (takesFocusWithIt && !wasActive) ReturnToWhatIsOnShow();
+        _vm.CloseTab(tab, wasActive || IsMessageStillToOpen ? null : SayWhereFocusIs);
+        SelectActiveTabInStrip();
+        // Closing the active tab moves focus with the change of tab. This is for when its message can't be shown.
+        if (takesFocusWithIt && wasActive) ReturnToWhatIsOnShow();
+        else if (!wasActive) RepairOnceSettled("a tab has closed");
+
+        void ReturnToWhatIsOnShow() => _focus.Request(Pane.Body, FocusRequestKind.Return, "the tab with focus has closed");
+    }
+
+    /// <summary>
+    /// What had focus may have closed. If so, it goes to the message on show, or to the list when there is none. Behind
+    /// what the change itself asks for.
+    /// </summary>
+    private void RepairOnceSettled(string reason) =>
+        Dispatcher.InvokeAsync(() => RepairIfNowhere(Pane.Body, reason), DispatcherPriority.Background);
+
+    /// <summary>
+    /// A tab that closes because its message has gone leaves focus on the bare strip, where the arrow keys do nothing,
+    /// unless it has gone to the list by then. It goes to the active tab, or to the list if there is none.
+    /// </summary>
+    private void OnTabRemoved()
+    {
+        if (!_vm.IsLeavingTabWithoutFocus || !TabStrip.IsKeyboardFocusWithin) return;
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (!TabStrip.IsKeyboardFocused && !IsFocusNowhere) return;
+            if (_vm.ActiveTab is null) ReturnToTheList("the last tab has closed");
+            else _focus.Request(Pane.TabStrip, FocusRequestKind.Return, "the tab with focus has gone", at: FocusActiveTabStripItem);
+        }, DispatcherPriority.Background);
+    }
 
     // ── Menus and the palette ───────────────────────────────────────────────
 
@@ -967,7 +1095,12 @@ public partial class MainWindow : IFocusSurface
         if (ReferenceEquals(e.OriginalSource, MessageBody) && IsAMove(e)) _focus.UserPressedKey();
     }
 
-    private static bool IsAMove(KeyEventArgs e) => FocusIntent.CountsAsMove(e.Key == Key.System ? e.SystemKey : e.Key);
+    // The key for the tab list opens it over a message that is still loading, and goes nowhere itself.
+    private bool IsAMove(KeyEventArgs e)
+    {
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        return FocusIntent.CountsAsMove(key) && _registry.FindByGesture(key, e.KeyboardDevice.Modifiers)?.Id != "tabs.list";
+    }
 
     // An open menu's own window is not this one.
     private bool IsFromThisWindow(PresentationSource? source) =>

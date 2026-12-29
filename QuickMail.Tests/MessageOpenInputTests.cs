@@ -19,6 +19,35 @@ public class MessageOpenInputTests
 
     // ── While it loads ──────────────────────────────────────────────────────
 
+    /// <summary>
+    /// The menu holds the message back, and it is gone into and read when the menu closes. Said as well when it arrived,
+    /// it was heard twice.
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(MessageOpenMode.ReadingPane)]
+    [InlineData(MessageOpenMode.Tab)]
+    public void AMessageThatArrivesWhileAMenuIsOpenIsNotAnnouncedAsWellAsRead(MessageOpenMode mode) => MouseClickInputTests.Run(app =>
+    {
+        app.ReadInTabs([], mode);
+        var loading = StartASlowOpen(app, app.Messages[1]);
+        OsInput.PressAltKey(OsInput.VK_M);
+        app.WaitUntil(() => app.IsAMenuOpen, () => "setup: Alt+M opened no menu; focus is on " + app.FocusedDescription);
+        app.Settle();
+        using var speech = Listen(app);
+
+        LetItOpen(app, loading);
+        Assert.True(app.IsAMenuOpen, "the message took focus out of the menu; it is on " + app.FocusedDescription);
+        CheckNothingSaid(speech, "the message arriving");
+
+        OsInput.PressKey(OsInput.VK_ESCAPE);
+        app.Settle();
+        OsInput.PressKey(OsInput.VK_ESCAPE);
+        app.WaitUntil(() => app.BodyHasFocus && !app.IsOpeningMessageBody, () => "focus is not in the message; it is on " + app.FocusedDescription);
+        app.Settle();
+        CheckInTheMessage(app);
+    });
+
     /// <summary>A slow load says that it is loading. Nothing is said when it arrives, as focus going in is read.</summary>
     [StaTheory(Skip = InputTests.SkipReason,
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]

@@ -106,12 +106,11 @@ public sealed class FocusDirector
     /// Asks for focus to go to <paramref name="target"/>, at once if nothing stands in the way. The result names the
     /// request in later calls, whatever has become of it already.
     /// </summary>
-    /// <param name="focusIsAlreadyInPage">See <see cref="FocusRequest.FocusIsAlreadyInPage"/>.</param>
     /// <param name="at">See <see cref="FocusRequest.At"/>.</param>
     public FocusRequest Request(Pane target, FocusRequestKind kind, string reason, FocusWait waitsFor = FocusWait.None,
-        bool focusIsAlreadyInPage = false, Func<bool>? at = null)
+        Func<bool>? at = null)
     {
-        var request = new FocusRequest(++_lastId, target, kind, reason, waitsFor) { FocusIsAlreadyInPage = focusIsAlreadyInPage, At = at };
+        var request = new FocusRequest(++_lastId, target, kind, reason, waitsFor) { At = at };
         Log($"asked, waits for {waitsFor}", request);
         if (waitsFor == FocusWait.Render) _opening = request.Id;
         Accept(request);
@@ -140,11 +139,14 @@ public sealed class FocusDirector
     }
 
     /// <summary>The list has its rows. A request that waited for them runs, unless the user has gone on meanwhile.</summary>
-    public void ListReady()
+    /// <param name="only">The one request the list is ready for. Null when it is ready for any, as once it has filled.</param>
+    public void ListReady(FocusRequest? only = null)
     {
-        if (_current?.WaitsFor == FocusWait.List) _current = _current with { WaitsFor = FocusWait.None };
-        if (_behind?.WaitsFor == FocusWait.List) _behind = _behind with { WaitsFor = FocusWait.None };
+        if (IsForIt(_current)) _current = _current! with { WaitsFor = FocusWait.None };
+        if (IsForIt(_behind)) _behind = _behind! with { WaitsFor = FocusWait.None };
         RunIfReady();
+
+        bool IsForIt(FocusRequest? waiting) => waiting?.WaitsFor == FocusWait.List && (only is null || only.Id == waiting.Id);
     }
 
     /// <summary>
@@ -434,6 +436,9 @@ public sealed class FocusDirector
 
         // On its way there already.
         if (atOnce && request.Target == _entering) return FocusOutcome.Merged;
+        // A folder being opened from a message's tab changes the tab too. The folder's rows are what the list waits for.
+        if (isMove && request is { WaitsFor: FocusWait.List, At: null }
+            && current is { Kind: FocusRequestKind.Move, WaitsFor: FocusWait.List }) return FocusOutcome.Merged;
         // Something that can't be done does not stop a message being opened, or an entry.
         if (atOnce && isMove && (IsEntering || current.Kind == FocusRequestKind.Move)
             && !_surface.IsAvailable(request.Target) && !IsOnItsWay(request.Target)) return FocusOutcome.Unavailable;

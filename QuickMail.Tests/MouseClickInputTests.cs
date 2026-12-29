@@ -3609,28 +3609,6 @@ public class MouseClickInputTests
                 s.RootVisual is MessageWindow { IsActive: true, IsOpeningMessageBody: false } window
                 && window.FindName("MessageBody") is HwndHost body && HostedWindowFocus.IsWithin(body)));
 
-        /// <summary>Closes the active tab and moves focus in the same turn, before the next message can have loaded.</summary>
-        public void CloseActiveTabAndGoTo(string to)
-        {
-            On(() =>
-            {
-                _vm.CloseTab(_vm.ActiveTab!);
-                switch (to)
-                {
-                    case "the folder tree": Assert.True(RowFor(Inbox).Focus(), "setup: the tree did not take focus"); break;
-                    case "the tab strip": Assert.True(Find<ListBox>("TabStrip").Focus(), "setup: the strip did not take focus"); break;
-                    case "another window":
-                        _otherWindowsText = new TextBox();
-                        var other = new Window { Title = "Other", Width = 200, Height = 120, Owner = _window, Content = _otherWindowsText };
-                        other.Show();
-                        other.Activate();
-                        _otherWindowsText.Focus();
-                        break;
-                    default: throw new ArgumentOutOfRangeException(nameof(to));
-                }
-            });
-        }
-
         public bool IsIn(string place) => On(() => place switch
         {
             "the folder tree" => Find<TreeView>("FolderList").IsKeyboardFocusWithin,
