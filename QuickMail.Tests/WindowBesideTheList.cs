@@ -21,12 +21,14 @@ internal sealed class WindowBesideTheList : IFocusSurface
         vm.MessagesLeaving += leaving =>
         {
             Told.Add(leaving);
-            var goes = _director.LosesItsPlace(
-                rowGoes: vm.SelectedMessage is not { } selected || leaving.Messages.Contains(selected), messageGoes: leaving.ClosesPage);
+            var selected = vm.SelectedMessage;
+            var rowGoes = leaving.TakeTheUsersRow(selected, focused: null, isOnTheListItself: selected is null, vm.IsCalendarView);
+            var goes = _director.LosesItsPlace(rowGoes, messageGoes: leaving.ClosesPage);
             return () =>
             {
                 if (goes) Moves.Add((vm.SelectedMessage, [.. vm.Messages]));
-                return goes && Lands;
+                return !goes ? selected is not null && rowGoes ? NextRow.Selected : NextRow.NotRead
+                    : Lands ? NextRow.Read : NextRow.ReadSoon;
             };
         };
     }

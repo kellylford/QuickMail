@@ -905,7 +905,7 @@ public class SoundEventsTests
         {
             rowsWhenLanding = vm.Messages.Count;
             selectedWhenLanding = vm.SelectedMessage;
-            return true;
+            return NextRow.Read;
         };
 
         await vm.EmptyTrashCommand.ExecuteAsync(null);
@@ -946,7 +946,7 @@ public class SoundEventsTests
         {
             rowsWhenParking = vm.Messages.Count;
             selectedWhenParking = vm.SelectedMessage;
-            return true;
+            return NextRow.Read;
         };
 
         await vm.EmptyTrashCommand.ExecuteAsync(null);

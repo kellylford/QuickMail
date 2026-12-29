@@ -5,7 +5,8 @@ namespace QuickMail.Helpers;
 
 /// <summary>Where the user was, and what they were on.</summary>
 /// <param name="Target">
-/// What a message command acts on from there, as it was then. Null for a key, which acts on what is there as it is pressed.
+/// What a message command acts on from there, as it was then. Null for a key, and on the toolbar, which act on what is
+/// there as the key or the button is pressed.
 /// </param>
 internal sealed record UsersPlace(Pane Pane, MessageTarget? Target = null);
 
@@ -13,7 +14,9 @@ internal sealed record UsersPlace(Pane Pane, MessageTarget? Target = null);
 /// Where the user was when they went into a menu, the toolbar or the palette: where focus goes back to, and what the
 /// command they choose acts on (#1278, #1555). Neither live nor logical focus says so by the time the command runs: a
 /// message body takes focus without WPF moving its logical focus, which can still name a folder the user left long ago.
-/// And a message can arrive meanwhile and cover the row they were on. So both are recorded as they go in.
+/// And a message can arrive meanwhile and cover the row they were on. So both are recorded as they go into a menu. The
+/// toolbar stays open while the user acts on one row after another, so only where they came from is recorded there, and
+/// what they are on as they open a menu from it.
 /// </summary>
 internal sealed class CommandOrigin
 {
@@ -59,11 +62,14 @@ internal sealed class CommandOrigin
     /// The pane focus was in. Nowhere or the toolbar when it was in one already, or the window is active again. Neither is a
     /// new visit, and the record stays.
     /// </param>
+    /// <param name="isMenu">It was a menu.</param>
     /// <param name="targetFrom">What a command acts on from a pane.</param>
-    public void EnteredBar(Pane from, Func<Pane, MessageTarget> targetFrom)
+    public void EnteredBar(Pane from, bool isMenu, Func<Pane, MessageTarget> targetFrom)
     {
         ArgumentNullException.ThrowIfNull(targetFrom);
-        if (_before is null || from is not (Pane.Nowhere or Pane.Toolbar)) _before = new UsersPlace(from, targetFrom(from));
+        if (_before is null || from is not (Pane.Nowhere or Pane.Toolbar)) _before = new UsersPlace(from);
+        if (!isMenu) _before = _before with { Target = null };
+        else if (_before.Target is null) _before = _before with { Target = targetFrom(_before.Pane) };
         _asked = _before;
         InBar = true;
         _visit++;

@@ -3118,8 +3118,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         finally
         {
-            if (loadVersion == _folderLoadVersion)
-                IsBusy = false;
+            EndFolderLoad(loadVersion);
         }
     }
 
@@ -6584,7 +6583,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                         : CertificateRevocation.AddReason(text, cached.Count == 0 && RevocationNotChecked(accountId));
                     if (cached.Count > 0 && IsConversationsView)
                         ScheduleConversationRebuild();
-                    IsBusy = false;
+                    EndFolderLoad(loadVersion);
                     return;
                 }
 
@@ -6620,7 +6619,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (loadVersion == _folderLoadVersion)
             {
                 StatusText = "Message list load cancelled.";
-                IsBusy = false;
+                EndFolderLoad(loadVersion);
             }
         }
         catch (Exception ex)
@@ -6628,7 +6627,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (loadVersion == _folderLoadVersion)
             {
                 StatusText = $"Failed to load messages: {ex.Message}";
-                IsBusy = false;
+                EndFolderLoad(loadVersion);
             }
             LogService.Log("SelectFolder", ex);
         }
@@ -6785,8 +6784,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         finally
         {
-            if (version == _folderLoadVersion)
-                IsBusy = false;
+            EndFolderLoad(version);
         }
     }
 
@@ -7356,8 +7354,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         finally
         {
-            if (loadVersion == _folderLoadVersion)
-                IsBusy = false;
+            EndFolderLoad(loadVersion);
         }
     }
 
@@ -7546,8 +7543,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         finally
         {
-            if (loadVersion == _folderLoadVersion)
-                IsBusy = false;
+            EndFolderLoad(loadVersion);
         }
     }
 
@@ -7618,8 +7614,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         finally
         {
-            if (loadVersion == _folderLoadVersion)
-                IsBusy = false;
+            EndFolderLoad(loadVersion);
         }
     }
 
@@ -7732,8 +7727,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         finally
         {
-            if (loadVersion == _folderLoadVersion)
-                IsBusy = false;
+            EndFolderLoad(loadVersion);
         }
     }
 
@@ -8004,7 +7998,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (leaving.Count == 0) return;
 
         // The messages still exist, so their tabs stay open.
-        var nextIsRead = MakeWayFor(leaving, closesPage: IsOpenMessageAmong(leaving), closesTabs: false);
+        var next = MakeWayFor(leaving, closesPage: IsOpenMessageAmong(leaving), closesTabs: false);
 
         _rawMessages.RemoveAll(SameConversation);
         foreach (var m in leaving)
@@ -8024,7 +8018,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         var n = Messages.Count;
         var watchedCount = $"{n} watched {(n == 1 ? "message" : "messages")}.";
-        if (nextIsRead)
+        if (next is NextRow.Read or NextRow.Selected)
             SetStatusSilently(watchedCount);   // don't talk over it (#667)
         else
             StatusText = watchedCount;
@@ -8301,8 +8295,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         finally
         {
-            if (loadVersion == _folderLoadVersion)
-                IsBusy = false;
+            EndFolderLoad(loadVersion);
         }
     }
 
@@ -8453,9 +8446,25 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         finally
         {
-            if (loadVersion == _folderLoadVersion)
-                IsBusy = false;
+            EndFolderLoad(loadVersion);
         }
+    }
+
+    /// <summary>
+    /// The open folder's messages have loaded, or could not be. <see cref="IsBusy"/> doesn't say so: a delete or a message
+    /// that has loaded clears it while the folder's messages are still coming.
+    /// </summary>
+    public event Action? FolderLoadEnded;
+
+    /// <summary>For tests: the open folder's load ends, whatever it brought.</summary>
+    internal void EndTheFolderLoad() => EndFolderLoad(_folderLoadVersion);
+
+    /// <summary>Ends the load that has this version, unless another has taken its place.</summary>
+    private void EndFolderLoad(int loadVersion)
+    {
+        if (loadVersion != _folderLoadVersion) return;
+        IsBusy = false;
+        FolderLoadEnded?.Invoke();
     }
 
     private bool IsCurrentFolderLoad(int loadVersion, MailFolderModel? expectedFolder) =>
@@ -8746,10 +8755,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>
     /// Raised as messages are about to leave the list, whoever took them, while everything is still as the user knows it.
     /// It says what is leaving, and nothing about focus: that is the window's focus director's to decide (#1555). What the
-    /// window returns runs once the page has closed and the selection has moved, with the rows still there, and says
-    /// whether the next row is being read, or will be when the user goes to the list.
+    /// window returns runs once the page has closed and the selection has moved, with the rows still there, and says what
+    /// the user hears of the next row.
     /// </summary>
-    public event Func<LeavingMessages, Func<bool>>? MessagesLeaving;
+    public event Func<LeavingMessages, Func<NextRow>>? MessagesLeaving;
 
     /// <summary>
     /// Everything that has to happen before messages leave the list: the page closes if its message is one of them, and
@@ -8763,16 +8772,23 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// says so, and the user hears "unavailable" before the next message (issue #667). Moving first is what
     /// fixes it, and only that: a later focus move, and turning virtualization off, were each measured and still spoke.</para>
     /// </summary>
-    /// <returns>Whether the next row is being read, or will be when the user goes to the list.</returns>
-    private bool MakeWayFor(IReadOnlyList<MailMessageSummary> leaving, bool closesPage, bool closesTabs = true)
+    /// <returns>What the user hears of the next row, which decides whether one message's leaving has to be said.</returns>
+    private NextRow MakeWayFor(IReadOnlyList<MailMessageSummary> leaving, bool closesPage, bool closesTabs = true)
     {
         var moveOn = MessagesLeaving?.Invoke(new LeavingMessages(leaving, closesPage));
         if (closesPage || (!IsMessageOpen && SelectedMessage is { } selected && leaving.Contains(selected))) MessageDetail = null;
         if (closesPage) IsMessageOpen = false;
         if (closesTabs) CloseTabsOf(leaving, closesPage);
         SelectAwayFrom(leaving);
-        return moveOn?.Invoke() == true;
+        return moveOn?.Invoke() ?? NextRow.ReadSoon;
     }
+
+    /// <summary>
+    /// What became of one message: once, in the status bar only when the next row makes it clear, which saying it would
+    /// interrupt (#667). It doesn't for someone who is not taken to that row, as when a move ends after they have gone on.
+    /// </summary>
+    private void SetOneMessageStatus(string text, NextRow next) =>
+        SetStatus(text, next is NextRow.Read or NextRow.ReadSoon ? AnnouncementCategory.Silent : AnnouncementCategory.MessageAction);
 
     /// <summary>Moves the selection off rows that are about to leave. One that stays is left alone (#1469).</summary>
     private void SelectAwayFrom(IReadOnlyList<MailMessageSummary> leaving)
@@ -8870,7 +8886,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // on the next background sync.
         //
         // First everything moves off the rows: see MakeWayFor (issue #667).
-        MakeWayFor(toDelete, closesPage: IsOpenMessageAmong(toDelete));
+        var next = MakeWayFor(toDelete, closesPage: IsOpenMessageAmong(toDelete));
 
         int removed = 0;
         foreach (var msg in toDelete)
@@ -8978,9 +8994,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 SetStatus($"{count} {(count == 1 ? "message" : "messages")} deleted. Folder is now empty.",
                     AnnouncementCategory.MessageAction);
             else if (count == 1)
-                // Self-evident: the row is gone and the next one has just been read. Saying so as
-                // well only interrupts that reading. Status bar only (issue #667).
-                SetStatusSilently("1 message deleted.");
+                SetOneMessageStatus("1 message deleted.", next);
             else
                 // The count is information the user cannot get by looking at what is left.
                 SetStatus($"{count} messages deleted.", AnnouncementCategory.MessageAction);
@@ -9292,7 +9306,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         IsBusy        = true;
 
         // ── Step 1: Remove from UI immediately (same optimistic pattern as delete) ──
-        MakeWayFor(actionable, closesPage: IsOpenMessageAmong(actionable));
+        var next = MakeWayFor(actionable, closesPage: IsOpenMessageAmong(actionable));
 
         foreach (var msg in actionable)
             Messages.Remove(msg);
@@ -9343,9 +9357,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _sounds?.Play(SoundEvent.MessageArchived);
             var count = actionable.Count;
             if (count == 1 && Messages.Count > 0)
-                // Self-evident, same as a single delete (issue #667): the row has gone and the next
-                // one has just been read. Status bar only.
-                SetStatusSilently("1 message archived.");
+                SetOneMessageStatus("1 message archived.", next);
             else
                 SetStatus($"{count} {(count == 1 ? "message" : "messages")} archived.",
                     AnnouncementCategory.MessageAction);
@@ -12009,7 +12021,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             using var actionCts = CancellationTokenSource.CreateLinkedTokenSource(_messageActionShutdownCts.Token);
             await TransferAsync(messages, destination, move: true, moved, notRemoved, actionCts.Token);
             RefreshDestinationCounts(messages, destination);
-            RemoveFiledRows(moved, () =>
+            RemoveFiledRows(moved, next =>
             {
                 RememberMessageDestination(destination, copy: false);
                 _sounds?.Play(SoundEvent.MessageMoved);
@@ -12023,11 +12035,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     // is a state the user cannot otherwise get from a list that shows nothing.
                     SetStatus($"{text} Folder is now empty.", AnnouncementCategory.MessageAction);
                 else if (moved.Count == 1 && !fromFolderTree)
-                    // Self-evident, as a single delete is (#667): the row has gone and the next one has just
-                    // been read, and the destination was the user's own choice a moment ago. Status bar only.
-                    // Not so from the folder tree (a paste, #929): the user is on a folder, not the list, and
-                    // would hear nothing at all.
-                    SetStatusSilently(text);
+                    // The destination was the user's own choice a moment ago. Said from the folder tree (a paste,
+                    // #929): the user is on a folder, not the list, and would hear nothing at all.
+                    SetOneMessageStatus(text, next);
                 else
                     SetStatus(text, AnnouncementCategory.MessageAction);
             });
@@ -12057,7 +12067,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     ? $" {notRemoved.Count} more {(notRemoved.Count == 1 ? "was" : "were")} copied there, but " +
                       $"{(notRemoved.Count == 1 ? "its original" : "their originals")} could not be removed: {ex.Message}"
                     : $" The rest could not be moved: {ex.Message}";
-                RemoveFiledRows(moved, () => SetStatusAndReport(
+                RemoveFiledRows(moved, _ => SetStatusAndReport(
                     $"Moved {moved.Count} of {messages.Count} messages to {where}.{rest}", AnnouncementCategory.Result, report));
             }
         }
@@ -12277,9 +12287,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// counts. This runs after the server's move, so the user can be anywhere by now. <paramref name="reportOutcome"/>
     /// runs after the rows have gone and before any queued focus move, which is where the outcome is spoken.
     /// </summary>
-    private void RemoveFiledRows(List<MailMessageSummary> leaving, Action reportOutcome)
+    private void RemoveFiledRows(List<MailMessageSummary> leaving, Action<NextRow> reportOutcome)
     {
-        if (leaving.Count == 0) { reportOutcome(); return; }
+        if (leaving.Count == 0) { reportOutcome(NextRow.NotRead); return; }
 
         // Moving an unread message changes both the source and destination folder counts; refresh
         // after the server move lands (only when an unread message actually moved) (#227 follow-up).
@@ -12287,14 +12297,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
             foreach (var acctId in leaving.Select(m => m.AccountId).Distinct())
                 ScheduleFolderCountRefresh(acctId);
 
-        MakeWayFor(leaving, closesPage: IsOpenMessageAmong(leaving));
+        var next = MakeWayFor(leaving, closesPage: IsOpenMessageAmong(leaving));
         foreach (var msg in leaving)
             Messages.Remove(msg);
 
         // Was missing the To-view branch before §2.1; helper covers all three.
         RebuildActiveGroupView();
 
-        reportOutcome();
+        reportOutcome(next);
     }
 
     // ── Copy, cut and paste messages (#929) ──────────────────────────────────
@@ -12795,64 +12805,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         foreach (var g in Conversations) g.IsExpanded = false;
     }
 
-    [RelayCommand]
-    private async Task ReplyConversationAsync(ConversationGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        SelectedMessage = group.Messages[0]; // newest first
-        var detail = await EnsureDetailAsync(group.Messages[0]);
-        if (detail == null) return;
-        ComposeRequested?.Invoke(ComposeViewModel.CreateReply(detail, detail.AccountId));
-    }
-
-    [RelayCommand]
-    private async Task ReplyAllConversationAsync(ConversationGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        SelectedMessage = group.Messages[0];
-        var detail = await EnsureDetailAsync(group.Messages[0]);
-        if (detail == null) return;
-        var ownAddress = Accounts.FirstOrDefault(a => a.Id == detail.AccountId)?.Username ?? string.Empty;
-        ComposeRequested?.Invoke(ComposeViewModel.CreateReplyAll(detail, detail.AccountId, ownAddress));
-    }
-
-    [RelayCommand]
-    private async Task ForwardConversationAsync(ConversationGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        SelectedMessage = group.Messages[0];
-        if (await EnsureDetailAsync(group.Messages[0]) is { } detail) await ForwardMessageAsync(detail);
-    }
-
-    [RelayCommand]
-    private async Task DeleteConversationAsync(ConversationGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        await DeleteMessagesAsync(group.Messages);
-    }
-
-    [RelayCommand]
-    private async Task ArchiveConversationAsync(ConversationGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        await ArchiveMessagesAsync(group.Messages);
-    }
-
     // ── ToGroup commands ──────────────────────────────────────────────────────
-
-    [RelayCommand]
-    private async Task DeleteToGroupAsync(SenderGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        await DeleteMessagesAsync(group.Messages);
-    }
-
-    [RelayCommand]
-    private async Task ArchiveToGroupAsync(SenderGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        await ArchiveMessagesAsync(group.Messages);
-    }
 
 #pragma warning disable CA1822 // [RelayCommand] target must be an instance method for the MVVM Toolkit source generator
     [RelayCommand]
@@ -12878,35 +12831,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void CollapseAllToGroups()
     {
         foreach (var g in ToGroups) g.IsExpanded = false;
-    }
-
-    [RelayCommand]
-    private async Task ReplyToGroupAsync(SenderGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        SelectedMessage = group.Messages[0];
-        var detail = await EnsureDetailAsync(group.Messages[0]);
-        if (detail == null) return;
-        ComposeRequested?.Invoke(ComposeViewModel.CreateReply(detail, detail.AccountId));
-    }
-
-    [RelayCommand]
-    private async Task ReplyAllToGroupAsync(SenderGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        SelectedMessage = group.Messages[0];
-        var detail = await EnsureDetailAsync(group.Messages[0]);
-        if (detail == null) return;
-        var ownAddress = Accounts.FirstOrDefault(a => a.Id == detail.AccountId)?.Username ?? string.Empty;
-        ComposeRequested?.Invoke(ComposeViewModel.CreateReplyAll(detail, detail.AccountId, ownAddress));
-    }
-
-    [RelayCommand]
-    private async Task ForwardToGroupAsync(SenderGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        SelectedMessage = group.Messages[0];
-        if (await EnsureDetailAsync(group.Messages[0]) is { } detail) await ForwardMessageAsync(detail);
     }
 
     // ── SenderGroup context menu commands ─────────────────────────────────────
@@ -12935,49 +12859,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void CollapseAllSenderGroups()
     {
         foreach (var g in SenderGroups) g.IsExpanded = false;
-    }
-
-    [RelayCommand]
-    private async Task ReplySenderGroupAsync(SenderGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        SelectedMessage = group.Messages[0];
-        var detail = await EnsureDetailAsync(group.Messages[0]);
-        if (detail == null) return;
-        ComposeRequested?.Invoke(ComposeViewModel.CreateReply(detail, detail.AccountId));
-    }
-
-    [RelayCommand]
-    private async Task ReplyAllSenderGroupAsync(SenderGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        SelectedMessage = group.Messages[0];
-        var detail = await EnsureDetailAsync(group.Messages[0]);
-        if (detail == null) return;
-        var ownAddress = Accounts.FirstOrDefault(a => a.Id == detail.AccountId)?.Username ?? string.Empty;
-        ComposeRequested?.Invoke(ComposeViewModel.CreateReplyAll(detail, detail.AccountId, ownAddress));
-    }
-
-    [RelayCommand]
-    private async Task ForwardSenderGroupAsync(SenderGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        SelectedMessage = group.Messages[0];
-        if (await EnsureDetailAsync(group.Messages[0]) is { } detail) await ForwardMessageAsync(detail);
-    }
-
-    [RelayCommand]
-    private async Task DeleteSenderGroupAsync(SenderGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        await DeleteMessagesAsync(group.Messages);
-    }
-
-    [RelayCommand]
-    private async Task ArchiveSenderGroupAsync(SenderGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        await ArchiveMessagesAsync(group.Messages);
     }
 
     // ── View mode menu ────────────────────────────────────────────────────────

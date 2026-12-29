@@ -69,6 +69,33 @@ public class ListFillInputTests
     });
 
     /// <summary>
+    /// A delete the server was slow over ends while another folder loads. Only the folder's own load ends its request, so its
+    /// rows are still gone to when they come (#1555).
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void ADeleteThatEndsMeanwhileLeavesAnotherFolderToBeGoneTo() => MouseClickInputTests.Run(app =>
+    {
+        StartInTheList(app, conversations: false);
+        var deleting = app.HoldTheDeletes();
+        OsInput.PressKey(OsInput.VK_DELETE);
+        app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "nothing was deleted; focus is on " + app.FocusedDescription);
+        app.Settle();
+        var isInTheTree = GoTo(app, TheFolderTree);
+        app.OpenAnotherFolderWithoutItsRows();
+        Assert.True(app.IsBusy, "setup: the delete has ended.");
+
+        app.LetGo(deleting);
+        app.WaitUntil(() => !app.IsBusy, "setup: the delete did not end");
+        app.Settle();
+        Assert.True(isInTheTree(), "focus left the folder tree before there were any rows; it is on " + app.FocusedDescription);
+        app.FillTheListAgain();
+
+        Assert.True(app.FocusedMessage is not null, "focus is on " + app.FocusedDescription);
+        CheckDownMoves(app, conversations: false);
+    });
+
+    /// <summary>
     /// A saved view's key, or a click on a folder. The last folder's rows are on show until the new ones come, and going to
     /// one of them would read it.
     /// </summary>
@@ -138,6 +165,7 @@ public class ListFillInputTests
     public void AfterDeletingAMessageInAGroupFocusLandsOnTheNextOne(ViewMode view, bool byItsMenu) => MouseClickInputTests.Run(app =>
     {
         var messages = StartInAGroup(app, view);
+        using var speech = Listen(app);
 
         DeleteTheFocusedMessage(app, view, byItsMenu);
 
@@ -145,6 +173,7 @@ public class ListFillInputTests
         app.WaitUntil(() => app.FocusedInAGroup == messages[2], () => "focus is not on the next message; it is on " + app.FocusedDescription);
         app.Settle();
         Assert.True(app.FocusedInAGroup == messages[2], "focus left the next message for " + app.FocusedDescription);
+        CheckNothingSaid(speech, "Delete, with the next message read,");
         OsInput.PressKey(OsInput.VK_DOWN);
         app.WaitUntil(() => app.FocusedInAGroup == messages[3], () => "Down did not go to the message after it; focus is on " + app.FocusedDescription);
     });

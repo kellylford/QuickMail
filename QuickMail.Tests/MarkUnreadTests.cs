@@ -287,15 +287,12 @@ public class MarkUnreadTests
     }
 
     [Fact]
-    public void AMovedMessageGetsFocusAndAHiddenListNeverDoes()
+    public void AMovedMessageGetsFocus()
     {
         // BrowserStartInputTests moves a message into a new tab. This is for one already on show, which loads nothing.
         var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
         Assert.Contains("movedMessageIsOnShow = _vm.OpenMessageTab(showing, vm.MessageDetail);", source);
         Assert.Contains("ReturnOnALaterTurn(movedMessageIsOnShow && _vm.IsMessageOpen ? Pane.Body : Pane.List,", source);
-        // A hidden list can't take focus, so the director goes to the message in its place (FocusDirectorTests).
-        var focus = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.Focus.cs"));
-        Assert.Contains("ListShown: _vm.IsMessageListAreaVisible,", focus);
     }
 
     [Fact]

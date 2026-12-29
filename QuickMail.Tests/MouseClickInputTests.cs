@@ -2289,7 +2289,8 @@ public class MouseClickInputTests
 
     /// <param name="startsIn">How messages open when QuickMail starts. In Window mode the reading pane has no browser yet.</param>
     internal static void Run(Action<AppUnderMouse> test, bool withCalendar = false, bool withManagers = false,
-                             MessageOpenMode startsIn = MessageOpenMode.ReadingPane, bool withThemes = false)
+                             MessageOpenMode startsIn = MessageOpenMode.ReadingPane, bool withThemes = false,
+                             bool withGroupsMadeAgain = false)
     {
         // A locked screen or a UAC prompt puts the secure desktop in front: input goes there instead,
         // and the test would fail for a reason that has nothing to do with the code.
@@ -2307,7 +2308,7 @@ public class MouseClickInputTests
             // mouse test on "another top-level window is in front" and takes the other windowed
             // classes in this collection with it. One seeding regression, a whole-suite failure that
             // looks nothing like its cause.
-            using var app = new AppUnderMouse(withCalendar, withManagers, startsIn, withThemes);
+            using var app = new AppUnderMouse(withCalendar, withManagers, startsIn, withThemes, withGroupsMadeAgain);
             test(app);
         }
         finally
@@ -2376,13 +2377,36 @@ public class MouseClickInputTests
 
         private readonly MessageOpenMode _startsIn;
 
+        private readonly bool _withGroupsMadeAgain;
+
+        /// <summary>What the app's own does, for the window's thread.</summary>
+        private sealed class WindowsDispatcher(Dispatcher dispatcher) : IUiDispatcher
+        {
+            public void Invoke(Action action)
+            {
+                if (dispatcher.CheckAccess()) action();
+                else dispatcher.Invoke(action);
+            }
+
+            public void Post(Action action)
+            {
+                if (dispatcher.CheckAccess()) action();
+                else dispatcher.InvokeAsync(action);
+            }
+
+            public bool CheckAccess() => dispatcher.CheckAccess();
+        }
+
         /// <param name="withManagers">The windows for flags, watched conversations, message list fields, themes, sounds and bug
         /// reports can open.</param>
         /// <param name="startsIn">As for <see cref="Run"/>.</param>
         /// <param name="withThemes">The theme can be changed.</param>
+        /// <param name="withGroupsMadeAgain">What the view model does on another thread comes back to the window's, as in
+        /// QuickMail. So the groups of a grouped view are made again by themselves, a while after the list changes.</param>
         public AppUnderMouse(bool withCalendar = false, bool withManagers = false, MessageOpenMode startsIn = MessageOpenMode.ReadingPane,
-                             bool withThemes = false)
+                             bool withThemes = false, bool withGroupsMadeAgain = false)
         {
+            _withGroupsMadeAgain = withGroupsMadeAgain;
             _themes = withThemes || withManagers ? new StubThemeService() : null;
             _startsIn = startsIn;
             LogService.DebugMode = true;   // for FocusLog
@@ -2522,7 +2546,8 @@ public class MouseClickInputTests
                 new StubSyncService(), config, registry, new StubViewService(), new StubRuleService(),
                 new StubSmtpService(), rowLayoutService: new StubRowLayoutService(), flagService: new StubFlagService(),
                 calendarService: _calendar, themeService: _withManagers ? _themes : null, watchService: _withManagers ? _watches : null,
-                soundService: _withManagers ? new RecordingSoundService() : null);
+                soundService: _withManagers ? new RecordingSoundService() : null,
+                uiDispatcher: _withGroupsMadeAgain ? new WindowsDispatcher(Dispatcher.CurrentDispatcher) : null);
 
             // Before the window exists, because its start-up reads _vm.Accounts directly and opens
             // the modal Account Manager over itself when that is empty - the ViewModel does not fill
@@ -3029,12 +3054,52 @@ public class MouseClickInputTests
         /// <summary>Until <see cref="LetGo"/>, the server has not moved what it is asked to.</summary>
         public TaskCompletionSource HoldTheMoves() => On(() => _mail.HoldMoves = new TaskCompletionSource());
 
-        /// <summary>A load ends with no rows, as when the server can't be reached.</summary>
+        /// <summary>The folder's load ends with no rows, as when the server can't be reached.</summary>
         public void EndTheLoad()
         {
-            On(() => { _vm.IsBusy = true; _vm.IsBusy = false; });
+            On(() => _vm.EndTheFolderLoad());
             Settle();
         }
+
+        /// <summary>Until <see cref="LetGo"/>, the server has not deleted what it is asked to.</summary>
+        public TaskCompletionSource HoldTheDeletes() => On(() => _mail.HoldTrash = new TaskCompletionSource());
+
+        /// <summary>A message arrives, first in the list. The groups are not made again for it here.</summary>
+        public MailMessageSummary Receive(string subject) => On(() =>
+        {
+            var message = new MailMessageSummary
+            {
+                MessageId = "new", AccountId = AccountId, FolderName = "INBOX", From = "alice@example.com", Subject = subject,
+                Date = new DateTimeOffset(2026, 8, 21, 10, 0, 0, TimeSpan.Zero),
+            };
+            _vm.Messages.Insert(0, message);
+            return message;
+        });
+
+        /// <summary>What a message command would act on now.</summary>
+        public List<string> WhatACommandTakes => On(() => _vm.CurrentMessageTarget().Messages.Select(m => m.MessageId).ToList());
+
+        /// <summary>The message the view model has as the selected one, which a conversation's row does not change.</summary>
+        public void HaveBeenOn(MailMessageSummary message) => On(() => { _vm.SelectedMessage = message; });
+
+        /// <summary>Runs <paramref name="then"/> each time the conversations have just been replaced and none is selected yet.</summary>
+        public void AsTheConversationsAreReplaced(Action then) => On(() =>
+        {
+            _vm.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(MainViewModel.Conversations)) then();
+            };
+        });
+
+        /// <summary>Changes the order of the list, which has its groups made again. Does not wait for it.</summary>
+        public void StartSortingBy(string sort) => _ = _dispatcher.InvokeAsync(() => _vm.SetSortCommand.Execute(sort));
+
+        /// <summary>Which page the message on show is in.</summary>
+        public string PageToken => InThePage("document.documentElement.getAttribute('" + Helpers.MessageBodyHtmlBuilder.RenderTokenAttribute + "')").Trim('"');
+
+        /// <summary>A link of QuickMail's own arrives from a page.</summary>
+        public void FollowALinkOfQuickMails(string action, string page) =>
+            On(() => _window.HandleQuickMailUri(Helpers.QuickMailLinks.Build(action), page));
 
         /// <summary>One subject, sender and recipient for all of them, so that each grouped view has one group.</summary>
         public void PutEveryMessageInOneGroup() => On(() =>
@@ -3957,6 +4022,23 @@ public class MouseClickInputTests
                 Settle();
             }
             Assert.Fail("the open menu has no item for " + commandId + "; focus is on " + FocusedDescription);
+        }
+
+        /// <summary>Presses Down to the item of the open menu with this name, and Enter.</summary>
+        public void ChooseOpenMenuItemNamed(string name)
+        {
+            for (var i = 0; i < 40; i++)
+            {
+                if (On(() => System.Windows.Input.Keyboard.FocusedElement is MenuItem item
+                             && System.Windows.Automation.AutomationProperties.GetName(item) == name))
+                {
+                    OsInput.PressKey(OsInput.VK_RETURN);
+                    return;
+                }
+                OsInput.PressKey(OsInput.VK_DOWN);
+                Settle();
+            }
+            Assert.Fail("the open menu has no item named " + name + "; focus is on " + FocusedDescription);
         }
 
         public void SelectNoMessage() => On(() => { MessageList.SelectedItem = null; _vm.SelectedMessage = null; });

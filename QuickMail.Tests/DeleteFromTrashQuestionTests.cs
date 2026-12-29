@@ -252,17 +252,16 @@ public class DeleteFromTrashQuestionTests
 
     /// <summary>The group context menus (conversation, From and To) delete a whole group.</summary>
     [Fact]
-    public async Task GroupCommandsAsk()
+    public async Task DeletingAGroupAsks()
     {
         var f = await Fixture.CreateAsync();
         f.Answer = false;
         var group = new SenderGroup { SenderKey = "someone@example.com", Messages = f.Vm.Messages.ToList() };
 
-        await f.Vm.DeleteSenderGroupCommand.ExecuteAsync(group);
-        await f.Vm.DeleteToGroupCommand.ExecuteAsync(group);
+        f.Vm.MessageTargetResolver = () => new MessageTarget(group.Messages, FolderTreeFocused: false) { Group = group };
+        await f.Vm.DeleteMessageCommand.ExecuteAsync(null);
 
-        Assert.Equal(2, f.Asked.Count);
-        Assert.All(f.Asked, a => Assert.Equal("Permanently delete these 3 messages? They can't be recovered.", a.Message));
+        Assert.Equal("Permanently delete these 3 messages? They can't be recovered.", Assert.Single(f.Asked).Message);
         Assert.Empty(f.Mail.PermanentlyDeleted);
     }
 

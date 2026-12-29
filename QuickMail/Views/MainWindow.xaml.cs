@@ -379,6 +379,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         vm.ManageAccountsRequested += () => { if (_vm.Accounts.Count == 0) OpenFirstAccountSetup(); else OpenAccountManager(); };
         vm.OpenAccountSettingsRequested += OpenAccountManagerForAccount;
         vm.MessagesLeaving += OnMessagesLeaving;
+        vm.FolderLoadEnded += OnFolderLoadEnded;
         vm.MessageLoadFailed += SayWhyNoMessage;
         // In Tab mode the list's tab is active before this window exists to hear of it.
         TabStrip.Loaded += (_, _) => SelectActiveTabInStrip();
@@ -548,6 +549,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             {
                 _origin.MessageClosed();
                 _covered = null;
+                _tabAskedFor = null;
                 _focus.PageClosed();
             }
             if (e.PropertyName == nameof(MainViewModel.IsMessageOpen) && !_vm.IsMessageOpen && _webViewReady)
@@ -568,7 +570,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         vm.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(MainViewModel.Messages)) OnMessagesReplaced();
-            else if (e.PropertyName == nameof(MainViewModel.IsBusy) && !vm.IsBusy) OnLoadEnded();
             else if (TreeShowing(e.PropertyName) is { } tree)
             {
                 if (tree == ActiveGroupedTree) OnGroupsReplaced(tree);
@@ -2596,7 +2597,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             if (CommandForKey(key, modifiers) is not { } cmd) return;
             var available = cmd.IsAvailable?.Invoke() ?? true;
             LogService.Debug($"OnWindowKeyDown registry: id='{cmd.Id}' key={key} mod={modifiers} focused={Keyboard.FocusedElement?.GetType().Name} isAvailable={available}");
-            if (_covered is not null && ActsOnAMessage.Contains(cmd.Id) && CurrentMessageTarget().Messages.Count == 0)
+            if ((_covered is not null || _tabAskedFor is not null) && ActsOnAMessage.Contains(cmd.Id) && CurrentMessageTarget().Messages.Count == 0)
             {
                 // What the user was on has gone, and the message covering the list has not come.
                 SayWhereFocusIs(IsMessageStillToOpen ? MessageTarget.StillLoading : "No message is selected.");
@@ -2853,6 +2854,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         NoteWhereTheUserIs(e.NewFocus);
         var pane = FocusedPane;
         if (pane is not (Pane.Nowhere or Pane.Toolbar or Pane.StatusBar)) _covered = null;
+        if (HasLeftTheTabAskedFor(e.OldFocus, e.NewFocus, pane)) _tabAskedFor = null;
         _focus.FocusChanged(pane);
         // Last: giving the message focus comes back through here.
         giveFocusBack?.Invoke();
@@ -2877,7 +2879,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             Dispatcher.InvokeAsync(() => _origin.Forget(visit), DispatcherPriority.Background);
     }
 
-    // The message list's context menu, or    // The message list's context menu, or a grouped tree's, is about the rows, wherever focus was before it.
+    // The message list's context menu, or a grouped tree's, is about the rows, wherever focus was before it.
     private bool IsInListContextMenu(object? focused) =>
         focused is DependencyObject element
         && FocusManager.GetFocusScope(element) is ContextMenu { PlacementTarget: { } on }
@@ -3782,20 +3784,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         else if (e.Key == Key.Delete && MessageList.SelectedItems.Count > 0)
         {
             e.Handled = true;
-            var toDelete = MessageList.SelectedItems
-                .OfType<MailMessageSummary>()
-                .ToList();
-            LogService.Debug($"Delete key: SelectedItems.Count={MessageList.SelectedItems.Count} toDelete={toDelete.Count}");
-            await _vm.DeleteMessagesAsync(toDelete);
+            await _vm.DeleteMessageCommand.ExecuteAsync(null);
         }
         else if (IsArchiveGesture(e) && MessageList.SelectedItems.Count > 0)
         {
-            // Archive the whole selection (issue #318), mirroring the Delete branch above.
+            // The whole selection (issue #318), as for Delete above.
             e.Handled = true;
-            var toArchive = MessageList.SelectedItems
-                .OfType<MailMessageSummary>()
-                .ToList();
-            await _vm.ArchiveMessagesAsync(toArchive);
+            await _vm.ArchiveMessageCommand.ExecuteAsync(null);
         }
         else if ((e.Key == Key.Up || e.Key == Key.Down) && Keyboard.Modifiers == ModifierKeys.Shift)
         {
@@ -3993,6 +3988,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private MessageTarget TargetFrom(Pane pane)
     {
         var reading = pane is Pane.Body or Pane.Header || (pane == Pane.StatusBar && _origin.WasLastInTheMessage);
+        if (_tabAskedFor is { } tab && !(reading && _vm.IsMessageOpen))
+            return _vm.StillThere(new MessageTarget([tab.Message], FolderTreeFocused: false, IsOpenMessage: true));
         if (!reading && _covered is { } covered) return _vm.StillThere(covered);
         return _vm.MessageTargetFor(reading, SelectedGroupTarget(), GetSelectedMessages,
             folderTreeFocused: pane == Pane.Folders, isNowhere: pane == Pane.Nowhere);
@@ -4006,6 +4003,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// it. It is the last thing they heard, so it is what a command acts on until focus goes into the message or a pane.
     /// </summary>
     private MessageTarget? _covered;
+
+    /// <summary>The tab the user has changed to and not moved on from.</summary>
+    private TabAskedFor? _tabAskedFor;
 
     // Keeps the Message menu's Watch Conversation check state, and which items are unavailable, honest: what
     // the commands act on can change without SelectedMessage changing (a group header selection), so it is
@@ -4593,7 +4593,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     LogService.Debug("Reading pane: cancelled a navigation the document started on its own.");
                     return;
                 }
-                _linkGate.Request(uri, token => ActivatedLink.Open(uri, token, HandleQuickMailUri, OpenLink));
+                _linkGate.Request(uri, token => ActivatedLink.Open(uri, token, link => HandleQuickMailUri(link, token), OpenLink));
             };
             MessageBody.CoreWebView2.NewWindowRequested += (_, args) =>
             {
@@ -4602,7 +4602,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 if (!args.IsUserInitiated) return;
                 var target = args.Uri;
                 // As NavigationStarting, so Ctrl+click on an invitation's Accept or Decline runs it.
-                _linkGate.Request(target, token => ActivatedLink.Open(target, token, HandleQuickMailUri, OpenLink));
+                _linkGate.Request(target, token => ActivatedLink.Open(target, token, link => HandleQuickMailUri(link, token), OpenLink));
             };
             // A link carrying a download attribute raises DownloadStarting and nothing else — no
             // NavigationStarting, so none of the checks above — and WebView2's default is to save the
@@ -4818,12 +4818,18 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         catch (Exception ex) { LogService.Log("OnOpenInviteCardStatus", ex); }
     }
 
-    private void HandleQuickMailUri(string uri)
+    /// <param name="token">The render token of the page the link was in.</param>
+    internal void HandleQuickMailUri(string uri, string? token)
     {
         // Only QuickMail's own links, which carry this run's token; one the sender wrote does nothing.
         if (!QuickMailLinks.TryParse(uri, out var action))
         {
             LogService.Log("Reading pane: ignored a quickmail: link that QuickMail did not create.");
+            return;
+        }
+        if (!_vm.IsMessageOpen || !_rendered.IsPageOf(token, _vm.MessageDetail))
+        {
+            LogService.Log($"Reading pane: ignored {action} from a page that is no longer on show.");
             return;
         }
         switch (action)
@@ -5920,27 +5926,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }
     }
 
-    // ── SenderGroup context menu handlers ────────────────────────────────────
-
-    private async void SenderGroupContextMenu_MoveToFolder_Click(object sender, RoutedEventArgs e)
-        => await MoveSenderGroupAsync(null);
-
-    private async void SenderGroupContextMenu_CopyToFolder_Click(object sender, RoutedEventArgs e)
-        => await CopySenderGroupAsync(null);
-
-    private async Task MoveSenderGroupAsync(MailFolderModel? destination)
-    {
-        if (SenderGroupTree.SelectedItem is not SenderGroup group || group.Messages.Count == 0) return;
-
-        await FileMessagesAsync(group.Messages, destination, copy: false, "Move to Folder");
-    }
-
-    private async Task CopySenderGroupAsync(MailFolderModel? destination)
-    {
-        if (SenderGroupTree.SelectedItem is not SenderGroup group || group.Messages.Count == 0) return;
-        await FileMessagesAsync(group.Messages, destination, copy: true, "Copy to Folder");
-    }
-
     // ── ToGroup tree event handlers ──────────────────────────────────────────
 
     private void ToGroupTree_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
@@ -6034,27 +6019,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 e.Handled = true;
                 break;
         }
-    }
-
-    // ── ToGroup context menu handlers ─────────────────────────────────────────
-
-    private async void ToGroupContextMenu_MoveToFolder_Click(object sender, RoutedEventArgs e)
-        => await MoveToGroupAsync(null);
-
-    private async void ToGroupContextMenu_CopyToFolder_Click(object sender, RoutedEventArgs e)
-        => await CopyToGroupAsync(null);
-
-    private async Task MoveToGroupAsync(MailFolderModel? destination)
-    {
-        if (ToGroupTree.SelectedItem is not SenderGroup group || group.Messages.Count == 0) return;
-
-        await FileMessagesAsync(group.Messages, destination, copy: false, "Move to Folder");
-    }
-
-    private async Task CopyToGroupAsync(MailFolderModel? destination)
-    {
-        if (ToGroupTree.SelectedItem is not SenderGroup group || group.Messages.Count == 0) return;
-        await FileMessagesAsync(group.Messages, destination, copy: true, "Copy to Folder");
     }
 
     private void OpenComposeWindow(ComposeModel composeModel)
@@ -7799,12 +7763,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     private List<MailMessageSummary> GetSelectedMessages()
     {
-        // Not by what can be seen: a message can have just covered them.
-        if (ActiveGroupedTree is { } tree)
-        {
-            if (tree.SelectedItem is MailMessageSummary message) return [message];
-        }
-        else if (ReferenceEquals(ListOnShow, MessageList) && MessageList.SelectedItems.Count > 0)
+        // Not by what can be seen: a message can have just covered them. With nothing selected in a tree, as between its
+        // groups going and the new ones being selected in, the view model's message is one the user was on before.
+        if (ActiveGroupedTree is { } tree) return tree.SelectedItem is MailMessageSummary message ? [message] : [];
+        if (ReferenceEquals(ListOnShow, MessageList) && MessageList.SelectedItems.Count > 0)
             return MessageList.SelectedItems.OfType<MailMessageSummary>().ToList();
 
         // Fallback: VM's selected message
@@ -8471,26 +8433,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private async void MessageContextMenu_Archive_Click(object sender, RoutedEventArgs e)
         => await _vm.ArchiveMessageCommand.ExecuteAsync(null);
 
-    // ── Conversation context menu handlers ───────────────────────────────────
+    // The same commands. These items are named for the group, and show no key.
+    private async void GroupContextMenu_Delete_Click(object sender, RoutedEventArgs e)
+        => await _vm.DeleteMessageCommand.ExecuteAsync(null);
 
-    private async void ConversationContextMenu_MoveToFolder_Click(object sender, RoutedEventArgs e)
-        => await MoveConversationAsync(null);
-
-    private async void ConversationContextMenu_CopyToFolder_Click(object sender, RoutedEventArgs e)
-        => await CopyConversationAsync(null);
-
-    private async Task MoveConversationAsync(MailFolderModel? destination)
-    {
-        if (ConversationTree.SelectedItem is not ConversationGroup group || group.Messages.Count == 0) return;
-
-        await FileMessagesAsync(group.Messages, destination, copy: false, "Move Conversation to Folder");
-    }
-
-    private async Task CopyConversationAsync(MailFolderModel? destination)
-    {
-        if (ConversationTree.SelectedItem is not ConversationGroup group || group.Messages.Count == 0) return;
-        await FileMessagesAsync(group.Messages, destination, copy: true, "Copy Conversation to Folder");
-    }
+    private async void GroupContextMenu_Archive_Click(object sender, RoutedEventArgs e)
+        => await _vm.ArchiveMessageCommand.ExecuteAsync(null);
 
     // ── ConversationTree right-click helpers ─────────────────────────────────
 

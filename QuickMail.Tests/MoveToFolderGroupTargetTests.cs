@@ -50,6 +50,20 @@ public class MoveToFolderGroupTargetTests
         Assert.Equal(1, Regex.Count(source, @"(?m)^(?!\s*//).*\bGetSelectedMessages\(\)"));
     }
 
+    /// <summary>
+    /// A group's own menu names its group, but its commands take what the resolver says, as every other way does. Bound to the
+    /// tree's selection, they took whatever that had become while the menu was open (#1555).
+    /// </summary>
+    [Fact]
+    public void OnlyExpandAndCollapseInAGroupsMenuGoByTheTreesSelection()
+    {
+        var bound = Regex.Matches(ReadSource("Views/MainWindow.xaml"),
+            @"Command=""\{Binding (\w+)\}""\s+CommandParameter=""\{Binding PlacementTarget\.SelectedItem,");
+        Assert.NotEmpty(bound);
+        Assert.All(bound, item => Assert.Matches("^(Expand|Collapse)", item.Groups[1].Value));
+        Assert.DoesNotContain("SelectedItem", ReadSource("Views/MainWindow.RecentFolders.cs"), StringComparison.Ordinal);
+    }
+
     /// <summary>What each window command acts on is worked out as it starts, before a dialog or a later turn.</summary>
     [Theory]
     [InlineData("ToggleFlagCommandAsync", "await ")]

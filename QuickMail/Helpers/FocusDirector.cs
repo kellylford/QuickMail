@@ -92,6 +92,10 @@ public sealed class FocusDirector
     /// <summary>The pane is being entered for a request that says where in it to go, so arriving there is no reason to go elsewhere.</summary>
     public bool IsEnteringAPlaceIn(Pane pane) => _entering == pane && _current is { At: not null };
 
+    /// <summary>Focus is being put in <paramref name="pane"/> now, and not because the user asked to go there.</summary>
+    public bool IsSendingFocusTo(Pane pane) =>
+        _calling && !(_entering == pane && _current is { Kind: FocusRequestKind.Move });
+
     /// <summary>A Move is waiting or being entered: a list that refills leaves focus alone (rule 1).</summary>
     public bool HasPendingMove => _current is { Kind: FocusRequestKind.Move };
 

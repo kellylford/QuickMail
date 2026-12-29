@@ -397,11 +397,18 @@ public class FocusStopTest
     [Fact]
     public void TheMainViewModelNeitherAsksWhereFocusIsNorMovesIt()
     {
-        var found = Directory.GetFiles(Path.Combine(RepoRoot(), "QuickMail", "ViewModels"), "MainViewModel*.cs")
+        var members = Directory.GetFiles(Path.Combine(RepoRoot(), "QuickMail", "ViewModels"), "MainViewModel*.cs")
             .SelectMany(File.ReadLines)
             .Where(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal))
-            .Select(line => Regex.Match(line, @"\b(?:event\s+)?(?:Action|Func|EventHandler)\b[^=;(]*\s(\w*Focus\w*)\s*(?:;|\{|=)"))
-            .Where(member => member.Success).Select(member => member.Groups[1].Value);
+            .Select(line => Regex.Match(line, @"^\s*(?:public|internal)\s+(?:event\s+)?(Action|Func|EventHandler)\b.*?\s(\w+)\s*(?:;|\{|=)"))
+            .Where(member => member.Success)
+            .Select(member => (IsAsked: member.Groups[1].Value == "Func", Name: member.Groups[2].Value)).ToList();
+        // What it asks the window. A new one has to be looked at: none may ask where focus is, by whatever name.
+        Assert.Equal(["ConfirmationRequested", "DestructiveConfirmationRequested", "FolderTreePlaceRequested", "IsModalDialogOpen",
+                      "MessageTargetResolver", "MessagesLeaving", "SaveFilePathRequested", "SaveFolderPathRequested",
+                      "SelectAttachmentsForForwardRequested"],
+                     members.Where(member => member.IsAsked).Select(member => member.Name).Order(StringComparer.Ordinal));
+        var found = members.Select(member => member.Name).Where(name => name.Contains("Focus", StringComparison.Ordinal));
         Assert.Equal(["CalendarPaneFocusRequested"], found);
     }
 

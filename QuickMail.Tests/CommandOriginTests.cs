@@ -17,7 +17,7 @@ public class CommandOriginTests
     /// <summary>What a command would act on now. The test changes it, as a message arriving does.</summary>
     private MailMessageSummary _isOn = new() { MessageId = "the row" };
 
-    private void Enter(Pane from) => _origin.EnteredBar(from, _ => new MessageTarget([_isOn], from == Pane.Folders));
+    private void Enter(Pane from, bool isMenu = true) => _origin.EnteredBar(from, isMenu, _ => new MessageTarget([_isOn], from == Pane.Folders));
 
     private string? ActsOn => _origin.Current?.Target?.One?.MessageId;
 
@@ -55,6 +55,29 @@ public class CommandOriginTests
         Enter(Pane.Toolbar);   // from a toolbar button into its menu
 
         Assert.Equal("the row", ActsOn);
+        Assert.Equal(Pane.List, _origin.PaneBefore);
+    }
+
+    /// <summary>It stays open while Delete there acts on one row after another, so its buttons act on what is there then.</summary>
+    [Fact]
+    public void TheToolbarRecordsOnlyWhereTheUserCameFrom()
+    {
+        Enter(Pane.List, isMenu: false);
+
+        Assert.Equal(Pane.List, _origin.Current?.Pane);
+        Assert.Null(_origin.Current?.Target);
+    }
+
+    [Fact]
+    public void AMenuOpenedFromTheToolbarIsAboutWhatTheUserIsOnAsItOpens()
+    {
+        Enter(Pane.List, isMenu: false);
+        _isOn = new MailMessageSummary { MessageId = "the row after it" };
+        Enter(Pane.Toolbar);
+        _isOn = new MailMessageSummary { MessageId = "a message that arrived" };
+        Enter(Pane.Nowhere);
+
+        Assert.Equal("the row after it", ActsOn);
         Assert.Equal(Pane.List, _origin.PaneBefore);
     }
 

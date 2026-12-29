@@ -56,23 +56,20 @@
                      DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
             <MenuItem sc:CommandShortcut.Id="mail.reply" Header="_Reply"
                       AutomationProperties.Name="Reply"
-                      Command="{Binding ReplySenderGroupCommand}"
-                      CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                      Command="{Binding ReplyCommand}"/>
             <MenuItem sc:CommandShortcut.Id="mail.replyAll" Header="Reply _All"
                       AutomationProperties.Name="Reply All"
-                      Command="{Binding ReplyAllSenderGroupCommand}"
-                      CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                      Command="{Binding ReplyAllCommand}"/>
             <MenuItem sc:CommandShortcut.Id="mail.forward" Header="_Forward"
                       AutomationProperties.Name="Forward"
-                      Command="{Binding ForwardSenderGroupCommand}"
-                      CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                      Command="{Binding ForwardCommand}"/>
             <Separator/>
             <MenuItem sc:CommandShortcut.Id="mail.moveToFolder" sc:RecentFolderMenu.Kind="Move" Header="_Move to Folder…"
                       AutomationProperties.Name="Move Sender Group to Folder"
-                      Click="SenderGroupContextMenu_MoveToFolder_Click"/>
+                      Click="MessageContextMenu_MoveToFolder_Click"/>
             <MenuItem sc:CommandShortcut.Id="mail.copyToFolder" sc:RecentFolderMenu.Kind="Copy" Header="_Copy to Folder…"
                       AutomationProperties.Name="Copy Sender Group to Folder"
-                      Click="SenderGroupContextMenu_CopyToFolder_Click"/>
+                      Click="MessageContextMenu_CopyToFolder_Click"/>
             <MenuItem sc:CommandShortcut.Id="mail.copyMessages" Header="Cop_y Messages"
                       AutomationProperties.Name="Copy Messages"
                       Click="MenuCopyMessages_Click"/>
@@ -88,12 +85,10 @@
             <Separator/>
             <MenuItem Header="_Delete All from Sender"
                       AutomationProperties.Name="Delete All from Sender"
-                      Command="{Binding DeleteSenderGroupCommand}"
-                      CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                      Click="GroupContextMenu_Delete_Click"/>
             <MenuItem Header="Arc_hive All from Sender"
                       AutomationProperties.Name="Archive All from Sender"
-                      Command="{Binding ArchiveSenderGroupCommand}"
-                      CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                      Click="GroupContextMenu_Archive_Click"/>
             <Separator/>
             <MenuItem Header="Flag_s"
                       Tag="FlagsSubmenu"
@@ -121,23 +116,20 @@
                      DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
             <MenuItem sc:CommandShortcut.Id="mail.reply" Header="_Reply"
                       AutomationProperties.Name="Reply"
-                      Command="{Binding ReplyToGroupCommand}"
-                      CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                      Command="{Binding ReplyCommand}"/>
             <MenuItem sc:CommandShortcut.Id="mail.replyAll" Header="Reply _All"
                       AutomationProperties.Name="Reply All"
-                      Command="{Binding ReplyAllToGroupCommand}"
-                      CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                      Command="{Binding ReplyAllCommand}"/>
             <MenuItem sc:CommandShortcut.Id="mail.forward" Header="_Forward"
                       AutomationProperties.Name="Forward"
-                      Command="{Binding ForwardToGroupCommand}"
-                      CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                      Command="{Binding ForwardCommand}"/>
             <Separator/>
             <MenuItem sc:CommandShortcut.Id="mail.moveToFolder" sc:RecentFolderMenu.Kind="Move" Header="_Move to Folder…"
                       AutomationProperties.Name="Move Recipient Group to Folder"
-                      Click="ToGroupContextMenu_MoveToFolder_Click"/>
+                      Click="MessageContextMenu_MoveToFolder_Click"/>
             <MenuItem sc:CommandShortcut.Id="mail.copyToFolder" sc:RecentFolderMenu.Kind="Copy" Header="_Copy to Folder…"
                       AutomationProperties.Name="Copy Recipient Group to Folder"
-                      Click="ToGroupContextMenu_CopyToFolder_Click"/>
+                      Click="MessageContextMenu_CopyToFolder_Click"/>
             <MenuItem sc:CommandShortcut.Id="mail.copyMessages" Header="Cop_y Messages"
                       AutomationProperties.Name="Copy Messages"
                       Click="MenuCopyMessages_Click"/>
@@ -153,12 +145,10 @@
             <Separator/>
             <MenuItem Header="_Delete All to Recipient"
                       AutomationProperties.Name="Delete All to Recipient"
-                      Command="{Binding DeleteToGroupCommand}"
-                      CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                      Click="GroupContextMenu_Delete_Click"/>
             <MenuItem Header="Arc_hive All to Recipient"
                       AutomationProperties.Name="Archive All to Recipient"
-                      Command="{Binding ArchiveToGroupCommand}"
-                      CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                      Click="GroupContextMenu_Archive_Click"/>
             <Separator/>
             <MenuItem Header="Flag_s"
                       Tag="FlagsSubmenu"
@@ -187,23 +177,20 @@
                      DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
             <MenuItem sc:CommandShortcut.Id="mail.reply" Header="_Reply"
                       AutomationProperties.Name="Reply"
-                      Command="{Binding ReplyConversationCommand}"
-                      CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                      Command="{Binding ReplyCommand}"/>
             <MenuItem sc:CommandShortcut.Id="mail.replyAll" Header="Reply _All"
                       AutomationProperties.Name="Reply All"
-                      Command="{Binding ReplyAllConversationCommand}"
-                      CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                      Command="{Binding ReplyAllCommand}"/>
             <MenuItem sc:CommandShortcut.Id="mail.forward" Header="_Forward"
                       AutomationProperties.Name="Forward"
-                      Command="{Binding ForwardConversationCommand}"
-                      CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                      Command="{Binding ForwardCommand}"/>
             <Separator/>
             <MenuItem sc:CommandShortcut.Id="mail.moveToFolder" sc:RecentFolderMenu.Kind="Move" Header="_Move to Folder…"
                       AutomationProperties.Name="Move Conversation to Folder"
-                      Click="ConversationContextMenu_MoveToFolder_Click"/>
+                      Click="MessageContextMenu_MoveToFolder_Click"/>
             <MenuItem sc:CommandShortcut.Id="mail.copyToFolder" sc:RecentFolderMenu.Kind="Copy" Header="_Copy to Folder…"
                       AutomationProperties.Name="Copy Conversation to Folder"
-                      Click="ConversationContextMenu_CopyToFolder_Click"/>
+                      Click="MessageContextMenu_CopyToFolder_Click"/>
             <MenuItem sc:CommandShortcut.Id="mail.copyMessages" Header="Cop_y Messages"
                       AutomationProperties.Name="Copy Messages"
                       Click="MenuCopyMessages_Click"/>
@@ -219,12 +206,10 @@
             <Separator/>
             <MenuItem Header="_Delete Conversation"
                       AutomationProperties.Name="Delete Conversation"
-                      Command="{Binding DeleteConversationCommand}"
-                      CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                      Click="GroupContextMenu_Delete_Click"/>
             <MenuItem Header="Arc_hive Conversation"
                       AutomationProperties.Name="Archive Conversation"
-                      Command="{Binding ArchiveConversationCommand}"
-                      CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                      Click="GroupContextMenu_Archive_Click"/>
             <Separator/>
             <MenuItem Header="Flag_s"
                       Tag="FlagsSubmenu"

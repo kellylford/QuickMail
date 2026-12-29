@@ -43,6 +43,7 @@ public class MessagesLeavingInputTests
         app.LetGo(loading);
         app.WaitUntil(() => app.IsMessageOpen, "setup: the message did not arrive");
         app.Settle();
+        using var speech = Listen(app);
         if (way == "the palette")
         {
             MouseClickInputTests.Type(app.TitleOf("mail.delete"));
@@ -56,6 +57,8 @@ public class MessagesLeavingInputTests
         Assert.Equal(row.MessageId, Assert.Single(app.Mail.Trashed));
         Assert.True(app.HasTabOf(app.Messages[1]), "the message's tab closed: " + app.Tabs);
         app.WaitUntil(() => app.BodyHasFocus, () => "focus is not in the message that is open; it is on " + app.FocusedDescription);
+        // The next row is not read, so nothing else says that it went.
+        Assert.Equal("MessageAction: 1 message deleted.", Assert.Single(speech.TakeOnceQuiet()).ToString());
     });
 
     /// <summary>
@@ -99,13 +102,43 @@ public class MessagesLeavingInputTests
         var moving = app.HoldTheMoves();
         app.MoveTo("Projects");
         PressCtrlTo(app, '2', TheFolderTree, () => app.IsIn(TheFolderTree));
+        using var speech = Listen(app);
 
         app.LetGo(moving);
         app.WaitUntil(() => app.ListedCount == app.Messages.Count - 1, "the message did not leave the list");
         app.Settle();
 
         Assert.True(app.IsIn(TheFolderTree), "focus was taken to " + app.FocusedDescription);
+        // The next row is not read there, so nothing else says that the move is done.
+        Assert.Equal("MessageAction: 1 message moved to Projects.", Assert.Single(speech.TakeOnceQuiet()).ToString());
     });
+
+    /// <summary>
+    /// None of the calendar's rows is a message, so none goes when a move ends there. It used to count as the user's, with no
+    /// message selected, and took focus out of the search box to the list of events (#1555).
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void AMoveThatEndsWhileTheUserTypesInTheCalendarsSearchLeavesThemThere() => MouseClickInputTests.Run(app =>
+    {
+        app.ReadInTabs([], MessageOpenMode.ReadingPane);
+        app.SelectInTheList(app.Messages[1]);
+        app.FocusMessageRow(app.Messages[1]);
+        app.Settle();
+        var moving = app.HoldTheMoves();
+        app.MoveTo("Projects");
+        app.WaitUntil(() => !app.Mail.Moved.IsEmpty, "setup: nothing was moved");
+        app.SearchFor("lun", inTheCalendar: true);
+        Assert.True(app.IsBusy, "setup: the move has ended.");
+
+        app.LetGo(moving);
+        app.WaitUntil(() => !app.IsBusy, "the move did not end");
+        app.Settle();
+        MouseClickInputTests.Type("ch");
+        app.Settle();
+
+        Assert.Equal("lunch", app.SearchTextIn(theCalendar: true));
+    }, withCalendar: true);
 
     /// <summary>
     /// A conversation unwatched from the folder tree leaves the Watched folder, and the user stays in the tree. How many are
@@ -166,10 +199,12 @@ public class MessagesLeavingInputTests
         app.SelectInTheList(rows[0]);
         app.FocusMessageRow(rows[0]);
         app.Settle();
+        using var speech = Listen(app);
 
         OsInput.PressKey(OsInput.VK_DELETE);
         app.WaitUntil(() => app.FocusedMessage == rows[1], () => "focus did not go to the next row; it is on " + app.FocusedDescription);
         app.Settle();
+        CheckNothingSaid(speech, "Delete, with the next row read,");
 
         Assert.Equal(rows[0].MessageId, Assert.Single(app.Mail.Trashed));
         Assert.Equal(app.Messages[1], app.OpenMessage);

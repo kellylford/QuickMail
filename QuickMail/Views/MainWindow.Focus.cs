@@ -615,6 +615,7 @@ public partial class MainWindow : IFocusSurface
     {
         var version = Interlocked.Increment(ref _tabChangedVersion);
         var asksForFocus = !_vm.IsLeavingTabWithoutFocus;   // read before any await
+        _tabAskedFor = null;
 
         // The tab just left may be one kept only while it was being read. Queued: the strip is still changing.
         _ = Dispatcher.InvokeAsync(_vm.CloseTabsNoLongerRead, DispatcherPriority.Input);
@@ -652,7 +653,11 @@ public partial class MainWindow : IFocusSurface
         // Handles SelectedMessage and the cache, and marks the message read if this is opening it. It closes the message
         // on show as it starts, which ends every request for that one, so focus is asked for after it.
         _covered = null;
+        var from = FocusedPane;
         var load = _vm.ShowTabMessageAsync(tab);
+        // The tab list has focus itself, and a page that has closed had it.
+        var asked = asksForFocus ? new TabAskedFor(tab.Summary, from is Pane.Nowhere or Pane.Body ? _origin.LastIn : from) : null;
+        _tabAskedFor = asked;
         var open = asksForFocus
             ? _focus.Request(Pane.Body, FocusRequestKind.Move, "show a tab's message", FocusWait.Render)
             : null;
@@ -664,7 +669,8 @@ public partial class MainWindow : IFocusSurface
             // that is, as after Move to Main Window.
             if (version != _tabChangedVersion || _vm.MessageDetail is not { } detail) return;
             // They have gone on in the list, and it is covered now, whatever menu or window they are in.
-            if ((open is null || !_focus.IsStillWanted(open)) && _origin.LastIn == Pane.List) _covered = TargetInTheCoveredList();
+            if (_tabAskedFor is null && (open is null || !_focus.IsStillWanted(open)) && _origin.LastIn == Pane.List)
+                _covered = TargetInTheCoveredList();
             _vm.IsMessageOpen = true;
             // Another message may have been opened while this one loaded.
             if (MainViewModel.IsDetailOf(detail, tab.Summary))
@@ -682,8 +688,33 @@ public partial class MainWindow : IFocusSurface
         }
         finally
         {
+            asked?.LoadIsOver();
             if (!shown && open is not null) _focus.Cancel(open);
         }
+    }
+
+    private bool HasLeftTheTabAskedFor(object? oldFocus, object? newFocus, Pane landed) =>
+        _tabAskedFor is { } tab
+        && tab.EndsWith(PaneOf(oldFocus), landed,
+            isRowToRow: IsInARow(newFocus) && IsInARow(oldFocus),
+            isListToRow: IsInARow(newFocus) && ListOrTreeInFocus(landed) is { } list && ReferenceEquals(oldFocus, list),
+            isSentThere: _focus.IsSendingFocusTo(landed));
+
+    private object? ListOrTreeInFocus(Pane pane) => pane switch
+    {
+        Pane.List     => (object?)ActiveGroupedTree ?? ListOnShow,
+        Pane.Folders  => FolderList,
+        Pane.Accounts => AccountList,
+        _             => null,
+    };
+
+    // A row the list has dropped is in no pane by then.
+    private bool IsInARow(object? element)
+    {
+        if (PaneOf(element) is not (Pane.List or Pane.Folders or Pane.Accounts)) return false;
+        for (var current = element as DependencyObject; current is not null; current = ParentOf(current))
+            if (current is System.Windows.Controls.ListBoxItem or System.Windows.Controls.TreeViewItem) return true;
+        return false;
     }
 
     /// <summary>
@@ -769,13 +800,14 @@ public partial class MainWindow : IFocusSurface
             var left = IsMessageBodyFocused ? Pane.Body : PaneOf(oldFocus);
             // The list's own context menu is about its rows, wherever focus was before it.
             if (IsInListContextMenu(newFocus) && (left != Pane.Nowhere || _origin.PaneBefore is null)) left = Pane.List;
-            _origin.EnteredBar(left, TargetFrom);
+            var isMenu = IsInMenu((DependencyObject)newFocus!);
+            _origin.EnteredBar(left, isMenu, TargetFrom);
             // A menu and the toolbar give focus back to the window's logical focus, which a click in the page does not
             // move, so it can still name a folder in the tree (#1473). With none, focus comes to the window itself,
             // and goes on to the message from there.
             if (_origin.PaneBefore == Pane.Body) FocusManager.SetFocusedElement(this, null);
 
-            if (!IsInMenu((DependencyObject)newFocus!)) return _menu is null ? null : () => ReportMenuClosed(newFocus);
+            if (!isMenu) return _menu is null ? null : () => ReportMenuClosed(newFocus);
             ReportMenuOpen(fromAnotherItem: oldFocus is null || (oldFocus is DependencyObject old && IsInMenu(old)));
             return null;
         }
@@ -865,6 +897,7 @@ public partial class MainWindow : IFocusSurface
     {
         _origin.GaveBack();
         _covered = null;
+        _tabAskedFor = null;
         _lostFocus = null;
         if (_menu is { } menu)
         {
@@ -1135,6 +1168,8 @@ public partial class MainWindow : IFocusSurface
     {
         if (e.OriginalSource is not DependencyObject clicked || IsInMenu(clicked)) return;
         DropLandingAfterRemoval();
+        _tabAskedFor?.UserActed();
+        if (IsInARow(clicked)) _tabAskedFor = null;   // it can be the row that has focus already
         _focus.UserMoved();
     }
 
@@ -1146,6 +1181,7 @@ public partial class MainWindow : IFocusSurface
     private void NoteAKey()
     {
         DropLandingAfterRemoval();
+        _tabAskedFor?.UserActed();
         _focus.UserPressedKey();
     }
 

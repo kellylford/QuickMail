@@ -411,6 +411,37 @@ public class MessageRemovalFocusTests
         Assert.Equal("1 message deleted.", f.Vm.StatusText);
     }
 
+    /// <summary>
+    /// What became of one message is said once when the next row is not read, as for someone who has gone to the folders
+    /// while a move waited for the server (#1555). Nothing else would tell them.
+    /// </summary>
+    [Theory]
+    [InlineData("delete", NextRow.NotRead, true)]
+    [InlineData("delete", NextRow.Selected, true)]
+    [InlineData("delete", NextRow.Read, false)]
+    [InlineData("delete", NextRow.ReadSoon, false)]
+    [InlineData("archive", NextRow.Selected, true)]
+    [InlineData("archive", NextRow.Read, false)]
+    [InlineData("move", NextRow.NotRead, true)]
+    [InlineData("move", NextRow.Selected, true)]
+    [InlineData("move", NextRow.Read, false)]
+    [InlineData("move", NextRow.ReadSoon, false)]
+    public async Task OneMessageLeavingIsSaidOnlyWhenTheNextRowIsNotRead(string how, NextRow next, bool said)
+    {
+        var f = await Fixture.CreateAsync();
+        f.Vm.MessagesLeaving += _ => () => next;   // the last one added answers
+
+        if (how == "delete") await f.Vm.DeleteMessagesAsync([f.Row("b")]);
+        else if (how == "archive") await f.Vm.ArchiveMessagesAsync([f.Row("b")]);
+        else await f.Vm.MoveSelectedMessagesToFolderAsync([f.Row("b")], Folder("Archive", SpecialFolderKind.Archive));
+
+        var text = how switch { "delete" => "1 message deleted.", "archive" => "1 message archived.", _ => "1 message moved to Archive." };
+        var spoken = f.Announced.Announced.Where(a => a.Category != AnnouncementCategory.Silent).ToList();
+        if (said) Assert.Equal((text, AnnouncementCategory.MessageAction), Assert.Single(spoken));
+        else Assert.Empty(spoken);
+        Assert.Equal(text, f.Vm.StatusText);
+    }
+
     [Fact]
     public async Task DeletingSeveralMessagesSpeaksTheCount()
     {

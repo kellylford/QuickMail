@@ -781,6 +781,21 @@ public class MailtoLinkTests
         Assert.Equal(Second.Id, rendered.Find("2")?.AccountId);
     }
 
+    /// <summary>What a link in a page does to its message, such as Accept, is not done to another that is on show by then.</summary>
+    [Fact]
+    public void APageIsOnlyItsOwnMessages()
+    {
+        var rendered = new RenderedMessages();
+        rendered.Add("1", MessageIn(First.Id, "A"));
+        rendered.Add("2", MessageIn(First.Id, "B"));
+
+        Assert.True(rendered.IsPageOf("1", MessageIn(First.Id, "A")));
+        Assert.False(rendered.IsPageOf("1", MessageIn(First.Id, "B")));
+        Assert.False(rendered.IsPageOf("1", MessageIn(Second.Id, "A")));
+        Assert.False(rendered.IsPageOf("1", null));
+        Assert.False(rendered.IsPageOf(null, MessageIn(First.Id, "A")));
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

@@ -374,12 +374,6 @@ public class ShortcutExposureTests
         ["SetSortCommand|countAsc"] = "view.sortCountAsc",
         ["PlacementTarget.DataContext.ReconnectAccountCommand|"] = "account.reconnect",
         ["click:MenuImportCalendarFile_Click"] = "calendar.importIcs",
-        ["click:SenderGroupContextMenu_MoveToFolder_Click"] = "mail.moveToFolder",
-        ["click:ToGroupContextMenu_MoveToFolder_Click"] = "mail.moveToFolder",
-        ["click:ConversationContextMenu_MoveToFolder_Click"] = "mail.moveToFolder",
-        ["click:SenderGroupContextMenu_CopyToFolder_Click"] = "mail.copyToFolder",
-        ["click:ToGroupContextMenu_CopyToFolder_Click"] = "mail.copyToFolder",
-        ["click:ConversationContextMenu_CopyToFolder_Click"] = "mail.copyToFolder",
     };
 
     private static string? NamedId(XElement e) => e.Attribute(XName.Get("CommandShortcut.Id", HelpersNs))?.Value;

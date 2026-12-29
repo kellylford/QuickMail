@@ -464,7 +464,7 @@ public class WatchedConversationsPhase2Tests
         vm.MessagesLeaving += _ => () =>
         {
             calls.Add((vm.SelectedMessage?.MessageId, vm.Messages.Contains(leaving)));
-            return true;
+            return NextRow.Read;
         };
 
         vm.ToggleWatchConversationFor("Budget Review");   // unwatch
@@ -521,7 +521,7 @@ public class WatchedConversationsPhase2Tests
         vm.MessagesLeaving += _ => () =>
         {
             calls.Add((vm.SelectedMessage?.MessageId, vm.Messages.Contains(only)));
-            return true;
+            return NextRow.Read;
         };
 
         vm.ToggleWatchConversationFor("Budget Review");   // unwatch

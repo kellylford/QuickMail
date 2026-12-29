@@ -115,8 +115,7 @@ public partial class MainViewModel
         }
         finally
         {
-            if (loadVersion == _folderLoadVersion)
-                IsBusy = false;
+            EndFolderLoad(loadVersion);
         }
     }
 

@@ -52,6 +52,7 @@ public partial class MainWindow
     {
         _landing = (new GroupedPlace.Landing(0), _vm.SelectedFolder, AfterRemoval: false);
         _hasNoRowsYet = true;
+        _foldersOpened++;
         _askedForTheFolder = IsActive && !_focus.HasPendingMove
             ? _focus.Request(Pane.List, FocusRequestKind.Return, "another folder is open", FocusWait.List, at: static () => false)
             : null;
@@ -59,16 +60,19 @@ public partial class MainWindow
 
     /// <summary>The folder that was opened last has yet to fill the list.</summary>
     private bool _hasNoRowsYet;
+    private int _foldersOpened;
     private FocusRequest? _askedForTheFolder;
 
     /// <summary>
-    /// A load has ended. When it was the folder's and brought no rows, as when the server can't be reached and nothing is
-    /// kept here, the list still has the last folder's. Nothing is waiting for the next ones any more, so that a sync much
-    /// later doesn't take focus to them.
+    /// The folder has loaded. When that brought no rows, as when the server can't be reached and nothing is kept here, the
+    /// list still has the last folder's. Nothing is waiting for the next ones any more, so that a sync much later doesn't
+    /// take focus to them. Queued behind the rows it did bring, and by then the user can have gone to another folder.
     /// </summary>
-    private void OnLoadEnded() => Dispatcher.InvokeAsync(() =>
+    private void OnFolderLoadEnded() => QueueEndOfFolderLoad(_foldersOpened);
+
+    private void QueueEndOfFolderLoad(int opened) => Dispatcher.InvokeAsync(() =>
     {
-        if (!_hasNoRowsYet || _vm.IsBusy) return;
+        if (!_hasNoRowsYet || opened != _foldersOpened) return;
         _hasNoRowsYet = false;
         if (_landing is { AfterRemoval: false }) _landing = null;
         if (_askedForTheFolder is { } asked) _focus.Cancel(asked);
@@ -171,11 +175,13 @@ public partial class MainWindow
     /// because the server says so. The view model says which. The director says whether focus moves, from where it is now,
     /// before the page closes. It moves in what this returns, while the rows are still there (#667).
     /// </summary>
-    private Func<bool> OnMessagesLeaving(LeavingMessages leaving)
+    private Func<NextRow> OnMessagesLeaving(LeavingMessages leaving)
     {
         var selected = _vm.SelectedMessage;
-        var rowGoes = selected is null || leaving.Messages.Contains(selected)
-                      || (FocusedOrBeforeTheMenu() as FrameworkElement)?.DataContext is MailMessageSummary row && leaving.Messages.Contains(row);
+        var selectedGoes = selected is null || leaving.Messages.Contains(selected);
+        var focused = FocusedOrBeforeTheMenu();
+        var rowGoes = leaving.TakeTheUsersRow(selected, (focused as FrameworkElement)?.DataContext,
+            isOnTheListItself: focused is not null && ReferenceEquals(focused, ListOrTreeInFocus(Pane.List)), _vm.IsCalendarView);
         // A control outside the panes, such as the tutorial's, is somewhere.
         var losesItsPlace = (FocusedPane != Pane.Nowhere || IsFocusInAMenu || IsFocusNowhere)
                             && _focus.LosesItsPlace(rowGoes, leaving.ClosesPage);
@@ -186,12 +192,15 @@ public partial class MainWindow
             var isTheList = ReferenceEquals(ListOnShow, MessageList);
             var isMadeAgain = !isTheList && !_vm.IsCalendarView && leaving.Messages.Any(_vm.Messages.Contains);
             if (!losesItsPlace || isMadeAgain)
-                // The next row is selected, and read when the user goes to the list.
-                return isTheList && (selected is null || leaving.Messages.Contains(selected));
-            if (isTheList && !IsFocusInAMenu && GoToTheSelectedRowNow("its row or message is about to go")) return true;
+            {
+                if (isTheList && selectedGoes) return IsActive ? NextRow.Selected : NextRow.Read;
+                return losesItsPlace || !IsActive ? NextRow.ReadSoon : NextRow.NotRead;
+            }
+            if (isTheList && !IsFocusInAMenu && GoToTheSelectedRowNow("its row or message is about to go")) return NextRow.Read;
             // From a menu once it closes. A message that stays on show covers the list, and is gone to when it can be.
-            if (_vm.IsMessageListAreaVisible) ReturnToTheList("its row or message has gone");
-            return false;
+            if (!_vm.IsMessageListAreaVisible) return NextRow.NotRead;
+            ReturnToTheList("its row or message has gone");
+            return _vm.IsCalendarView ? NextRow.NotRead : NextRow.ReadSoon;
         };
     }
 
