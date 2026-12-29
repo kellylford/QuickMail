@@ -1387,7 +1387,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void ShowTheListWithoutTheSearch()
     {
         var next = ComputeVisibleMessages();
-        MailMessageSummary? row = null;   // the change these tests are for comes next
+        var row = IsMessageOpen && OpenMessage is { } open ? next.FirstOrDefault(m => IsSameMessage(m, open)) : null;
 
         RowKeptByReplacement = row;
         Messages = new BatchObservableCollection<MailMessageSummary>(next);   // clears the selection, as in ReplaceMessagesKeepingPosition
@@ -4158,7 +4158,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             {
                 await NextLoadingProgress(ct);
                 var count = Messages.Count;
-
+                if (count == said) continue;   // nothing new to say
                 said = count;
                 Announce($"{count} {(count == 1 ? "message" : "messages")} loaded so far.", AnnouncementCategory.Status);
             }
