@@ -83,22 +83,42 @@ jobs:
           # totals across iterations is the only way to see that from the outside (issue #211).
           $failures = @{}
           $totals   = @()
+          $crashed  = @()
 
           for ($i = 1; $i -le $iterations; $i++) {
             $name = "run$i"
-            $args = @(
-              'test', 'QuickMail.Tests/QuickMail.Tests.csproj', '-c', 'Release', '--no-build',
-              '--logger', "trx;LogFileName=$name.trx",
-              '--results-directory', 'trx'
+            # A folder each, because the crash report reads everything in one.
+            $results = Join-Path $PWD "trx/$name"
+            New-Item -ItemType Directory -Force $results | Out-Null
+            $testArgs = @(
+              'QuickMail.Tests/QuickMail.Tests.csproj', '-c', 'Release', '--no-build',
+              '--logger', 'trx;LogFileName=results.trx',
+              '--results-directory', $results
             )
-            if ($filter) { $args += @('--filter', $filter) }
+            if ($filter) { $testArgs += @('--filter', $filter) }
+
+            # As in quickmail.yml's Test step (#1560): a crash saves a small dump, which stays on this
+            # machine, and scripts/report-test-crash.ps1 reads every thread's stack from it. Set for each
+            # iteration, because that script turns dumps off again for its own tools.
+            $env:DOTNET_DbgEnableMiniDump = '1'
+            $env:DOTNET_DbgMiniDumpType   = '1'
+            $env:DOTNET_DbgMiniDumpName   = Join-Path $results 'crash-%p.dmp'
 
             # Keep the console output. When the xUnit host dies mid-run (issue #211) the trx simply
             # ends early with failed=0, and the only record of WHY is the [FATAL ERROR] block and the
             # tests logged either side of it. Discarding this output is what made #211 unfindable.
             # A failing iteration must not stop the hunt — all N always run.
-            dotnet @args *> "trx/$name.log"
-            $path = "trx/$name.trx"
+            ./scripts/run-unit-tests.ps1 -Report "$results/foreground-threads.txt" -- @testArgs *> "$results/output.log"
+            $testExit = $LASTEXITCODE
+            # Its errors are for a job that stops at a crash; this one reports them and goes on.
+            try {
+              ./scripts/report-test-crash.ps1 -ResultsDir $results -TestExit $testExit
+              if ($LASTEXITCODE -ne 0) { $crashed += $i }
+            }
+            catch { Write-Host "::warning::iteration ${i}: the crash report failed: $_" }
+            Remove-Item "$results/*.dmp" -Force -ErrorAction SilentlyContinue
+
+            $path = "$results/results.trx"
             if (-not (Test-Path $path)) {
               Write-Host "iteration $i : NO TRX (host died before writing results)"
               $totals += 0
@@ -123,8 +143,10 @@ jobs:
             if ($totals[$i - 1] -eq 0 -or $totals[$i - 1] -eq $best) { continue }
             Write-Host ''
             Write-Host "--- iteration ${i}: stopped $($best - $totals[$i - 1]) cases short; tail of its output ---"
-            if (Test-Path "trx/run$i.log") { Get-Content "trx/run$i.log" -Tail 25 | ForEach-Object { Write-Host "    $_" } }
+            if (Test-Path "trx/run$i/output.log") { Get-Content "trx/run$i/output.log" -Tail 25 | ForEach-Object { Write-Host "    $_" } }
           }
+          Write-Host ''
+          Write-Host "crashed in $($crashed.Count) of $iterations iterations$(if ($crashed.Count -gt 0) { ": $($crashed -join ', '). Each one's stacks are above, and in crash-<pid>.txt in the artifact" })."
           Write-Host ''
           $distinct = ($totals | Where-Object { $_ -gt 0 } | Sort-Object -Unique)
           Write-Host ("case counts seen: " + ($distinct -join ', '))
@@ -134,8 +156,9 @@ jobs:
           }
 
           if ($failures.Count -eq 0) {
-            Write-Host "No failures in $iterations runs."
-            exit 0
+            Write-Host "No test failed in $iterations runs."
+            # A crash leaves no failed test, and must not be a green tick.
+            exit ($crashed.Count -gt 0 ? 1 : 0)
           }
 
           Write-Host ''
@@ -154,6 +177,13 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: flaky-hunt-trx
-          path: trx/
+          # Named one by one, so a dump can never be uploaded: it holds part of the process's memory,
+          # and artifacts here are public (scripts/report-test-crash.ps1 says more).
+          path: |
+            trx/run*/results.trx
+            trx/run*/output.log
+            trx/run*/test-threads.txt
+            trx/run*/crash-*.txt
+            trx/run*/foreground-threads.txt
           if-no-files-found: warn
           retention-days: 7

@@ -78,6 +78,9 @@ public sealed class ShutDownStaDispatcherAttribute : BeforeAfterTestAttribute
         // InvokeShutdown, not BeginInvokeShutdown: this must complete before the thread ends, and we
         // are already on that thread, so it runs synchronously.
         dispatcher.InvokeShutdown();
+
+        // WPF can leave these on, and then Windows calls back into WPF after .NET has let the thread go (#1560).
+        StaTextServices.TurnOff();
     }
 
     /// <summary>

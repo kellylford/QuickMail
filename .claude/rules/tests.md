@@ -41,9 +41,12 @@ text, every thread's stack (also uploaded as `crash-<pid>.txt`, the crashed thre
 tests ran on the crashed thread. That last part comes from `test-threads.txt` (`TestThreadLog`): each
 test's name and Windows thread id as it starts. Windows reuses thread ids, so read the last line for
 one. A test helper that starts its own thread for a window should call
-`TestThreadLog.HelperThreadStarting`. The stacks come from a dump that stays on the runner: never
-upload it, because it holds part of the process's memory, which can include environment variables, and
-artifacts here are public.
+`TestThreadLog.HelperThreadStarting` first, and `StaTextServices.TurnOff` last, after its Dispatcher
+has shut down: WPF can leave a text box registered with Windows' text services, which then call it as
+the thread ends and crash the process (https://github.com/dotnet/wpf/issues/11785). The Flaky test hunt
+workflow gives the same report for each iteration that crashes. The stacks come from a dump that
+stays on the runner: never upload it, because it holds part of the process's memory, which can include
+environment variables, and artifacts here are public.
 
 ```bat
 dotnet test QuickMail.Tests/QuickMail.Tests.csproj -c Release
