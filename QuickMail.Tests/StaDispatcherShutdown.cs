@@ -65,21 +65,26 @@ public sealed class ShutDownStaDispatcherAttribute : BeforeAfterTestAttribute
         if (Thread.CurrentThread.GetApartmentState() != ApartmentState.STA) return;
 
         var dispatcher = Dispatcher.FromThread(Thread.CurrentThread);
-        if (dispatcher is null || dispatcher.HasShutdownStarted) return;
+        if (dispatcher is null) return;
 
         // Never the Application's — it lives on WpfTestHost's dedicated thread and must survive the
         // whole run. Guarded anyway: if some future test creates an Application inline, shutting its
         // dispatcher down here would break every later test in a way that looks nothing like the cause.
         if (System.Windows.Application.Current?.Dispatcher == dispatcher) return;
 
-        // Not yet if more rows of this theory are still to come — see MoreRowsToCome.
-        if (MoreRowsToCome(test)) return;
+        // Unless the test shut it down itself.
+        if (!dispatcher.HasShutdownStarted)
+        {
+            // Not yet if more rows of this theory are still to come — see MoreRowsToCome.
+            if (MoreRowsToCome(test)) return;
 
-        // InvokeShutdown, not BeginInvokeShutdown: this must complete before the thread ends, and we
-        // are already on that thread, so it runs synchronously.
-        dispatcher.InvokeShutdown();
+            // InvokeShutdown, not BeginInvokeShutdown: this must complete before the thread ends, and we
+            // are already on that thread, so it runs synchronously.
+            dispatcher.InvokeShutdown();
+        }
 
-        // WPF can leave these on, and then Windows calls back into WPF after .NET has let the thread go (#1560).
+        // Whoever shut it down, WPF can leave these on, and then Windows calls back into WPF after .NET has let
+        // the thread go (#1560).
         StaTextServices.TurnOff();
     }
 
