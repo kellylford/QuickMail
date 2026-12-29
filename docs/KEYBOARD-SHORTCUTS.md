@@ -246,6 +246,12 @@ commands: `MessageWindow.MainCommandIds` maps each of them (`message.reply` to `
 `window.close` to `mail.closeMessage`, and so on) and `TranslateMainOverrides` applies the bindings
 (#849). Its other commands keep their default keys.
 
+In a `MessageWindow`, `F6` and `Shift+F6` go round the toolbar, the header fields and the message from
+wherever focus is. `Escape` closes the window from the message and the header fields, and does nothing in
+the toolbar. `Alt+Left` and `Alt+Right` at an end of the list say "No more messages."
+`window.showMessageAgain` (Show Message Again) has no key. It is in the palette only while the window's
+message could not be shown.
+
 `Ctrl+F4`, Windows' Close Document Window key, also closes a `MessageWindow`, as `Ctrl+W`
 (`window.close`) and `Escape` do. Like compose's `Ctrl+Enter`, it is a second gesture for a
 registered command and is hardcoded, in `OnPreviewKeyDown` after the registry lookup, so the palette

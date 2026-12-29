@@ -124,6 +124,14 @@ In the main window (step 8):
 
 Not covered by the input tests, because the test window has a thread of its own and the application another: `SafeModal` finding the window to park (they call the step after that), and `ReturnToOpener` on a message window. They stand in for `Application.Deactivated` with the same Windows message, and `LeavingTheProgramTests` checks that the window listens to it.
 
+**A message window** (step 9) has a director of its own and follows the same pattern. The code is in `FocusDirectedWindow.cs`, and its page in `FocusDirectedWindow.Page.cs`. `MsgW` derives from it and says only what the window is made of, how its page is built, and what its commands do.
+
+- **The main window does not derive from it yet.** Its own copy of the same code was being changed on another branch at the time. The names are the same on both sides, so that it can move over. Until it does, the two are duplicates.
+- **A message that comes while a menu or the palette is open waits for it to close,** and for the command chosen from it to start. The command acts on the message the menu was opened on.
+- **Alt and a letter that opens a menu is not the user moving on,** as Alt and then the letter is not. It is when a command has that key, or no menu does.
+- **A message whose browser has stopped** is said once and focus goes to Subject. All message windows share one browser, so each loses its page at once: only the active one says so, and each of the others when the user comes to it. Show Message Again in the palette shows it again.
+- **The Rules window** activates the message window as it closes, and the message window's own return does the rest.
+
 **For the VM:** restoring from the notification area while reading was silent with NVDA 6 of 6 times. It is now the same Return as Alt+Tab. Listen for whether that is enough: the page may still count as hidden when the script runs.
 
 **Menus and the palette**
@@ -234,7 +242,9 @@ These had to move in first:
 
 - **Tab and Shift+Tab where WPF's own order is asked for:** Shift+Tab from the account list and from Clear search. The key has already ended any request.
 - **Parking focus on the Date field while a dialog is open over the page.** The way back is a request, made at the same time.
-- **The Rules window going back to a message window.** That belongs to step 9.
+- **The Rules window going back to a control in a message window.** The message window now goes back there itself as it is activated, so this call does nothing more and can go.
+
+A message window has a list of its own in the same test, with eight entries.
 
 **What the test can't see:** focus that WPF moves by itself, and a focus call in a window opened over this one. It reads the source, so a call made through a new kind of helper needs the helper added to it. A second check fails when a new helper file moves focus.
 
@@ -296,7 +306,8 @@ The announcement system doesn't change. The prototype must say less than build 5
 | "No more messages." (Alt+Left or Alt+Right at an end, message window) | Result | Whether the key worked. Focus doesn't move |
 | "No message is open." (Ctrl+4) | Result | The same |
 | Main window load failure (VM:7015): existing text, Status becomes Result | Result | Why nothing opened, with Status turned off |
-| Message window load failure (MsgW:611): new. Focus goes to Subject | Result | That the window is empty because of an error |
+| Message window load failure (MsgW:611): new there, with the main window's text ("Failed to load message: …" or "This message is not available offline."). Focus goes to Subject | Result | That the window is empty because of an error |
+| "The message view stopped working. To show the message again, choose Show Message Again in the command palette.": new, in a message window | Result | Why the message has gone, and what to do |
 | "The message can't be shown. QuickMail could not start its browser.": new | Result | Why the message has no text. Until now it was blank |
 | "The message view stopped working. Press Ctrl+4 to show the message again.": new. The browser or the page was running and ended with a message on show. Like the one above, it waits until the user is back from another program | Result | Why the message has gone, and what to do |
 | A load that timed out: the failure text above, where nothing was said | Result | Why nothing opened |
@@ -365,7 +376,8 @@ These points were open in the rules or conflicted with something, and are settle
 - **In Reading pane mode, Escape while a message loads drops it** in the same way, and focus stays in the list. In the calendar that comes before Escape's own step to the folder tree. With nothing loading, Escape there is as it was.
 - **Ctrl+3 in Tab mode** shows the list and keeps the tab.
 - **Ctrl+4 while already in the message** does nothing, silently. Entering again would send some screen readers to the top.
-- **Ctrl+number stays out of message windows.**
+- **Ctrl+number stays out of message windows.** So showing a message again after its browser has stopped has no key there, only a palette command.
+- **Escape in a message window's toolbar** does nothing. It closed the window. It still does from the message, the header fields, and from nowhere, as while the first message loads.
 - **Closing a message window** returns to the row it was opened from, as today, even after Alt+Right.
 - **"The same place in the text" (rule 3) can't be promised.** #1527 measured NVDA keeping the line in 63 of 64 returns, and JAWS in 14 of 61. Changing tabs renders the page again, so the place is lost there. The page can keep a focused link, not a screen reader's own reading position.
 - **"Nowhere" (rule 2) needs its own check.** WPF reports nothing focused while the page has focus, so it must be tested against the browser's window.
@@ -456,7 +468,7 @@ Steps 4 to 9 all edit the same two windows, so they are done in order.
 - **JAWS after a tab change:** one entry may help (*inferred*), but the cause isn't known, so there is no claim.
 - **Menu timing** is the most fragile part. An early return sends the menu's Escape to the page, which closes the message.
 - **The status bar line** was added for screen readers with slow updates. Step 10 must show that JAWS and NVDA read the bar without it.
-- **Focus calls outside the director** remain in message windows and the other windows. In the main window, the ones left are on the list in `FocusStopTest`.
+- **Focus calls outside the director** remain in the other windows. In the main window and message windows, the ones left are on the lists in `FocusStopTest`.
 
 **To judge by using it**
 

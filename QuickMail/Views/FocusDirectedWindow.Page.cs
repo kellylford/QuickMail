@@ -28,6 +28,16 @@ public abstract partial class FocusDirectedWindow
     /// <summary>The browser has started and every handler its pages need is attached.</summary>
     private protected bool _webViewReady => _browserStart is { IsCompletedSuccessfully: true, Result: true };
 
+    /// <summary>The browser's process is running, which it is for a while before <see cref="_webViewReady"/>.</summary>
+    private protected bool IsBrowserRunning
+    {
+        get
+        {
+            try { return Body.CoreWebView2 is { BrowserProcessId: > 0 }; }
+            catch (Exception) { return false; }   // reading it throws once the browser has exited
+        }
+    }
+
     /// <summary>How long the browser has to start before that counts as a failure. Settable for tests.</summary>
     internal TimeSpan BrowserStartLimit { get; set; } = TimeSpan.FromSeconds(30);
 

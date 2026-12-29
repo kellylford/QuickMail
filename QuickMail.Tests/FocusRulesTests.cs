@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Windows.Controls;
 using System.Windows.Input;
 using QuickMail.Helpers;
+using QuickMail.Models;
+using QuickMail.Services;
 using QuickMail.Views;
 using Xunit;
 
@@ -186,16 +189,23 @@ public class FocusRulesTests
     [InlineData(Key.Enter)]
     public void OtherKeysAreMoves(Key key) => Assert.True(FocusIntent.CountsAsMove(key));
 
-    /// <summary>Alt and a letter opens a menu in a message window, which goes nowhere by itself.</summary>
-    [Theory]
+    /// <summary>Alt and a letter that opens a menu in a message window goes nowhere by itself.</summary>
+    [StaTheory]
     [InlineData(Key.M, ModifierKeys.Alt, false)]
+    [InlineData(Key.Q, ModifierKeys.Alt, true)]   // opens nothing
+    [InlineData(Key.V, ModifierKeys.Alt, true)]   // a command has the View menu's key
     [InlineData(Key.M, ModifierKeys.None, true)]
     [InlineData(Key.M, ModifierKeys.Alt | ModifierKeys.Control, true)]
     [InlineData(Key.M, ModifierKeys.Control, true)]
     [InlineData(Key.Left, ModifierKeys.Alt, true)]
     [InlineData(Key.LeftAlt, ModifierKeys.Alt, false)]
-    public void InAMessageWindowAltAndALetterIsNotAMove(Key key, ModifierKeys modifiers, bool moves) =>
-        Assert.Equal(moves, FocusDirectedWindow.CountsAsMove(key, modifiers));
+    public void InAMessageWindowAltAndALetterThatOpensAMenuIsNotAMove(Key key, ModifierKeys modifiers, bool moves)
+    {
+        var menu = new Menu { Items = { new MenuItem { Header = "_Message" }, new MenuItem { Header = "_View" } } };
+        var commands = new CommandRegistry();
+        commands.Register(new CommandDefinition("test.command", "View", "Test", () => { }, Key.V, ModifierKeys.Alt));
+        Assert.Equal(moves, FocusDirectedWindow.CountsAsMove(key, modifiers, commands, menu));
+    }
 
     // ── Escape in a message window ──────────────────────────────────────────
 

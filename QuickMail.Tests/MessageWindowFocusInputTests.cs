@@ -240,6 +240,60 @@ public class MessageWindowFocusInputTests
         CheckEndReachesThePage(app);
     });
 
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("menu")]
+    [InlineData("palette")]
+    public void ACommandActsOnTheMessageItsMenuWasOpenedOn(string way) => MouseClickInputTests.Run(app =>
+    {
+        Open(app, 1);
+        var before = Detail(app);
+        var actedOn = new List<MailMessageDetail?>();
+        In(app, w =>
+        {
+            var vm = (MessageWindowViewModel)w.DataContext;
+            return vm.GrabAddressesAction = () => actedOn.Add(vm.MessageDetail);
+        });
+        var loading = app.HoldEveryLoad();
+        OsInput.PressAltKey(OsInput.VK_RIGHT);
+        app.WaitUntil(() => IsLoading(app), "setup: the next message did not start to load");
+        app.Settle();
+        if (way == "menu") OpenAMenu(app, OsInput.VK_M);
+        else
+        {
+            OpenThePalette(app);
+            MouseClickInputTests.Type("Grab Addresses");
+        }
+        app.LetGo(loading);
+        app.Settle();
+
+        OsInput.PressKey(way == "menu" ? (ushort)'G' : OsInput.VK_RETURN);
+        app.WaitUntil(() => app.On(() => actedOn.Count == 1), "the command did not run");
+
+        Assert.Same(before, app.On(() => actedOn[0]));
+        WaitForAnotherMessage(app, before);
+        CheckEndReachesThePage(app);
+    });
+
+    // ── The same message rendered again ─────────────────────────────────────
+
+    /// <summary>The user stays where they were, and only the command's own words are said.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("Body")]
+    [InlineData("Header")]
+    public void ShowingPlainTextLeavesTheUserWhereTheyWere(string pane) => MouseClickInputTests.Run(app =>
+    {
+        Open(app, 1);
+        GoTo(app, pane);
+        using var speech = Listen(app);
+
+        OsInput.PressKeyWith((ushort)'H', ctrl: true, shift: true);
+
+        Assert.Equal("Plain text view on.", Assert.Single(speech.TakeOnceQuiet()).Text);
+        CheckIsBackIn(app, pane);
+    });
+
     // ── Coming back ─────────────────────────────────────────────────────────
 
     [StaTheory(Skip = InputTests.SkipReason,
@@ -353,7 +407,61 @@ public class MessageWindowFocusInputTests
         CheckIsBackIn(app, pane);
     });
 
+    /// <summary>The menu item for it is unavailable, which a screen reader says. QuickMail adds nothing.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void TheUnavailableMenuItemSaysNothing() => MouseClickInputTests.Run(app =>
+    {
+        Open(app, app.ListedCount - 1);
+        using var speech = Listen(app);
+
+        OpenAMenu(app, OsInput.VK_N);
+        OsInput.PressKey(OsInput.VK_N);   // Next Message
+        app.Settle();
+        LeaveTheMenus(app);
+
+        CheckNothingSaid(speech, "the unavailable Next Message");
+        CheckIsBackIn(app, "Body");
+    });
+
     // ── A message that can't be shown ───────────────────────────────────────
+
+    /// <summary>A browser that can't start, or takes too long, is said once each time, and the next try can succeed.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ABrowserThatDoesNotStartIsReported(bool neverAnswers) => MouseClickInputTests.Run(app =>
+    {
+        Open(app, 1);
+        using var speech = Listen(app);
+        var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (!neverAnswers) start.SetException(new InvalidOperationException("no browser"));
+        In(app, w =>
+        {
+            w.BrowserStartLimit = TimeSpan.FromMilliseconds(500);
+            return w.BrowserStarting = () => start.Task;
+        });
+        EndTheBrowser(app);
+        app.WaitUntil(() => Where(app) == "Header", () => "focus is in " + Where(app), seconds: 15);
+        speech.TakeOnceQuiet();
+
+        ShowTheMessageAgain(app);
+        Assert.Equal("Result: The message can't be shown. QuickMail could not start its browser.",
+                     Assert.Single(speech.TakeOnceQuiet()).ToString());
+        Assert.Equal("Header", Where(app));
+
+        In(app, w =>
+        {
+            w.BrowserStartLimit = TimeSpan.FromSeconds(30);
+            return w.BrowserStarting = null;
+        });
+        if (neverAnswers) start.SetResult();
+        ShowTheMessageAgain(app);
+        app.WaitUntil(() => app.IsAMessageWindowsBodyOpen, () => "the message was not shown again; focus is in " + Where(app), seconds: 30);
+        app.Settle();
+        CheckEndReachesThePage(app);
+    });
 
     /// <summary>It is said once, and focus is on the header fields, where the keys work.</summary>
     [StaFact(Skip = InputTests.SkipReason,
@@ -394,10 +502,7 @@ public class MessageWindowFocusInputTests
         PressF6To(app, "Toolbar");   // over the message, which has no page
         PressF6To(app, "Header");
 
-        OpenThePalette(app);
-        MouseClickInputTests.Type("Show Message Again");
-        app.Settle();
-        OsInput.PressKey(OsInput.VK_RETURN);
+        ShowTheMessageAgain(app);
         app.WaitUntil(() => app.IsAMessageWindowsBodyOpen, () => "the message was not shown again; focus is in " + Where(app), seconds: 30);
         app.Settle();
         CheckEndReachesThePage(app);
@@ -535,6 +640,16 @@ public class MessageWindowFocusInputTests
     {
         OsInput.PressKeyWith(OsInput.VK_P, ctrl: true, shift: true);
         app.WaitUntil(() => app.On(() => Windows<CommandPaletteWindow>().Any(w => w.IsActive)), "the palette did not open");
+        app.Settle();
+    }
+
+    private static void ShowTheMessageAgain(AppUnderMouse app)
+    {
+        OpenThePalette(app);
+        MouseClickInputTests.Type("Show Message Again");
+        app.Settle();
+        OsInput.PressKey(OsInput.VK_RETURN);
+        app.WaitUntil(() => app.IsAMessageWindowActive, "the palette did not close");
         app.Settle();
     }
 

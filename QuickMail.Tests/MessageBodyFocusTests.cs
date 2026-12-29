@@ -1039,15 +1039,15 @@ public class MessageBodyFocusTests
 
     /// <summary>Both windows that show a message use the control, and their focus handlers stand aside while it enters.</summary>
     [Theory]
-    [InlineData("MainWindow")]
-    [InlineData("MessageWindow")]
-    public void MessageWindowsUseMessageBodyWebView(string window)
+    [InlineData("MainWindow", "MainWindow.xaml.cs", "MessageBody")]
+    [InlineData("MessageWindow", "FocusDirectedWindow.Page.cs", "Body")]
+    public void MessageWindowsUseMessageBodyWebView(string window, string code, string body)
     {
         var xaml = View(window + ".xaml");
         Assert.Contains("<local:MessageBodyWebView x:Name=\"MessageBody\"", xaml);
         Assert.DoesNotContain("<wv2:WebView2", xaml);
-        var handler = Method(View(window + ".xaml.cs"), "void MessageBody_GotKeyboardFocus(");
-        Assert.Contains("if (MessageBody.IsEnteringFromEnd) return;", handler);
+        var handler = Method(View(code), "void MessageBody_GotKeyboardFocus(");
+        Assert.Contains($"if ({body}.IsEnteringFromEnd) return;", handler);
     }
 
     /// <summary>

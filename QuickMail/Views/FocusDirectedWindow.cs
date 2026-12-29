@@ -485,10 +485,12 @@ public abstract partial class FocusDirectedWindow : Window, IFocusSurface, IPark
     /// <summary>Alt+letter pressed in the message body: that gesture's command, else that menu.</summary>
     private protected void OnAltKeyFromBody(char letter)
     {
-        if (Enum.TryParse<Key>(char.IsDigit(letter) ? "D" + letter : letter.ToString().ToUpperInvariant(), out var key)
-            && Commands.FindByGesture(key, ModifierKeys.Alt) is { } command) command.Execute();
+        if (TryReadKey(letter, out var key) && Commands.FindByGesture(key, ModifierKeys.Alt) is { } command) command.Execute();
         else MenuBarAccess.OpenByAccessKey(MenuBar, letter);
     }
+
+    private static bool TryReadKey(char character, out Key key) =>
+        Enum.TryParse(char.IsDigit(character) ? "D" + character : character.ToString().ToUpperInvariant(), out key);
 
     // ── Leaving the window, and coming back ─────────────────────────────────
 
@@ -606,15 +608,28 @@ public abstract partial class FocusDirectedWindow : Window, IFocusSurface, IPark
         if (ReferenceEquals(e.OriginalSource, Body) && IsAMove(e)) _focus.UserPressedKey();
     }
 
-    private static bool IsAMove(KeyEventArgs e) =>
-        CountsAsMove(e.Key == Key.System ? e.SystemKey : e.Key, e.KeyboardDevice.Modifiers);
+    private bool IsAMove(KeyEventArgs e) =>
+        IsAMove(e.Key == Key.System ? e.SystemKey : e.Key, e.KeyboardDevice.Modifiers);
+
+    /// <summary>The same for Alt and a character pressed in the page, which it passes on.</summary>
+    private protected bool IsAMoveWithAlt(char character) =>
+        !TryReadKey(character, out var key) || IsAMove(key, ModifierKeys.Alt);
+
+    private bool IsAMove(Key key, ModifierKeys modifiers) =>
+        CountsAsMove(key, modifiers, Commands, MenuBar);
 
     /// <summary>
-    /// <see cref="FocusIntent.CountsAsMove"/>, but for Alt and a letter. That opens a menu, as Alt and then the letter
-    /// does, and closing the menu goes back to where the user was. A command on such a key asks for what it needs itself.
+    /// <see cref="FocusIntent.CountsAsMove"/>, but not for Alt and a letter that opens a menu, as Alt and then the letter
+    /// does. Closing the menu goes back to where the user was.
     /// </summary>
-    internal static bool CountsAsMove(Key key, ModifierKeys modifiers) =>
-        FocusIntent.CountsAsMove(key) && !(modifiers == ModifierKeys.Alt && key is >= Key.A and <= Key.Z);
+    internal static bool CountsAsMove(Key key, ModifierKeys modifiers, ICommandRegistry commands, Menu menuBar)
+    {
+        if (!FocusIntent.CountsAsMove(key)) return false;
+        if (modifiers != ModifierKeys.Alt || key is < Key.A or > Key.Z) return true;
+        // A command on that key runs instead of the menu.
+        return commands.FindByGesture(key, modifiers) is not null
+               || MenuBarAccess.FindByAccessKey(menuBar, (char)('A' + (key - Key.A))) is null;
+    }
 
     // An open menu's own window is not this one.
     private bool IsFromThisWindow(PresentationSource? source) =>

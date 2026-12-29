@@ -58,7 +58,7 @@ public partial class MessageWindow : FocusDirectedWindow
 
     private protected override void OnBrowserTookFocus()
     {
-        if (_webViewReady) BrowserHasHadFocus = true;
+        if (IsBrowserRunning) BrowserHasHadFocus = true;
     }
 
     private protected override void OnBrowserEnded() => BrowserHasHadFocus = false;
@@ -492,8 +492,8 @@ public partial class MessageWindow : FocusDirectedWindow
                     return;
                 }
                 // Every other message is a key pressed in the page or a link activated there. Counted before what it runs.
-                // Alt and a letter opens a menu, which is not going anywhere (see CountsAsMove).
-                if (msg?.StartsWith(MenuBarAccess.AltKeyMessagePrefix, StringComparison.Ordinal) != true) _focus.UserPressedKey();
+                if (msg?.StartsWith(MenuBarAccess.AltKeyMessagePrefix, StringComparison.Ordinal) != true || IsAMoveWithAlt(msg[^1]))
+                    _focus.UserPressedKey();
                 switch (msg)
                 {
                     // A relayed escape means the DOCUMENT saw the keydown. While a native context

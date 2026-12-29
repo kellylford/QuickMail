@@ -1263,7 +1263,7 @@ When **Message Open Mode** is set to **Window**, messages open in a separate win
 
 Deleting a message from its window, or moving it to the Archive folder, closes the window and returns focus to the originating position in the message list. If the account has no Archive folder, or the message is already in it, the window stays open and says so.
 
-A message window's status bar says where the message sits in its folder, for example "Message 3 of 47". **Alt+Left** and **Alt+Right** go to the previous and next message, and **F6** cycles the toolbar, the header fields, and the message. **Ctrl+W**, **Ctrl+F4** or **Escape** closes the window, and focus goes back to that message in the list. **Navigate → Move to Main Window** (also a toolbar button and a palette command) moves the message into a tab in the main window and closes its own window.
+A message window's status bar says where the message sits in its folder, for example "Message 3 of 47". **Alt+Left** and **Alt+Right** go to the previous and next message. When there is none, QuickMail says "No more messages." **F6** and **Shift+F6** go to the toolbar, the header fields, and the message in turn. **Ctrl+W** or **Ctrl+F4** closes the window, and so does **Escape** in the message or the header fields. Focus goes back to that message in the list. If a message can't be loaded or shown, QuickMail says why and focus goes to **Subject**. If the message view stops working, choose **Show Message Again** in the command palette (**Ctrl+Shift+P**). **Navigate → Move to Main Window** (also a toolbar button and a palette command) moves the message into a tab in the main window and closes its own window.
 
 ### Which Message a Command Acts On
 
