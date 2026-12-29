@@ -163,7 +163,7 @@ public partial class MainWindow
         ReturnWhenClosed(window);
         window.Closed += (_, _) => _settingsImportedWindow = null;
         _settingsImportedWindow = window;
-        // After startup has put focus in the message list (FocusActiveMessagePanel defers it), or that
+        // After startup has put focus in the message list (ReturnToTheList defers it), or that
         // would take focus back from this window (found in VM testing).
         Dispatcher.BeginInvoke(() => { window.Show(); window.Activate(); }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
     }

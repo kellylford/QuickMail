@@ -119,7 +119,7 @@ public class MessageBodyKeyRelayTests
         Assert.Contains("_focus.OverlayClosed(overlay);", handler, StringComparison.Ordinal);
         Assert.Contains("_focus.Cancel(overlay);", handler, StringComparison.Ordinal);
         // A command that closed the message without placing focus still ends on the list, unless a tab it went to is loading.
-        Assert.Contains("if (toTheList && _tabShownVersion == _tabChangedVersion) ReturnFocusToMessageList();", handler, StringComparison.Ordinal);
+        Assert.Contains("if (toTheList && _tabShownVersion == _tabChangedVersion) ReturnToTheList(", handler, StringComparison.Ordinal);
 
         // The palette queues the command before it closes, so the return queued on close runs after it.
         var palette = Source("CommandPaletteWindow.xaml.cs");

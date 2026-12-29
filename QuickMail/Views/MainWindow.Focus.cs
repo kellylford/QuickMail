@@ -399,33 +399,76 @@ public partial class MainWindow : IFocusSurface
         FinishEntry(entry, Pane.Body);
     }
 
-    /// <summary>Whatever fills the message list's place: the calendar, a grouped tree or the list.</summary>
+    // ── The message list ────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Whatever fills the message list's place: the calendar, a grouped tree or the list. The one place that puts focus on
+    /// its selected row, or on its first when none is selected.
+    /// </summary>
     private FocusEntry EnterMessageListArea(FocusRequest entry)
     {
         var waitsForItsRow = false;
-        if (_vm.IsCalendarView)
-        {
-            if (_vm.CalendarVm?.IsMonthView == true) FocusCalendarList();
-            else ListRowFocus.FocusSelectedRow(CalendarList);
-        }
-        else if (ActiveGroupedTree is { } tree)
-        {
-            tree.UpdateLayout();   // it may only just have come into view, with no row for its selection yet
-            tree.Focus();
-        }
+        if (_vm.IsCalendarView && _vm.CalendarVm?.IsMonthView == true) FocusMonthCell();
+        else if (ActiveGroupedTree is { } tree) FocusTreeRow(tree);
         // While the list is being rebuilt it has no row to go to. It has focus itself until then, so the next key goes on
         // from it.
-        else waitsForItsRow = ListRowFocus.FocusSelectedRow(MessageList,
+        else waitsForItsRow = ListRowFocus.FocusSelectedRow(_vm.IsCalendarView ? CalendarList : MessageList,
             () => IsActive && _focus.IsStillEntering(entry), () => FinishEntry(entry, Pane.List));
         if (!MessageListArea.IsKeyboardFocusWithin) return FocusEntry.Refused;
         return waitsForItsRow ? FocusEntry.Arriving : FocusEntry.Landed;
     }
 
+    private void FocusMonthCell()
+    {
+        MonthGrid.UpdateLayout();
+        if (MonthGrid.SelectedItem is { } day
+            && MonthGrid.ItemContainerGenerator.ContainerFromItem(day) is System.Windows.Controls.ListBoxItem cell) cell.Focus();
+        else MonthGrid.Focus();
+    }
+
+    private static void FocusTreeRow(System.Windows.Controls.TreeView tree)
+    {
+        tree.UpdateLayout();   // it may only just have come into view, with no row for its selection yet
+        if ((tree.SelectedItem ?? tree.Items.Cast<object>().FirstOrDefault()) is { } row && FindTreeViewItem(tree, row) is { } item)
+        {
+            item.IsSelected = true;
+            item.Focus();
+        }
+        if (!tree.IsKeyboardFocusWithin) tree.Focus();
+    }
+
+    /// <summary>The grouped tree in the message list's place, or null for the calendar and the list itself.</summary>
     private System.Windows.Controls.TreeView? ActiveGroupedTree =>
-        _vm.IsConversationsView ? ConversationTree
+        _vm.IsCalendarView ? null
+        : _vm.IsConversationsView ? ConversationTree
         : _vm.IsFromView ? SenderGroupTree
         : _vm.IsToView ? ToGroupTree
         : null;
+
+    /// <summary>
+    /// Goes to the selected row of the list, because of something a command or QuickMail did. A command the user gives to
+    /// go there is <see cref="GoToPane"/>. In a tab the message covers the list, and is gone to instead.
+    /// </summary>
+    /// <param name="at">For a row other than the selected one. See <see cref="FocusRequest.At"/>.</param>
+    private void ReturnToTheList(string reason, Func<bool>? at = null)
+    {
+        // Entered again even with focus in it already: focus can be on a row that has gone, or beside the rows.
+        _focus.Request(Pane.List, FocusRequestKind.Return, reason, FocusWait.List, at: at ?? (static () => false));
+        // On a later turn, when what has just changed has been laid out.
+        Dispatcher.InvokeAsync(_focus.ListReady, DispatcherPriority.Input);
+    }
+
+    /// <summary>
+    /// The list's rows have changed. Someone in the list goes to its selected row, and so does focus that is nowhere, as it
+    /// is when its row went. Someone anywhere else stays there, and what has been asked for since comes first (#719).
+    /// </summary>
+    private void KeepTheListsRow(string reason) => Dispatcher.InvokeAsync(() =>
+    {
+        if (IsActive) _focus.Request(Pane.List, FocusRequestKind.Repair, reason, at: IsBesideTheListsRows);
+    }, DispatcherPriority.Input);
+
+    /// <summary>In the list's pane but not in its rows, as in the calendar's details or on its buttons.</summary>
+    private bool IsBesideTheListsRows() => FocusedPane == Pane.List && !IsFocusInMessagePanel();
 
     // ── The keys that go to a pane ──────────────────────────────────────────
 
@@ -714,8 +757,8 @@ public partial class MainWindow : IFocusSurface
 
     /// <summary>The list in the message list's place, or null for a grouped tree, where focus and the selection go together.</summary>
     private Selector? ListOnShow =>
-        _vm.IsCalendarView ? _vm.CalendarVm?.IsMonthView == true ? MonthGrid : CalendarList
-        : ActiveGroupedTree is null ? MessageList : null;
+        !_vm.IsCalendarView ? ActiveGroupedTree is null ? MessageList : null
+        : _vm.CalendarVm?.IsMonthView == true ? MonthGrid : CalendarList;
 
     /// <summary>
     /// The user went to another program. Raised by the application, for any of its windows, so this one can have been left
@@ -877,8 +920,9 @@ public partial class MainWindow : IFocusSurface
         // any "N messages found" still waiting out the typing debounce, which is for the search being cleared (#1326).
         // After the clear, as Search Server and Advanced Search do, so the reload's own count is caught too.
         CancelPendingListAnnouncements();
-        ReturnFocusToMessageList();
+        // Said before the row is read.
         AccessibilityHelper.Announce(this, cleared, interrupt: true, category: AnnouncementCategory.Result);
+        GoToPane(Pane.List, "the search was cleared");
     }
 
     // ── The user's own moves ────────────────────────────────────────────────

@@ -293,11 +293,11 @@ public class MarkUnreadTests
         var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
         Assert.Contains("movedMessageIsOnShow = _vm.OpenMessageTab(showing, vm.MessageDetail);", source);
         Assert.Contains("ReturnOnALaterTurn(movedMessageIsOnShow && _vm.IsMessageOpen ? Pane.Body : Pane.List,", source);
-        foreach (var method in new[] { "FocusActiveMessagePanel", "ReturnFocusToMessageList" })
-            Assert.Matches($@"private void {method}\(\)\s*\{{\s*LogService\.Debug\([^\n]*\n\s*if \(FocusMessageIfListIsHidden\(\)\) return;", source);
-        Assert.Matches(@"if \(_vm\.IsMessageListAreaVisible\) return false;\s*if \(_webViewReady\) _focus\.Request\(Pane\.Body, FocusRequestKind\.Return, [^\n]*\n\s*else FocusLastHeaderField\(\);", source);
+        // A hidden list can't take focus, so the director goes to the message in its place (FocusDirectorTests).
+        var focus = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.Focus.cs"));
+        Assert.Contains("ListShown: _vm.IsMessageListAreaVisible,", focus);
         // The view model's request can come late, so it does nothing while the list is hidden.
-        Assert.Contains("vm.MessageListFocusRequested += () => { if (_vm.IsMessageListAreaVisible) ReturnFocusToMessageList(); };", source);
+        Assert.Contains("vm.MessageListFocusRequested += () => { if (_vm.IsMessageListAreaVisible) ReturnToTheList(\"a command changed the list\"); };", source);
         Assert.Single(Regex.Matches(source, @"MessageListFocusRequested \+="));
     }
 

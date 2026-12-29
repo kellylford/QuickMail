@@ -7036,7 +7036,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    // ── Prefetch─────────────────────────────────────────────────────────────────
+    // ── Prefetch ─────────────────────────────────────────────────────────────────
     // Eagerly cache message bodies for nearby/top messages so subsequent opens are
     // instant. Uses background IMAP leases (cannot starve foreground opens) and does
     // not set the Seen flag on the server.

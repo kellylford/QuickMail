@@ -305,7 +305,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         _xamlLoaded = true;
         DataContext = vm;
         CommandShortcut.SetRegistry(this, _registry);
-        PreviewGotKeyboardFocus += (_, _) => _focusChanges++;
         _focus = new FocusDirector("main window", this);
         WatchForUserMoves();
         // The region's own Visibility, not IsVisible: IsVisible also changes when the window hides to the tray, and
@@ -374,13 +373,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         vm.ManageAccountsRequested += () => { if (_vm.Accounts.Count == 0) OpenFirstAccountSetup(); else OpenAccountManager(); };
         vm.OpenAccountSettingsRequested += OpenAccountManagerForAccount;
         // It can come late, after a question answered over another window, so it never pulls focus into a message.
-        vm.MessageListFocusRequested += () => { if (_vm.IsMessageListAreaVisible) ReturnFocusToMessageList(); };
+        vm.MessageListFocusRequested += () => { if (_vm.IsMessageListAreaVisible) ReturnToTheList("a command changed the list"); };
         vm.MessageLoadFailed += SayWhyNoMessage;
         // Never out of another window, such as a reply being written, nor after a move out of a menu or the toolbar.
         vm.MessagePanelFocusRequested += afterMove => Dispatcher.InvokeAsync(() =>
         {
             if (!IsActive || (afterMove && (InputManager.Current.IsInMenuMode || IsMenuOrToolbarFocused()))) return;
-            FocusActiveMessagePanel();
+            ReturnToTheList("a command is done with a message");
         }, DispatcherPriority.Input);
         // In Tab mode the list's tab is active before this window exists to hear of it.
         TabStrip.Loaded += (_, _) => SelectActiveTabInStrip();
@@ -393,7 +392,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             {
                 if (!IsActive || !(TabStrip.IsKeyboardFocused || Keyboard.FocusedElement is null or Window)) return;
                 if (_vm.ActiveTab != null) FocusActiveTabStripItem();
-                else FocusActiveMessagePanel();
+                else ReturnToTheList("the last tab has closed");
             }, DispatcherPriority.Background);
         };
         // An opened .eml file or attached email (#939) gets its own message window.
@@ -535,8 +534,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         vm.TabPromoteToWindowRequested += PromoteTabToWindow;
 
         // Calendar list subscriptions
-        vm.CalendarPaneFocusRequested += () => Dispatcher.InvokeAsync(
-            () => FocusCalendarList(), System.Windows.Threading.DispatcherPriority.Input);
+        vm.CalendarPaneFocusRequested += () => ReturnToTheList("the calendar is open");
         if (vm.CalendarVm != null)
         {
             vm.CalendarVm.AnnouncementRequested += (text, category) =>
@@ -547,8 +545,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             vm.CalendarVm.GoToDateRequested += OpenGoToDateDialog;
             vm.CalendarVm.DeleteConfirmRequested += ConfirmDeleteAppointment;
             vm.CalendarVm.RecurringDeleteConfirmRequested += ConfirmDeleteRecurring;
-            vm.CalendarVm.ListFocusRequested += () =>
-                Dispatcher.InvokeAsync(FocusCalendarList, DispatcherPriority.Input);
+            vm.CalendarVm.ListFocusRequested += () => ReturnToTheList("the calendar shows other days");
             vm.CalendarVm.ExportRequested += SaveAppointmentIcs;
             vm.CalendarVm.ImportRequested += ImportCalendarFiles;
         }
@@ -595,10 +592,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Re-focus the active message panel whenever the message collections are replaced
         // (happens after Refresh, Load More, folder changes, and view-mode switches).
         //
-        // Conversations/SenderGroups use FocusTreeSelectedOrFirst rather than the old
-        // FocusActiveMessagePanel so they enqueue exactly one dispatcher item (Y1').
-        // LandOnX registers its own item (Y2) after this handler fires, so Y2 always
-        // runs last and wins — the correct post-delete focus position is preserved.
         vm.PropertyChanged += (_, e) =>
         {
             // #719: a rebuild that finds focus in the folder tree, the account list or the status
@@ -609,7 +602,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             var sameFolderRebuild = e.PropertyName is nameof(MainViewModel.Messages) or nameof(MainViewModel.Conversations)
                                  or nameof(MainViewModel.SenderGroups) or nameof(MainViewModel.ToGroups)
                              && IsSameFolderAsLastRebuild();
-            var stayInSidePane = sameFolderRebuild && IsFocusInSidePane() && _keyboardNavigationsPending == 0;
+            var stayInSidePane = sameFolderRebuild && IsFocusInSidePane() && !_focus.HasPendingMove;
 
             // A replacement that is keeping the user's row. Once the new rows are laid out, WPF focuses
             // whichever row sits at the old focused index, and focusing a row selects it, so the row the
@@ -674,11 +667,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 }
                 else
                 {
-                    LogService.Debug("[FOCUS]   → FocusActiveMessagePanel (dispatched)");
+                    LogService.Debug("[FOCUS]   → the list (dispatched)");
                     // Park focus on the ListView so the rebuild can't null out Keyboard.FocusedElement and cause Shift+F10 to fall through to the Win32 system menu.
                     if (MessageList.IsKeyboardFocusWithin)
                         MessageList.Focus();
-                    Dispatcher.InvokeAsync(FocusActiveMessagePanel, DispatcherPriority.Input);
+                    ReturnToTheList("the list has filled");
                 }
             }
             else if (e.PropertyName == nameof(MainViewModel.Conversations) && vm.IsConversationsView)
@@ -754,11 +747,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             {
                 LogService.Debug($"[FOCUS] ViewMode → {vm.ViewMode} {FocusInfo()}");
                 _placeBeforeRebuild = null;   // a different view of the mail starts at its top
-                if (!IsMenuOrToolbarFocused() && ShouldRestoreMessagePanelFocusAfterViewModeChange())
-                {
-                    LogService.Debug("[FOCUS]   → FocusActiveMessagePanel (view mode change)");
-                    Dispatcher.InvokeAsync(FocusActiveMessagePanel, DispatcherPriority.Input);
-                }
+                // The list or tree the user was in is no longer the one on show.
+                if (FocusedPane is Pane.List or Pane.Body or Pane.Nowhere) ReturnToTheList("the view of the mail changed");
             }
             else if (e.PropertyName == nameof(MainViewModel.SelectedFolder) ||
                      e.PropertyName == nameof(MainViewModel.FolderTree))
@@ -1230,7 +1220,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (e.Key == Key.Down)
         {
             // Into the results; the search stays open, so Escape can clear it later.
-            ReturnFocusToMessageList();
+            GoToPane(Pane.List, "Down from the search box");
             e.Handled = true;
         }
         // Tab and Shift+Tab are both left to WPF, so they stay each other's reverse. Tab goes on to the
@@ -1252,7 +1242,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var moved = ((UIElement)sender).MoveFocus(new TraversalRequest(FocusNavigationDirection.Previous));
         if (!moved || AccountList.IsKeyboardFocusWithin || FolderList.IsKeyboardFocusWithin
             || IsFocusInMessagePanel())
-            FocusActiveMessagePanel();
+            GoToPane(Pane.List, "Shift+Tab from Clear search");
     }
 
     // Returns true when the main menu bar or toolbar currently holds keyboard focus,
@@ -2141,7 +2131,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Install the WM_CONTEXTMENU hook before WebView2 init. WebView2 initialization
         // creates an out-of-process HWND that grabs Win32 focus without WPF tracking it,
         // leaving Keyboard.FocusedElement null. If the user presses Shift+F10 before the
-        // Input-priority FocusActiveMessagePanel dispatches land, WPF routes WM_CONTEXTMENU
+        // Input-priority ReturnToTheList dispatches land, WPF routes WM_CONTEXTMENU
         // to DefWindowProc and the Win32 system menu appears instead of our context menu.
         // The hook intercepts WM_CONTEXTMENU first and synchronously parks WPF focus on the
         // active panel, giving WPF a non-null FocusedElement to route ContextMenuOpening from.
@@ -2204,7 +2194,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // A quiet start (#770) was shown minimized without activation; focusing into it now risks
         // activating it over whatever the user is doing, so focus waits with the startup dialogs.
         if (!IsQuietStart)
-            FocusActiveMessagePanel();
+            ReturnToTheList("QuickMail has started");
 
         // Populate the Views menu from saved views loaded at startup.
         RebuildViewsMenu();
@@ -2227,7 +2217,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         {
             CompleteQuietStartLoad(() =>
             {
-                FocusActiveMessagePanel();
+                ReturnToTheList("QuickMail is shown after a quiet start");
                 RunStartupNotices();
             });
             return;
@@ -2341,7 +2331,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }
         // Back to a message, as after the startup notices: focus the startup work queued may have run while
         // the box had this window disabled, and the box closing does not reliably put it back.
-        if (ownedByThis && IsActive) FocusActiveMessagePanel();
+        if (ownedByThis && IsActive) ReturnToTheList("an email file did not open");
     }
 
     /// <summary>
@@ -2891,15 +2881,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         if (!(fromMessageBody && _vm.IsMessageOpen))
         {
-            // Restore what had focus, falling back to the message list. A chosen command runs after this, so
-            // one that moves focus still ends where it put it.
-            var dialog = _focus.OverlayOpened(PaneOf(previousFocus), "the palette");
-            try
-            {
-                SafeModal.ShowDialog(palette);
-                (previousFocus ?? MessageList).Focus();
-            }
-            finally { ReportClosed(dialog, Keyboard.FocusedElement); }
+            // Back to what had focus, or to its pane, or the message list. A chosen command runs after this, so one that
+            // moves focus still ends where it put it.
+            var pane = PaneOf(previousFocus);
+            var dialog = _focus.OverlayOpened(pane == Pane.Nowhere ? Pane.List : pane, "the palette",
+                at: () => previousFocus is UIElement { IsVisible: true } and not Window && previousFocus.Focus());
+            try { SafeModal.ShowDialog(palette); }
+            finally { _focus.OverlayClosed(dialog); }
             return;
         }
 
@@ -2930,7 +2918,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 _focus.OverlayClosed(overlay);
                 // A tab the command went to takes focus itself once it has its message. Sent to the list meanwhile,
                 // focus would stay there, as if the user had gone to it.
-                if (toTheList && _tabShownVersion == _tabChangedVersion) ReturnFocusToMessageList();
+                if (toTheList && _tabShownVersion == _tabChangedVersion) ReturnToTheList("the palette has closed");
             }, DispatcherPriority.Input);
 
             // Cleared behind that return, so an activation that arrives late is covered too.
@@ -3010,11 +2998,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     }
 
     /// <summary>
-    /// Runs a navigation the user started from the keyboard, then puts focus in the message panel —
-    /// unless they went somewhere else while it loaded. Focus already follows the cached list into
-    /// the message area the moment it is shown (the Messages handler); the navigation itself goes on
-    /// to wait for the server, which for All Mail is every account. Refocusing unconditionally at
-    /// the end dragged back a user who had moved to another pane or opened a message meanwhile.
+    /// Runs a navigation the user started from the keyboard, and goes to the list. Focus is asked for now, so whatever
+    /// they do while it loads has the last word. It goes in when the list first fills (the Messages handler), or at the
+    /// end if it never did: the navigation itself goes on to wait for the server, which for All Mail is every account.
     /// </summary>
     private Task NavigateThenFocusAsync(Func<Task> navigate) =>
         NavigateThenFocusAsync(async () => { await navigate(); return true; });
@@ -3022,24 +3008,16 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <param name="navigate">Returns false when it went nowhere, and focus is left alone.</param>
     private async Task NavigateThenFocusAsync(Func<Task<bool>> navigate)
     {
-        var focusChangesBefore = _focusChanges;
-        _keyboardNavigationsPending++;
-        bool navigated;
+        var go = _focus.Request(Pane.List, FocusRequestKind.Move, "a folder or a list of results was opened", FocusWait.List);
+        var navigated = false;
         try { navigated = await navigate(); }
-        finally { _keyboardNavigationsPending--; }
-
-        if (NavigationFocusPolicy.ShouldFocusMessagePanel(
-                navigated, IsActive, _focusChanges != focusChangesBefore, IsMessageAreaFocused()))
-            FocusActiveMessagePanel();
+        finally
+        {
+            if (!navigated) _focus.Cancel(go);
+        }
+        // Queued, so that the list has made its rows, and what the caller says next is said before a row is read.
+        if (navigated && _focus.IsStillWanted(go)) _ = Dispatcher.InvokeAsync(_focus.ListReady, DispatcherPriority.Input);
     }
-
-    /// <summary>Every keyboard focus change inside this window, for <see cref="NavigateThenFocusAsync"/>:
-    /// "did focus move while it ran" has to count a trip away and back to the same element.</summary>
-    private int _focusChanges;
-
-    /// <summary>Keyboard navigations in flight. While one is, a list rebuild for the open folder is
-    /// the user's own Enter, not background work, so focus follows it in (see stayInSidePane).</summary>
-    private int _keyboardNavigationsPending;
 
     // Deferred like every other command that can arrive from the reading pane: there the key is
     // delivered inside WebView2's AcceleratorKeyPressed callback, and leaving the message calls
@@ -3465,56 +3443,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         return true;
     }
 
-    // Focuses the first (or currently selected) ListViewItem so Up/Down arrow work
-    // immediately after loading a folder.
-    //
-    // Why the two-step approach:
-    //   After an async data load, WPF has queued DataBind (8), Render (7), and
-    //   Loaded (6) dispatcher items to update the ListView.  Calling this method
-    //   synchronously would run before those items, so ContainerFromIndex returns
-    //   null and the fallback MessageList.Focus() gives the *control* focus — not
-    //   any row — causing Down arrow to exit to the next tab stop (the toolbar).
-    //
-    //   Queuing at DispatcherPriority.Input (5) defers execution until all of those
-    //   higher-priority items have been processed.  If the VirtualizingStackPanel
-    //   still hasn't generated the container (rare first-load scenario), the
-    //   ItemContainerGenerator.StatusChanged event covers the remaining gap.
-    private void FocusMessageListFirstItem()
-    {
-        if (MessageList.Items.Count == 0) { MessageList.Focus(); return; }
-        if (MessageList.SelectedIndex < 0) MessageList.SelectedIndex = 0;
-
-        var idx = MessageList.SelectedIndex;
-        MessageList.ScrollIntoView(MessageList.Items[idx]);
-
-        Dispatcher.InvokeAsync(() => ListRowFocus.FocusRow(MessageList, idx), DispatcherPriority.Input);
-    }
-
-    // Focuses the calendar event list, selecting the first event if none is selected.
-    // Called by FocusActiveMessagePanel when the calendar virtual folder is active,
-    // and by the CalendarPaneFocusRequested event after SelectCalendarAsync loads events.
-    private void FocusCalendarList()
-    {
-        // Month view focuses the grid; the ListBox routes focus to the selected cell.
-        if (_vm.CalendarVm?.IsMonthView == true)
-        {
-            if (MonthGrid.SelectedItem != null
-                && MonthGrid.ItemContainerGenerator.ContainerFromItem(MonthGrid.SelectedItem) is ListBoxItem cell)
-                cell.Focus();
-            else
-                MonthGrid.Focus();
-            return;
-        }
-
-        if (CalendarList.Items.Count == 0) { CalendarList.Focus(); return; }
-        if (CalendarList.SelectedIndex < 0) CalendarList.SelectedIndex = 0;
-
-        var idx = CalendarList.SelectedIndex;
-        CalendarList.ScrollIntoView(CalendarList.Items[idx]);
-
-        Dispatcher.InvokeAsync(() => ListRowFocus.FocusRow(CalendarList, idx), DispatcherPriority.Input);
-    }
-
     // Enter/T are dispatched through the CommandRegistry (calendar.openSourceMessage,
     // calendar.toggleTodayFilter — registered in OnLoaded), and F5 through mail.refresh
     // (RefreshAsync delegates to the calendar while it's the active view). All three fire
@@ -3560,7 +3488,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // then, as nothing after it is showing.
         if (!moved || AccountList.IsKeyboardFocusWithin || FolderList.IsKeyboardFocusWithin
             || IsFocusInMessagePanel())
-            FocusActiveMessagePanel();
+            GoToPane(Pane.List, "Shift+Tab from the accounts");
     }
 
     /// <summary>
@@ -3584,7 +3512,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (_vm.CalendarVm?.SelectedMonthCell == null) return;
         _vm.CalendarVm.DrillIntoDayCommand.Execute(null);
-        Dispatcher.InvokeAsync(FocusCalendarList, DispatcherPriority.Input);
     }
     private void CalendarPrev_Click(object sender, RoutedEventArgs e)
         => _vm.CalendarVm?.PreviousPeriodCommand.Execute(null);
@@ -3686,17 +3613,17 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         menu.Items.Add(Item("Accept", "calendar.acceptInvite", async (_, _) =>
         {
             await _vm.RespondToCalendarInviteAsync(evt, "ACCEPTED", "accepted");
-            FocusCalendarList();
+            KeepTheListsRow("an invitation was answered");
         }));
         menu.Items.Add(Item("Tentative", "calendar.tentativeInvite", async (_, _) =>
         {
             await _vm.RespondToCalendarInviteAsync(evt, "TENTATIVE", "tentatively accepted");
-            FocusCalendarList();
+            KeepTheListsRow("an invitation was answered");
         }));
         menu.Items.Add(Item("Decline", "calendar.declineInvite", async (_, _) =>
         {
             await _vm.RespondToCalendarInviteAsync(evt, "DECLINED", "declined");
-            FocusCalendarList();
+            KeepTheListsRow("an invitation was answered");
         }));
         menu.Items.Add(new Separator());
         menu.Items.Add(Item("Open full appointment", null, (_, _) =>
@@ -3710,7 +3637,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         menu.PlacementTarget = target;
         menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
-        menu.Closed += (_, _) => Dispatcher.InvokeAsync(FocusCalendarList, DispatcherPriority.Input);
+        menu.Closed += (_, _) => KeepTheListsRow("the invitation menu has closed");
 
         // Opened from the keyboard (Enter on the row), ContextMenuInitialFocus has already put focus on
         // "Accept" as the menu opened, and this finds it there and does nothing (#693). It remains for
@@ -3815,9 +3742,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             _calSearchAnnounceTimer?.Stop();
             _vm.CalendarVm.ClearSearch();
             var n = _vm.CalendarVm.VisibleEvents.Count;
-            FocusCalendarList();
             AccessibilityHelper.Announce(this, $"Search cleared. {n} appointment{(n == 1 ? "" : "s")}.",
                 interrupt: true, category: AnnouncementCategory.Result);
+            GoToPane(Pane.List, "the appointment search was cleared");
             e.Handled = true;
         }
         else if (e.Key == Key.Down && Keyboard.Modifiers == ModifierKeys.None)
@@ -3825,7 +3752,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // Into the (filtered) list; search stays active so Escape there can clear it later.
             // Tab is not routed here: it goes on to New, as the box sits before New in the Tab order,
             // so Tab and Shift+Tab stay each other's reverse with a search open.
-            FocusCalendarList();
+            GoToPane(Pane.List, "Down from the appointment search");
             e.Handled = true;
         }
     }
@@ -4114,7 +4041,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             LogService.Debug($"Delete key: SelectedItems.Count={MessageList.SelectedItems.Count} toDelete={toDelete.Count}");
             // A No to the Delete-from-Trash question (#1282) leaves focus on the row it was on.
             if (await _vm.DeleteMessagesAsync(toDelete))
-                FocusMessageListFirstItem();
+                KeepTheListsRow("messages were deleted");
         }
         else if (IsArchiveGesture(e) && MessageList.SelectedItems.Count > 0)
         {
@@ -4124,7 +4051,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 .OfType<MailMessageSummary>()
                 .ToList();
             await _vm.ArchiveMessagesAsync(toArchive);
-            FocusMessageListFirstItem();
+            KeepTheListsRow("messages were archived");
         }
         else if ((e.Key == Key.Up || e.Key == Key.Down) && Keyboard.Modifiers == ModifierKeys.Shift)
         {
@@ -5416,11 +5343,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         _vm.IsMessageOpen = false;
         _vm.MessageDetail = null;
         _vm.LeaveTabOpen();
-        ReturnFocusToMessageList();
+        GoToPane(Pane.List, "the message was closed");
     }
 
     // Puts keyboard focus on the selected message row before this method returns, rather than
-    // queueing the move the way ReturnFocusToMessageList does.
+    // asking for it the way ReturnToTheList does.
     //
     // This exists for one caller: the ViewModel is about to remove rows from the list, and focus
     // has to be off the doomed rows BEFORE they go, or the user hears "unavailable" (issue #667 —
@@ -5433,7 +5360,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         // The flat list only, and only when it is the list on screen. ViewMode is orthogonal to
         // IsCalendarView — that one comes from the selected folder — so ViewMode == Messages alone
-        // does not mean MessageList is visible; ReturnFocusToMessageList tests the same pair.
+        // does not mean MessageList is visible.
         if (_vm.IsCalendarView || _vm.ViewMode != ViewMode.Messages) return false;
 
         // Not while another window is active: a message window or the Watched Conversations manager that
@@ -5466,90 +5393,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                && row.Focus();
     }
 
-    // Return keyboard focus to the active message panel after reading a message.
-    private void ReturnFocusToMessageList()
-    {
-        LogService.Debug($"[FOCUS] ReturnFocusToMessageList viewMode={_vm.ViewMode} {FocusInfo()}");
-        if (FocusMessageIfListIsHidden()) return;
-
-        // When the calendar view is active, return focus to the calendar list,
-        // not the (collapsed) message list.
-        if (_vm.IsCalendarView)
-        {
-            FocusCalendarList();
-            return;
-        }
-
-        if (_vm.IsConversationsView)
-        {
-            FocusTreeSelectedOrFirst(ConversationTree);
-            return;
-        }
-        if (_vm.IsFromView)
-        {
-            FocusTreeSelectedOrFirst(SenderGroupTree);
-            return;
-        }
-        if (_vm.IsToView)
-        {
-            FocusTreeSelectedOrFirst(ToGroupTree);
-            return;
-        }
-        if (MessageList.Items.Count == 0)
-        {
-            LogService.Debug("[FOCUS]   → MessageList.Focus() (empty list)");
-            // Dispatch at Input priority so we queue AFTER any WPF-internal focus
-            // restoration that was enqueued when items were removed from the list.
-            Dispatcher.InvokeAsync(() => MessageList.Focus(), DispatcherPriority.Input);
-            return;
-        }
-        var idx = MessageList.SelectedIndex >= 0 ? MessageList.SelectedIndex : 0;
-        LogService.Debug($"[FOCUS]   → ListRowFocus.FocusRow(MessageList, {idx}) count={MessageList.Items.Count}");
-        MessageList.ScrollIntoView(MessageList.Items[idx]);
-        Dispatcher.InvokeAsync(() => ListRowFocus.FocusRow(MessageList, idx), DispatcherPriority.Input);
-    }
-
     /// <summary>See <see cref="TabMessageOpening"/>. Times what is said, not where focus goes.</summary>
     private bool IsMessageStillToOpen => TabMessageOpening.IsStillToCome(
         tabChangeFinished: _tabShownVersion == _tabChangedVersion,
         tabListIsOpen: _tabList != null,
         shownBehindList: _tabShownVersion != _shownBeforeTheTabList,
         tabChosenInList: _vm.ActiveTab != null && _tabList?.DialogResult == true);
-
-    /// <summary>In Tab mode an open message covers the list, so focus for the list goes to the message.</summary>
-    private bool FocusMessageIfListIsHidden()
-    {
-        if (_vm.IsMessageListAreaVisible) return false;
-        if (_webViewReady) _focus.Request(Pane.Body, FocusRequestKind.Return, "the message covers the list");
-        else FocusLastHeaderField();   // no body to focus yet, as for Shift+Tab from the account list
-        return true;
-    }
-
-    // Routes focus to whichever message panel is currently visible.
-    private void FocusActiveMessagePanel()
-    {
-        LogService.Debug($"[FOCUS] FocusActiveMessagePanel viewMode={_vm.ViewMode} {FocusInfo()}");
-        if (FocusMessageIfListIsHidden()) return;
-        if (_vm.IsCalendarView)
-            FocusCalendarList();
-        else if (_vm.IsConversationsView)
-            FocusConversationTreeFirstItem();
-        else if (_vm.IsFromView)
-            FocusSenderGroupTreeFirstItem();
-        else if (_vm.IsToView)
-            FocusToGroupTreeFirstItem();
-        else
-            FocusMessageListFirstItem();
-    }
-
-    private bool ShouldRestoreMessagePanelFocusAfterViewModeChange() =>
-        !IsMenuOrToolbarFocused() &&
-        (MessageList.IsKeyboardFocusWithin ||
-        ConversationTree.IsKeyboardFocusWithin ||
-        SenderGroupTree.IsKeyboardFocusWithin ||
-        ToGroupTree.IsKeyboardFocusWithin ||
-        IsMessageBodyFocused ||
-        ViewModeButton.IsKeyboardFocusWithin);
 
     // ── Status bar Left/Right arrow navigation ───────────────────────────────
 
@@ -5906,66 +5755,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         return 0;
     }
 
-    // Focuses the first (or currently selected) TreeViewItem in the conversation tree.
-    // WPF TreeView manages its own focus state natively; we just call Focus() on the
-    // control and let it route to the last-focused item (or the first if none).
-    private void FocusConversationTreeFirstItem()
-        => _convTreeController?.FocusFirstItem();
-
-    // Focuses the selected TreeViewItem; falls back to the first item if nothing is selected.
-    // fallbackIdx: index to use when tree.SelectedItem is null at dispatch time
-    // (e.g. after DataBind cleared the selection during a background rebuild).
-    // Pass -1 (default for direct calls) to use item 0; pass the old selected index
-    // from PropChanged handlers to preserve position across background sync rebuilds.
-    // takeFocus: false restores only the selection, for a rebuild while the user is in another pane
-    // (#719). Selecting a TreeViewItem moves focus only when its tree already has it.
-    private void FocusTreeSelectedOrFirst(TreeView tree, int fallbackIdx = -1, bool takeFocus = true)
-    {
-        var name = tree == ConversationTree ? "ConvTree" : "SenderTree";
-        // Defer ALL logic to Input priority so WPF's DataBind pass (which runs at
-        // higher priority) has already updated ItemsSource and recycled old containers
-        // before we try to locate a TreeViewItem.  Capturing tvi synchronously here
-        // and focusing it in the dispatch results in a stale/detached container when
-        // the items source just changed, causing Focus() to silently fail.
-        Dispatcher.InvokeAsync(() =>
-        {
-            if (tree.Items.Count == 0)
-            {
-                LogService.Debug($"[FOCUS] FocusTreeSelectedOrFirst({name}) empty — tree.Focus() takeFocus={takeFocus}");
-                if (takeFocus) tree.Focus();
-                return;
-            }
-            // Prefer the live selected item; fall back to the captured index position
-            // (best match after a rebuild), then absolute first.
-            object? item;
-            string  source;
-            if (tree.SelectedItem != null)
-            {
-                item   = tree.SelectedItem;
-                source = "selected";
-            }
-            else if (fallbackIdx >= 0 && fallbackIdx < tree.Items.Count)
-            {
-                item   = tree.Items[fallbackIdx];
-                source = $"fallback[{fallbackIdx}]";
-            }
-            else
-            {
-                item   = tree.Items[0];
-                source = "fallback[0]";
-            }
-            if (tree.ItemContainerGenerator.ContainerFromItem(item) is TreeViewItem tvi)
-            {
-                LogService.Debug($"[FOCUS] FocusTreeSelectedOrFirst({name}) {source} containerFound=true — tvi.Focus() takeFocus={takeFocus}");
-                tvi.IsSelected = true;
-                if (takeFocus) tvi.Focus();
-                return;
-            }
-            LogService.Debug($"[FOCUS] FocusTreeSelectedOrFirst({name}) {source} containerFound=false — tree.Focus() takeFocus={takeFocus}");
-            if (takeFocus) tree.Focus();
-        }, DispatcherPriority.Input);
-    }
-
     // Returns a compact string describing where keyboard focus currently is.
     private string FocusInfo()
     {
@@ -6165,14 +5954,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         _landingsPending++;
         _vm.PropertyChanged += OnPropertyChanged;
     }
-
-    // ── SenderGroup tree focus helpers ───────────────────────────────────────
-
-    private void FocusSenderGroupTreeFirstItem()
-        => _senderTreeController?.FocusFirstItem();
-
-    private void FocusToGroupTreeFirstItem()
-        => _toTreeController?.FocusFirstItem();
 
     // After an async sender-group rebuild, selects and focuses the sender group
     // at the given index (clamped to the new list size).
@@ -7480,25 +7261,17 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         var row = _vm.ClosedTabsRow;
         _vm.ClosedTabsRow = null;
-        if (row is null || _vm.IsCalendarView || !(_vm.IsConversationsView || _vm.IsFromView || _vm.IsToView))
-        {
-            FocusActiveMessagePanel();
-            return;
-        }
-        // Queued: the tree has only just come into view.
-        Dispatcher.InvokeAsync(() => { if (IsActive && !FocusGroupedRow(row)) FocusActiveMessagePanel(); }, DispatcherPriority.Input);
+        ReturnToTheList("the list has taken a tab's place", row is null ? null : () => FocusGroupedRow(row));
     }
 
     private bool FocusGroupedRow(MailMessageSummary row)
     {
-        var (tree, groups) = _vm.IsConversationsView
-            ? (ConversationTree, _vm.Conversations.Select(g => ((object)g, g.Messages)).ToList())
-            : _vm.IsFromView
-                ? (SenderGroupTree, _vm.SenderGroups.Select(g => ((object)g, g.Messages)).ToList())
-                : (ToGroupTree, _vm.ToGroups.Select(g => ((object)g, g.Messages)).ToList());
-        var index = groups.FindIndex(g => g.Item2.Contains(row));
+        if (ActiveGroupedTree is not { } tree) return false;
+        var groups = tree.Items.Cast<object>().ToList();
+        var index = GroupedPlace.IndexOf(groups, row);
         if (index < 0) return false;
-        var (group, messages) = groups[index];
+        var group = groups[index];
+        var messages = GroupedPlace.MessagesOf(group)!;
         tree.UpdateLayout();
         // One move of focus, not one to the group and another to the message in it.
         if (!TreeViewItemRealizer.SelectGroup(tree, index, group, takeFocus: false)) return false;
@@ -7525,7 +7298,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private void FocusWhatIsOnShow()
     {
         if (_vm.IsMessageOpen && _webViewReady) _focus.Request(Pane.Body, FocusRequestKind.Return, "what had focus has gone");
-        else FocusActiveMessagePanel();
+        else ReturnToTheList("what had focus has gone");
     }
 
     /// <summary>Set while the tab list is up: a tab closed from it changes what shows here, but not focus.</summary>
@@ -9141,8 +8914,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var kind = direction == MainViewModel.ContactMailDirection.From ? "from" : "to";
         try
         {
-            await _vm.ShowContactMailAsync(contact.EmailAddress, direction, label);
-            ReturnFocusToMessageList();
+            await NavigateThenFocusAsync(() => _vm.ShowContactMailAsync(contact.EmailAddress, direction, label));
             var n = _vm.Messages.Count;
             AccessibilityHelper.Announce(this,
                 n == 0
@@ -9240,7 +9012,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             _advancedSearchWindow = null;
             if (window.ClosedWithResults)
             {
-                ReturnFocusToMessageList();
                 var n = _vm.Messages.Count;
                 var text = $"{n} {(n == 1 ? "message" : "messages")} found.";
                 // Asked the servers and some could not be: say which, as the results bar's button does.
@@ -9249,6 +9020,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 else if (window.LastOutcome?.Server is { FailedAccounts.Count: > 0 } server)
                     text += $" Could not search {string.Join(", ", server.FailedAccounts)}.";
                 AccessibilityHelper.Announce(this, text, interrupt: true, category: AnnouncementCategory.Result);
+                GoToPane(Pane.List, "Advanced Search found messages");
             }
         };
         _advancedSearchWindow = window;
@@ -9268,8 +9040,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private async Task CloseSearchResultsAsync()
     {
         if (!_vm.IsSearchResultsView) return;
-        await _vm.CloseSearchResultsCommand.ExecuteAsync(null);
-        ReturnFocusToMessageList();
+        await NavigateThenFocusAsync(() => _vm.CloseSearchResultsCommand.ExecuteAsync(null));
         var n     = _vm.Messages.Count;
         var where = _vm.SelectedFolder?.DisplayName ?? "Mail";
         AccessibilityHelper.Announce(this,
@@ -9285,8 +9056,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private async Task CloseContactMailResultsAsync()
     {
         if (!_vm.IsContactMailView) return;
-        await _vm.CloseContactMailCommand.ExecuteAsync(null);
-        ReturnFocusToMessageList();
+        await NavigateThenFocusAsync(() => _vm.CloseContactMailCommand.ExecuteAsync(null));
         var n     = _vm.Messages.Count;
         var where = _vm.SelectedFolder?.DisplayName ?? "Mail";
         AccessibilityHelper.Announce(this,
@@ -9703,7 +9473,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         else if (_vm.IsToView)
             LandOnToGroupAfterRebuild(0);
         else
-            FocusMessageListFirstItem();
+            KeepTheListsRow("messages were deleted");
     }
 
     // Context-menu Archive — acts on the whole selection, mirroring the Delete context-menu handler
@@ -9722,7 +9492,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         else if (_vm.IsToView)
             LandOnToGroupAfterRebuild(0);
         else
-            FocusMessageListFirstItem();
+            KeepTheListsRow("messages were archived");
     }
 
     // ── Conversation context menu handlers ───────────────────────────────────

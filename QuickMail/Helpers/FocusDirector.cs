@@ -139,6 +139,36 @@ public sealed class FocusDirector
         RunOrRepair("a request was withdrawn");
     }
 
+    /// <summary>The list has its rows. A request that waited for them runs, unless the user has gone on meanwhile.</summary>
+    public void ListReady()
+    {
+        if (_current?.WaitsFor == FocusWait.List) _current = _current with { WaitsFor = FocusWait.None };
+        if (_behind?.WaitsFor == FocusWait.List) _behind = _behind with { WaitsFor = FocusWait.None };
+        RunIfReady();
+    }
+
+    /// <summary>
+    /// For focus that has to be out of the way before this returns, because the rows it is on are about to go (#667). The
+    /// one move that is not a request. It takes the place of a Return, and the user's own Move still runs after it.
+    /// </summary>
+    /// <param name="move">Moves focus into <paramref name="pane"/>, and returns whether it did.</param>
+    public bool MoveNow(Pane pane, string reason, Func<bool> move)
+    {
+        var wasCalling = _calling;
+        _calling = true;
+        bool moved;
+        try { moved = move(); }
+        finally { _calling = wasCalling; }
+        _log($"[FOCUS] {_name}: at once to {pane} ({reason}): {(moved ? "moved" : "not moved")}");
+        if (!moved) return false;
+
+        _lastPane = pane;
+        _landed = null;
+        if (HasPendingMove) EndBehind(FocusOutcome.Superseded);
+        else EndAll();
+        return true;
+    }
+
     // ── Menus and the palette ───────────────────────────────────────────────
 
     /// <summary>
@@ -148,9 +178,10 @@ public sealed class FocusDirector
     /// </summary>
     /// <param name="returnTo">Where the user was, which for one opened from another is where they were before both.</param>
     /// <param name="reason">For the log.</param>
-    public FocusRequest OverlayOpened(Pane returnTo, string reason)
+    /// <param name="at">See <see cref="FocusRequest.At"/>.</param>
+    public FocusRequest OverlayOpened(Pane returnTo, string reason, Func<bool>? at = null)
     {
-        var overlay = new FocusRequest(++_lastId, returnTo, FocusRequestKind.Return, reason, FocusWait.None);
+        var overlay = new FocusRequest(++_lastId, returnTo, FocusRequestKind.Return, reason, FocusWait.None) { At = at };
         Log("opened, returns when it closes", overlay);
         _overlays.Add(overlay.Id);
         _landed = null;   // the page has to report its focus again
@@ -472,7 +503,7 @@ public sealed class FocusDirector
     }
 
     /// <summary>
-    /// A Repair has nothing to do once focus is somewhere. Going to the message from the message would send some
+    /// A Repair has nothing to do once focus is somewhere, unless it is for a row of the pane focus is in. Going to the message from the message would send some
     /// screen readers back to its top, unless its page is one that focus has not really been in. A Move enters any other
     /// pane again, which is how Ctrl+0 goes to the first button. A Return does not, because Windows may have put focus
     /// back in the right field already, unless it is for one place there. The message is the exception: its page has to
@@ -480,7 +511,8 @@ public sealed class FocusDirector
     /// </summary>
     private bool IsThereAlready(FocusRequest request) => request.Kind switch
     {
-        FocusRequestKind.Repair => _surface.Where != Pane.Nowhere,
+        FocusRequestKind.Repair => _surface.Where is var where && where != Pane.Nowhere
+                                   && (request.At is null || where != request.Target),
         FocusRequestKind.Return => request is { At: null, Target: not Pane.Body } && _surface.Where == request.Target,
         _                       => request is { Target: Pane.Body, RenderVersion: null } && _surface.Where == Pane.Body
                                    && _page == _pageEntered,

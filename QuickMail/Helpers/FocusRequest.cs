@@ -29,6 +29,10 @@ public enum FocusWait
     /// The window is active and a click that made it so has been counted: <see cref="FocusDirector.WindowActivated"/>.
     /// </summary>
     Activation,
+    /// <summary>
+    /// The list has its rows, or the later turn that lays them out has come: <see cref="FocusDirector.ListReady"/>.
+    /// </summary>
+    List,
 }
 
 /// <summary>What came of trying to enter a pane.</summary>
@@ -84,8 +88,9 @@ public sealed record FocusRequest(
     public bool FocusIsAlreadyInPage { get; init; }
 
     /// <summary>
-    /// For a Return to one place in its pane, such as the field a window was opened from: puts focus there, or returns
-    /// false when it has gone, and the pane is entered as usual. Only the window calls it.
+    /// For one place in the pane, such as the field a window was opened from or a row of the list: puts focus there, or
+    /// returns false when it has gone, and the pane is entered as usual. A Repair with one also acts when focus is in its
+    /// pane already, whose rows may have been made again. Only the window calls it.
     /// </summary>
     public Func<bool>? At { get; init; }
 }
