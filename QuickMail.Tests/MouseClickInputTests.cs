@@ -2435,8 +2435,9 @@ public class MouseClickInputTests
             // Bounded: a hang inside Build - WebView2 initialization being the obvious candidate -
             // would otherwise hang the whole run with no output at all, which is the single worst
             // failure mode a test can have and the one this file's header records happening once.
-            Assert.True(ready.Wait(Patience),
-                        $"the window under test did not finish starting up within {Patience.TotalSeconds}s.");
+            // The first window on a machine that has just started can take more than 10 seconds.
+            Assert.True(ready.Wait(StartupPatience),
+                        $"the window under test did not finish starting up within {StartupPatience.TotalSeconds}s.");
 
             if (failure is not null)
                 throw new InvalidOperationException("Could not stand up the window under test.", failure);
