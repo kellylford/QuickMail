@@ -21,8 +21,8 @@ public class BrowserStartInputTests
 
     [StaTheory(Skip = InputTests.SkipReason,
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
-    [InlineData("ReadingPane")]
-    [InlineData("Tab")]
+    [InlineData("readingPane")]
+    [InlineData("tab")]
     public void ChangingHowMessagesOpenNeedsNoRestart(string mode) => RunInWindowMode(app =>
     {
         app.ReadInTabs([], MessageOpenMode.Window);
@@ -35,6 +35,7 @@ public class BrowserStartInputTests
         app.WaitForABody(rendered);
 
         CheckInTheMessage(app);
+        Assert.Equal(mode == "tab", app.HasTabOf(app.Messages[1]));
         OsInput.PressKey(OsInput.VK_ESCAPE);
         app.WaitUntil(() => app.FocusedMessage == app.Messages[1], () => "Escape went to " + app.FocusedDescription);
         rendered = app.BodiesRendered;

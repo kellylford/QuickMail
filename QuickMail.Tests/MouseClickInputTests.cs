@@ -2842,7 +2842,12 @@ public class MouseClickInputTests
         /// <summary>Focus on the window itself, where a control that goes leaves it.</summary>
         public void PutFocusNowhere()
         {
-            On(() => { System.Windows.Input.Keyboard.Focus(_window); });
+            On(() =>
+            {
+                // Or the window gives focus back to the control it remembers.
+                System.Windows.Input.FocusManager.SetFocusedElement(_window, null);
+                System.Windows.Input.Keyboard.Focus(_window);
+            });
             Assert.True(FocusedPane == "Nowhere", "setup: focus is on " + FocusedDescription);
         }
 
@@ -2851,7 +2856,8 @@ public class MouseClickInputTests
         /// <summary>A click on the notification for a new message.</summary>
         public void ClickTheNotificationFor(MailMessageSummary message) => On(() =>
         {
-            Assert.True(_vm.IsAccountReady(message.AccountId), "setup: the account is not connected.");
+            // One for an account that is not connected yet waits until it is.
+            _vm.MarkAccountConnected(message.AccountId, folders: null, MainViewModel.ServerEvidence.None, "test");
             _window.HandleNotificationActivation(new NotificationActivation(message.AccountId, message.FolderName, message.MessageId));
         });
 

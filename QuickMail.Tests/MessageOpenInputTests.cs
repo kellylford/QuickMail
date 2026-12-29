@@ -313,7 +313,7 @@ public class MessageOpenInputTests
     public void AMessageOpenedFromTheSearchResultsTakesFocus(MessageOpenMode mode) => MouseClickInputTests.Run(app =>
     {
         app.ReadInTabs([], mode);
-        app.SearchFor("Message 3", inTheCalendar: false);
+        app.SearchFor("message 3",inTheCalendar: false);
         PressCtrlTo(app, '3', "the results", () => app.FocusedMessage is not null);
         Assert.Equal("Message 3", app.FocusedMessage!.Subject);
         PressEnterAndCheck(app);
@@ -376,11 +376,11 @@ public class MessageOpenInputTests
         Assert.False(app.IsMessageOpen, "the message opened.");
     }, withCalendar: true);
 
-    /// <summary>The setting is for the next message. The one on show can still be left, and the next one opens in the new way.</summary>
+    /// <summary>Focus is somewhere the keys work once Settings closes, and the next message opens in the new way.</summary>
     [StaTheory(Skip = InputTests.SkipReason,
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
-    [InlineData(MessageOpenMode.ReadingPane, "Tab")]
-    [InlineData(MessageOpenMode.Tab, "ReadingPane")]
+    [InlineData(MessageOpenMode.ReadingPane, "tab")]
+    [InlineData(MessageOpenMode.Tab, "readingPane")]
     public void ChangingHowMessagesOpenWithOneOpenLeavesFocusWorking(MessageOpenMode mode, string to) => MouseClickInputTests.Run(app =>
     {
         OpenOne(app, mode);
@@ -394,7 +394,7 @@ public class MessageOpenInputTests
         app.FocusMessageRow(app.Messages[2]);
         app.Settle();
         PressEnterAndCheck(app);
-        Assert.Equal(to == "Tab", app.HasTabOf(app.Messages[2]));
+        Assert.Equal(to == "tab",app.HasTabOf(app.Messages[2]));
     });
 
     /// <summary>
