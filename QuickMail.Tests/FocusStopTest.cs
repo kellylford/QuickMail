@@ -218,24 +218,60 @@ public class FocusStopTest
         ], "selects without taking focus"),
         ["MainWindow.xaml.cs MoveFocusOutOfMessageBody"] = (["MoveFocusOutOfMessageBody()", "DateField.Focus()"], "parks focus outside the page while a dialog is open, and asks for the way back"),
         ["MainWindow.xaml.cs ShowInviteResponseMenu"] = (["first.Focus()", "Keyboard.Focus(first)"], "into the menu that has just opened, which the director holds requests for"),
-        ["MainWindow.xaml.cs OpenRulesManager"] = (["element?.Focus()"], "in a message window, which isn't the director's yet"),
         ["MainWindow.Focus.cs ComeBack"] = (["Keyboard.Focus(this)"], "the window itself and no pane, from nothing, so that keys are heard while a message loads"),
         ["MainWindow.Focus.cs NoteMenusAndTheToolbar"] = (["FocusManager.SetFocusedElement(this, null)"], "clears what the window remembers, and moves nothing"),
     };
 
-    [Fact]
-    public void OnlyTheDirectorMovesFocusBetweenPanes()
+    /// <summary>The same for a message window, whose own list is short.</summary>
+    private static readonly Dictionary<string, (string[] Moves, string Why)> AllowedInAMessageWindow = new()
     {
-        var found = Files().SelectMany(file => MovesIn(Path.GetFileName(file), File.ReadAllText(file)))
+        ["FocusDirectedWindow.cs Enter"] = (["FirstToolbarStop()?.Focus()", "FirstField.Focus()", "EnterMessageBody(request)"], Director),
+        ["FocusDirectedWindow.Page.cs EnterMessageBody"] = (
+        [
+            "EnterThePageFromItsStartAsync(entry, entry.RenderVersion ?? _messageBodyRenderVersion)",
+            "Body.ReturnFocus(MessageBodyFocus.EntryToken(entry.Id, entry.Attempt), () => FinishReturnToThePage(null))",
+        ], Director),
+        ["FocusDirectedWindow.Page.cs EnterThePageFromItsStartAsync"] = (
+        [
+            "Body.Focus()",
+            "Keyboard.Focus(Body)",
+            "FocusMessageBodyHost()",
+            "FocusMessageBodyHost()",
+        ], Director),
+        ["FocusDirectedWindow.Page.cs FocusMessageBodyHost"] = (
+        [
+            "Body.Focus()",
+            "Keyboard.Focus(Body)",
+            "((IKeyboardInputSink)Body).TabInto(new TraversalRequest(FocusNavigationDirection.First))",
+        ], Director),
+        ["FocusDirectedWindow.cs MoveFocusOutOfMessageBody"] = (["LastField.Focus()"], "parks focus outside the page while a dialog is open, and asks for the way back"),
+        ["FocusDirectedWindow.cs ComeBack"] = (["Keyboard.Focus(this)"], "the window itself and no pane, from nothing, so that keys are heard while a message loads"),
+        ["FocusDirectedWindow.cs NoteMenus"] = (["FocusManager.SetFocusedElement(this, null)"], "clears what the window remembers, and moves nothing"),
+        ["MessageWindow.xaml.cs AttachmentList_GotKeyboardFocus"] = (["focusItem.Focus()"], InsideAPane),
+    };
+
+    [Fact]
+    public void OnlyTheDirectorMovesFocusBetweenPanes() => Check(Files(), Allowed);
+
+    [Fact]
+    public void OnlyTheDirectorMovesFocusBetweenAMessageWindowsPanes()
+    {
+        var views = Path.Combine(RepoRoot(), "QuickMail", "Views");
+        Check(Directory.GetFiles(views, "FocusDirectedWindow*.cs").Append(Path.Combine(views, "MessageWindow.xaml.cs")), AllowedInAMessageWindow);
+    }
+
+    private static void Check(IEnumerable<string> files, Dictionary<string, (string[] Moves, string Why)> allowed)
+    {
+        var found = files.SelectMany(file => MovesIn(Path.GetFileName(file), File.ReadAllText(file)))
             .GroupBy(move => move.Member)
             .ToDictionary(member => member.Key, member => member.Select(move => move.Move).ToList());
 
         var wrong = found
-            .Where(member => !Allowed.TryGetValue(member.Key, out var entry)
+            .Where(member => !allowed.TryGetValue(member.Key, out var entry)
                              || !entry.Moves.Order(StringComparer.Ordinal).SequenceEqual(member.Value.Order(StringComparer.Ordinal)))
             .Select(member => $"{member.Key} makes:\n    " + string.Join("\n    ", member.Value) + "\n  and may make:\n    "
-                              + string.Join("\n    ", Allowed.TryGetValue(member.Key, out var entry) ? entry.Moves : ["none"]))
-            .Concat(Allowed.Keys.Where(member => !found.ContainsKey(member)).Select(member => member + " makes none now: take it off the list."));
+                              + string.Join("\n    ", allowed.TryGetValue(member.Key, out var entry) ? entry.Moves : ["none"]))
+            .Concat(allowed.Keys.Where(member => !found.ContainsKey(member)).Select(member => member + " makes none now: take it off the list."));
         Assert.True(!wrong.Any(), "Direct focus moves outside the focus director:\n" + string.Join("\n", wrong));
     }
 
@@ -261,7 +297,7 @@ public class FocusStopTest
     /// command can't go round the director through them.
     /// </summary>
     private static readonly Regex Mover = new(
-        @"(?<![\w.])(" + string.Join("|", Allowed.Keys.Select(entry => entry.Split(' ')[1])
+        @"(?<![\w.])(" + string.Join("|", Allowed.Keys.Concat(AllowedInAMessageWindow.Keys).Select(entry => entry.Split(' ')[1])
             .Where(name => name.StartsWith("Focus", StringComparison.Ordinal)
                            || (name.StartsWith("Enter", StringComparison.Ordinal) && name != "Enter")))
         + @"|MoveFocusOutOfMessageBody|SyncFolderTreeSelection|SelectTreeViewNode)\b(?!\(false\)|.*focusNode: false)",

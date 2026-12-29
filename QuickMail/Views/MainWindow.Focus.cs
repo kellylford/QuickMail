@@ -1149,16 +1149,13 @@ public partial class MainWindow : IFocusSurface
         _focus.UserPressedKey();
     }
 
-    // The key for the tab list opens it over a message that is still loading, and goes nowhere itself. Nor does Alt with a
-    // menu's letter, unless a command has that key: it opens the menu, as Alt and then the letter does.
+    // The key for the tab list opens it over a message that is still loading, and goes nowhere itself.
     private bool IsAMove(KeyEventArgs e)
     {
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
-        if (!FocusIntent.CountsAsMove(key)) return false;
         var modifiers = e.KeyboardDevice.Modifiers;
-        if (_registry.FindByGesture(key, modifiers) is { } command) return command.Id != "tabs.list";
-        return !(modifiers == ModifierKeys.Alt && key is >= Key.A and <= Key.Z
-                 && MenuBarAccess.FindByAccessKey(MainMenuBar, (char)('A' + (key - Key.A))) is not null);
+        return FocusDirectedWindow.CountsAsMove(key, modifiers, _registry, MainMenuBar)
+               && _registry.FindByGesture(key, modifiers)?.Id != "tabs.list";
     }
 
     // An open menu's own window is not this one.

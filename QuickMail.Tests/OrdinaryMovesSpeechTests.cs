@@ -110,7 +110,7 @@ public class OrdinaryMovesSpeechTests
 
         moves.Check(
             """
-            Enter on a message: Result: Message body
+            Enter on a message: nothing
             F6 to the toolbar: nothing
             F6 to the header fields: nothing
             F6 to the message: nothing

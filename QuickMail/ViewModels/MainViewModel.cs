@@ -8025,7 +8025,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var n = Messages.Count;
         var watchedCount = $"{n} watched {(n == 1 ? "message" : "messages")}.";
         if (nextIsRead)
-            SetStatusSilently(watchedCount);   // the row just landed on is being read; don't talk over it (#667)
+            SetStatusSilently(watchedCount);   // don't talk over it (#667)
         else
             StatusText = watchedCount;
     }
@@ -8747,7 +8747,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// Raised as messages are about to leave the list, whoever took them, while everything is still as the user knows it.
     /// It says what is leaving, and nothing about focus: that is the window's focus director's to decide (#1555). What the
     /// window returns runs once the page has closed and the selection has moved, with the rows still there, and says
-    /// whether focus has gone to the next row, which is then being read.
+    /// whether the next row is being read, or will be when the user goes to the list.
     /// </summary>
     public event Func<LeavingMessages, Func<bool>>? MessagesLeaving;
 
@@ -8763,7 +8763,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// says so, and the user hears "unavailable" before the next message (issue #667). Moving first is what
     /// fixes it, and only that: a later focus move, and turning virtualization off, were each measured and still spoke.</para>
     /// </summary>
-    /// <returns>Whether focus has gone to the next row, which is then being read.</returns>
+    /// <returns>Whether the next row is being read, or will be when the user goes to the list.</returns>
     private bool MakeWayFor(IReadOnlyList<MailMessageSummary> leaving, bool closesPage, bool closesTabs = true)
     {
         var moveOn = MessagesLeaving?.Invoke(new LeavingMessages(leaving, closesPage));
@@ -9642,8 +9642,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>
     /// Reply or Reply All from a message window: to the window's own message, <paramref name="summary"/>.
     /// <paramref name="detail"/> is used if it is that message's; otherwise the detail is fetched now. A
-    /// window keeps showing the previous message's detail until Next or Previous has loaded the new one,
-    /// and for good if that load fails, so a detail that is not the summary's is the wrong message.
+    /// detail that is not the summary's is the wrong message.
     /// <para>Neither <see cref="SelectedMessage"/> nor <see cref="MessageDetail"/> is touched. The window
     /// used to write its message into both and run <see cref="ReplyCommand"/>, which left that message in
     /// <see cref="MessageDetail"/> for every later message window to open showing (#1016), and let a

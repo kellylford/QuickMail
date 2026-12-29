@@ -2596,6 +2596,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             if (CommandForKey(key, modifiers) is not { } cmd) return;
             var available = cmd.IsAvailable?.Invoke() ?? true;
             LogService.Debug($"OnWindowKeyDown registry: id='{cmd.Id}' key={key} mod={modifiers} focused={Keyboard.FocusedElement?.GetType().Name} isAvailable={available}");
+            if (_covered is not null && ActsOnAMessage.Contains(cmd.Id) && CurrentMessageTarget().Messages.Count == 0)
+            {
+                // What the user was on has gone, and the message covering the list has not come.
+                SayWhereFocusIs(IsMessageStillToOpen ? MessageTarget.StillLoading : "No message is selected.");
+                e.Handled = true;
+                return;
+            }
             if (!available) return;
             // A key from the message body arrives inside WebView2's AcceleratorKeyPressed callback. It
             // runs after that returns: see MessageWindow.DispatchRegistryGesture.
@@ -2605,6 +2612,15 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             e.Handled = true;
         });
     }
+
+    /// <summary>The commands whose key says why when there is no message for them.</summary>
+    private static readonly HashSet<string> ActsOnAMessage = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "mail.reply", "mail.replyAll", "mail.forward", "mail.editAsNew", "mail.delete", "mail.archive", "mail.markRead",
+        "mail.markUnread", "mail.createRuleFromMessage", "mail.toggleWatch", "mail.toggleFlag", "mail.pickFlag",
+        "mail.moveToFolder", "mail.copyToFolder", "mail.openInNewTab", "mail.openInWindow", "mail.save", "mail.saveAs",
+        "mail.saveAttachments", "mail.print",
+    };
 
     /// <summary>
     /// The command a key runs. Ctrl+F4, Windows' Close Document key, closes what Ctrl+W closes. It is a second
@@ -6498,13 +6514,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }
         else
         {
-            winVm.ReplyAction    = () => _vm.ReplyFromWindowAsync(winVm.SelectedMessage, winVm.MessageDetail, all: false)
+            winVm.ReplyAction    = () => _vm.ReplyFromWindowAsync(winVm.ShownMessage, winVm.MessageDetail, all: false)
                                         .LogFaults("MessageWindow reply");
-            winVm.ReplyAllAction = () => _vm.ReplyFromWindowAsync(winVm.SelectedMessage, winVm.MessageDetail, all: true)
+            winVm.ReplyAllAction = () => _vm.ReplyFromWindowAsync(winVm.ShownMessage, winVm.MessageDetail, all: true)
                                         .LogFaults("MessageWindow reply all");
-            winVm.ForwardAction  = () => _vm.ForwardFromWindowAsync(winVm.SelectedMessage, winVm.MessageDetail,
+            winVm.ForwardAction  = () => _vm.ForwardFromWindowAsync(winVm.ShownMessage, winVm.MessageDetail,
                 attachments => ShowForwardAttachmentDialogAsync(attachments, win));
-            winVm.EditAsNewAction = () => _vm.EditAsNewFromWindowAsync(winVm.SelectedMessage, winVm.MessageDetail);
+            winVm.EditAsNewAction = () => _vm.EditAsNewFromWindowAsync(winVm.ShownMessage, winVm.MessageDetail);
         }
         winVm.DeleteAction = () =>
         {
@@ -6513,7 +6529,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // A message in Trash is asked about first (#1282), in a box owned by this window. The
             // question comes before the delete's first await, so a No is known here at once: the
             // window then stays open on the message, which is where the user was.
-            if (winVm.SelectedMessage is { } toDelete)
+            if (winVm.ShownMessage is { } toDelete)
             {
                 var going = false;
                 _vm.DeleteMessagesAsync([toDelete], beforeRemoval: () => going = true)
@@ -6533,13 +6549,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Opening a message is not a command to report on.
         winVm.MarkReadOnOpenAction = _vm.MarkOpened;
         // Mark as Read and Mark as Unread (#1416) act on this window's message and say so here, where the user is.
-        IReadOnlyList<MailMessageSummary> WindowMessage() => winVm.SelectedMessage is { } shown ? [shown] : [];
+        IReadOnlyList<MailMessageSummary> WindowMessage() => winVm.ShownMessage is { } shown ? [shown] : [];
         // Move to Archive (#1010): the window's own message, and the window closes as after Delete. When
         // there is nothing to do (no Archive folder, or already in it) it says why, here, and stays open.
         winVm.ArchiveAction = () =>
         {
             // The palette offers it even for an opened .eml or attached email, which is in no account.
-            var toArchive = winVm.IsInMailbox ? winVm.SelectedMessage : null;
+            var toArchive = winVm.IsInMailbox ? winVm.ShownMessage : null;
             var why = toArchive is null ? "This message is not in any of your accounts."
                 : _vm.ArchiveRefusalFor(toArchive);
             if (why is not null)
@@ -6560,20 +6576,24 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // the same reason OpenComposeWindow defers.
         // Guarded, so a failure is reported in this window rather than kept unseen in the deferred
         // operation (#1123).
-        winVm.CreateRuleAction = () => DeferWindowOpen("Rules Manager", () =>
+        winVm.CreateRuleAction = () =>
         {
-            if (!win.IsLoaded) return;
-            _announceTarget = win;
-            MailRule? template;
-            try { template = _vm.RuleTemplateForOpenMessage(winVm.SelectedMessage); }
-            finally { _announceTarget = null; }
-            if (template != null)
-                OpenRulesManager(template, returnTo: win, accountContext: template.AccountId);
-        }, DispatcherPriority.Input, over: win);
+            var message = winVm.ShownMessage;
+            DeferWindowOpen("Rules Manager", () =>
+            {
+                if (!win.IsLoaded) return;
+                _announceTarget = win;
+                MailRule? template;
+                try { template = _vm.RuleTemplateForOpenMessage(message); }
+                finally { _announceTarget = null; }
+                if (template != null)
+                    OpenRulesManager(template, returnTo: win, accountContext: template.AccountId);
+            }, DispatcherPriority.Input, over: win);
+        };
         winVm.ManageRulesAction = () => DeferWindowOpen("Rules Manager", () =>
         {
             if (!win.IsLoaded) return;
-            OpenRulesManager(returnTo: win, accountContext: _vm.RulesAccountContextFor(winVm.SelectedMessage));
+            OpenRulesManager(returnTo: win, accountContext: _vm.RulesAccountContextFor(winVm.ShownMessage ?? winVm.SelectedMessage));
         }, DispatcherPriority.Input, over: win);
 
         winVm.GrabAddressesAction = () =>
@@ -6619,18 +6639,22 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // user is in this one. Deferred a dispatcher turn for the reason SaveSelectedMessagesAsync is.
         void SaveReport(string text) =>
             AccessibilityHelper.Announce(win, text, interrupt: true, category: AnnouncementCategory.Result);
-        Task SaveFromWindow(bool chooseLocation) =>
-            Dispatcher.InvokeAsync(async () =>
-            {
-                if ((winVm.SelectedMessage ?? winVm.MessageDetail) is not { } message) return;
-                await _vm.SaveMessagesAsync([message], chooseLocation, win.SaveUi, SaveReport);
-            }, DispatcherPriority.Input).Task.Unwrap();
+        // Which message is settled now: another can have come by that turn.
+        Task SaveFromWindow(bool chooseLocation)
+        {
+            if (winVm.ShownMessage is not { } message) return Task.CompletedTask;
+            return Dispatcher.InvokeAsync(
+                () => _vm.SaveMessagesAsync([message], chooseLocation, win.SaveUi, SaveReport),
+                DispatcherPriority.Input).Task.Unwrap();
+        }
         winVm.SaveAction   = () => SaveFromWindow(chooseLocation: false);
         winVm.SaveAsAction = () => SaveFromWindow(chooseLocation: true);
         winVm.PrintAction  = () =>
-            Dispatcher.InvokeAsync(
-                () => _vm.PrintMessageAsync(winVm.SelectedMessage ?? winVm.MessageDetail, win.SaveUi, SaveReport),
-                DispatcherPriority.Input).Task.Unwrap();
+        {
+            var message = winVm.ShownMessage;
+            return Dispatcher.InvokeAsync(
+                () => _vm.PrintMessageAsync(message, win.SaveUi, SaveReport), DispatcherPriority.Input).Task.Unwrap();
+        };
 
         var movedHere = false;
         var movedMessageIsOnShow = false;
@@ -6638,7 +6662,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         win.MoveToMainWindowRequested += (_, vm) =>
         {
             // The message on show, which Previous and Next may have changed since the window opened.
-            if (!vm.IsInMailbox || vm.SelectedMessage is not { } showing) return;
+            if (!vm.IsInMailbox || vm.ShownMessage is not { } showing) return;
             movedHere = true;
             movedMessageIsOnShow = _vm.OpenMessageTab(showing, vm.MessageDetail);
         };
@@ -8652,17 +8676,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 _rulesReturn = WayBack();
                 return;
             }
-            // A message window gives focus back to its own message; one of its other controls is noted here.
-            var element = Keyboard.FocusedElement is UIElement focused && GetWindow(focused) == returnTo ? focused : null;
-            _rulesReturn = () =>
-            {
-                if (returnTo.IsLoaded)
-                {
-                    returnTo.Activate();
-                    element?.Focus();
-                }
-                else Activate();   // which goes back to where the user was here
-            };
+            // Either window goes back to where the user was in it as it becomes active.
+            _rulesReturn = () => (returnTo.IsLoaded ? returnTo : this).Activate();
         }
 
         // Single-instance: this window is modeless (see below), so a second open request

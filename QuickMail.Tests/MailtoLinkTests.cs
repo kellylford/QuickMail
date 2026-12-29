@@ -916,12 +916,13 @@ public class MailtoLinkTests
     /// <summary>
     /// Every navigation of a message body goes through MessageBodyNavigation.Navigate with the map
     /// of rendered pages, so every page a link can be in is one the window can name the message of.
-    /// The only other navigation is the reading pane's blank page, which has no links.
+    /// The only other navigation is each window's blank page, which has no links.
     /// </summary>
     [Theory]
     [InlineData("QuickMail/Views/MainWindow.Focus.cs", 1)]
     [InlineData("QuickMail/Views/MainWindow.xaml.cs", 0)]
-    [InlineData("QuickMail/Views/MessageWindow.xaml.cs", 3)]
+    [InlineData("QuickMail/Views/FocusDirectedWindow.Page.cs", 1)]
+    [InlineData("QuickMail/Views/MessageWindow.xaml.cs", 0)]
     public void EveryBodyNavigation_RecordsWhichMessageItsPageShows(string file, int navigations)
     {
         var source = File.ReadAllText(Path.Combine(RepoRoot(), file));
@@ -934,7 +935,7 @@ public class MailtoLinkTests
 
         var bare = Regex.Matches(source, @"NavigateToString\(").Select(m => LineOf(source, m.Index).Trim())
             .Where(line => !line.StartsWith("//", StringComparison.Ordinal)).ToList();
-        if (file.EndsWith("MainWindow.xaml.cs", StringComparison.Ordinal))
+        if (file.EndsWith("MainWindow.xaml.cs", StringComparison.Ordinal) || file.EndsWith("FocusDirectedWindow.Page.cs", StringComparison.Ordinal))
             Assert.Contains("\"<html><body></body></html>\"", Assert.Single(bare), StringComparison.Ordinal);
         else
             Assert.Empty(bare);

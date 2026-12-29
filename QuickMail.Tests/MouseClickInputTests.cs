@@ -2521,7 +2521,7 @@ public class MouseClickInputTests
             _vm = new MainViewModel(imap, accounts, creds, Store, new StubOAuthService(),
                 new StubSyncService(), config, registry, new StubViewService(), new StubRuleService(),
                 new StubSmtpService(), rowLayoutService: new StubRowLayoutService(), flagService: new StubFlagService(),
-                calendarService: _calendar, themeService: _withManagers ? _themes : null,
+                calendarService: _calendar, themeService: _withManagers ? _themes : null, watchService: _withManagers ? _watches : null,
                 soundService: _withManagers ? new RecordingSoundService() : null);
 
             // Before the window exists, because its start-up reads _vm.Accounts directly and opens
@@ -2538,7 +2538,7 @@ public class MouseClickInputTests
                 themeService: _themes,
                 flagService: _withManagers ? new StubFlagService() : null,
                 rowLayoutService: _withManagers ? new StubRowLayoutService() : null,
-                watchService: _withManagers ? new StubWatchService() : null,
+                watchService: _withManagers ? _watches : null,
                 bugReportService: _withManagers ? new StubBugReportService() : null);
             _window.MessageBodyRendered += () => _bodiesRendered++;
             _window.ReadingPaneStarting = async () =>
@@ -4072,6 +4072,20 @@ public class MouseClickInputTests
         // -- The message body, a real WebView2 (#1278) -------------------------
 
         private Microsoft.Web.WebView2.Wpf.WebView2 Body => (Microsoft.Web.WebView2.Wpf.WebView2)_window.FindName("MessageBody");
+
+        private readonly StubWatchService _watches = new();
+
+        /// <summary>Shows the Watched folder, with every message listed and watched. For a window with managers.</summary>
+        public void WatchEveryMessage()
+        {
+            On(() =>
+            {
+                foreach (var message in Messages) Assert.True(_watches.Watch(message.Subject));
+                _vm.SelectedFolder = MainViewModel.AllWatchedFolder;
+            });
+            Settle();
+            Assert.Equal(Messages.Count, ListedCount);
+        }
 
         /// <summary>Shows a contact's mail, a folder of no account's and not in the folder tree.</summary>
         public void OpenAContactsMail() => On(() =>

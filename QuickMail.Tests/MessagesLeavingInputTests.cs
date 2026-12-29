@@ -69,9 +69,10 @@ public class MessagesLeavingInputTests
         app.ReadInTabs([], MessageOpenMode.Tab);
         app.ShowConversations();
         app.Settle();
-        var selected = app.ListedMessage(3);
+        var selected = app.Messages[3];
         app.FocusConversation(app.ConversationIndexOf(selected));
         app.Settle();
+        Assert.NotEqual(app.ConversationIndexOf(app.Messages[1]), app.SelectedConversationIndex);
         var loading = app.HoldEveryLoad();
         app.OpenATabOf(app.Messages[1]);
         app.PutFocusNowhere();
@@ -105,6 +106,29 @@ public class MessagesLeavingInputTests
 
         Assert.True(app.IsIn(TheFolderTree), "focus was taken to " + app.FocusedDescription);
     });
+
+    /// <summary>
+    /// A conversation unwatched from the folder tree leaves the Watched folder, and the user stays in the tree. How many are
+    /// left goes to the status bar, and is not said as well as the command's own result.
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void UnwatchingFromTheFolderTreeSaysOnlyThat() => MouseClickInputTests.Run(app =>
+    {
+        app.ReadInTabs([], MessageOpenMode.ReadingPane);
+        app.WatchEveryMessage();
+        app.SelectInTheList(app.Messages[1]);
+        app.FocusMessageRow(app.Messages[1]);
+        PressCtrlTo(app, '2', TheFolderTree, () => app.IsIn(TheFolderTree));
+        using var speech = app.RecordSpeech();
+        speech.TakeOnceQuiet();
+
+        OsInput.PressKeyWith(OsInput.VK_W, ctrl: true, shift: true);
+        app.WaitUntil(() => app.ListedCount == app.Messages.Count - 1, "the message did not leave the list");
+
+        Assert.Equal("Result: Stopped watching: Message 2", Assert.Single(speech.TakeOnceQuiet()).ToString());
+        Assert.True(app.IsIn(TheFolderTree), "focus was taken to " + app.FocusedDescription);
+    }, withManagers: true);
 
     /// <summary>
     /// One message is being read and another is moved. The one on show stays, with focus in it. It used to close.

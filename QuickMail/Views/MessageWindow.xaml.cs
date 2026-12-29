@@ -26,11 +26,9 @@ namespace QuickMail.Views;
 /// Each has its own WebView2, in the one browser process they all share (see <see cref="KeptBrowser"/>).
 /// </summary>
 [SuppressMessage("Design", "CA1001", Justification = "_loadCts is cancelled and replaced in OnClosing; WPF never calls Dispose on a Window, so implementing IDisposable would be dead code.")]
-public partial class MessageWindow : Window, IParksMessageBodyFocus
+public partial class MessageWindow : FocusDirectedWindow
 {
     private readonly MessageWindowViewModel _vm;
-    private bool _webViewReady;
-    private int  _renderVersion;
 
     private CancellationTokenSource _loadCts = new();
     private PropertyChangedEventHandler? _vmPropertyChangedHandler;
@@ -48,12 +46,6 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     /// <summary>Pairs this window's navigations with the links the user activated (#728 review).</summary>
     private readonly LinkActivationGate _linkGate = new();
 
-    // F6 focus cycle: 0=Toolbar, 1=Headers, 2=Body
-    private int _f6FocusStop;
-
-    // Lets the link context menu claim the Escape that dismisses it (issue #671).
-    private LinkContextMenuSupport.LinkMenuState? _linkMenu;
-
     /// <summary>Follows a folder renamed in the main window (#1083); see <see cref="MessageWindowViewModel.ApplyFolderRename"/>.</summary>
     internal void ApplyFolderRename(FolderRename rename) => _vm.ApplyFolderRename(rename);
 
@@ -64,8 +56,32 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     /// </summary>
     internal bool BrowserHasHadFocus { get; private set; }
 
-    /// <summary>True once this window's browser process has crashed, which its WebView2 does not recover from.</summary>
-    private bool _browserEnded;
+    private protected override void OnBrowserTookFocus()
+    {
+        if (IsBrowserRunning) BrowserHasHadFocus = true;
+    }
+
+    private protected override void OnBrowserEnded() => BrowserHasHadFocus = false;
+
+    // ── What the window is made of, for the focus director ───────────────────
+
+    private protected override MessageBodyWebView Body { get => MessageBody; set => MessageBody = value; }
+    private protected override Menu MenuBar => MainMenuBar;
+    private protected override ToolBar Buttons => MessageToolbar;
+    private protected override TextBox FirstField => SubjectField;
+    private protected override TextBox LastField => DateField;
+    private protected override ListBox Attachments => AttachmentList;
+    private protected override ICommandRegistry Commands => _localRegistry;
+    private protected override MailMessageDetail? MessageOnShow => _vm.MessageDetail;
+
+    private protected override Pane PaneMadeBy(DependencyObject part) =>
+        ReferenceEquals(part, MessageBody) ? Pane.Body
+        : ReferenceEquals(part, MessageToolbar) ? Pane.Toolbar
+        : ReferenceEquals(part, MessageHeader) ? Pane.Header
+        : Pane.Nowhere;
+
+    private protected override string HowToShowTheMessageAgain =>
+        "To show the message again, choose Show Message Again in the command palette.";
 
     public MessageWindow(
         MessageWindowViewModel vm,
@@ -73,7 +89,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         ILocalStoreService localStore,
         CoreWebView2Environment? sharedEnv = null,
         IThemeService? themeService = null,
-        IConfigService? configService = null)
+        IConfigService? configService = null) : base("message window")
     {
         _vm            = vm;
         _imap          = imap;
@@ -84,15 +100,19 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
 
         InitializeComponent();
         DataContext = vm;
+        WatchFocus();
+        PreviewKeyDown += OnPreviewKeyDown;
 
         if (_themeService != null)
             _themeService.ThemeChanged += OnThemeChanged;
 
+        vm.SayAction                = SayWhereFocusIs;
         vm.RequestClose            += _ => Close();
         vm.RequestMoveToMainWindow += OnMoveToMainWindowRequested;
         _vmPropertyChangedHandler   = async (_, e) =>
         {
-            if (e.PropertyName == nameof(MessageWindowViewModel.SelectedMessage))
+            // Before the window shows, OnLoaded loads whichever message it then has.
+            if (e.PropertyName == nameof(MessageWindowViewModel.SelectedMessage) && IsLoaded)
                 await LoadSelectedMessageAsync();
         };
         vm.PropertyChanged += _vmPropertyChangedHandler;
@@ -102,9 +122,6 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             _localRegistry.ApplyUserOverrides(TranslateMainOverrides(_configService.Load().CustomHotkeys));
         // After the commands and the user's keys, so the menus and toolbar show them at once (#849).
         CommandShortcut.SetRegistry(this, _localRegistry);
-
-        // The control raises GotFocus on itself whenever its browser takes focus, however it got there.
-        MessageBody.GotFocus += (_, _) => { if (_webViewReady && !_browserEnded) BrowserHasHadFocus = true; };
 
         Loaded += OnLoaded;
     }
@@ -268,6 +285,17 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             execute: FocusAttachmentList,
             defaultKey: Key.A, defaultModifiers: ModifierKeys.Alt));
 
+        // For a message whose browser stopped or could not start. No key: the main window's Ctrl+4 goes to a pane, and
+        // Ctrl and a number does nothing here.
+        _localRegistry.Register(new CommandDefinition(
+            id: "window.showMessageAgain", category: "View", title: "Show Message Again",
+            description: "Show the message again after its view has stopped working",
+            execute: () =>
+            {
+                if (_vm.MessageDetail is { } detail) ShowMessageAsync(detail, "show the message again").LogFaults("show the message again");
+            },
+            isAvailable: () => IsMessageNotShown));
+
         _localRegistry.Register(new CommandDefinition(
             id: "window.moveToMainWindow", category: "View", title: "Move to Main Window",
             execute: () => _vm.MoveToMainWindowCommand.Execute(null),
@@ -362,29 +390,36 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     // spoken in this window, as it does for "Re:" alone. Dropping it here said nothing at all.
     private void RequestWatchToggle()
     {
-        if (_vm.SelectedMessage is { } message)
-            WatchToggleRequested?.Invoke(message.Subject);
+        if (_vm.ShownMessage is { } message) WatchToggleRequested?.Invoke(message.Subject);
+        else if (_vm.WhyNoMessage is { } why) SayWhereFocusIs(why);
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         AccessibilityHelper.RegisterDebugInputTrace(this);
 
-        // Alt pressed while reading: see MenuBarAccess.
-        HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(OnWmKeyMenu);
-        MainMenuBar.IsKeyboardFocusWithinChanged += OnMenuBarFocusWithinChanged;
-        Deactivated += (_, _) => _bodyFocusedBeforeDeactivation = HostedWindowFocus.IsWithin(MessageBody);
-        Activated += OnActivated;
-
+        // The message and the browser it is shown in, side by side. Showing one waits for the other.
+        _ = StartBrowserAsync();
         try
         {
-            var env = _sharedEnv ?? await CoreWebView2Environment.CreateAsync(null,
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                             "QuickMail", "WebView2"));
-            await MessageBody.EnsureCoreWebView2Async(env);
-            _webViewReady = true;
+            if (_vm.MessageDetail is { } detail) await ShowMessageAsync(detail, "open a message");
+            else await LoadSelectedMessageAsync();
+        }
+        catch (Exception ex)
+        {
+            LogService.Log("Opening a message window's message", ex);
+        }
+    }
+
+    private protected override async Task<CoreWebView2Environment> BrowserEnvironmentAsync() =>
+        _sharedEnv ?? await CoreWebView2Environment.CreateAsync(null,
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                         "QuickMail", "WebView2"));
+
+    private protected override async Task PrepareBrowserAsync(CoreWebView2 core, CoreWebView2Environment environment)
+    {
             // Pictures sent inside a message are served from the message itself (#729).
-            _pictureHost = EmbeddedPictureHost.Attach(MessageBody.CoreWebView2, env);
+            _pictureHost = EmbeddedPictureHost.Attach(core, environment);
 
             // Off, then on again once the handler that empties the menu is attached. The setting
             // DEFAULTS to true, so without turning it off first a throw before the handler was
@@ -393,13 +428,13 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             // is how the link menu is built (#671). Chromium's own items never reach the user —
             // LinkContextMenuSupport clears the collection and adds only ours, so Save as,
             // Inspect and Open link in new window (the in-app popup #483 was about) are gone.
-            MessageBody.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
+            core.Settings.AreDefaultContextMenusEnabled = false;
             _linkMenu = LinkContextMenuSupport.Attach(
-                MessageBody.CoreWebView2, env, ClipboardService.Default,
+                core, environment, ClipboardService.Default,
                 ReportLinkMenuResult, ComposeFromLink);
-            MessageBody.CoreWebView2.Settings.AreDefaultContextMenusEnabled = true;
-            MessageBody.CoreWebView2.Settings.AreDevToolsEnabled             = false;
-            MessageBody.CoreWebView2.Settings.IsStatusBarEnabled             = false;
+            core.Settings.AreDefaultContextMenusEnabled = true;
+            core.Settings.AreDevToolsEnabled             = false;
+            core.Settings.IsStatusBarEnabled             = false;
             // IsScriptEnabled is deliberately left at its default of true — see the note at the
             // matching block in MainWindow. Turning it off blocks page script but also stops every
             // callback a host-injected script registers, which would strand focus inside this
@@ -414,7 +449,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             // a thread had to be relayed here as well as registered there. Both Ctrl+W tests accept
             // either case, since Caps Lock flips it, so Ctrl+W's checks that Shift is up: the case of
             // the key says nothing about Shift.
-            await MessageBody.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(
+            await core.AddScriptToExecuteOnDocumentCreatedAsync(
                 "window.addEventListener('keydown',function(e){" +
                 "if(e.key==='Escape'){window.chrome.webview.postMessage('escape');e.preventDefault();}" +
                 // Shift+Tab moves to the previous link, and leaves for the last header field only from
@@ -449,9 +484,17 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                 // Alt+letter opens that menu, as it does outside the message.
                 MenuBarAccess.AltKeyRelayScript);
 
-            MessageBody.CoreWebView2.WebMessageReceived += (_, args) =>
+            core.WebMessageReceived += (_, args) =>
             {
                 var msg = args.TryGetWebMessageAsString();
+                if (MessageBodyFocus.TryReadReturned(msg, out var returned))
+                {
+                    FinishReturnToThePage(returned);
+                    return;
+                }
+                // Every other message is a key pressed in the page or a link activated there. Counted before what it runs.
+                if (msg?.StartsWith(MenuBarAccess.AltKeyMessagePrefix, StringComparison.Ordinal) != true || IsAMoveWithAlt(msg[^1]))
+                    _focus.UserPressedKey();
                 switch (msg)
                 {
                     // A relayed escape means the DOCUMENT saw the keydown. While a native context
@@ -462,7 +505,10 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                     // and closes nothing.
                     case "escape":
                         if (_linkMenu?.TryCancelPending() != true)
-                            Dispatcher.InvokeAsync(Close, DispatcherPriority.Input);
+                            Dispatcher.InvokeAsync(() =>
+                            {
+                                if (EscapeRule.ClosesAMessageWindow(PaneOfARelayedKey)) Close();
+                            }, DispatcherPriority.Input);
                         break;
                     // The relayed gestures run whatever the registry has on that key, so a key the user
                     // reassigned in Settings means here what it means everywhere else in the window.
@@ -487,12 +533,12 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                         break;
                     case "shift-tab":  Dispatcher.InvokeAsync(FocusLastHeaderField,  DispatcherPriority.Input); break;
                     case "focus-attachments": Dispatcher.InvokeAsync(FocusAttachmentList, DispatcherPriority.Input); break;
-                    case "f6":         Dispatcher.InvokeAsync(() => CycleFocus(true),  DispatcherPriority.Input); break;
-                    case "shift-f6":   Dispatcher.InvokeAsync(() => CycleFocus(false), DispatcherPriority.Input); break;
+                    case "f6":         Dispatcher.InvokeAsync(() => GoToNextPane(true, PaneOfARelayedKey),  DispatcherPriority.Input); break;
+                    case "shift-f6":   Dispatcher.InvokeAsync(() => GoToNextPane(false, PaneOfARelayedKey), DispatcherPriority.Input); break;
                 }
             };
 
-            MessageBody.CoreWebView2.NavigationStarting += (_, args) =>
+            core.NavigationStarting += (_, args) =>
             {
                 var uri = args.Uri;
                 if (string.IsNullOrEmpty(uri) ||
@@ -518,7 +564,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             // never sees it. Left unhandled, WebView2's default is to open the URL in its own
             // popup window using QuickMail's user-data folder: no default-browser cookies,
             // passkeys, or extensions. Issue #483.
-            MessageBody.CoreWebView2.NewWindowRequested += (_, args) =>
+            core.NewWindowRequested += (_, args) =>
             {
                 args.Handled = true;
                 if (!args.IsUserInitiated) return;   // as NavigationStarting above
@@ -530,33 +576,18 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             // NavigationStarting, so none of the checks above — and WebView2's default is to save the
             // sender's file, under the sender's name, into Downloads. A message never downloads
             // anything; attachments are saved through QuickMail's own Save. #728 review, third pass.
-            MessageBody.CoreWebView2.ProcessFailed += (_, args) =>
-            {
-                if (args.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
-                {
-                    _browserEnded = true;
-                    BrowserHasHadFocus = false;
-                }
-                LogService.Log($"[ERROR] MessageWindow WebView2 ProcessFailed kind={args.ProcessFailedKind} exit={args.ExitCode} reason={args.Reason}");
-            };
-            MessageBody.CoreWebView2.DownloadStarting += (_, args) =>
+            core.DownloadStarting += (_, args) =>
             {
                 args.Cancel = true;
                 args.Handled = true;
                 LogService.Debug("Message body: refused a download started from the message.");
             };
-
-            if (_vm.MessageDetail != null)
-                await ShowMessageBodyAsync(_vm.MessageDetail);
-            else if (_vm.SelectedMessage != null)
-                await LoadSelectedMessageAsync();
-        }
-        catch (Exception ex)
-        {
-            LogService.Log("MessageWindow WebView2 init failed", ex);
-        }
     }
 
+    /// <summary>
+    /// Loads and shows the window's message. Focus is asked for now, not once it has loaded, so whatever the user does
+    /// meanwhile has the last word.
+    /// </summary>
     private async Task LoadSelectedMessageAsync()
     {
         var summary = _vm.SelectedMessage;
@@ -565,10 +596,12 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         // Cancel any in-flight load from a previous navigation (issue 42).
         _loadCts.Cancel();
         _loadCts.Dispose();
-        _loadCts = new CancellationTokenSource();
-        var ct = _loadCts.Token;
+        var load = _loadCts = new CancellationTokenSource();
+        var ct = load.Token;
 
         _vm.IsLoading = true;
+        var open = _focus.Request(Pane.Body, FocusRequestKind.Move, "open a message", FocusWait.Render);
+        var shown = false;
         try
         {
             MailMessageDetail? detail = null;
@@ -594,11 +627,16 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                     detail, _localStore, _imap, background: false, ct);
             }
 
+            await MenusHaveClosedAsync();
             ct.ThrowIfCancellationRequested();
-            if (detail == null) return;
+            if (detail == null)
+            {
+                ReportNotLoaded("This message is not available offline.");
+                return;
+            }
 
             _vm.MessageDetail = detail;
-            await ShowMessageBodyAsync(detail);
+            shown = await RenderMessageAsync(detail, sameMessage: false);
 
             // Opening a message in a standalone window must mark it read on the server, same as
             // the reading pane and tabs do. Loading here is cache-first, so relying on the body
@@ -608,15 +646,33 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             // the server. Runs after the body is shown so a load failure never marks an unread message.
             _vm.MarkReadOnOpenAction?.Invoke(summary);
         }
-        catch (OperationCanceledException) { /* window closed mid-load — normal */ }
+        // Another message was asked for, or the window closed. A server that took too long is a failure like any other.
+        catch (Exception ex) when (ct.IsCancellationRequested)
+        {
+            LogService.Debug($"MessageWindow: a load was dropped ({ex.GetType().Name}).");
+        }
         catch (Exception ex)
         {
             LogService.Log("MessageWindow.LoadSelectedMessageAsync", ex);
+            await MenusHaveClosedAsync();
+            if (!ct.IsCancellationRequested) ReportNotLoaded($"Failed to load message: {ex.Message}");
         }
         finally
         {
-            _vm.IsLoading = false;
+            if (!shown) _focus.Cancel(open);
+            if (ReferenceEquals(load, _loadCts)) _vm.IsLoading = false;
         }
+    }
+
+    /// <summary>
+    /// The window's message did not load. The one before it goes from the window, which has no message for a command to act
+    /// on. Focus that was in its page goes to the header fields.
+    /// </summary>
+    private void ReportNotLoaded(string why)
+    {
+        _vm.MessageDetail = null;
+        ClosePage();
+        SayWhyNoMessage(why);
     }
 
     /// <summary>The theme's --qm-* CSS block for this window's documents, or null.</summary>
@@ -625,11 +681,6 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
 
     /// <summary>The sticky "read as plain text" preference (issue #34), read live at render time.</summary>
     private bool ReadAsPlainText() => _configService?.Load().ReadAsPlainText ?? false;
-
-    private EmbeddedPictureHost? _pictureHost;
-
-    /// <summary>The message the user chose Load Pictures for (#508); it lasts while that message is open.</summary>
-    private readonly WebPicturePermission _webPictures = new();
 
     /// <summary>How many pictures from the web the document on show left out.</summary>
     private int _blockedWebPictures;
@@ -640,8 +691,9 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     /// so or the user chose Load Pictures for it. Hands the host the web addresses to serve. The
     /// document carries render <paramref name="version"/>'s token, for the focus script (#959).
     /// </summary>
-    private async Task<string> BuildMessageDocumentAsync(MailMessageDetail detail, bool plainText, int version)
+    private protected override async Task<string> BuildPageAsync(MailMessageDetail detail, int version)
     {
+        var plainText = ReadAsPlainText();
         var cfg = _configService?.Load();
         var web = (cfg?.LoadWebPictures ?? false) || _webPictures.IsAllowedFor(detail);
         var sources = _pictureHost?.BeginMessage(cfg?.ShowEmbeddedPictures ?? true, web, plainText, detail,
@@ -655,23 +707,24 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         return MessageBodyHtmlBuilder.WithRenderToken(document.Html, RenderToken(version));
     }
 
-    /// <summary>Re-renders the open message in place. Never moves focus.</summary>
+    /// <summary>
+    /// Renders the message on show again. Focus stays where it is, and goes back to the message if it was there.
+    /// </summary>
     private void RerenderInPlace()
     {
-        // A re-render replaces the document, so any menu it belonged to is gone with it.
-        _linkMenu?.Released();
-        _ = Dispatcher.InvokeAsync(async () =>
-        {
-            if (!_webViewReady || _vm.MessageDetail is not { } detail) return;
-            var version = Interlocked.Increment(ref _renderVersion);
-            var html = await BuildMessageDocumentAsync(detail, ReadAsPlainText(), version);
-            if (version != _renderVersion) return;
-            // Through the helper like every body, so the page's token names the message it shows:
-            // overtaking a Previous/Next render, this one shows the new message (#1196 review).
-            using var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "MessageWindow.RerenderInPlace",
-                                                                  _rendered, detail);
-        });
+        if (_vm.MessageDetail is { } detail)
+            RenderMessageAsync(detail, sameMessage: true).LogFaults("render a message window's message again");
     }
+
+    // Debug screenshot capture (#175): deferred to ApplicationIdle so WebView2 has presented the frame.
+    private protected override void OnPageLoaded(MailMessageDetail detail, int renderVersion) =>
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
+        {
+            // A newer render may have started before idle: skip rather than save the next message's pixels under this
+            // message's label.
+            if (renderVersion != _messageBodyRenderVersion) return;
+            (Application.Current as App)?.ScreenshotCapture?.Capture(this, $"MessageWindow-{detail.Subject}");
+        });
 
     /// <summary>
     /// Load Pictures (#508): shows this message's pictures from the web, re-rendering it in place.
@@ -681,7 +734,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     {
         string text;
         if (_vm.MessageDetail is not { } detail)
-            text = "No message is open.";
+            text = _vm.WhyNoMessage ?? "No message is open.";
         else if (ReadAsPlainText())
             text = "Pictures are not shown in plain text view.";
         else if ((_configService?.Load().LoadWebPictures ?? false) || _webPictures.IsAllowedFor(detail))
@@ -759,11 +812,9 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         _vm.MessageDetail?.CalendarInvite is { } invite &&
         !string.Equals(invite.Method, "CANCEL", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Re-renders the open message with fresh theme CSS. Never moves focus.</summary>
+    /// <summary>Renders the message again with the new theme's CSS.</summary>
     private void OnThemeChanged(object? sender, EventArgs e)
     {
-        // A re-render replaces the document, so any menu it belonged to is gone with it.
-        _linkMenu?.Released();
         ApplyWebViewColorScheme();
         RerenderInPlace();
     }
@@ -775,24 +826,11 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     /// </summary>
     private void TogglePlainTextView()
     {
-        // A re-render replaces the document, so any menu it belonged to is gone with it.
-        _linkMenu?.Released();
         if (_configService is null) return;
         var cfg = _configService.Load();
         cfg.ReadAsPlainText = !cfg.ReadAsPlainText;
         _configService.Save(cfg);
-
-        _ = Dispatcher.InvokeAsync(async () =>
-        {
-            if (_webViewReady && _vm.MessageDetail is { } detail)
-            {
-                var version = Interlocked.Increment(ref _renderVersion);
-                var html = await BuildMessageDocumentAsync(detail, cfg.ReadAsPlainText, version);
-                if (version != _renderVersion) return;
-                using var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "MessageWindow.PlainTextToggle",
-                                                                      _rendered, detail);
-            }
-        });
+        RerenderInPlace();
 
         var msg = cfg.ReadAsPlainText ? "Plain text view on." : "Plain text view off.";
         AccessibilityHelper.Announce(this, msg, interrupt: true, category: AnnouncementCategory.Result);
@@ -800,10 +838,11 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
 
     private void ApplyWebViewColorScheme()
     {
-        if (!_webViewReady || _themeService is null) return;
+        if (_themeService is null) return;
         try
         {
-            MessageBody.CoreWebView2.Profile.PreferredColorScheme = _themeService.IsHighContrastActive
+            if (MessageBody.CoreWebView2 is not { } core) return;   // reading it throws once the browser has exited
+            core.Profile.PreferredColorScheme = _themeService.IsHighContrastActive
                 ? CoreWebView2PreferredColorScheme.Auto
                 : _themeService.ResolvedTheme.Base == "dark"
                     ? CoreWebView2PreferredColorScheme.Dark
@@ -815,272 +854,10 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         }
     }
 
-    private async Task ShowMessageBodyAsync(MailMessageDetail detail)
-    {
-        // A re-render replaces the document, so any menu it belonged to is gone with it.
-        _linkMenu?.Released();
-        if (!_webViewReady) return;
-
-        var version = Interlocked.Increment(ref _renderVersion);
-        var opened = System.Diagnostics.Stopwatch.StartNew();
-        var plainText = ReadAsPlainText();
-        // A newly shown message starts with its pictures from the web blocked again.
-        _webPictures.OnShowing(detail);
-        // The builder prepends the calendar invite event card when this message is an invitation.
-        var html = await BuildMessageDocumentAsync(detail, plainText, version);
-        if (version != _renderVersion) return;
-
-        // As the reading pane: this render's own completion, or the grace period, then focus
-        // retries until the page on show carries this render's token (#959).
-        LogService.Debug($"[FOCUS] Message window: UID {detail.MessageId}, render {version}, document built in {opened.ElapsedMilliseconds} ms.");
-        using var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "MessageWindow.ShowMessageBody",
-                                                              _rendered, detail);
-        var completed = await navigation.WaitAsync(MessageOpenFocusPolicy.LoadGrace);
-        if (!completed)
-            LogService.Log($"MessageWindow.ShowMessageBody: WebView navigation timed out for UID {detail.MessageId}");
-
-        if (version != _renderVersion) return;
-
-        // Debug screenshot capture (#175): deferred to ApplicationIdle so WebView2
-        // has presented the frame; skipped on timeout (page may never have rendered).
-        if (completed)
-            _ = Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
-            {
-                // A newer render may have started before idle — skip rather than
-                // save the next message's pixels under this message's label.
-                if (version != _renderVersion) return;
-                (Application.Current as App)?.ScreenshotCapture?.Capture(this, $"MessageWindow-{detail.Subject}");
-            });
-
-        await FocusMessageBodyAsync(version, detail.Subject);
-    }
-
-    private async Task FocusMessageBodyAsync(int version, string? subject)
-    {
-        // One loop per render: a second would announce twice (#959 review).
-        if (!_openFocus.TryBegin(version))
-        {
-            FocusMessageBodyHost();
-            return;
-        }
-        try
-        {
-            var focusLabel = MessageBodyFocus.Label(subject);
-
-            await Dispatcher.InvokeAsync(() =>
-            {
-                MessageBody.Focus();
-                Keyboard.Focus(MessageBody);
-            }, DispatcherPriority.Input);
-
-            // Stops quietly if the user moves focus elsewhere while the page arrives.
-            var result = await MessageBodyFocus.FocusUntilReadyAsync(
-                Dispatcher,
-                () => version == _renderVersion && MessageBodyHoldsFocus,
-                FocusMessageBodyHost,
-                ExecuteInMessageBodyAsync,
-                RenderToken(version),
-                "MessageWindow.FocusMessageBody");
-
-            if (version != _renderVersion) return;
-
-            await Dispatcher.InvokeAsync(() =>
-            {
-                // Not into another message's page, and not pulling back a user who moved on.
-                if (!MessageOpenFocusPolicy.ShouldFinish(result, MessageBodyHoldsFocus)) return;
-                FocusMessageBodyHost();
-                _f6FocusStop = 2; // body is now focused
-                AccessibilityHelper.Announce(this, focusLabel, interrupt: true, category: AnnouncementCategory.Result);
-            }, DispatcherPriority.Input);
-        }
-        finally
-        {
-            _openFocus.End(version);
-        }
-    }
-
-    /// <summary>The render whose open focus loop is running, if any (#959 review); see <see cref="MessageOpenFocusGate"/>.</summary>
-    private readonly MessageOpenFocusGate _openFocus = new();
-
-    /// <summary>For tests: true while the open message's focus loop is still running, as in the main window.</summary>
-    internal bool IsOpeningMessageBody => _openFocus.IsRunning(_renderVersion);
-
-    /// <summary>
-    /// True while keyboard focus is on the message body or its host. A null focused element counts:
-    /// it is what WPF reports while the WebView2's own window holds focus.
-    /// </summary>
-    private bool MessageBodyHoldsFocus => MessageBody.IsKeyboardFocusWithin || Keyboard.FocusedElement is null;
-
-    /// <summary>Set when the menu bar was entered by an Alt pressed in the message body.</summary>
-    private bool _menuEnteredFromBody;
-
-    /// <summary>
-    /// Alt pressed while the message body has focus reaches Windows, not WPF, and came back as the
-    /// system menu. Answer it with the menu bar instead, as the main window does. Alt+Space still
-    /// opens the system menu.
-    /// </summary>
-    private IntPtr OnWmKeyMenu(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
-    {
-        if (!MenuBarAccess.IsKeyboardMenuKey(msg, wParam, lParam, out var letter)) return IntPtr.Zero;
-        // Already in the menus (Alt+F just opened File, say): this is the Alt being released, not a new press.
-        if (MainMenuBar.IsKeyboardFocusWithin) return IntPtr.Zero;
-        var focused = Keyboard.FocusedElement;
-        var inBody = MessageBody.IsKeyboardFocusWithin || focused is null || ReferenceEquals(focused, this);
-        if (!inBody) return IntPtr.Zero;
-
-        handled = true;
-        Dispatcher.InvokeAsync(() =>
-        {
-            _menuEnteredFromBody = true;
-            if (letter == '\0') MenuBarAccess.EnterMenuMode(MainMenuBar);
-            else if (!MenuBarAccess.OpenByAccessKey(MainMenuBar, letter)) _menuEnteredFromBody = false;
-        }, DispatcherPriority.Input);
-        return IntPtr.Zero;
-    }
-
-    /// <summary>Alt+letter pressed in the message body: that gesture's command, else that menu.</summary>
-    private void OnAltKeyFromBody(char letter)
-    {
-        if (Enum.TryParse<Key>(char.IsDigit(letter) ? "D" + letter : letter.ToString().ToUpperInvariant(), out var key)
-            && _localRegistry.FindByGesture(key, ModifierKeys.Alt) is { } command)
-        {
-            command.Execute();
-            return;
-        }
-        _menuEnteredFromBody = true;
-        if (!MenuBarAccess.OpenByAccessKey(MainMenuBar, letter)) _menuEnteredFromBody = false;
-    }
-
-    private void OnMenuBarFocusWithinChanged(object sender, DependencyPropertyChangedEventArgs e)
-    {
-        if ((bool)e.NewValue || !_menuEnteredFromBody) return;
-        Dispatcher.InvokeAsync(ReturnToBodyAfterMenu, DispatcherPriority.Input);
-    }
-
-    /// <summary>Whether focus was in the message when the window was last deactivated.</summary>
-    private bool _bodyFocusedBeforeDeactivation;
-
-    // Windows gives the page focus back, but the page has to report it (#1408); see MessageBodyWebView.ReturnFocus.
-    // Queued, so that a click that activated the window has put focus where it goes.
-    private void OnActivated(object? sender, EventArgs e)
-    {
-        if (_paletteOpenedFromBody) return;   // the palette's own return, which waits for a chosen command
-        if (_menuEnteredFromBody) Dispatcher.InvokeAsync(ReturnToBodyAfterMenu, DispatcherPriority.Input);
-        else if (_bodyFocusedBeforeDeactivation) Dispatcher.InvokeAsync(() =>
-        {
-            if (IsActive && ActivationFocusPolicy.BodyTakesFocus(Keyboard.FocusedElement, this, MessageBody))
-                ReturnFocusToMessageBody();
-        }, DispatcherPriority.Input);
-    }
-
-    /// <summary>Puts the user back in the message, where they were; see <see cref="MessageBodyWebView.ReturnFocus"/>.</summary>
-    private void ReturnFocusToMessageBody() => MessageBody.ReturnFocus(pageIsOpening: _openFocus.IsRunning(_renderVersion));
-
-    private void ReturnToBodyAfterMenu()
-    {
-        if (!_menuEnteredFromBody || !IsActive) return;
-        _menuEnteredFromBody = false;
-        var focused = Keyboard.FocusedElement;
-        if (focused is null || ReferenceEquals(focused, this) || ReferenceEquals(focused, MessageBody))
-            ReturnFocusToMessageBody();
-    }
-
     private MessageSaveUi? _messageSaveUi;
 
     /// <summary>This window's Save As / Print dialogs and PDF renderer (#728), owned by this window.</summary>
     internal MessageSaveUi SaveUi => _messageSaveUi ??= new MessageSaveUi(this, () => _sharedEnv);
-
-    /// <summary>
-    /// Before a modal dialog, parks focus on the Date header field if it is in the message body (or
-    /// WPF reports nothing focused, which is what focus inside the WebView2 looks like, #672), and
-    /// returns how to put it back. See <see cref="MessageSaveUi"/> for why.
-    /// </summary>
-    private Action? MoveFocusOutOfMessageBody()
-    {
-        var focused = Keyboard.FocusedElement;
-        var inBody = MessageBody.IsKeyboardFocusWithin || focused is null || ReferenceEquals(focused, this);
-        if (!inBody) return null;
-        DateField.Focus();
-        return ReturnFocusToMessageBody;
-    }
-
-    private void FocusMessageBodyHost()
-    {
-        MessageBody.Focus();
-        Keyboard.Focus(MessageBody);
-        try
-        {
-            ((System.Windows.Interop.IKeyboardInputSink)MessageBody).TabInto(
-                new TraversalRequest(FocusNavigationDirection.First));
-        }
-        catch { /* ignore */ }
-    }
-
-    private void MessageBody_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
-    {
-        _f6FocusStop = 2;
-
-        // While a message is opening, its own focus loop raised this (moving focus to the host) and
-        // decides when the page is ready; focusing it here would land in a page still loading (#959).
-        if (_openFocus.IsRunning(_renderVersion)) return;
-        // Shift+Tab from the toolbar: the page is already on its last link (see MessageBodyWebView).
-        if (MessageBody.IsEnteringFromEnd) return;
-        // Focus going back to where the user was in the page (#1408).
-        if (MessageBody.IsReturningFocus) return;
-        // A menu or the palette entered from the page has closed, and its own return is queued (see MainWindow).
-        if (_menuEnteredFromBody || _paletteOpenedFromBody) return;
-
-        _ = TryFocusDocumentAsync();
-    }
-
-    // The user moved here themselves: a page still loading is focused, only an earlier one is not (#959).
-    private async Task<bool> TryFocusDocumentAsync() =>
-        MessageOpenFocusPolicy.Parse(await ExecuteInMessageBodyAsync(
-            MessageBodyFocus.FocusScriptFor(RenderToken(_renderVersion), waitForLoad: false))) == FocusScriptResult.Focused;
-
-    /// <summary>
-    /// Runs a script in the message body. Focus goes to the message's first text so reading starts on
-    /// open; see MessageBodyFocus. The scripts carry the render's token, so they touch nothing while
-    /// another page is on show (#959).
-    /// </summary>
-    private async Task<string?> ExecuteInMessageBodyAsync(string script)
-    {
-        if (MessageBody.CoreWebView2 == null) return null;
-        return await MessageBody.CoreWebView2.ExecuteScriptAsync(script);
-    }
-
-    /// <summary>The token a document of render <paramref name="version"/> carries (#959).</summary>
-    private static string RenderToken(int version) =>
-        version.ToString(System.Globalization.CultureInfo.InvariantCulture);
-
-    // ── F6 focus cycle (issue 53 Bug 1) ──────────────────────────────────────────
-    // Three stops: 0 = toolbar, 1 = header fields, 2 = message body.
-
-    private void CycleFocus(bool forward)
-    {
-        _f6FocusStop = forward
-            ? (_f6FocusStop + 1) % 3
-            : (_f6FocusStop - 1 + 3) % 3;
-
-        switch (_f6FocusStop)
-        {
-            // No button can take focus (all disabled, or pushed into the overflow): go on to the
-            // next stop rather than leave F6 doing nothing with the count moved on.
-            case 0: if (!ToolbarFirstFocus()) CycleFocus(forward); break;
-            case 1: SubjectField.Focus(); break;
-            case 2: FocusMessageBodyHost(); break;
-        }
-    }
-
-    private bool ToolbarFirstFocus()
-    {
-        // The first button that can take focus. Previous is disabled on the first message, and
-        // Focus() on it then did nothing, leaving F6 stranded where it was.
-        foreach (var item in MessageToolbar.Items)
-            if (item is Button { IsEnabled: true, IsVisible: true } b && b.Focus())
-                return true;
-        return false;
-    }
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
@@ -1116,17 +893,14 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         }
         else if (key == Key.Escape)
         {
+            // From the key's own source: focus says nothing of a key raised in the page.
+            if (!EscapeRule.ClosesAMessageWindow(PaneOf(e.OriginalSource))) return;
             Close();
             e.Handled = true;
         }
-        else if (key == Key.F6 && mod == ModifierKeys.None)
+        else if (key == Key.F6 && mod is ModifierKeys.None or ModifierKeys.Shift)
         {
-            CycleFocus(true);
-            e.Handled = true;
-        }
-        else if (key == Key.F6 && mod == ModifierKeys.Shift)
-        {
-            CycleFocus(false);
+            GoToNextPane(forward: mod == ModifierKeys.None);
             e.Handled = true;
         }
         else if (key == Key.P && mod == (ModifierKeys.Control | ModifierKeys.Shift))
@@ -1143,6 +917,9 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         // copied with Ctrl+C (#978).
         else if (_localRegistry.FindByGesture(key, mod) is { } command)
         {
+            // The key only: the menu item and the button for it are unavailable then, which says as much.
+            if (!e.IsRepeat && command.Id is "window.previousMessage" or "window.nextMessage" && command.IsAvailable?.Invoke() == false)
+                RelayCommandFromBody(() => SayWhereFocusIs("No more messages."));
             e.Handled = DispatchRegistryGesture(command, key, mod,
                 ReferenceEquals(e.OriginalSource, MessageBody) ? RelayCommandFromBody : null);
         }
@@ -1225,69 +1002,10 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                 (ex, _) => FailureReport.Show(FailureReport.WindowFailed("command palette"), ex, this));
         }, DispatcherPriority.Input);
 
-    Action? IParksMessageBodyFocus.MoveFocusOutOfMessageBody() => MoveFocusOutOfMessageBody();
-
-    /// <summary>Set while a palette opened from the message body is up, until focus is back in the body.</summary>
-    private bool _paletteOpenedFromBody;
-
-    /// <summary>
-    /// Says a command's outcome once, in the message when focus is there (see <see cref="MessageBodyAnnouncer"/>).
-    /// One chosen from the menu bar or the palette, opened while reading, waits until focus is back in the
-    /// message: both returns are queued at Input priority.
-    /// </summary>
-    internal void SayWhereFocusIs(string text)
-    {
-        if (_menuEnteredFromBody || _paletteOpenedFromBody)
-            Dispatcher.InvokeAsync(Say, DispatcherPriority.Background);
-        else
-            Say();
-
-        void Say()
-        {
-            // Inside the WebView2 body WPF reports nothing focused, or this window (#672).
-            var inBody = MessageBodyHoldsFocus || ReferenceEquals(Keyboard.FocusedElement, this);
-            var core = inBody && _webViewReady ? MessageBody.CoreWebView2 : null;
-            MessageBodyAnnouncer.SayAsync(
-                    text,
-                    AccessibilityHelper.WouldAnnounce(AnnouncementCategory.Result),
-                    core is null ? null : core.ExecuteScriptAsync,
-                    said => AccessibilityHelper.Announce(this, said, category: AnnouncementCategory.Result))
-                .LogFaults("say command outcome");
-        }
-    }
-
     private void OpenCommandPalette()
     {
-        var prev = Keyboard.FocusedElement as IInputElement;
-        // Inside the WebView2 body WPF reports nothing focused, or this window (#672).
-        var fromMessageBody = MessageBody.IsKeyboardFocusWithin || prev is null || ReferenceEquals(prev, this);
-        var palette = new CommandPaletteWindow(_localRegistry) { Owner = this };
-
-        if (!fromMessageBody)
-        {
-            SafeModal.ShowDialog(palette);
-            prev?.Focus();
-            return;
-        }
-
-        // From inside the message body the palette is modeless, as the main window's is: opened modally
-        // from there it crashed a screen reader (#676), the modal loop + WebView2 combination CLAUDE.md
-        // describes. Focus goes back to where it was in the body, once a chosen command,
-        // queued before the palette closes, has run, unless that command put focus somewhere of its own.
-        _paletteOpenedFromBody = true;
-        palette.Closed += (_, _) => Dispatcher.InvokeAsync(() =>
-        {
-            _paletteOpenedFromBody = false;
-            if (!IsActive) return;
-            if (palette.CommandChosen)
-            {
-                var focused = Keyboard.FocusedElement;
-                var untouched = focused is null || ReferenceEquals(focused, this) || MessageBody.IsKeyboardFocusWithin;
-                if (!untouched) return;
-            }
-            ReturnFocusToMessageBody();
-        }, DispatcherPriority.Input);
-        palette.ShowModeless();
+        var fromMessageBody = IsFocusInThePage;   // before the palette takes focus
+        ShowPalette(new CommandPaletteWindow(_localRegistry) { Owner = this }, fromMessageBody);
     }
 
     private void OnClosing(object sender, System.ComponentModel.CancelEventArgs e)
@@ -1302,7 +1020,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         _loadCts.Dispose();
         // A message still opening stops quietly (no "focus did not land", no announcement on a closed
         // window), and the picture requests it was waiting on are answered now (#959).
-        Interlocked.Increment(ref _renderVersion);
+        Interlocked.Increment(ref _messageBodyRenderVersion);
         _pictureHost?.End();
     }
 
@@ -1376,35 +1094,6 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             _ = _vm.OpenAttachmentCommand.ExecuteAsync(attachment);
     }
 
-    // Alt+A (window.focusAttachments, issue #350): move focus to this message's attachment list.
-    // GotKeyboardFocus selects the first item so the screen reader lands on an attachment rather
-    // than the empty list shell. When the message has none, announce it instead of moving focus
-    // to a collapsed control.
-    private void FocusAttachmentList()
-    {
-        if (AttachmentList.Visibility == Visibility.Visible && AttachmentList.Items.Count > 0)
-        {
-            AttachmentList.Focus();
-        }
-        else
-        {
-            AccessibilityHelper.Announce(this, "No attachments.",
-                interrupt: true, category: AnnouncementCategory.Result);
-        }
-    }
-
-    // Shift+Tab from the WebView2 body lands on the last visible header stop: the attachment
-    // list when the message has attachments (issue #350), otherwise the Date field. Previously
-    // this always jumped to Subject (the first field), leaving attachments unreachable by
-    // Shift+Tab in window mode.
-    private void FocusLastHeaderField()
-    {
-        if (AttachmentList.Visibility == Visibility.Visible && AttachmentList.Items.Count > 0)
-            AttachmentList.Focus();
-        else
-            DateField.Focus();
-    }
-
     private void OnMoveToMainWindowRequested(MessageWindowViewModel vm)
     {
         MoveToMainWindowRequested?.Invoke(this, vm);
@@ -1469,13 +1158,6 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     /// </summary>
     private void OpenLink(string uri, string? token) =>
         Helpers.MailtoLink.Activate(uri, request => ComposeFromLink(request, token), ReportLinkMenuResult);
-
-    /// <summary>
-    /// Which message each page of this window shows, by its render token; filled as each page is
-    /// navigated to. A link reports its page's token, so it is answered from the account of the
-    /// message it was actually in, not the one the window is moving to (#1196 review).
-    /// </summary>
-    private readonly Helpers.RenderedMessages _rendered = new();
 
     /// <summary>A new message for an email link in the page with render token <paramref name="token"/>.</summary>
     private bool ComposeFromLink(Helpers.MailtoRequest request, string? token) =>

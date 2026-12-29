@@ -25,6 +25,32 @@ public sealed partial class MessageWindowViewModel : ObservableObject
     [ObservableProperty]
     private bool _isLoading;
 
+    /// <summary>
+    /// The message the user is being shown, which is the one its commands act on. After Previous or Next that is not
+    /// <see cref="SelectedMessage"/> until the new one has loaded. Null while the first one loads, and when one did not load.
+    /// </summary>
+    public MailMessageSummary? ShownMessage { get; private set; }
+
+    /// <summary>
+    /// Why a command has nothing to act on, or null when it has a message.
+    /// </summary>
+    public string? WhyNoMessage =>
+        ShownMessage is not null ? null : IsLoading ? MessageTarget.StillLoading : "No message is open.";
+
+    /// <summary>Says a command's result in the window. Set by the window.</summary>
+    public Action<string>? SayAction { get; set; }
+
+    private bool HasMessageOrSaysWhy()
+    {
+        if (WhyNoMessage is not { } why) return true;
+        SayAction?.Invoke(why);
+        return false;
+    }
+
+    // The row where there is one, as the main window's commands act on rows.
+    partial void OnMessageDetailChanged(MailMessageDetail? value) =>
+        ShownMessage = value is null ? null : SelectedMessage ?? value;
+
     public ObservableCollection<MailMessageSummary> MessageList { get; } = [];
     public MailMessageSummary? OriginalSummary { get; init; }
 
@@ -38,6 +64,7 @@ public sealed partial class MessageWindowViewModel : ObservableObject
     {
         var held = new System.Collections.Generic.List<MailMessageSummary>(MessageList);
         if (SelectedMessage is { } selected) held.Add(selected);
+        if (ShownMessage is { } shown) held.Add(shown);
         if (OriginalSummary is { } original) held.Add(original);
         if (MessageDetail is { } body) held.Add(body);   // matched to its message by folder
         foreach (var m in held)
@@ -142,40 +169,67 @@ public sealed partial class MessageWindowViewModel : ObservableObject
     private void Close() => RequestClose?.Invoke(this);
 
     [RelayCommand]
-    private void MoveToMainWindow() => RequestMoveToMainWindow?.Invoke(this);
+    private void MoveToMainWindow()
+    {
+        if (HasMessageOrSaysWhy()) RequestMoveToMainWindow?.Invoke(this);
+    }
 
     [RelayCommand]
-    private void Reply() => ReplyAction?.Invoke();
+    private void Reply()
+    {
+        if (HasMessageOrSaysWhy()) ReplyAction?.Invoke();
+    }
 
     [RelayCommand]
-    private void ReplyAll() => ReplyAllAction?.Invoke();
+    private void ReplyAll()
+    {
+        if (HasMessageOrSaysWhy()) ReplyAllAction?.Invoke();
+    }
 
     [RelayCommand]
-    private Task Forward() => ForwardAction?.Invoke() ?? Task.CompletedTask;
+    private Task Forward() => HasMessageOrSaysWhy() && ForwardAction is { } run ? run() : Task.CompletedTask;
 
     [RelayCommand]
-    private Task EditAsNewMessage() => EditAsNewAction?.Invoke() ?? Task.CompletedTask;
+    private Task EditAsNewMessage() => HasMessageOrSaysWhy() && EditAsNewAction is { } run ? run() : Task.CompletedTask;
 
     [RelayCommand]
     private void NewMessage() => NewMessageAction?.Invoke();
 
     [RelayCommand]
-    private void DeleteMessage() => DeleteAction?.Invoke();
+    private void DeleteMessage()
+    {
+        if (HasMessageOrSaysWhy()) DeleteAction?.Invoke();
+    }
 
     [RelayCommand]
-    private void ArchiveMessage() => ArchiveAction?.Invoke();
+    private void ArchiveMessage()
+    {
+        if (HasMessageOrSaysWhy()) ArchiveAction?.Invoke();
+    }
 
     [RelayCommand]
-    private void MarkRead() => MarkReadAction?.Invoke();
+    private void MarkRead()
+    {
+        if (HasMessageOrSaysWhy()) MarkReadAction?.Invoke();
+    }
 
     [RelayCommand]
-    private void MarkUnread() => MarkUnreadAction?.Invoke();
+    private void MarkUnread()
+    {
+        if (HasMessageOrSaysWhy()) MarkUnreadAction?.Invoke();
+    }
 
     [RelayCommand]
-    private void GrabAddresses() => GrabAddressesAction?.Invoke();
+    private void GrabAddresses()
+    {
+        if (HasMessageOrSaysWhy()) GrabAddressesAction?.Invoke();
+    }
 
     [RelayCommand]
-    private void CreateRuleFromMessage() => CreateRuleAction?.Invoke();
+    private void CreateRuleFromMessage()
+    {
+        if (HasMessageOrSaysWhy()) CreateRuleAction?.Invoke();
+    }
 
     [RelayCommand]
     private void ManageRules() => ManageRulesAction?.Invoke();
@@ -201,13 +255,13 @@ public sealed partial class MessageWindowViewModel : ObservableObject
         CopyAllAttachmentsAction?.Invoke() ?? Task.CompletedTask;
 
     [RelayCommand]
-    private Task SaveMessage() => SaveAction?.Invoke() ?? Task.CompletedTask;
+    private Task SaveMessage() => HasMessageOrSaysWhy() && SaveAction is { } run ? run() : Task.CompletedTask;
 
     [RelayCommand]
-    private Task SaveMessageAs() => SaveAsAction?.Invoke() ?? Task.CompletedTask;
+    private Task SaveMessageAs() => HasMessageOrSaysWhy() && SaveAsAction is { } run ? run() : Task.CompletedTask;
 
     [RelayCommand]
-    private Task PrintMessage() => PrintAction?.Invoke() ?? Task.CompletedTask;
+    private Task PrintMessage() => HasMessageOrSaysWhy() && PrintAction is { } run ? run() : Task.CompletedTask;
 
     public bool CanNavigatePrevious =>
         SelectedMessage != null && MessageList.Count > 0

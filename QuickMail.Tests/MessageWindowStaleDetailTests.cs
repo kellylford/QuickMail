@@ -136,10 +136,10 @@ public class MessageWindowStaleDetailTests
     }
 
     [Fact]
-    public async Task ReplyingWhileTheWindowStillShowsThePreviousMessage_RepliesToTheWindowsMessage()
+    public async Task AReplyGivenAnotherMessagesDetailGoesToTheMessageItIsFor()
     {
-        // Next in the window changes its message at once, but its detail stays the previous message's until
-        // the new one has loaded (and for good if that load fails). A reply in that gap is to the new message.
+        // The window passes the message on show and its detail together. A detail that is another message's is never
+        // the one replied to.
         var store = new StubLocalStoreService { SeededDetail = Detail("2", "Bug Report") };
         var vm = CreateVm(store);
         ComposeModel? composed = null;
@@ -152,7 +152,7 @@ public class MessageWindowStaleDetailTests
     }
 
     [Fact]
-    public async Task ReplyingBeforeTheWindowHasLoadedAnything_FetchesTheWindowsMessage()
+    public async Task AReplyGivenNoDetailFetchesIt()
     {
         var store = new StubLocalStoreService { SeededDetail = Detail("2", "Bug Report") };
         var vm = CreateVm(store);
@@ -164,6 +164,71 @@ public class MessageWindowStaleDetailTests
         Assert.NotNull(composed);
         Assert.Equal("<2@example.com>", composed.InReplyToMessageId);
         Assert.Null(vm.MessageDetail);
+    }
+
+    // ── Which message a window's commands act on ────────────────────────────
+
+    /// <summary>
+    /// Next and Previous choose a message, and the window shows the last one until the new one has loaded. Its commands act
+    /// on the one on show, and on none, saying why, while there is none (#1555).
+    /// </summary>
+    [Fact]
+    public void AWindowsCommandsActOnTheMessageOnShow()
+    {
+        var first = Summary("1", "Testing");
+        var second = Summary("2", "Bug Report");
+        var window = new MessageWindowViewModel { SelectedMessage = first, IsLoading = true };
+        window.MessageList.Add(first);
+        window.MessageList.Add(second);
+        Assert.Null(window.ShownMessage);
+        Assert.Equal("The message is still loading.", window.WhyNoMessage);
+
+        window.MessageDetail = Detail("1", "Testing");
+        window.NextMessageCommand.Execute(null);
+        Assert.Same(second, window.SelectedMessage);
+        Assert.Same(first, window.ShownMessage);
+        Assert.Null(window.WhyNoMessage);
+
+        window.MessageDetail = Detail("2", "Bug Report");
+        Assert.Same(second, window.ShownMessage);
+
+        window.IsLoading = false;
+        window.MessageDetail = null;   // the next one did not load
+        Assert.Null(window.ShownMessage);
+        Assert.Equal("No message is open.", window.WhyNoMessage);
+    }
+
+    [Fact]
+    public void EveryCommandOnAWindowsMessageSaysWhyThereIsNone()
+    {
+        var ran = 0;
+        var said = new List<string>();
+        Task Run() { ran++; return Task.CompletedTask; }
+        var window = new MessageWindowViewModel
+        {
+            SelectedMessage = Summary("1", "Testing"), IsLoading = true, SayAction = said.Add,
+            ReplyAction = () => ran++, ReplyAllAction = () => ran++, ForwardAction = Run, EditAsNewAction = Run,
+            DeleteAction = () => ran++, ArchiveAction = () => ran++, MarkReadAction = () => ran++, MarkUnreadAction = () => ran++,
+            GrabAddressesAction = () => ran++, CreateRuleAction = () => ran++, SaveAction = Run, SaveAsAction = Run, PrintAction = Run,
+        };
+        window.RequestMoveToMainWindow += _ => ran++;
+        System.Windows.Input.ICommand[] commands =
+        [
+            window.ReplyCommand, window.ReplyAllCommand, window.ForwardCommand, window.EditAsNewMessageCommand,
+            window.DeleteMessageCommand, window.ArchiveMessageCommand, window.MarkReadCommand, window.MarkUnreadCommand,
+            window.GrabAddressesCommand, window.CreateRuleFromMessageCommand, window.SaveMessageCommand,
+            window.SaveMessageAsCommand, window.PrintMessageCommand, window.MoveToMainWindowCommand,
+        ];
+
+        foreach (var command in commands) command.Execute(null);
+        Assert.Equal(0, ran);
+        Assert.Equal(commands.Length, said.Count);
+        Assert.All(said, why => Assert.Equal("The message is still loading.", why));
+
+        window.MessageDetail = Detail("1", "Testing");
+        foreach (var command in commands) command.Execute(null);
+        Assert.Equal(commands.Length, ran);
+        Assert.Equal(commands.Length, said.Count);
     }
 
     [Fact]

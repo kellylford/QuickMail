@@ -105,6 +105,7 @@ public class RulesFromMessageWindowTests
         var managed = 0;
         var winVm = new MessageWindowViewModel
         {
+            MessageDetail = new MailMessageDetail { MessageId = "1" },
             CreateRuleAction = () => created++,
             ManageRulesAction = () => managed++,
         };
@@ -122,6 +123,7 @@ public class RulesFromMessageWindowTests
         var managed = 0;
         var winVm = new MessageWindowViewModel
         {
+            MessageDetail = new MailMessageDetail { MessageId = "1" },
             CreateRuleAction = () => created++,
             ManageRulesAction = () => managed++,
         };

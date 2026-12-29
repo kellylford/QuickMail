@@ -186,8 +186,8 @@ public partial class MainWindow
             var isTheList = ReferenceEquals(ListOnShow, MessageList);
             var isMadeAgain = !isTheList && !_vm.IsCalendarView && leaving.Messages.Any(_vm.Messages.Contains);
             if (!losesItsPlace || isMadeAgain)
-                // In a window that isn't active, the next row is read when the user is back.
-                return isTheList && !IsActive && !ReferenceEquals(selected, _vm.SelectedMessage);
+                // The next row is selected, and read when the user goes to the list.
+                return isTheList && (selected is null || leaving.Messages.Contains(selected));
             if (isTheList && !IsFocusInAMenu && GoToTheSelectedRowNow("its row or message is about to go")) return true;
             // From a menu once it closes. A message that stays on show covers the list, and is gone to when it can be.
             if (_vm.IsMessageListAreaVisible) ReturnToTheList("its row or message has gone");

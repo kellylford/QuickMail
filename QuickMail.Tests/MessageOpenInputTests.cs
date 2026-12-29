@@ -203,8 +203,13 @@ public class MessageOpenInputTests
         OsInput.PressKey(OsInput.VK_DELETE);
         app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "Delete deleted nothing; focus is on " + app.FocusedDescription);
         // The row has gone, and nothing has said where the list is now.
-        OsInput.PressKey(OsInput.VK_DELETE);
         app.Settle();
+        using (var speech = app.RecordSpeech())
+        {
+            speech.TakeOnceQuiet();
+            OsInput.PressKey(OsInput.VK_DELETE);
+            Assert.Equal("Result: The message is still loading.", Assert.Single(speech.TakeOnceQuiet()).ToString());
+        }
         LetThePageShow(app, page);
         app.WaitUntil(() => app.BodyHasFocus && !app.IsOpeningMessageBody, () => "after Delete, focus is on " + app.FocusedDescription);
         app.Settle();
