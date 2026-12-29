@@ -140,9 +140,9 @@ public class ComingBackInputTests
         app.SelectInTheList(top);
         app.FocusMessageRow(top);
         app.Settle();
-        OsInput.PressKey(OsInput.VK_DOWN, shift: true);
-        app.WaitUntil(() => app.SelectedMessageCount == 2, () => "setup: Shift+Down selected " + app.SelectedMessageCount);
-        for (var i = 0; i < 2; i++)
+        app.AlsoSelect(app.ListedMessage(1));
+        app.WaitUntil(() => app.SelectedMessageCount == 2, () => "setup: selected " + app.SelectedMessageCount);
+        for (var i = 0; i < 3; i++)
         {
             OsInput.PressKeyWith(OsInput.VK_DOWN, ctrl: true, shift: false);
             app.Settle();
