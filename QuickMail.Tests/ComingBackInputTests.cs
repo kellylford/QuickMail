@@ -136,8 +136,9 @@ public class ComingBackInputTests
     public void ComingBackKeepsTheRowReachedWhileChoosingSeveral() => MouseClickInputTests.Run(app =>
     {
         app.ListInbox();
-        app.SelectInTheList(app.Messages[0]);
-        app.FocusMessageRow(app.Messages[0]);
+        var top = app.ListedMessage(0);   // the first message made can be the last row
+        app.SelectInTheList(top);
+        app.FocusMessageRow(top);
         app.Settle();
         OsInput.PressKey(OsInput.VK_DOWN, shift: true);
         app.WaitUntil(() => app.SelectedMessageCount == 2, () => "setup: Shift+Down selected " + app.SelectedMessageCount);
@@ -541,6 +542,7 @@ public class ComingBackInputTests
         Assert.True(app.IsOtherWindowsTextFocused, "the other window lost focus to " + app.FocusedDescription);
         // It is given back when the user does come back.
         app.CloseTheOtherWindow();
+        app.ActivateTheMainWindow();
         app.WaitUntil(() => app.IsMainWindowActive && app.FocusedMessage == app.Messages[1],
                       () => "focus is not on the row; it is on " + app.FocusedDescription);
     }, withManagers: true);

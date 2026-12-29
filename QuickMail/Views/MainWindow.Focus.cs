@@ -703,9 +703,11 @@ public partial class MainWindow : IFocusSurface
     private void OnDeactivated(object? sender, EventArgs e)
     {
         var pane = FocusedPane;
-        // Focus still on its way back, as while it waits outside the page for a dialog, is where the user was.
-        pane = _focus.ReturningTo ?? (pane == Pane.Nowhere ? _paneBeforeBar ?? pane : pane);
-        _left = new PlaceLeft(pane, FocusManager.GetFocusedElement(this), ListOnShow?.SelectedItem);
+        var focused = FocusManager.GetFocusedElement(this);
+        // Focus still on its way back, as while it waits outside the page for a dialog, is where the user was. Minimizing
+        // takes focus away before this, and what WPF will give it back to says where it was.
+        pane = _focus.ReturningTo ?? (pane == Pane.Nowhere ? _paneBeforeBar ?? PaneOf(focused) : pane);
+        _left = new PlaceLeft(pane, focused, ListOnShow?.SelectedItem);
         if (LogService.DebugMode) LogService.Debug($"[FOCUS] Deactivated, left {pane} {FocusInfo()}");
         _focus.WindowDeactivated();
     }

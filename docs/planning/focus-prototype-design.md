@@ -84,7 +84,8 @@ Two of these need work before they can be made:
 
 1. At `Activated`, at once: `Request(where the user was, Return, reason, FocusWait.Activation)`. Leave this out when a click activated the window.
 2. On a later turn, at Input priority: `WindowActivated()`. A click that WPF sees has been counted by then too, and has ended the Return.
-3. If focus is still nowhere after that, because the click was on an empty part of the window: `Request(where the user was, Repair, reason)`.
+3. After a click that was not in the page and gave no control focus, `Request(where the user was, Return, reason)`. Windows can have put focus back in the page by itself, and the page then has it without reporting it.
+4. If focus is still nowhere after that: `Request(where the user was, Repair, reason)`.
 
 **How to tell that a click activated the window:** WPF doesn't see clicks in the page. Take it from Windows' own message instead, in a window hook added in `SourceInitialized`:
 
@@ -104,12 +105,22 @@ In the main window (step 8):
 
 - **There is one way back,** `OnActivated` and then `ComeBack`, for another program, another window of QuickMail's, a dialog, a closed message window and the notification area.
 - **Only `Application.Deactivated` ends a pending Move.** Another window of QuickMail's opening does not, the tab list included. The message takes focus once the user is back.
-- **What closed a window can have put focus somewhere itself** by the later turn, as the rules window does. That counts as the user's move, unless an entry or a Move is on its way.
-- **The selected row can have changed meanwhile.** WPF gives focus back to the old row, and `ComeBack` moves it to the selected one.
-- **A closed message window asks for its own Return,** with `FocusWait.Activation`. One that closes behind another window asks for nothing.
-- **A dialog over the message** puts focus on the Date field while it is up. Its Return is asked for as it closes and takes the place of the one from `Activated`. After the tab list it waits a turn, so that a Move to the chosen tab's message goes first (#1515).
+- **What closed a window can have put focus somewhere itself** by the later turn. That counts as the user's move, unless an entry or a Move is on its way, or focus is only on the control WPF gives it back to by itself. The window notes that control as it is left. Without a click, going back to it is never the user's doing: after a click in the page, WPF still names the folder that had focus before it.
+- **The selected row can have changed meanwhile.** WPF gives focus back to the old row. The window notes the selection as it is left, and goes to the selected row only when that has changed. A focused row that is not selected is otherwise where the user was, as while they choose several with Ctrl.
+- **A Return that has not finished says where the user was.** `ReturningTo` gives its pane, and leaving the window goes by that before it goes by focus.
+- **A dialog over the message** puts focus on the Date field while it is up. Its Return is asked for as the dialog opens, so a user who leaves meanwhile still comes back to the message. After the tab list it waits a turn, so that a Move to the chosen tab's message goes first (#1515).
 
-Not covered by the input tests, because the test window has a thread of its own and the application another: `Application.Deactivated` itself (the tests pass on the same Windows message), `SafeModal` finding the window to park (they call the step after that), and `ReturnToOpener` on a message window.
+**Windows opened over the main window** have one way back, `ReturnWhenClosed`, asked for before the window opens:
+
+- It notes the pane the user is in and the control in it. From a key, a menu or the palette, that is where they were before it.
+- When the window closes, it asks for a Return to that pane, with the control as the request's `At`. When the control has gone, the pane is entered as usual. When the pane has gone, its stand-in is.
+- Rows are not noted. A list makes them again as it scrolls and refills, and knows its selected one.
+- A window that closes behind another asks for nothing. Focus in this window would bring it to the front.
+- A Return for one place takes over from one for its pane, and not the other way round. The window is active, and has asked for its own Return, before the one over it says it has closed.
+- Windows shown with `ShowDialog` need nothing: coming back to the window covers them.
+- A closed message window goes to the list, unless it held an attached email, which goes back to the attachment.
+
+Not covered by the input tests, because the test window has a thread of its own and the application another: `SafeModal` finding the window to park (they call the step after that), and `ReturnToOpener` on a message window. They stand in for `Application.Deactivated` with the same Windows message, and `LeavingTheProgramTests` checks that the window listens to it.
 
 **For the VM:** restoring from the notification area while reading was silent with NVDA 6 of 6 times. It is now the same Return as Alt+Tab. Listen for whether that is enough: the page may still count as hidden when the script runs.
 
@@ -188,6 +199,23 @@ The director is more complicated than the first version: it has more state, and 
 - the `pageIsOpening` argument
 
 If they don't, stop: the director isn't worth its size.
+
+All five are gone from the main window. The review of step 8 found that this test is not enough: it passes while older code still moves focus beside the director.
+
+**The second test for going on.** No code outside the director moves focus between panes. A source test enforces it, with a short list of exceptions, each with its reason:
+
+- moves inside one pane: status bar regions, tab strip arrows, attachments, header fields, calendar cells
+- the Shift+F10 repair and Shift+Tab into the page, which follow a key and need focus at once
+- the move made before focused rows are removed from a list (#667), which has to happen first and tells the director
+
+It is written when the last of these has moved in:
+
+1. Windows that put focus back as they close. **Done.**
+2. "Go to the list" after a command: `ReturnFocusToMessageList` and `FocusActiveMessagePanel`.
+3. Tab changes: `MayMoveFocus`, `_paneToLeave`, `PutLostFocusBack`.
+4. List refills, which have to stand aside for a pending request.
+
+Once they have, `ComeBack` no longer has to work out whether something else moved focus. If it still does, stop: the director is then one more layer, not a replacement.
 
 Two more stop deciding focus but stay, because they also time speech (MW:6780, 6785): `_menuEnteredFromBody` and `_paletteRestoresFocus`. The tab code stays too: `MayMoveFocus`, `_paneToLeave` and the tab versions.
 
