@@ -81,10 +81,11 @@ internal static class FirstOpenPrototype
         Log($"browser window answered after {window} ms, page {(answered ? "after" : "NOT after")} {clock.ElapsedMilliseconds} ms");
     }
 
-    /// <summary>N: loads the same page again and waits for that load.</summary>
-    internal static async Task LoadAgainAsync(CoreWebView2 core)
+    /// <summary>N: loads the same page again and waits for that load. False when the user has done something meanwhile.</summary>
+    internal static async Task<bool> LoadAgainAsync(CoreWebView2 core)
     {
-        if (LastPage is not { } page) return;
+        if (LastPage is not { } page) return true;
+        var input = LastInput();
         var clock = Stopwatch.StartNew();
         var loaded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         void Done(object? sender, CoreWebView2NavigationCompletedEventArgs e) => loaded.TrySetResult();
@@ -95,7 +96,9 @@ internal static class FirstOpenPrototype
             await Task.WhenAny(loaded.Task, Task.Delay(4000));
         }
         finally { core.NavigationCompleted -= Done; }
-        Log($"loaded again in {clock.ElapsedMilliseconds} ms");
+        var still = LastInput() == input;
+        Log($"loaded again in {clock.ElapsedMilliseconds} ms, no input since: {still}");
+        return still;
     }
 
     [StructLayout(LayoutKind.Sequential)]
