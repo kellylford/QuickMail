@@ -56,6 +56,9 @@ switch ($kind) {
   'cut-off'    { Write-Finished; [IO.File]::WriteAllText((Join-Path $results 'results.trx'), '<?xml version="1.0"?><TestRun><Results>'); exit 0 }
   'exit-only'  { Write-Finished; Write-Trx 5; exit 1 }
   'no-tests'   { Write-Trx 0; exit 0 }
+  'unfinished' { Write-Trx 5; exit 0 }
+  'short'      { Write-Finished; Write-Trx 3; exit 0 }
+  'dump'       { Write-Finished; Write-Trx 5; [IO.File]::WriteAllText((Join-Path $results 'crash-1.dmp'), 'x'); exit 0 }
   'throws'     { throw 'the stand-in threw' }
   default      { throw "unknown kind '$kind'" }
 }
@@ -103,11 +106,19 @@ try {
   Test-Hunt 'a failed test is named, and is not also a crash' 'good,failed' 1 '1/2  A.Bad' $clean, 'WENT WRONG'
   Test-Hunt 'a crash partway' 'good,crash,good' 1 'WENT WRONG with no test to blame, 1 of 3', 'iteration 2: the test process crashed; dotnet test exited 1 with no failed test' $clean
   Test-Hunt 'a crash after the last test' 'late-crash,good' 1 'iteration 1: the test process crashed after its last test' $clean
+  # The Test step in quickmail.yml runs the report without the switch, and only warns about this crash.
+  & (Join-Path $PSScriptRoot 'report-test-crash.ps1') -ResultsDir (Join-Path $work "case$cases/run1") -TestExit 0 | Out-Null
+  if ($LASTEXITCODE -eq 0) { Pass 'a crash after the last test does not fail the Test step' } else { Fail "a crash after the last test makes the report exit $LASTEXITCODE for the Test step" }
+  Test-Hunt 'tests that stop early with nothing to show for it' 'good,unfinished' 1 'iteration 2: the tests stopped before the end' $clean, 'crashed'
+  Test-Hunt 'every iteration stops early' 'unfinished,unfinished' 1 'WENT WRONG with no test to blame, 2 of 2' $clean
+  Test-Hunt 'an iteration that runs fewer cases' 'good,short' 1 'iteration 2: it ran 3 of 5 cases' $clean, 'crashed'
   Test-Hunt 'no results, after a failure' 'no-trx,good' 1 'iteration 1: there are no results (dotnet test exited 1)' $clean
   Test-Hunt 'no results, after a success' 'no-trx-ok,good' 1 'iteration 1: there are no results (dotnet test exited 0)' $clean
   Test-Hunt 'dotnet test fails with no failed test' 'exit-only,good' 1 'iteration 1: dotnet test exited 1 with no failed test' $clean, 'crashed'
   Test-Hunt 'cut-off results do not stop the iterations after them' 'cut-off,failed,good' 1 'iteration 1: the crash report failed (', 'the results could not be read (', 'iteration  3 : total=5', '1/3  A.Bad' $clean
   Test-Hunt 'the crash report fails' 'good,good' 1 'iteration 2: the crash report failed (the stand-in report threw)' $clean -CrashReport "$work/broken-report.ps1"
+  Test-Hunt 'a dump is there to delete' 'dump' 1 'iteration 1: the crash report failed' $clean -CrashReport "$work/broken-report.ps1"
+  if (@(Get-ChildItem $work -Recurse -Filter '*.dmp').Count -eq 0) { Pass 'a dump is deleted' } else { Fail 'a dump was left behind' }
   Test-Hunt 'the tests could not be run' 'throws,good' 1 'iteration 1: the tests could not be run (the stand-in threw)', 'iteration  2 : total=5' $clean
   Test-Hunt 'no test ran' 'no-tests,no-tests' 1 'iteration 1: no test ran' $clean
   Test-Hunt 'blank iterations are 10' ((@('good') * 10) -join ',') 0 "$clean in 10 runs." $none -Iterations ''

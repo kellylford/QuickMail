@@ -6,8 +6,9 @@
 .DESCRIPTION
   An iteration can go wrong with no test failed: the test process crashes and the tests after that are
   missing (#211, #1560), or it crashes after the last one, or there are no results to read. Each of those
-  is a reason, named in the summary, and any reason makes the hunt fail. A green hunt means that every
-  iteration ran to its end and no test failed. An iteration that goes wrong never stops the hunt.
+  is a reason, and so is running fewer cases than another iteration. The summary names them, and any
+  reason makes the hunt fail. A green hunt means that every iteration ran to its end and no test failed.
+  An iteration that goes wrong never stops the hunt.
 
   Each iteration has a folder, run<N>, with output.log, results.trx, test-threads.txt and, after a crash,
   crash-<pid>.txt with every thread's stack. The dump the stacks are read from is deleted: never upload
@@ -100,6 +101,11 @@ for ($i = 1; $i -le $count; $i++) {
     }
     catch { $reasons += "the results could not be read ($_)" }
   }
+  # The tests write this at their very end, so without it some may never have run, whatever else looks right.
+  $marker = Join-Path $results 'tests-done.txt'
+  if ($reasons.Count -eq 0 -and -not ((Test-Path $marker) -and (Select-String -Path $marker -Pattern '^lastTest=' -Quiet))) {
+    $reasons += 'the tests stopped before the end'
+  }
   $totals += $total
   if ($reasons.Count -gt 0) {
     $wrong["$i"] = $reasons -join '; '
@@ -113,7 +119,10 @@ Write-Host "=== $count iterations ==="
 # Where did the short runs stop? The console tail holds the crash that ended them.
 $best = ($totals | Measure-Object -Maximum).Maximum
 foreach ($i in 1..$count) {
-  if ($totals[$i - 1] -eq 0 -or $totals[$i - 1] -eq $best) { continue }
+  if ($totals[$i - 1] -eq $best) { continue }
+  # Every iteration runs the same tests, so fewer is a fault even when nothing else shows one.
+  if (-not $wrong.Contains("$i")) { $wrong["$i"] = "it ran $($totals[$i - 1]) of $best cases" }
+  if ($totals[$i - 1] -eq 0) { continue }
   Write-Host ''
   Write-Host "--- iteration ${i}: stopped $($best - $totals[$i - 1]) cases short; tail of its output ---"
   $log = Join-Path $ResultsDir "run$i/output.log"
