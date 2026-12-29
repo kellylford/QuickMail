@@ -285,7 +285,7 @@ public class MessageWindowFocusInputTests
     public void DeleteBeforeTheNextMessageHasComeDeletesTheOneOnShow(bool byTheMenu) => MouseClickInputTests.Run(app =>
     {
         Open(app, 1);
-        var before = Detail(app)!;
+        var shown = app.ListedMessage(1);
         var loading = AskForTheNext(app);
 
         RunACommand(app, byTheMenu, OsInput.VK_DELETE, 'D');
@@ -293,7 +293,7 @@ public class MessageWindowFocusInputTests
         app.LetGo(loading);
         app.Settle();
 
-        Assert.Equal(before.MessageId, Assert.Single(app.Mail.Trashed));
+        Assert.Equal(shown.MessageId, Assert.Single(app.Mail.Trashed));
         Assert.False(HasWindow(app), "the window stayed open.");
     });
 
@@ -304,8 +304,8 @@ public class MessageWindowFocusInputTests
     public void MarkAsUnreadBeforeTheNextMessageHasComeMarksTheOneOnShow(bool byTheMenu) => MouseClickInputTests.Run(app =>
     {
         Open(app, 1);
-        var before = Detail(app)!;
-        var shown = app.Messages.Single(m => m.MessageId == before.MessageId);
+        var before = Detail(app);
+        var shown = app.ListedMessage(1);
         app.WaitUntil(() => app.On(() => shown.IsRead), "setup: opening the message did not mark it read");
         var loading = AskForTheNext(app);
 
