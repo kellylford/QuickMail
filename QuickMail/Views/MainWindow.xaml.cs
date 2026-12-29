@@ -333,6 +333,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Windows can say whether the browser has it.
         AddHandler(UIElement.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((_, e) =>
         {
+            _lostFocus = e.NewFocus is null ? e.OldFocus : null;
             if (e.NewFocus is null) Dispatcher.InvokeAsync(NoteFocusLeftForTheMessageBody, DispatcherPriority.Send);
             else NoteFocusLeftForAContextMenu(e.OldFocus, e.NewFocus);
         }), handledEventsToo: true);
@@ -2847,6 +2848,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     private void TrackWhereFocusIs(object sender, KeyboardFocusChangedEventArgs e)
     {
+        _lostFocus = null;
         // Before the body flag below moves on: it says whether the body is where focus is coming from. Leaving is
         // noted as well as landing: the browser can take focus with no report of it here, and WPF can lose track.
         NoteWhereTheUserIs(e.OldFocus);

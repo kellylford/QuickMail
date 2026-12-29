@@ -363,6 +363,43 @@ public class FocusDirectorTests : FocusDirectorHarness
         Assert.Equal([Pane.Body], Window.Entered);
     }
 
+    /// <summary>
+    /// A message chosen in the tab list, which closes over the page. Windows has put focus back in it, and sent in again a
+    /// screen reader hears it arrive twice (#1515). An entry that was interrupted finds that out again.
+    /// </summary>
+    [Theory]
+    [InlineData(Pane.Body, true)]
+    [InlineData(Pane.Nowhere, false)]
+    public void AnEntryKnowsThatFocusCameBackToThePageWithTheWindow(Pane where, bool isThere)
+    {
+        Window.BodyArrivesLater = true;
+        Director.WindowDeactivated();
+        Window.IsActive = false;
+        Open();
+        Director.RenderReady(1);
+        Assert.Empty(Window.Entered);
+
+        Window.IsActive = true;
+        Window.Where = where;
+        Director.WindowActivated();
+        Assert.Equal(isThere, Assert.Single(Window.EnteredFor).FocusCameBackToThePage);
+
+        Director.OverlayClosed(Director.OverlayOpened(Pane.Body, "a menu"));
+        Assert.Equal(2, Window.Entered.Count);
+        Assert.False(Window.EnteredFor[^1].FocusCameBackToThePage);
+    }
+
+    /// <summary>A message opened from the one that has focus is sent focus as ever: its page is a new one.</summary>
+    [Fact]
+    public void AMessageOpenedFromAnotherDoesNotCountFocusAsBack()
+    {
+        ReadThenGoToTheList();
+        Window.Where = Pane.Body;
+        Open(render: 9);
+        Director.RenderReady(9);
+        Assert.False(Window.EnteredFor[^1].FocusCameBackToThePage);
+    }
+
     /// <summary>Reading, then away and back: the page has been entered, so it is not entered from its top.</summary>
     [Fact]
     public void ComingBackToAMessageThatWasOpenedAndReadIsNotANewPage()

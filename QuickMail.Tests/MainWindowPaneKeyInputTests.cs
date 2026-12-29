@@ -110,6 +110,10 @@ public class MainWindowPaneKeyInputTests
         app.PressF6To("the search box", () => app.FocusedField == "SearchBox");
         CheckNothingSaid(speech, "F6 to the search box");
         Assert.Equal("message", app.SearchTextIn(theCalendar: false));
+
+        OsInput.PressKey(OsInput.VK_DOWN);
+        app.WaitUntil(() => app.FocusedMessage is not null, () => "Down from the search box went to " + app.FocusedDescription);
+        CheckNothingSaid(speech, "Down from the search box");
     });
 
     /// <summary>F6 stopped at a toolbar that could not take focus, and never went past it.</summary>

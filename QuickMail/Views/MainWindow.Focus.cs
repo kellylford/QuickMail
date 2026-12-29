@@ -206,15 +206,24 @@ public partial class MainWindow : IFocusSurface
     /// </summary>
     private async Task EnterThePageFromItsStartAsync(FocusRequest entry, int renderVersion)
     {
+        // A second attempt sends it in: the first found it was not there.
+        var sendFocusIn = !(entry.FocusCameBackToThePage && IsMessageBodyFocused);
         var reached = false;
         try
         {
-            MessageBody.Focus();
-            Keyboard.Focus(MessageBody);
+            if (sendFocusIn)
+            {
+                MessageBody.Focus();
+                Keyboard.Focus(MessageBody);
+            }
             await Dispatcher.Yield(DispatcherPriority.Input);
             // Stops quietly if the user moves focus elsewhere while the page arrives.
             var result = await MessageBodyFocus.FocusUntilReadyAsync(Dispatcher, GoesOn,
-                () => { if (GoesOn()) FocusMessageBodyHost(); },   // queued, so a key can come first
+                () =>
+                {
+                    if (sendFocusIn && GoesOn()) FocusMessageBodyHost();   // queued, so a key can come first
+                    sendFocusIn = true;
+                },
                 ExecuteInMessageBodyAsync, RenderToken(renderVersion), "Reading pane");
             reached = result != FocusScriptResult.Stale;   // the page on show was never this one
             await Dispatcher.InvokeAsync(() =>
@@ -878,6 +887,9 @@ public partial class MainWindow : IFocusSurface
     /// <summary>Where the user was when they last left the window. Null until they first do.</summary>
     private PlaceLeft? _left;
 
+    /// <summary>What had focus when it went to nothing. Null while something has it.</summary>
+    private object? _lostFocus;
+
     private enum ActivatedBy { NoClick, ClickInThePage, ClickElsewhere }
 
     /// <summary>What last activated the window. A click on its title bar is none in its content.</summary>
@@ -907,7 +919,9 @@ public partial class MainWindow : IFocusSurface
         var pane = FocusedPane;
         var focused = FocusManager.GetFocusedElement(this);
         // Focus still on its way back, as while it waits outside the page for a dialog, is where the user was. Minimizing
-        // takes focus away before this, and what WPF will give it back to says where it was.
+        // and a dialog opening take focus away before this. What had it then says where it was, and what WPF will give it
+        // back to does not: for a toolbar button, that is what had focus before the toolbar.
+        if (pane == Pane.Nowhere) pane = PaneOf(_lostFocus);
         pane = _focus.ReturningTo ?? (pane == Pane.Nowhere ? _paneBeforeBar ?? PaneOf(focused) : pane);
         _left = new PlaceLeft(pane, focused, ListOnShow?.SelectedItem);
         if (LogService.DebugMode) LogService.Debug($"[FOCUS] Deactivated, left {pane} {FocusInfo()}");

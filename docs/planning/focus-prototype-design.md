@@ -109,6 +109,8 @@ In the main window (step 8):
 - **The selected row can have changed meanwhile.** WPF gives focus back to the old row. The window notes the selection as it is left, and goes to the selected row only when that has changed. A focused row that is not selected is otherwise where the user was, as while they choose several with Ctrl.
 - **A Return that has not finished says where the user was.** `ReturningTo` gives its pane, and leaving the window goes by that before it goes by focus.
 - **A dialog over the message** puts focus on the Date field while it is up. Its Return is asked for as the dialog opens, so a user who leaves meanwhile still comes back to the message. After the tab list it waits a turn, so that a Move to the chosen tab's message goes first (#1515).
+- **Focus that Windows has put back in the page is not sent in again.** An entry that starts as the window becomes active, with focus in the page already, goes only to the page's text (`FocusCameBackToThePage`, #1515). The director sets it from what it sees. The caller used to say so.
+- **A dialog takes focus away before the window hears it has been left,** and so does minimizing. The window notes what had focus when it went to nothing, and that is where the user was. For a toolbar button, WPF's own answer is what had focus before the toolbar.
 
 **Windows opened over the main window** have one way back, `ReturnWhenClosed`, asked for before the window opens:
 

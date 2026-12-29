@@ -87,6 +87,13 @@ public sealed record FocusRequest(
     /// pane already, whose rows may have been made again. Only the window calls it.
     /// </summary>
     public Func<bool>? At { get; init; }
+
+    /// <summary>
+    /// The window became active, and Windows had put focus back in the message's page by the time this entry began. Only
+    /// the page's text is left to go to: sent in again first, a screen reader hears the page arrive twice (#1515). The
+    /// director sets it.
+    /// </summary>
+    public bool FocusCameBackToThePage { get; init; }
 }
 
 /// <summary>

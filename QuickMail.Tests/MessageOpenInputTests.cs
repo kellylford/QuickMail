@@ -31,18 +31,14 @@ public class MessageOpenInputTests
     {
         app.ReadInTabs([], mode);
         var loading = StartASlowOpen(app, app.Messages[1]);
-        OsInput.PressAltKey(OsInput.VK_M);
-        app.WaitUntil(() => app.IsAMenuOpen, () => "setup: Alt+M opened no menu; focus is on " + app.FocusedDescription);
-        app.Settle();
+        OpenAMenu(app, "Alt");
         using var speech = Listen(app);
 
         LetItOpen(app, loading);
-        Assert.True(app.IsAMenuOpen, "the message took focus out of the menu; it is on " + app.FocusedDescription);
+        Assert.True(app.IsMenuBarFocused, "the message took focus out of the menu bar; it is on " + app.FocusedDescription);
         CheckNothingSaid(speech, "the message arriving");
 
-        OsInput.PressKey(OsInput.VK_ESCAPE);
-        app.Settle();
-        OsInput.PressKey(OsInput.VK_ESCAPE);
+        LeaveTheMenus(app);
         app.WaitUntil(() => app.BodyHasFocus && !app.IsOpeningMessageBody, () => "focus is not in the message; it is on " + app.FocusedDescription);
         app.Settle();
         CheckInTheMessage(app);

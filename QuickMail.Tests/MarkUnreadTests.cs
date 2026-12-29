@@ -349,7 +349,8 @@ public class MarkUnreadTests
         // The windows can't be opened here. What each move hands over decides whether it is opening.
         var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
         Assert.Contains("OpenMessageInNewWindow(tab.Summary, onShow: tab.IsOpening ? null : tab.Detail);", source);
-        Assert.Contains("var load = _vm.ShowTabMessageAsync(msgTab);", source);
+        var tabs = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.Focus.cs"));
+        Assert.Contains("var load = _vm.ShowTabMessageAsync(tab);", tabs);
         Assert.Contains("_vm.OpenMessageTab(msg, target.OnShow);", source);
         Assert.Contains("OpenMessageInNewWindow(msg, onShow: target.IsOpenMessage ? _vm.MessageDetail : null);", source);
         // Whether it opens in compose instead is the target's to say, not the folder that is open (#1469).
@@ -359,7 +360,7 @@ public class MarkUnreadTests
         Assert.Contains("winVm.MarkReadOnOpenAction = _vm.MarkOpened;", source);
         // A body that is not the message's own is neither handed to a window nor kept on a tab.
         Assert.Matches(@"if \(onShow != null && MainViewModel\.IsDetailOf\(onShow, summary\)\)\s*\{\s*winVm\.MessageDetail = onShow;", source);
-        Assert.Matches(@"if \(MainViewModel\.IsDetailOf\(detail, msgTab\.Summary\)\)\s*\{\s*msgTab\.Detail   = detail;", source);
+        Assert.Matches(@"if \(MainViewModel\.IsDetailOf\(detail, tab\.Summary\)\)\s*\{\s*tab\.Detail   = detail;", tabs);
     }
 
     // ── What the command acts on ─────────────────────────────────────────────

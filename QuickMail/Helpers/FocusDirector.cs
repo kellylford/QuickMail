@@ -389,6 +389,8 @@ public sealed class FocusDirector
         if (!_surface.IsActive) return;   // another window has become active since
         if (_current?.WaitsFor == FocusWait.Activation) _current = _current with { WaitsFor = FocusWait.None };
         if (_behind?.WaitsFor == FocusWait.Activation) _behind = _behind with { WaitsFor = FocusWait.None };
+        if (!IsEntering && _current is { Target: Pane.Body, WaitsFor: FocusWait.None } && _surface.Where == Pane.Body)
+            _current = _current with { FocusCameBackToThePage = true };
         RunIfReady();
     }
 
@@ -602,7 +604,7 @@ public sealed class FocusDirector
     {
         if (!IsEntering) return;
         _entering = null;
-        _current = _current! with { Attempt = _current.Attempt + 1 };
+        _current = _current! with { Attempt = _current.Attempt + 1, FocusCameBackToThePage = false };
         Log("interrupted", _current);
     }
 
