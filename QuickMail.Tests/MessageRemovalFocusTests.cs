@@ -164,6 +164,25 @@ public class MessageRemovalFocusTests
         Assert.DoesNotContain(moving, f.Vm.Messages);
     }
 
+    /// <summary>
+    /// A place to land, noted for groups that are never made again, pulls the user back at the next sync. So the window
+    /// hears of nothing leaving when nothing has (review of #1233).
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OnlyAMoveThatTookRowsSaysThatMessagesAreLeaving(bool moves)
+    {
+        var f = await Fixture.CreateAsync();
+        f.Vm.SelectedMessage = f.Row("b");
+
+        await f.Vm.MoveSelectedMessagesToFolderAsync([f.Row("b")],
+            moves ? Folder("Archive", SpecialFolderKind.Archive) : Folder("INBOX", SpecialFolderKind.Inbox));
+
+        Assert.Equal(moves ? 1 : 0, f.Window.Told.Count);
+        Assert.Equal(moves ? 1 : 0, f.Window.Moves.Count);
+    }
+
     [Fact]
     public async Task MoveLeavesTheSelectionAlone_WhenItIsNotAmongTheMoved() // #670
     {
