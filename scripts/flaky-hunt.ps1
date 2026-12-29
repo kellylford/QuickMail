@@ -23,7 +23,8 @@
 param(
   # Text, because it is what someone typed. Blank is 10.
   [string] $Iterations,
-  # A `dotnet test --filter` expression. Blank is the whole suite.
+  # A `dotnet test --filter` expression, passed on as it is. Blank is the whole suite. `dotnet test` itself
+  # can't take a double quote in one (it hands the filter to MSBuild, which fails): write %22.
   [string] $Filter,
   [string] $ResultsDir = 'trx',
   [string] $RunScript = (Join-Path $PSScriptRoot 'run-unit-tests.ps1'),
