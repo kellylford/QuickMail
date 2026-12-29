@@ -75,9 +75,7 @@ public class WindowReturnInputTests
              SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
     public void RenameFolderGoesBackToTheFolder() => MouseClickInputTests.Run(app =>
     {
-        app.ListInbox();
-        app.FocusFolder(app.Subfolder);
-        app.Settle();
+        GoToTheSubfolder(app);
         app.StartCommand("folder.rename");
         app.WaitUntil(() => !app.IsMainWindowActive, "Rename Folder did not open");
         app.Settle();
@@ -134,9 +132,7 @@ public class WindowReturnInputTests
              SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
     public void ASlowFolderDeleteLeavesSomeoneWhoHasGoneOnWhereTheyAre() => MouseClickInputTests.Run(app =>
     {
-        app.ListInbox();
-        app.FocusFolder(app.Subfolder);
-        app.Settle();
+        GoToTheSubfolder(app);
         var asked = app.RecordQuestions(answer: true);
         var deleting = app.Mail.HoldFolderDelete = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         OsInput.PressKey(OsInput.VK_DELETE);
@@ -172,6 +168,17 @@ public class WindowReturnInputTests
     }
 
     // ── Steps shared by the tests ───────────────────────────────────────────
+
+    /// <summary>By the arrow key: arriving in the tree from the list goes to the open folder, which is Inbox.</summary>
+    private static void GoToTheSubfolder(AppUnderMouse app)
+    {
+        app.ListInbox();
+        app.FocusFolder(app.Inbox);
+        app.Settle();
+        OsInput.PressKey(OsInput.VK_DOWN);
+        app.WaitUntil(() => app.FocusedTreeItemLabel == "Projects", () => "setup: focus is on " + app.FocusedDescription);
+        app.Settle();
+    }
 
     /// <summary>Goes to another pane of the main window with the window still open, back to the window, and leaves it with Escape.</summary>
     private static void GoElsewhereAndLeave(AppUnderMouse app, char key, string where, Func<bool> isThere)

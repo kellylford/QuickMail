@@ -968,6 +968,9 @@ public partial class MainWindow : IFocusSurface
             _focus.Request(left.Pane, FocusRequestKind.Return, "a click that landed on nothing", FocusWait.Activation);
         _focus.WindowActivated();
         if (_left is { } place) RepairIfNowhere(place.Pane, "nothing has focus in the window that is active again");
+        // A message still to come has the last word, so nothing is entered until then. WPF drops a key pressed with nothing
+        // focused, so the window itself has focus meanwhile.
+        if (Keyboard.FocusedElement is null && IsFocusNowhere) Keyboard.Focus(this);
     }
 
     // ── Windows opened over this one ────────────────────────────────────────

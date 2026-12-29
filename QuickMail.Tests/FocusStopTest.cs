@@ -91,6 +91,7 @@ public class FocusStopTest
         ["MainWindow.xaml.cs MoveFocusOutOfMessageBody"] = (2, "parks focus outside the page while a dialog is open, and asks for the way back"),
         ["MainWindow.xaml.cs ShowInviteResponseMenu"] = (2, "into the menu that has just opened, which the director holds requests for"),
         ["MainWindow.xaml.cs OpenRulesManager"] = (1, "in a message window, which isn't the director's yet"),
+        ["MainWindow.Focus.cs ComeBack"] = (1, "the window itself and no pane, from nothing, so that keys are heard while a message loads"),
         ["MainWindow.Focus.cs NoteMenusAndTheToolbar"] = (1, "clears what the window remembers, and moves nothing"),
     };
 

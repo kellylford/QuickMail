@@ -555,7 +555,7 @@ public class TabCloseInputTests
             app.WaitUntil(() => app.Tabs.Contains("*" + open[2].Subject, StringComparison.Ordinal), () => "the tab did not close; the tabs are " + app.Tabs);
             app.Settle();
             if (to == "another window") app.TypeInAnotherWindow();
-            else if (to == "the tab strip") OsInput.PressKeyWith(OsInput.VK_T, ctrl: true, shift: true);
+            else if (to == "the tab strip") app.StartCommand("view.focusTabs");   // with a message selected, its key is Create Rule's
             else OsInput.PressCtrlKey('2');
             app.WaitUntil(() => app.IsIn(to), () => "setup: focus is on " + app.FocusedDescription);
             app.Settle();

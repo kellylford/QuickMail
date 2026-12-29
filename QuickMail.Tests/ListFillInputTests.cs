@@ -116,7 +116,10 @@ public class ListFillInputTests
         if (conversations)
         {
             app.ShowConversations();
+            app.Settle();   // the new groups select a row of their own
             app.FocusConversation(1);
+            app.Settle();
+            Assert.True(app.FocusedConversationIndex == 1, "setup: focus is on " + app.FocusedDescription);
         }
         else
         {
