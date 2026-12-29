@@ -7408,11 +7408,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 {
                     mayTake = mayTakeFocus();
                     if (mayTake || open is null) return;
-                    if (_tabList is not null || (IsActive && IsMenuOrToolbarFocused())) _focus.Cancel(open);
-                    // The user is in another pane, so nothing may move focus, and that includes a return to where they
-                    // were before the tab list. Asked for from another window, as Move to Main Window does, it waits for
-                    // this one to be active.
-                    else if (IsActive) _focus.UserMoved();
+                    // Asked for from another window, as Move to Main Window does, it waits for this one to be active.
+                    if (!IsActive && _tabList is null) return;
+                    // The user is in another pane, so nothing asked for before may move focus, and that includes a return
+                    // to where they were before the tab list. When this request has gone, they have asked for something
+                    // since, such as the message with Ctrl+4, and that stands.
+                    if (_tabList is null && !IsMenuOrToolbarFocused() && _focus.IsStillWanted(open)) _focus.UserMoved();
+                    else _focus.Cancel(open);
                 }, afterReady: () =>
                 {
                     if (version != _tabChangedVersion) return;
