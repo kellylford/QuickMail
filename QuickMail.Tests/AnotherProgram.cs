@@ -11,7 +11,8 @@ namespace QuickMail.Tests;
 /// </summary>
 internal sealed class AnotherProgram : IDisposable
 {
-    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
+    // The first PowerShell on a CI machine once showed no window in 30 seconds.
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(120);
 
     private readonly string _title = "QuickMail test program " + Guid.NewGuid().ToString("N");
     private readonly Process _process;
@@ -38,7 +39,9 @@ internal sealed class AnotherProgram : IDisposable
         while ((window = FindWindow(null, _title)) == IntPtr.Zero)
         {
             Assert.False(_process.HasExited, "the other program ended by itself.");
-            Assert.True(waited.Elapsed < Patience, "the other program showed no window.");
+            // The processor time tells a slow start from one that is stuck.
+            if (waited.Elapsed >= Patience)
+                Assert.Fail($"the other program showed no window; it has used {_process.TotalProcessorTime.TotalSeconds:F1}s of processor time.");
             Thread.Sleep(50);
         }
         while (RealMouse.ForegroundWindow != window)

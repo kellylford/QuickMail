@@ -129,7 +129,9 @@ public class MessageBodyFocusTests
         var finish = body.IndexOf("if (GoesOn() && MessageOpenFocusPolicy.ShouldFinish(result, MessageBodyHoldsFocus)) FocusMessageBodyHost();", StringComparison.Ordinal);
         Assert.True(finish >= 0 && finish < last, "The last step is not gated.");
         Assert.Contains("MessageBodyFocus.FocusUntilReadyAsync(Dispatcher, GoesOn,", body);
-        Assert.Contains("if (GoesOn()) FocusMessageBodyHost();", body);
+        // Focus that came back with the window is not sent in again (#1515), except by a second attempt.
+        Assert.Contains("var sendFocusIn = !(entry.FocusCameBackToThePage && IsMessageBodyFocused);", body);
+        Assert.Contains("if (sendFocusIn && GoesOn()) FocusMessageBodyHost();", body);
 
         var goesOn = body[body.IndexOf("bool GoesOn() =>", StringComparison.Ordinal)..];
         foreach (var condition in new[]
