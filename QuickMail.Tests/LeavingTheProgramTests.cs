@@ -43,9 +43,44 @@ public class LeavingTheProgramTests
         });
     }
 
+    /// <summary>
+    /// The user can come back to a message window, which the main window can't tell by its own events. What it holds until
+    /// then would not be said.
+    /// </summary>
+    [StaFact]
+    public void TheApplicationSaysWhenTheUserIsBackInAnyWindow()
+    {
+        WpfTestHost.EnsureStyles("AccessibleStyles", "ThemedControls");
+        Application.Current.Dispatcher.Invoke(() =>
+        {
+            var window = BuildMainWindow();
+            bool IsAway() => (bool)typeof(MainWindow)
+                .GetField("_isInAnotherProgram", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+            try
+            {
+                TheUserLeavesQuickMail();
+                Assert.True(IsAway());
+
+                TheUserIsBack();
+                Assert.False(IsAway());
+
+                TheUserLeavesQuickMail();
+            }
+            finally { window.Close(); }
+
+            TheUserIsBack();
+            Assert.True(IsAway(), "the closed window still listens to the application.");
+        });
+    }
+
     /// <summary>What the application does when its own hidden window is told that another program is active.</summary>
-    private static void TheUserLeavesQuickMail() =>
-        typeof(Application).GetMethod("OnDeactivated", BindingFlags.Instance | BindingFlags.NonPublic)!
+    private static void TheUserLeavesQuickMail() => Raise("OnDeactivated");
+
+    /// <summary>The same, when one of QuickMail's windows is active again.</summary>
+    private static void TheUserIsBack() => Raise("OnActivated");
+
+    private static void Raise(string method) =>
+        typeof(Application).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!
             .Invoke(Application.Current, [EventArgs.Empty]);
 
     private static MainWindow BuildMainWindow()

@@ -156,7 +156,7 @@ Every way out of a render must then report one of these:
 | Navigation completed, or the 4-second limit passed | `RenderReady(version)` |
 | A newer render took over (MW:5114, 5130) | Nothing more. The newer one's `RenderStarted` covers it, and it has to be called |
 | The browser could not start, or not within 30 seconds, or building or navigating threw | `RenderFailed(version)` |
-| The browser ended while a message was on show | `RenderFailed` for the page on show |
+| The browser, or the page's process, ended while a message was on show | `PageLost` for the page on show, after the message is unavailable |
 | The message closed (`CloseReadingPane`, MW:5544) | `PageClosed()`, after the message is unavailable and before asking for the list. The window always asks for the list next, on the right row: the director doesn't do it |
 | No render started: the load failed | `Cancel(the open's request)`, even if the user has moved on since. Something else may be waiting for the same message |
 
@@ -164,12 +164,14 @@ In the main window every render goes through one method, `RenderMessageAsync`, w
 
 - **The load starts before the request is made.** It closes the message on show at once, and `PageClosed` would end a request made just before it.
 - **A tab dropped while its message was loading** needs its own `PageClosed`: no message was open, so nothing changes to tell by.
-- **After a tab's message is shown, ask for a Repair.** It covers the list, so it can have taken the place focus was in after the user moved on.
+- **An arrow key in the list doesn't stop a load.** Like F6 and Ctrl+2, it only ends the open's claim on focus. In the reading pane the message opens, focus and the selection stay on the user's row, and commands there act on that row. Escape drops the load. So does the message leaving the list, and a second message opened takes over.
+- **After a tab's message is shown, ask for a Repair.** It covers the list, so it can have taken the place focus was in after the user moved on. When they moved to another row, commands act on that row until the page has come, because it is the last thing they heard.
 - **A new page ends a Return into the old one** through `RenderStarted` and `PageClosed`. `NavigationStarting` no longer does.
 - **Waiting for the browser is part of the render.** `RenderStarted` comes before the wait, so Ctrl+4 waits for the message too. After a start that failed, Ctrl+4 or opening a message tries again.
 - **F6 passes by a message that is on its way** or could not be shown. Waiting for it, F6 left focus where it was, and every press after it came to the message again.
 - **The browser has 30 seconds to start.** That is a limit on failure: nothing waits it out when the browser starts. One that is only late is used by the next open or Ctrl+4.
-- **A browser that ends takes its control with it.** The window puts a new control in its place, and the next open or Ctrl+4 starts a browser in that. With a message on show, focus that was in it goes to a stand-in, and the user is told.
+- **A browser that ends takes its control with it.** The window puts a new control in its place, and the next open or Ctrl+4 starts a browser in that. With a message on show, focus that was in it goes to that message's header fields, where a command still acts on it, and not to the list, whose selected row can be another message. The user is told, or told when they are back if they are in another program. The same is done when only the page's process ends. The window watches for both as soon as the browser is connected, so one that ends during the rest of the setup is replaced too.
+- **A page that stops answering is left as it is.** WebView2 reports it as `RenderProcessUnresponsive`. It is not an exit, and the page can start again by itself.
 - **An entry whose page never came has not landed.** It stays where it is, and is made again when the page is ready.
 - **Focus on something hidden is nowhere.** WPF leaves it on a covered row for a moment, and a Repair made then found it "in the list".
 - **The tab list is a window, but not a way out of this one.** A message chosen in it can still be loading when it closes, so its opening does not drop a pending Move. No other window of QuickMail's does either.
@@ -274,7 +276,8 @@ The announcement system doesn't change. The prototype must say less than build 5
 | "No message is open." (Ctrl+4) | Result | The same |
 | Main window load failure (VM:7015): existing text, Status becomes Result | Result | Why nothing opened, with Status turned off |
 | Message window load failure (MsgW:611): new. Focus goes to Subject | Result | That the window is empty because of an error |
-| "The message can't be shown. QuickMail could not start its browser.": new. Also when the browser ends with a message on show | Result | Why the message has no text. Until now it was blank |
+| "The message can't be shown. QuickMail could not start its browser.": new | Result | Why the message has no text. Until now it was blank |
+| "The message view stopped working. Press Ctrl+4 to show the message again.": new. The browser or the page was running and ended with a message on show. Like the one above, it waits until the user is back from another program | Result | Why the message has gone, and what to do |
 | A load that timed out: the failure text above, where nothing was said | Result | Why nothing opened |
 
 **Removed:**

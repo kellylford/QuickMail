@@ -30,6 +30,8 @@ public sealed class FocusDirector
 {
     /// <summary>Where focus goes instead, when the place asked for has gone and it would be left nowhere (rules 2 and 3).</summary>
     private static readonly Pane[] StandIns = [Pane.List, Pane.Body, Pane.Header, Pane.Toolbar];
+    /// <summary>The same for the message, when it is open and has lost its page.</summary>
+    private static readonly Pane[] StandInsForALostPage = [Pane.Header, Pane.List, Pane.Toolbar];
 
     private readonly string _name;
     private readonly IFocusSurface _surface;
@@ -57,6 +59,8 @@ public sealed class FocusDirector
     private int? _opening;
     /// <summary>The page on show took the place of one that had focus, and has not been entered yet.</summary>
     private bool _pageReplaced;
+    /// <summary>The open message has lost its page (<see cref="PageLost"/>), and no other has started since.</summary>
+    private bool _pageLost;
 
     /// <summary>The last entry that landed, until anything else happens.</summary>
     private (Pane Asked, Pane Went)? _landed;
@@ -185,6 +189,7 @@ public sealed class FocusDirector
     {
         _page = new Page(renderVersion, sameMessage && _page is { } latest ? latest.Message : renderVersion);
         _pageReplaced = false;
+        _pageLost = false;
         _landed = null;
         if (!sameMessage) _opening = null;
         // An open whose page is rendered again before it is ready waits for the new one.
@@ -218,11 +223,19 @@ public sealed class FocusDirector
         _page = _pageShown;   // what was on show before it still is
         if (_entering == Pane.Body) EntryFailed(_current!);
         else if (_current?.RenderVersion == renderVersion) End(FocusOutcome.Cancelled);
-        RunOrRepair("a page did not load");
+        RunOrRepair("a page did not load", _pageLost ? Pane.Body : Pane.List);
     }
 
-    /// <summary>The page of the open message has gone, with the process that showed it.</summary>
-    public void PageLost(int renderVersion) => RenderFailed(renderVersion);
+    /// <summary>
+    /// The page of the open message has gone, with the process that showed it. Called once the message can't take focus.
+    /// Focus that was in it, or comes back to it, goes to its header: a command there acts on the same message, and the
+    /// list's selected row can be another one.
+    /// </summary>
+    public void PageLost(int renderVersion)
+    {
+        _pageLost = true;
+        RenderFailed(renderVersion);
+    }
 
     /// <summary>
     /// The message has closed, with its page or before it had one. Called once the message is no longer available, and
@@ -233,6 +246,7 @@ public sealed class FocusDirector
         _page = _pageShown = _pageEntered = null;
         _opening = null;
         _pageReplaced = false;
+        _pageLost = false;
         if (_entering == Pane.Body || _current is { Kind: FocusRequestKind.Move, Target: Pane.Body }
                                    || _current is { WaitsFor: FocusWait.Render })
             End(FocusOutcome.Cancelled);
@@ -468,10 +482,10 @@ public sealed class FocusDirector
         }
     }
 
-    private void RunOrRepair(string reason)
+    private void RunOrRepair(string reason, Pane target = Pane.List)
     {
         RunIfReady();
-        if (_current is null && _surface.Where == Pane.Nowhere) Request(Pane.List, FocusRequestKind.Repair, reason);
+        if (_current is null && _surface.Where == Pane.Nowhere) Request(target, FocusRequestKind.Repair, reason);
     }
 
     /// <summary>
@@ -489,8 +503,8 @@ public sealed class FocusDirector
                                    && _page == _pageEntered,
     };
 
-    private static IEnumerable<Pane> PanesFor(FocusRequest request) =>
-        StandIns.Where(p => p != request.Target).Prepend(request.Target);
+    private IEnumerable<Pane> PanesFor(FocusRequest request) =>
+        (_pageLost && request.Target == Pane.Body ? StandInsForALostPage : StandIns).Where(p => p != request.Target).Prepend(request.Target);
 
     /// <summary>Enters the first of <paramref name="panes"/> that takes focus, or that may yet.</summary>
     private void EnterFirstOf(FocusRequest request, IEnumerable<Pane> panes)
