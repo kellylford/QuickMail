@@ -109,8 +109,7 @@ public static class MessageBodyFocus
     /// </summary>
     public const string ReturnScript =
         "(()=>{" +
-        "const done=()=>{const e=window.__qmEntry;window.__qmEntry=null;" +
-        "if(e)window.chrome.webview.postMessage('" + ReturnedPrefix + "'+e);};" +
+        ReturnDone +
         "const b=document.body,a=document.activeElement;" +
         "const step=a&&a!==b&&a.__qmStep===1;" +
         "if(b&&b.__qmReturning)return;" +
@@ -121,17 +120,42 @@ public static class MessageBodyFocus
         "setTimeout(()=>{b.__qmReturning=0;if(document.activeElement===first)b.focus({preventScroll:true});done();},50);" +
         "})()";
 
+    /// <summary>
+    /// TRIAL: another <see cref="ReturnScript"/>, to compare in one build. As focus comes back to a page whose focus is on
+    /// its body, or on text <see cref="FocusScript"/> made focusable as a step on the way there, it is taken off and not
+    /// put back, and the body is no longer focusable. A link or other element keeps focus, as in ReturnScript.
+    /// </summary>
+    internal const string DropReturnScript =
+        "(()=>{" +
+        ReturnDone +
+        "const b=document.body,a=document.activeElement;" +
+        "if(b&&(!a||a===b||a.__qmStep===1)){if(a)a.blur();b.removeAttribute('tabindex');}" +
+        "done();" +
+        "})()";
+
+    /// <summary>TRIAL: "drop" picks <see cref="DropReturnScript"/>; anything else is the usual script.</summary>
+    internal const string ReturnScriptVariable = "QUICKMAIL_RETURN_SCRIPT";
+
+    private static readonly string ReturnScriptInUse =
+        Environment.GetEnvironmentVariable(ReturnScriptVariable) == "drop" ? DropReturnScript : ReturnScript;
+
     /// <summary>What the page posts when a return has finished, before the entry.</summary>
     private const string ReturnedPrefix = "returned:";
+
+    private const string ReturnDone =
+        "const done=()=>{const e=window.__qmEntry;window.__qmEntry=null;" +
+        "if(e)window.chrome.webview.postMessage('" + ReturnedPrefix + "'+e);};";
 
     /// <summary>Names one entry of a request: the same request can be entered again after an interruption (#1555).</summary>
     internal static string EntryToken(int id, int attempt) => FormattableString.Invariant($"{id}.{attempt}");
 
     /// <summary><see cref="ReturnScript"/>, which posts <paramref name="entry"/> when it is done. The script's own result
     /// comes back before its last step has run.</summary>
-    internal static string ReturnScriptFor(string? entry) =>
-        entry is null ? ReturnScript
-            : "window.__qmEntry=" + System.Text.Json.JsonSerializer.Serialize(entry) + ";" + ReturnScript;
+    internal static string ReturnScriptFor(string? entry) => ReturnScriptFor(entry, ReturnScriptInUse);
+
+    internal static string ReturnScriptFor(string? entry, string script) =>
+        entry is null ? script
+            : "window.__qmEntry=" + System.Text.Json.JsonSerializer.Serialize(entry) + ";" + script;
 
     /// <summary>Reads the entry from what the page posted when a return finished.</summary>
     internal static bool TryReadReturned(string? message, out string entry)

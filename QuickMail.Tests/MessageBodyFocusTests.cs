@@ -410,6 +410,33 @@ public class MessageBodyFocusTests
         Assert.Equal("\"BODY\"", active);
     }
 
+    /// <summary>TRIAL: the drop script takes focus off the body, or off the first text the open script left it on, keeps it
+    /// on a link, and posts its entry each time.</summary>
+    [StaTheory]
+    [InlineData("document.body.focus()", "BODY", false)]
+    [InlineData(MessageBodyFocus.FocusScript, "BODY", false)]
+    [InlineData("document.querySelector('a').focus()", "A", true)]
+    public void DropReturnScriptLeavesOnlyALinkFocused(string first, string tag, bool bodyStillFocusable)
+    {
+        var posted = new System.Collections.Generic.List<string>();
+        string? active = null, focusable = null;
+
+        WithWebView2("<body tabindex='0'><p>First.</p><p>Second. <a href='https://example.com/'>Link</a></p></body>", async core =>
+        {
+            core.WebMessageReceived += (_, e) => posted.Add(e.TryGetWebMessageAsString());
+            await core.ExecuteScriptAsync(first);
+            await core.ExecuteScriptAsync(MessageBodyFocus.ReturnScriptFor("7.1", MessageBodyFocus.DropReturnScript));
+            await core.ExecuteScriptAsync(MessageBodyFocus.ReturnScriptFor("7.2", MessageBodyFocus.DropReturnScript));
+            await Task.Delay(300);
+            active = await core.ExecuteScriptAsync("document.activeElement.tagName");
+            focusable = await core.ExecuteScriptAsync("document.body.hasAttribute('tabindex')");
+        });
+
+        Assert.Equal(new[] { "returned:7.1", "returned:7.2" }, posted);
+        Assert.Equal($"\"{tag}\"", active);
+        Assert.Equal(bodyStillFocusable ? "true" : "false", focusable);
+    }
+
     /// <summary>A link that has focus keeps it, with nothing reported in between, so Tab goes on from it.</summary>
     [StaFact]
     public void ReturnScriptLeavesALinkAlone()
