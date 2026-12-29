@@ -22,7 +22,8 @@ namespace QuickMail.Helpers;
 /// <item>N: the page is given the keyboard, then the same message is loaded again, and the usual entry runs when that
 /// load is complete. No delay.</item>
 /// </list>
-/// Every one stops when a key or the mouse has been used since the page was given the keyboard.
+/// A and N stop when a key or the mouse has been used while they waited. P does not: a key that goes to another pane
+/// ends the entry itself, as it does without this, and any other key leaves the usual entry to finish.
 /// </summary>
 internal static class FirstOpenPrototype
 {

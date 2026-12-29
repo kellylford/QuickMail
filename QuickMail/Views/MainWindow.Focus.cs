@@ -220,7 +220,7 @@ public partial class MainWindow : IFocusSurface
             // Prototype for #1481; see FirstOpenPrototype.
             var first = GoesOn() && FirstOpenPrototype.TakeFirst(MessageBody.CoreWebView2);
             var untouched = true;
-            if (first && FirstOpenPrototype.EntersInTwoParts) untouched = await FirstOpenPrototype.WaitAsync(MessageBody.CoreWebView2);
+            if (first && FirstOpenPrototype.EntersInTwoParts) await FirstOpenPrototype.WaitAsync(MessageBody.CoreWebView2);
             if (first && FirstOpenPrototype.LoadsAgain) untouched = await FirstOpenPrototype.LoadAgainAsync(MessageBody.CoreWebView2);
             if (!untouched) { reached = true; return; }
             // Stops quietly if the user moves focus elsewhere while the page arrives.

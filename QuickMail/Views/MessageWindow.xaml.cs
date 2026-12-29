@@ -876,7 +876,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             // Prototype for #1481; see FirstOpenPrototype.
             bool GoesOn() => IsActive && version == _renderVersion && MessageBodyHoldsFocus;
             var first = GoesOn() && FirstOpenPrototype.TakeFirst(MessageBody.CoreWebView2);
-            if (first && FirstOpenPrototype.EntersInTwoParts && !await FirstOpenPrototype.WaitAsync(MessageBody.CoreWebView2)) return;
+            if (first && FirstOpenPrototype.EntersInTwoParts) await FirstOpenPrototype.WaitAsync(MessageBody.CoreWebView2);
             if (first && FirstOpenPrototype.LoadsAgain && !await FirstOpenPrototype.LoadAgainAsync(MessageBody.CoreWebView2)) return;
 
             // Stops quietly if the user moves focus elsewhere while the page arrives.
