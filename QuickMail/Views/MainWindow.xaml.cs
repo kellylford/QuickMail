@@ -2602,25 +2602,34 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (e.OriginalSource is TextBoxBase { IsReadOnly: false } && TextBoxKeys.Uses(key, modifiers)) return;
 
         // ── Registry-based action commands ───────────────────────────────────────
-        var cmd = _registry.FindByGesture(key, modifiers);
-        if (cmd != null)
+        var place = ReferenceEquals(e.OriginalSource, MessageBody) ? FocusPlace.MessageBody : PlaceNow();
+        // Which command it is, whether it is available and what it acts on are all answered from the same place.
+        _origin.Run(place, () =>
         {
-            var place = ReferenceEquals(e.OriginalSource, MessageBody) ? FocusPlace.MessageBody : PlaceNow();
-            // Whether the command is available and what it acts on are both answered from the same place.
-            _origin.Run(place, () =>
-            {
-                var available = cmd.IsAvailable?.Invoke() ?? true;
-                LogService.Debug($"OnWindowKeyDown registry: id='{cmd.Id}' key={key} mod={modifiers} focused={Keyboard.FocusedElement?.GetType().Name} isAvailable={available}");
-                if (!available) return;
-                // A key from the message body arrives inside WebView2's AcceleratorKeyPressed callback. It
-                // runs after that returns: see MessageWindow.DispatchRegistryGesture.
-                if (ReferenceEquals(e.OriginalSource, MessageBody))
-                    RelayCommandFromBody(() => { if (cmd.IsAvailable?.Invoke() ?? true) cmd.Execute(); });
-                else cmd.Execute();
-                e.Handled = true;
-            });
-        }
+            if (CommandForKey(key, modifiers) is not { } cmd) return;
+            var available = cmd.IsAvailable?.Invoke() ?? true;
+            LogService.Debug($"OnWindowKeyDown registry: id='{cmd.Id}' key={key} mod={modifiers} focused={Keyboard.FocusedElement?.GetType().Name} isAvailable={available}");
+            if (!available) return;
+            // A key from the message body arrives inside WebView2's AcceleratorKeyPressed callback. It
+            // runs after that returns: see MessageWindow.DispatchRegistryGesture.
+            if (ReferenceEquals(e.OriginalSource, MessageBody))
+                RelayCommandFromBody(() => { if (cmd.IsAvailable?.Invoke() ?? true) cmd.Execute(); });
+            else cmd.Execute();
+            e.Handled = true;
+        });
     }
+
+    /// <summary>
+    /// The command a key runs. Ctrl+F4, Windows' Close Document key, closes what Ctrl+W closes. It is a second
+    /// key for those commands, so the palette and Settings have one entry for each, and a command the user gives
+    /// Ctrl+F4 comes first.
+    /// </summary>
+    private CommandDefinition? CommandForKey(Key key, ModifierKeys modifiers) =>
+        _registry.FindByGesture(key, modifiers)
+        ?? (MessageWindow.IsCloseDocumentGesture(key, modifiers)
+            ? new[] { "tabs.close", "mail.closeMessage" }.Select(_registry.FindById)
+                .FirstOrDefault(command => command?.IsAvailable?.Invoke() == true)
+            : null);
 
     /// <param name="from">Where the user was, when that isn't where focus is now: chosen from a menu.</param>
     private void OpenCommandPalette(FocusPlace? from = null)
@@ -4441,6 +4450,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 // Not with Shift held: this branch runs before Ctrl+Shift+W's, and with Caps Lock on that key
                 // arrives as a lowercase w, so it closed the message instead of watching the conversation.
                 +"else if(e.ctrlKey&&!e.shiftKey&&(e.key==='w'||e.key==='W')){window.chrome.webview.postMessage('ctrl-w');e.preventDefault();}"
+                +"else if(e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.key==='F4'){window.chrome.webview.postMessage('ctrl-f4');e.preventDefault();}"
                 // Watching a thread while reading it is the most natural moment to do so, and focus
                 // is inside this WebView2 then. Either case is accepted: Caps Lock makes it lowercase with Shift held.
                 +"else if(e.ctrlKey&&e.shiftKey&&(e.key==='w'||e.key==='W')){window.chrome.webview.postMessage('ctrl-shift-w');e.preventDefault();}"
@@ -4502,6 +4512,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     Dispatcher.InvokeAsync(FocusAttachmentList, DispatcherPriority.Input);
                 else if (msg == "ctrl-w")
                     RelayCommandFromBody(() => _registry.FindByGesture(Key.W, ModifierKeys.Control)?.Execute());
+                else if (msg == "ctrl-f4")
+                    RelayCommandFromBody(() => CommandForKey(Key.F4, ModifierKeys.Control)?.Execute());
                 else if (msg == "ctrl-shift-w")
                     RelayCommandFromBody(
                         () => _registry.FindByGesture(Key.W, ModifierKeys.Control | ModifierKeys.Shift)?.Execute());

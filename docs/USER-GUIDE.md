@@ -1418,7 +1418,7 @@ Set **Settings → Windowing → Message Open Mode** to **Tab** and each message
 | Shortcut | Action |
 |----------|--------|
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
-| `Ctrl+W` | Close the tab. In reading-pane mode, close the message you are reading; if you opened it from the list, a tab behind it stays open |
+| `Ctrl+W` or `Ctrl+F4` | Close the tab. In reading-pane mode, close the message you are reading; if you opened it from the list, a tab behind it stays open |
 | `F6` / `Shift+F6` | Next / previous pane. The tab strip is one of them while it is showing |
 | ``Ctrl+Shift+` `` | Tab list: **Up** and **Down** to choose, **Enter** to go there, **Escape** to leave it |
 
@@ -3309,7 +3309,7 @@ Every announcement is optional and controlled by the settings above. No custom s
 |----------|--------|
 | `Ctrl+Tab` | Next tab |
 | `Ctrl+Shift+Tab` | Previous tab |
-| `Ctrl+W` | Close tab |
+| `Ctrl+W` or `Ctrl+F4` | Close tab |
 | `Ctrl+Shift+`` ` | Tab list |
 
 ### Compose Window

@@ -193,6 +193,10 @@ and they do not all exclude each other today:
   Reading Pane mode with a tab opened by Open in New Tab both are available, and Close Tab wins. A
   message opened from the list in place of the tab's makes that tab inactive, so Ctrl+W then closes the
   message and leaves the tab open. On the tab strip, Ctrl+W closes the tab the user is on.
+- Ctrl+F4, Windows' Close Document key, runs whichever of those two commands is available, from the
+  message body too (relayed as `ctrl-f4`). It is a second key for them, hardcoded in
+  `MainWindow.CommandForKey` after the registry lookup, so the palette and Settings have one entry for
+  each, and a command given Ctrl+F4 in Settings comes first.
 
 Alt+Up and Alt+Down appear twice above on purpose. `mail.previousUnread` / `mail.nextUnread` are
 scoped to the message area and `account.moveUp` / `account.moveDown` to the Accounts list and the

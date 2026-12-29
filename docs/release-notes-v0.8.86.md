@@ -5,6 +5,8 @@
 - Manage Views, Group Manager, Manage Flags, Pick Flag, Connection Diagnostics, the tab list and the sound gallery open with an item in their list already selected, usually the first. So does the Groups tab of the Address Book. (#1470)
 - In Group Manager, Enter in the New group name box creates a group. It renames the selected group only after you press F2 or choose Rename. Rename with nothing typed puts the group's name in the box for you to edit, and Escape cancels the edit. (#1470)
 - On the tab strip, the message about Ctrl+Tab and Ctrl+W is spoken when you arrive, and not again at every arrow key. (#1489)
+- Ctrl+F4, the Windows key for closing a document, closes a message's tab in the main window, or the message in the reading pane, as Ctrl+W does. It works from the message body too. If you have given Ctrl+F4 to another command, it runs that command. (#1555)
+- **Go** in Go To Date puts you in the calendar's list on that date. Escape leaves you where you opened it from. (#1555)
 - **Help → About QuickMail** now lists everyone who has contributed to QuickMail, under a Contributors heading. (#1543)
 
 ## Fixed

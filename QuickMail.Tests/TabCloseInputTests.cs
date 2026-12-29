@@ -37,6 +37,72 @@ public class TabCloseInputTests
         });
     }
 
+    /// <summary>Ctrl+F4 closes what Ctrl+W does: the tab being read, or the message in the reading pane.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(MessageOpenMode.Tab)]
+    [InlineData(MessageOpenMode.ReadingPane)]
+    public void CtrlF4ClosesTheTabBeingRead(MessageOpenMode mode)
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            var open = OpenThree(app, mode, 1);
+            var rendered = app.BodiesRendered;
+
+            OsInput.PressCtrlKey(OsInput.VK_F4);
+
+            app.WaitForABody(rendered);
+            CheckReading(app, open[2]);
+            Assert.False(app.HasTabOf(open[1]), "Ctrl+F4 left the tab open.");
+            Assert.True(app.HasTabOf(open[0]), "Ctrl+F4 closed another tab.");
+        });
+    }
+
+    /// <summary>A command the user gives Ctrl+F4 comes first, in the page as well.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void ACommandGivenCtrlF4RunsInsteadOfClosingTheTab()
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            var open = OpenThree(app, MessageOpenMode.Tab, 1);
+            app.GiveACommandTheKey(System.Windows.Input.Key.F4, System.Windows.Input.ModifierKeys.Control);
+
+            OsInput.PressCtrlKey(OsInput.VK_F4);
+
+            app.WaitUntil(() => app.TimesTheCommandRan > 0, "Ctrl+F4 did not run the command it was given");
+            app.Settle();
+            Assert.Equal(1, app.TimesTheCommandRan);
+            Assert.True(app.HasTabOf(open[1]), "Ctrl+F4 closed the tab as well.");
+        });
+    }
+
+    /// <summary>In the reading pane it closes the message, and from the list too, where the page has no part in it.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CtrlF4ClosesTheMessageBeingReadAndLeavesTheTabBehindIt(bool fromThePage)
+    {
+        MouseClickInputTests.Run(app =>
+        {
+            app.OpenInTabs(MessageOpenMode.ReadingPane, app.Messages[1]);
+            app.OpenMessageWithItsBody(app.Messages[3]);
+            if (fromThePage) app.ClickInTheMessageBody();
+            else OsInput.PressCtrlKey(OsInput.VK_3);
+            app.Settle();
+            Assert.Equal(fromThePage, app.BodyHasFocus);
+
+            OsInput.PressCtrlKey(OsInput.VK_F4);
+
+            app.WaitUntil(() => !app.IsMessageOpen, "Ctrl+F4 did not close the message");
+            app.WaitUntil(() => app.FocusedMessage == app.Messages[3],
+                          () => "focus is not on the closed message's row; it is on " + app.FocusedDescription);
+            Assert.True(app.HasTabOf(app.Messages[1]), "the tab behind the message closed.");
+            CheckDownMoves(app);
+        });
+    }
+
     [StaTheory(Skip = InputTests.SkipReason,
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
     [InlineData(MessageOpenMode.Tab, 0, 1)]
