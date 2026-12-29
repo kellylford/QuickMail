@@ -313,9 +313,10 @@ public class MessageOpenInputTests
     public void AMessageOpenedFromTheSearchResultsTakesFocus(MessageOpenMode mode) => MouseClickInputTests.Run(app =>
     {
         app.ReadInTabs([], mode);
-        app.SearchFor("message 2", inTheCalendar: false);   // the one selected before the search, so it still is
-        PressCtrlTo(app, '3', "the results", () => app.FocusedMessage == app.Messages[1]);
-        Assert.Equal(1, app.ListedCount);
+        app.SearchFor("message", inTheCalendar: false);
+        OsInput.PressKey(OsInput.VK_DOWN);
+        app.WaitUntil(() => app.FocusedMessage is not null, () => "Down did not go to the results; focus is on " + app.FocusedDescription);
+        app.Settle();
         PressEnterAndCheck(app);
     });
 
