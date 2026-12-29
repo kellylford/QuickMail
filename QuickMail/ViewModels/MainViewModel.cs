@@ -237,6 +237,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private int _messageLoadVersion;
     private bool _isLoadingTab;   // the latest of those loads is a tab's, and is not done
 
+    /// <summary>Tells one load of a message from another, even of the same message.</summary>
+    internal int MessageLoadVersion => _messageLoadVersion;
+
+    /// <summary>The latest message asked for has not loaded yet.</summary>
+    internal bool IsLoadingMessage { get; private set; }
+
     private bool _announceFlagStatus;
 
     // Spoken field layouts for list rows. Optional so the stub-service test constructors and
@@ -6863,7 +6869,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     private void DropTabLoad()
     {
-        if (!_isLoadingTab) return;
+        if (_isLoadingTab) DropMessageLoad();
+    }
+
+    /// <summary>Drops the message that is loading, if any: it does not open.</summary>
+    internal void DropMessageLoad()
+    {
+        if (!IsLoadingMessage) return;
+        IsLoadingMessage = false;
         _isLoadingTab = false;
         Interlocked.Increment(ref _messageLoadVersion);
         _messageLoadCts?.Cancel();
@@ -6873,6 +6886,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     private const string LoadingMessageStatus = "Loading message…";
+    internal const string MessageLoadedStatus = "Message loaded.";
 
     private async Task LoadMessageAsync(MailMessageSummary summary, MessageTabViewModel? tab)
     {
@@ -6894,14 +6908,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         var loadVersion = Interlocked.Increment(ref _messageLoadVersion);
         _isLoadingTab = tab != null;
+        IsLoadingMessage = true;
         SelectedMessage = summary;
         MessageDetail   = null;
         IsMessageOpen   = false;
         StatusText = LoadingMessageStatus;
         IsBusy = true;
+        CancellationToken token = default;
         try
         {
-            ReplaceCts(ref _messageLoadCts, out var token);
+            ReplaceCts(ref _messageLoadCts, out token);
 
             MailMessageDetail detail;
             if (tab?.Detail is { } inTab && IsDetailOf(inTab, summary))
@@ -6984,13 +7000,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 }
             }
 
-            // Not spoken: focus is about to go into the message, which a screen reader reads.
-            SetStatusSilently("Message loaded.");
+            // The window says it when focus does not go into the message, which a screen reader otherwise reads.
+            SetStatusSilently(MessageLoadedStatus);
 
             if (!OnlineMode)
                 StartPrefetchAroundOpen(summary);
         }
-        catch (OperationCanceledException)
+        // A server that took too long throws the same exception. That is a failure, below.
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             if (loadVersion == _messageLoadVersion)
                 StatusText = "Message load cancelled.";
@@ -7013,12 +7030,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (loadVersion == _messageLoadVersion)
             {
                 _isLoadingTab = false;
+                IsLoadingMessage = false;
                 IsBusy = false;
             }
         }
     }
 
-    // ── Prefetch ─────────────────────────────────────────────────────────────────
+    // ── Prefetch─────────────────────────────────────────────────────────────────
     // Eagerly cache message bodies for nearby/top messages so subsequent opens are
     // instant. Uses background IMAP leases (cannot starve foreground opens) and does
     // not set the Seen flag on the server.
@@ -14107,27 +14125,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (CalendarVm == null) return;
         await SelectFolderCommand.ExecuteAsync(CalendarFolder);
-    }
-
-    /// <summary>
-    /// Opens the source invite message for a calendar event. Constructs a minimal
-    /// <see cref="MailMessageSummary"/> stub and routes through <see cref="SelectMessageCommand"/>
-    /// so the user's MessageOpenMode (ReadingPane/Tab/Window) is honored and SelectedAccount is
-    /// resolved by the existing SelectMessageAsync logic (no duplicate account lookup needed here).
-    /// Called by the View in response to <see cref="CalendarViewModel.OpenSourceMessageRequested"/>.
-    /// </summary>
-    internal void OpenCalendarSourceMessage(Guid accountId, string folder, string messageId)
-    {
-        LogService.Debug($"[CALENDAR] OpenCalendarSourceMessage accountId={accountId} folder={folder} messageId={messageId}");
-
-        var summary = new MailMessageSummary
-        {
-            MessageId   = messageId,
-            AccountId   = accountId,
-            FolderName  = folder,
-            Subject     = "Calendar invitation", // fallback; replaced when detail loads
-        };
-        SelectMessageCommand.Execute(summary);
     }
 
     /// <summary>

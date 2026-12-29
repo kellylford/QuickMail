@@ -9,6 +9,8 @@ public enum EscapeAction
     /// <summary>The message fills a tab: show the message list, and leave the tab in the strip.</summary>
     ShowListKeepTab,
     ClearSearch,
+    /// <summary>A message is still loading: it does not open, and the user goes back to the message list.</summary>
+    DropLoad,
 }
 
 /// <summary>
@@ -23,7 +25,8 @@ public static class EscapeRule
     /// <param name="where">The pane with focus.</param>
     /// <param name="messageOpen">A message is on show. False once it has closed, so a second Escape does nothing.</param>
     /// <param name="fillsTab">Tab mode, and a message's tab is the active one, its message on show or still loading.</param>
-    public static EscapeAction Decide(Pane where, bool messageOpen, bool fillsTab) => where switch
+    /// <param name="loading">A message was asked for and has not loaded yet.</param>
+    public static EscapeAction Decide(Pane where, bool messageOpen, bool fillsTab, bool loading = false) => where switch
     {
         Pane.Search => EscapeAction.ClearSearch,
         Pane.Header or Pane.Body when messageOpen =>
@@ -33,6 +36,8 @@ public static class EscapeRule
         Pane.List when fillsTab && !messageOpen => EscapeAction.ShowListKeepTab,
         // Or it has loaded and its page has not: it covers the row that had focus, and has not been given focus yet.
         Pane.Nowhere when fillsTab => EscapeAction.ShowListKeepTab,
+        // The same for a message on its way to the reading pane.
+        Pane.List or Pane.Nowhere when loading && !messageOpen => EscapeAction.DropLoad,
         _ => EscapeAction.NotOurs,
     };
 }

@@ -127,9 +127,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <summary>For tests: runs as the browser starts. One that throws is a start that fails.</summary>
     internal Func<Task>? ReadingPaneStarting { get; set; }
 
-    /// <summary>How long the browser has to start before that counts as a failure. Settable for tests.</summary>
-    internal TimeSpan ReadingPaneStartLimit { get; set; } = TimeSpan.FromSeconds(30);
-
     // The last link-menu failure this window put in the status bar, so a later success clears
     // only that and not whatever else has since been reported there.
     private string? _linkMenuStatusText;
@@ -553,7 +550,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             vm.CalendarVm.AnnouncementRequested += (text, category) =>
                 AccessibilityHelper.Announce(this, text, interrupt: true, category: category);
             vm.CalendarVm.OpenSourceMessageRequested += (accountId, folder, messageId) =>
-                vm.OpenCalendarSourceMessage(accountId, folder, messageId);
+                _ = ReportOpenFailureAsync(OpenMessageByIdentityAsync(accountId, folder, messageId, "Calendar invitation"), "message");
             vm.CalendarVm.EditorRequested += OpenEventEditor;
             vm.CalendarVm.GoToDateRequested += OpenGoToDateDialog;
             vm.CalendarVm.DeleteConfirmRequested += ConfirmDeleteAppointment;
@@ -578,7 +575,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 _focus.PageClosed();
             }
             if (e.PropertyName == nameof(MainViewModel.IsMessageOpen) && !_vm.IsMessageOpen && _webViewReady)
-                MessageBody.CoreWebView2.NavigateToString("<html><body></body></html>");
+            {
+                // Throws when the browser has exited and that has not been reported here yet.
+                try { MessageBody.CoreWebView2.NavigateToString("<html><body></body></html>"); }
+                catch (Exception ex) { LogService.Log("Clearing the reading pane", ex); }
+            }
         };
 
         // Where the user is in a grouped tree, read while the tree still holds the old groups. By the
@@ -1089,10 +1090,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <summary>
     /// Opens a message identified by (account, folder, id) in the user's configured MessageOpenMode.
     /// Mirrors <see cref="OpenMessageFromListAsync"/>'s mode routing but without its drafts check —
-    /// a notification always targets an inbox message. <see cref="MainViewModel.SelectMessageAsync"/>
+    /// a notification always targets an inbox message, and a calendar event an invitation that was received.
+    /// <see cref="MainViewModel.SelectMessageAsync"/>
     /// fetches the detail by id (cache or IMAP), so the message need not be in the loaded list.
     /// </summary>
-    private async Task OpenMessageByIdentityAsync(Guid accountId, string folder, string messageId)
+    /// <param name="subject">What to call a message that is not in the loaded list.</param>
+    private async Task OpenMessageByIdentityAsync(Guid accountId, string folder, string messageId, string subject = "")
     {
         // Prefer the real row from the loaded list when it's there: opening it then propagates
         // read-state to the visible row (clears the unread styling) and gives Window-mode Prev/Next
@@ -1107,6 +1110,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                           AccountId  = accountId,
                           FolderName = folder,
                           MessageId  = messageId,
+                          Subject    = subject,
                       };
 
         switch (_vm.MessageOpenMode)
@@ -2161,7 +2165,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // causing Down arrow to read message content instead of navigating the list.
         // The first message shown here starts it then (RenderMessageAsync).
         if (_vm.MessageOpenMode != MessageOpenMode.Window)
-            await StartReadingPaneAsync();
+            await HasReadingPaneStartedAsync();
 
         // ui-probe (#180): no update check, no background sync, no startup dialogs —
         // the probe boots offline against the fixture cache, drives to its surface,
@@ -2814,11 +2818,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                         interrupt: true, category: AnnouncementCategory.Result);
                     e.Handled = true;
                     return;
-                case Key.Escape when _vm.IsCalendarView
+                case Key.Escape when _vm.IsCalendarView && !_vm.IsLoadingMessage
                                      && CalendarHasFocus && !CalendarSearchBox.IsKeyboardFocusWithin:
                     // Escape from anywhere in the calendar (the list, grid, Details pane, view radio
                     // group or buttons) returns focus to the folder tree, matching the behaviour of
-                    // Escape from the message list. The search box's own Escape clears the search.
+                    // Escape from the message list. The search box's own Escape clears the search. While an
+                    // event's invitation loads, Escape drops that instead, below.
                     FocusFolderTree();
                     e.Handled = true;
                     return;
@@ -4689,7 +4694,69 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // One that started and then failed is not tried again: its handlers would be attached twice.
         if (_readingPaneStart is { } start && (!start.IsCompleted || _webViewReady || MessageBody.CoreWebView2 is not null))
             return start;
+        _readingPaneStarted.Restart();
         return _readingPaneStart = InitReadingPaneWebViewAsync();
+    }
+
+    private readonly System.Diagnostics.Stopwatch _readingPaneStarted = new();
+
+    /// <summary>How long the browser has to start before that counts as a failure. Settable for tests.</summary>
+    internal TimeSpan ReadingPaneStartLimit { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// Waits for the reading pane's browser, starting it if need be. False when it could not start or has not by
+    /// <see cref="ReadingPaneStartLimit"/>. One that is only late can still be used by a later message. Never throws.
+    /// </summary>
+    private async Task<bool> HasReadingPaneStartedAsync()
+    {
+        var start = StartReadingPaneAsync();
+        var left = ReadingPaneStartLimit - _readingPaneStarted.Elapsed;
+        if (!start.IsCompleted && (left <= TimeSpan.Zero || await Task.WhenAny(start, Task.Delay(left)) != start))
+        {
+            LogService.Log($"The reading pane's browser has not started within {ReadingPaneStartLimit.TotalSeconds:0} seconds.");
+            return false;
+        }
+        return await start;
+    }
+
+    /// <summary>
+    /// The browser behind <paramref name="ended"/> has exited, and the control can't be used again. A new one takes its
+    /// place, and the next message starts a browser in it. A message on show has lost its page.
+    /// </summary>
+    private void ReplaceMessageBody(MessageBodyWebView ended)
+    {
+        if (_closedForGood || !ReferenceEquals(ended, MessageBody) || ended.Parent is not DockPanel panel) return;
+
+        _readingPaneStart = null;
+        _returning = null;
+        _messageBodyHasFocus = false;
+        ReleaseLinkMenuClaim();
+        _linkMenu = null;
+        _pictureHost?.End();
+        _pictureHost = null;
+
+        var place = panel.Children.IndexOf(ended);
+        panel.Children.RemoveAt(place);
+        ended.GotFocus -= MessageBody_GotFocus;
+        ended.GotKeyboardFocus -= MessageBody_GotKeyboardFocus;
+        // As in the XAML.
+        var fresh = new MessageBodyWebView { Name = ended.Name, MinHeight = ended.MinHeight };
+        System.Windows.Automation.AutomationProperties.SetName(fresh, System.Windows.Automation.AutomationProperties.GetName(ended));
+        KeyboardNavigation.SetIsTabStop(fresh, true);
+        fresh.GotFocus += MessageBody_GotFocus;
+        fresh.GotKeyboardFocus += MessageBody_GotKeyboardFocus;
+        UnregisterName(ended.Name);
+        RegisterName(fresh.Name, fresh);
+        MessageBody = fresh;
+        panel.Children.Insert(place, fresh);
+        try { ended.Dispose(); }
+        catch (Exception ex) { LogService.Log("Disposing of the reading pane's ended browser", ex); }
+
+        if (!_vm.IsMessageOpen || _vm.MessageDetail is not { } detail || IsOpenMessageNotShown) return;
+        // In another window by now: it is looked at on the way back.
+        if (!IsActive) _checkFocusOnActivation = true;
+        ReportNotShown(detail, _messageBodyRenderVersion);
+        Interlocked.Increment(ref _messageBodyRenderVersion);   // a page being built ends quietly
     }
 
     // One-time setup of the reading pane WebView2, for StartReadingPaneAsync only.
@@ -4872,12 +4939,17 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 args.Handled = true;
                 LogService.Debug("Message body: refused a download started from the message.");
             };
-            MessageBody.CoreWebView2.ProcessFailed += (_, args) =>
+            var body = MessageBody;
+            body.CoreWebView2.ProcessFailed += (_, args) =>
             {
-                if (args.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
-                    _readingPaneHoldsBrowser = false;
-                Dispatcher.InvokeAsync(() => FinishReturnToThePage(null), DispatcherPriority.Input);
                 LogService.Log($"[ERROR] WebView2 ProcessFailed kind={args.ProcessFailedKind} exit={args.ExitCode} reason={args.Reason}");
+                if (args.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
+                {
+                    _readingPaneHoldsBrowser = false;
+                    // Not from inside the control's own event. Ahead of any key, which would use the control again.
+                    Dispatcher.InvokeAsync(() => ReplaceMessageBody(body), DispatcherPriority.Send);
+                }
+                else Dispatcher.InvokeAsync(() => FinishReturnToThePage(null), DispatcherPriority.Input);
             };
             _readingPaneHoldsBrowser = true;
             started = true;
@@ -4941,10 +5013,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <summary>Points WebView2's prefers-color-scheme at the resolved theme's base.</summary>
     private void ApplyWebViewColorScheme()
     {
-        if (MessageBody.CoreWebView2 is null || _themeService is null) return;
+        if (_themeService is null) return;
         try
         {
-            MessageBody.CoreWebView2.Profile.PreferredColorScheme = _themeService.IsHighContrastActive
+            if (MessageBody.CoreWebView2 is not { } core) return;   // reading it throws once the browser has exited
+            core.Profile.PreferredColorScheme = _themeService.IsHighContrastActive
                 ? CoreWebView2PreferredColorScheme.Auto
                 : _themeService.ResolvedTheme.Base == "dark"
                     ? CoreWebView2PreferredColorScheme.Dark
@@ -7505,6 +7578,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     mayTake = mayTakeFocus();
                     // Asked for from another window, as Move to Main Window does, it waits for this one to be active.
                     if (!mayTake && open is not null && (IsActive || _tabList is not null)) _focus.Cancel(open);
+                }, afterReady: () =>
+                {
+                    if (version != _tabChangedVersion) return;
+                    // The message covers the list, so it can have taken the place focus was in after the user moved on.
+                    if (mayTake) _focus.Request(Pane.Body, FocusRequestKind.Repair, "the message covers what had focus");
+                    // Behind the tab list, focus can still go into it when that closes.
+                    if (open is not null && _tabList is null) SayMessageLoadedIfNotGoingToIt();
                 });
             }
         }
@@ -7514,8 +7594,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }
         if (version != _tabChangedVersion) return;
 
-        // The message covers the list, so it can have taken the place focus was in after the user moved on.
-        if (mayTake) _focus.Request(Pane.Body, FocusRequestKind.Repair, "the message covers what had focus");
         // The message could not be loaded or shown, so what had focus has gone and no page took it.
         if (!shown && mayTakeFocus()) PutLostFocusBack(tabClosed: onATab);
     }
@@ -7698,7 +7776,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         else if (!sameTab || (_tabShownVersion != _shownBeforeTheTabList && MayMoveFocus()))
         {
             if (_vm.ActiveTab is MessageTabViewModel && _vm.IsMessageOpen && _webViewReady)
-                _focus.Request(Pane.Body, FocusRequestKind.Move, TabListClosed);
+                _focus.Request(Pane.Body, FocusRequestKind.Move, "the tab list has closed", focusIsAlreadyInPage: true);
             else FocusListShownForTab();
         }
     }
