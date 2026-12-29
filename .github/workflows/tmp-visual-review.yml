@@ -1,0 +1,35 @@
+name: Visual review pictures (temporary)
+on:
+  push:
+    branches: ['tmp/visual-review-pictures']
+permissions:
+  contents: read
+jobs:
+  pictures:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - shell: pwsh
+        run: ./scripts/write-credential-partials.ps1
+      - shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction SilentlyContinue
+          ./scripts/ui-probe.ps1 -Plan "$PWD\scripts\ui-probe-review.json" -RunDir "$PWD\pics" -TimeoutSeconds 90
+      - if: always()
+        shell: bash
+        run: |
+          python -m pip install -q pillow
+          python -c "
+          import base64,glob,os
+          from PIL import Image
+          for f in sorted(glob.glob('pics/*.png')):
+              im=Image.open(f).convert('RGB'); im.quantize(200).save('t.png',optimize=True)
+              d=base64.b64encode(open('t.png','rb').read()).decode()
+              print('PNG',os.path.basename(f))
+              for i in range(0,len(d),4000): print(d[i:i+4000])
+              print('END')
+          "
