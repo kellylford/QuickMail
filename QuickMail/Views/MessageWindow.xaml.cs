@@ -74,6 +74,24 @@ public partial class MessageWindow : FocusDirectedWindow
     private protected override ICommandRegistry Commands => _localRegistry;
     private protected override MailMessageDetail? MessageOnShow => _vm.MessageDetail;
 
+    /// <summary>The message this window is opening, which is marked read once its page is on show.</summary>
+    private MailMessageSummary? _toMarkRead;
+
+    // Opening a message in a standalone window must mark it read on the server, same as the reading pane and tabs do.
+    // Loading here is cache-first, so relying on the body fetch's \Seen side effect would leave prefetched (cache-hit)
+    // messages unread in other clients (issue #225). MainWindow wires MarkReadOnOpenAction to MainViewModel.MarkOpened,
+    // which updates the summary, the local store, and the server. Only for a message that was shown, and before a command
+    // can act on it, so that Mark as Unread is never undone by it.
+    private protected override void OnMessageIsOnShow(bool hasPage)
+    {
+        if (hasPage && _toMarkRead is { } opened)
+        {
+            _toMarkRead = null;
+            _vm.MarkReadOnOpenAction?.Invoke(opened);
+        }
+        _vm.MessageIsOnShow();
+    }
+
     private protected override Pane PaneMadeBy(DependencyObject part) =>
         ReferenceEquals(part, MessageBody) ? Pane.Body
         : ReferenceEquals(part, MessageToolbar) ? Pane.Toolbar
@@ -285,16 +303,14 @@ public partial class MessageWindow : FocusDirectedWindow
             execute: FocusAttachmentList,
             defaultKey: Key.A, defaultModifiers: ModifierKeys.Alt));
 
-        // For a message whose browser stopped or could not start. No key: the main window's Ctrl+4 goes to a pane, and
-        // Ctrl and a number does nothing here.
+        // For a message that did not load, or whose browser stopped or could not start. No key: the main window's Ctrl+4
+        // goes to a pane, and Ctrl and a number does nothing here.
         _localRegistry.Register(new CommandDefinition(
             id: "window.showMessageAgain", category: "View", title: "Show Message Again",
-            description: "Show the message again after its view has stopped working",
-            execute: () =>
-            {
-                if (_vm.MessageDetail is { } detail) ShowMessageAsync(detail, "show the message again").LogFaults("show the message again");
-            },
-            isAvailable: () => IsMessageNotShown));
+            description: "Try again to show a message that could not be loaded or shown",
+            execute: () => (_vm.MessageDetail is { } detail ? ShowMessageAsync(detail, "show the message again") : LoadSelectedMessageAsync())
+                .LogFaults("show the message again"),
+            isAvailable: () => IsMessageNotShown || (_vm is { MessageDetail: null, IsLoading: false, SelectedMessage: not null })));
 
         _localRegistry.Register(new CommandDefinition(
             id: "window.moveToMainWindow", category: "View", title: "Move to Main Window",
@@ -635,16 +651,9 @@ public partial class MessageWindow : FocusDirectedWindow
                 return;
             }
 
+            _toMarkRead = summary;
             _vm.MessageDetail = detail;
             shown = await RenderMessageAsync(detail, sameMessage: false);
-
-            // Opening a message in a standalone window must mark it read on the server, same as
-            // the reading pane and tabs do. Loading here is cache-first, so relying on the body
-            // fetch's \Seen side effect would leave prefetched (cache-hit) messages unread in
-            // other clients (issue #225). MainWindow wires MarkReadOnOpenAction to
-            // MainViewModel.MarkOpened — that updates the summary, the local store, and
-            // the server. Runs after the body is shown so a load failure never marks an unread message.
-            _vm.MarkReadOnOpenAction?.Invoke(summary);
         }
         // Another message was asked for, or the window closed. A server that took too long is a failure like any other.
         catch (Exception ex) when (ct.IsCancellationRequested)
@@ -670,9 +679,10 @@ public partial class MessageWindow : FocusDirectedWindow
     /// </summary>
     private void ReportNotLoaded(string why)
     {
+        _toMarkRead = null;
         _vm.MessageDetail = null;
         ClosePage();
-        SayWhyNoMessage(why);
+        SayOnceTheUserIsHere(why);
     }
 
     /// <summary>The theme's --qm-* CSS block for this window's documents, or null.</summary>
@@ -733,7 +743,7 @@ public partial class MessageWindow : FocusDirectedWindow
     private void LoadWebPictures()
     {
         string text;
-        if (_vm.MessageDetail is not { } detail)
+        if (_vm.WhyNoMessage is not null || _vm.MessageDetail is not { } detail)
             text = _vm.WhyNoMessage ?? "No message is open.";
         else if (ReadAsPlainText())
             text = "Pictures are not shown in plain text view.";
@@ -744,10 +754,10 @@ public partial class MessageWindow : FocusDirectedWindow
         else
         {
             _webPictures.Allow(detail);
-            RerenderInPlace();
-            text = "Loading pictures.";
+            RenderAgainAndSayAsync(detail, "Loading pictures.").LogFaults("load pictures");
+            return;
         }
-        AccessibilityHelper.Announce(this, text, interrupt: true, category: AnnouncementCategory.Result);
+        SayWhereFocusIs(text);
     }
 
     /// <summary>
@@ -783,12 +793,19 @@ public partial class MessageWindow : FocusDirectedWindow
     public event Action<MailMessageDetail, InviteResponse>? InviteResponseRequested;
 
     /// <summary>Handles quickmail: pseudo-URIs from this window's event card buttons.</summary>
-    private void HandleQuickMailUri(string uri)
+    /// <param name="token">The render token of the page the button is in.</param>
+    internal void HandleQuickMailUri(string uri, string? token)
     {
         // Only QuickMail's own links, which carry this run's token; one the sender wrote does nothing.
         if (!QuickMailLinks.TryParse(uri, out var action))
         {
             LogService.Log("MessageWindow: ignored a quickmail: link that QuickMail did not create.");
+            return;
+        }
+        // Pressed in the page of the message before, which has gone since. With none on show yet, the action says so.
+        if (_vm.WhyNoMessage is null && !IsPageOfThisMessage(token))
+        {
+            LogService.Log("MessageWindow: ignored a button of a message that is no longer on show.");
             return;
         }
         switch (action)
@@ -802,6 +819,11 @@ public partial class MessageWindow : FocusDirectedWindow
 
     private void RespondToInvite(InviteResponse response)
     {
+        if (_vm.WhyNoMessage is { } why)
+        {
+            SayWhereFocusIs(why);
+            return;
+        }
         if (_vm.MessageDetail is not { } detail) return;
         _pendingRsvpUid = detail.CalendarInvite?.Uid;
         InviteResponseRequested?.Invoke(detail, response);
@@ -830,10 +852,10 @@ public partial class MessageWindow : FocusDirectedWindow
         var cfg = _configService.Load();
         cfg.ReadAsPlainText = !cfg.ReadAsPlainText;
         _configService.Save(cfg);
-        RerenderInPlace();
 
         var msg = cfg.ReadAsPlainText ? "Plain text view on." : "Plain text view off.";
-        AccessibilityHelper.Announce(this, msg, interrupt: true, category: AnnouncementCategory.Result);
+        if (_vm.MessageDetail is { } detail) RenderAgainAndSayAsync(detail, msg).LogFaults("change the plain text view");
+        else SayWhereFocusIs(msg);
     }
 
     private void ApplyWebViewColorScheme()
@@ -1020,7 +1042,7 @@ public partial class MessageWindow : FocusDirectedWindow
         _loadCts.Dispose();
         // A message still opening stops quietly (no "focus did not land", no announcement on a closed
         // window), and the picture requests it was waiting on are answered now (#959).
-        Interlocked.Increment(ref _messageBodyRenderVersion);
+        EndRender();
         _pictureHost?.End();
     }
 

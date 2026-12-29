@@ -337,6 +337,10 @@ jobs:
                            $_.testName -like '*MainWindowPaneKeyInputTests*' -or
                            $_.testName -like '*MessageOpenInputTests*' -or
                            $_.testName -like '*BrowserStartInputTests*' -or
+                           $_.testName -like '*MessageWindowFocusInputTests*' -or
+                           $_.testName -like '*MessagesLeavingInputTests*' -or
+                           $_.testName -like '*WindowReturnInputTests*' -or
+                           $_.testName -like '*ListFillInputTests*' -or
                            $_.testName -like '*MouseClickInputTests*' })
           $notPassed = @($inputResults | Where-Object { $_.outcome -ne 'Passed' })
           if ($inputResults.Count -eq 0 -or $notPassed.Count -gt 0) {

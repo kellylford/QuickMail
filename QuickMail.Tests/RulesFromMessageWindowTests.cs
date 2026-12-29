@@ -110,6 +110,7 @@ public class RulesFromMessageWindowTests
             ManageRulesAction = () => managed++,
         };
 
+        winVm.MessageIsOnShow();
         winVm.CreateRuleFromMessageCommand.Execute(null);
         winVm.ManageRulesCommand.Execute(null);
 
@@ -138,6 +139,7 @@ public class RulesFromMessageWindowTests
             Assert.Equal("Create Rule from Message", create?.Title);
             Assert.Equal("Manage Rules", manage?.Title);
 
+            winVm.MessageIsOnShow();
             create!.Execute();
             manage!.Execute();
             Assert.Equal((1, 1), (created, managed));

@@ -155,6 +155,7 @@ public class UiTextMatchesCodeTests
         var vm = new MessageWindowViewModel { MessageDetail = new QuickMail.Models.MailMessageDetail { MessageId = "1" } };
         var archived = 0;
         vm.ArchiveAction = () => archived++;
+        vm.MessageIsOnShow();
 
         vm.ArchiveMessageCommand.Execute(null);
 

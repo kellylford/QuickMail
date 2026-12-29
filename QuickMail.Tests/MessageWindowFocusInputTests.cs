@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -24,7 +23,7 @@ namespace QuickMail.Tests;
 /// message to message, and a message that can't be shown. Each is proved by what the next key does.
 /// </summary>
 [Collection("WpfTests")]
-public class MessageWindowFocusInputTests
+public partial class MessageWindowFocusInputTests
 {
     private const string NoMore = "No more messages.";
     private const string Stopped =
@@ -82,12 +81,13 @@ public class MessageWindowFocusInputTests
         app.WaitUntil(() => IsLoading(app), "setup: the next message did not start to load");
         app.Settle();
         GoTo(app, pane);
+        using var speech = Listen(app);
 
         app.LetGo(loading);
         app.WaitUntil(() => !ReferenceEquals(Detail(app), before), "the next message did not come");
-        app.Settle();
-        app.Settle();
 
+        // Nothing else would tell them, and it is the same as the main window says.
+        Assert.Equal("Status: Message loaded.", Assert.Single(speech.TakeOnceQuiet()).ToString());
         Assert.Equal(pane, Where(app));
     });
 
@@ -381,7 +381,9 @@ public class MessageWindowFocusInputTests
 
         OsInput.PressKeyWith((ushort)'H', ctrl: true, shift: true);
 
-        Assert.Equal("Plain text view on.", Assert.Single(speech.TakeOnceQuiet()).Text);
+        // In the page that shows it so, not in the one before, which goes and takes the words with it.
+        Assert.Equal((pane == "Body" ? "Page: " : "Result: ") + "Plain text view on.",
+                     Assert.Single(speech.TakeOnceQuiet()).ToString());
         CheckIsBackIn(app, pane);
     });
 
@@ -784,7 +786,7 @@ public class MessageWindowFocusInputTests
         using var program = new AnotherProgram();
         program.TakeForeground();
         app.WaitUntil(() => !app.IsAMessageWindowActive, "the other program never took activation");
-        In(app, w => w.GetType().GetMethod("OnLeftProgram", BindingFlags.Instance | BindingFlags.NonPublic)?.Invoke(w, [null, EventArgs.Empty]));
+        app.On(() => Windows<MessageWindow>().Single().OnLeftProgram(null, EventArgs.Empty));
         app.Settle();
         meanwhile?.Invoke();
         Activate(app);

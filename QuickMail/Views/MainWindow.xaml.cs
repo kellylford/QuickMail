@@ -392,8 +392,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // for the duration of a call made on behalf of another window — a UIA notification raised on
         // a background window's peer is not what the user is looking at.
         vm.AnnouncementRequested += (_, args) =>
-            AccessibilityHelper.Announce(_announceTarget ?? this, args.Text,
-                                         interrupt: true, category: args.Category);
+        {
+            // In a message window, focus is mostly in the message, where one raised on the window is lost.
+            if (_announceTarget is MessageWindow window && args.Category == AnnouncementCategory.Result) window.SayWhereFocusIs(args.Text);
+            else AccessibilityHelper.Announce(_announceTarget ?? this, args.Text,
+                                              interrupt: true, category: args.Category);
+        };
         vm.QueuedAnnouncementRequested += (_, args) =>
             AccessibilityHelper.Announce(_announceTarget ?? this, args.Text,
                                          interrupt: false, category: args.Category);
@@ -6405,6 +6409,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         return groupRow.Focus();
     }
 
+    /// <summary>Settable for tests, whose windows are not on the application's thread.</summary>
+    internal Func<Window?> WindowTheUserIsIn { get; set; } = SafeModal.ActiveWindow;
+
     /// <param name="opened">
     /// A message in no mailbox (an opened .eml file or attached email, #939), shown as it is: it is not in
     /// the list, so there is nothing to step through, the reading pane is left alone, and Reply, Reply All
@@ -6423,7 +6430,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         // Where an opened message came from (often another message window, for an attached email),
         // so closing it goes back there rather than to the message list.
-        var cameFrom = opened == null ? null : Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive);
+        var cameFrom = opened == null ? null : WindowTheUserIsIn();
         // Within this window, the place itself (the reading pane's attachment list), so closing an
         // attached email opened from the reading pane returns to that attachment, not the message list.
         var wayBack = opened != null && ReferenceEquals(cameFrom, this) ? WayBack() : null;
@@ -6560,7 +6567,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 : _vm.ArchiveRefusalFor(toArchive);
             if (why is not null)
             {
-                AccessibilityHelper.Announce(win, why, interrupt: true, category: AnnouncementCategory.Result);
+                win.SayWhereFocusIs(why);
                 return;
             }
             _ = _vm.ArchiveMessagesAsync([toArchive!]);   // why is set whenever toArchive is null
@@ -6626,8 +6633,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             : Task.CompletedTask;
         // Copy attachments (#929): this window's message, passed rather than written into the main
         // VM's MessageDetail, and the outcome spoken in this window.
-        void CopyReport(string text) =>
-            AccessibilityHelper.Announce(win, text, interrupt: true, category: AnnouncementCategory.Result);
+        void CopyReport(string text) => win.SayWhereFocusIs(text);
         winVm.CopyAttachmentAction = attachment => attachment == null
             ? Task.CompletedTask
             : _vm.CopyAttachmentsToClipboardAsync(winVm.MessageDetail, [attachment], CopyReport);
@@ -6637,8 +6643,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Save / Save As / Print (#728): this window's message, this window's dialogs, and the outcome
         // spoken in this window - a notification raised on the main window is not heard while the
         // user is in this one. Deferred a dispatcher turn for the reason SaveSelectedMessagesAsync is.
-        void SaveReport(string text) =>
-            AccessibilityHelper.Announce(win, text, interrupt: true, category: AnnouncementCategory.Result);
+        void SaveReport(string text) => win.SayWhereFocusIs(text);
         // Which message is settled now: another can have come by that turn.
         Task SaveFromWindow(bool chooseLocation)
         {
@@ -6676,9 +6681,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             _openMessageWindows.Remove(win);
             _vm.IsMessageOpenInWindow = _openMessageWindows.Count > 0;
 
+            if (opened != null) _vm.OpenedMessages?.Close(opened.MessageId);
+            // One that closed behind another window, or from the taskbar in another program, leaves the user where they are.
+            if (!wasActive || _closedForGood) return;
             if (opened != null)
             {
-                _vm.OpenedMessages?.Close(opened.MessageId);
                 // Back to the window it was opened from, if that is still open; an opened file from
                 // Explorer came from nowhere in QuickMail and lands on the message list as usual.
                 if (cameFrom is { IsLoaded: true } && !ReferenceEquals(cameFrom, this))
@@ -6691,8 +6698,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 // cannot see would be focus nowhere. Windows gives it to the window underneath instead.
                 if (!IsVisible || WindowState == WindowState.Minimized) return;
             }
-            // One that closed behind another window leaves the user where they are.
-            if (!wasActive || _closedForGood) return;
             if (wayBack is not null)
             {
                 wayBack();

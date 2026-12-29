@@ -145,7 +145,7 @@ public class MessageBodyFocusTests
     /// no announcement on a closed window) and picture requests still waiting are released.
     /// </summary>
     [Theory]
-    [InlineData("MessageWindow.xaml.cs", "private void OnClosing(", "Interlocked.Increment(ref _messageBodyRenderVersion)")]
+    [InlineData("MessageWindow.xaml.cs", "private void OnClosing(", "EndRender();")]
     [InlineData("MainWindow.xaml.cs", "protected override void OnClosed(", "Interlocked.Increment(ref _messageBodyRenderVersion)")]
     [InlineData("MainWindow.xaml.cs", "private void CloseReadingPane(", "Interlocked.Increment(ref _messageBodyRenderVersion)")]
     public void Closing_EndsTheRender(string file, string method, string advance)
