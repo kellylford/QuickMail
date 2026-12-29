@@ -568,6 +568,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         vm.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(MainViewModel.Messages)) OnMessagesReplaced();
+            else if (e.PropertyName == nameof(MainViewModel.IsBusy) && !vm.IsBusy) OnLoadEnded();
             else if (TreeShowing(e.PropertyName) is { } tree)
             {
                 if (tree == ActiveGroupedTree) OnGroupsReplaced(tree);

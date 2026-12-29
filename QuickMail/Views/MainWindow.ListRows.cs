@@ -51,12 +51,33 @@ public partial class MainWindow
     private void OnAnotherFolderOpened()
     {
         _landing = (new GroupedPlace.Landing(0), _vm.SelectedFolder, AfterRemoval: false);
-        if (IsActive && !_focus.HasPendingMove)
-            _focus.Request(Pane.List, FocusRequestKind.Return, "another folder is open", FocusWait.List, at: static () => false);
+        _hasNoRowsYet = true;
+        _askedForTheFolder = IsActive && !_focus.HasPendingMove
+            ? _focus.Request(Pane.List, FocusRequestKind.Return, "another folder is open", FocusWait.List, at: static () => false)
+            : null;
     }
+
+    /// <summary>The folder that was opened last has yet to fill the list.</summary>
+    private bool _hasNoRowsYet;
+    private FocusRequest? _askedForTheFolder;
+
+    /// <summary>
+    /// A load has ended. When it was the folder's and brought no rows, as when the server can't be reached and nothing is
+    /// kept here, the list still has the last folder's. Nothing is waiting for the next ones any more, so that a sync much
+    /// later doesn't take focus to them.
+    /// </summary>
+    private void OnLoadEnded() => Dispatcher.InvokeAsync(() =>
+    {
+        if (!_hasNoRowsYet || _vm.IsBusy) return;
+        _hasNoRowsYet = false;
+        if (_landing is { AfterRemoval: false }) _landing = null;
+        if (_askedForTheFolder is { } asked) _focus.Cancel(asked);
+        _askedForTheFolder = null;
+    }, DispatcherPriority.Input);
 
     private void OnMessagesReplaced()
     {
+        _hasNoRowsYet = false;
         if (_vm.RowKeptByReplacement is { } kept) KeepSelectedOnceLaidOut(kept);
         // The calendar has rows of its own, and a grouped tree is made again after this.
         if (_vm.IsCalendarView || !_vm.IsMessagesView) return;

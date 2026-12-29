@@ -1,0 +1,154 @@
+using System;
+using System.Linq;
+using QuickMail.Models;
+using QuickMail.Views;
+using Xunit;
+using static QuickMail.Tests.MainWindowPaneKeyInputTests;
+using AppUnderMouse = QuickMail.Tests.MouseClickInputTests.AppUnderMouse;
+
+namespace QuickMail.Tests;
+
+/// <summary>
+/// Which message a command takes, and where focus is once it has gone, with real keys (#1555). A command acts on what the
+/// user was on when they asked for it, whatever arrives meanwhile, and focus moves only when its own place goes.
+/// </summary>
+[Collection("WpfTests")]
+public class MessagesLeavingInputTests
+{
+    private const string TheFolderTree = "the folder tree";
+
+    /// <summary>
+    /// The user has gone on to another row while a tab's message loads, and opens a menu or the palette there. The message
+    /// arrives and covers the list, and is not what Delete takes.
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("the Message menu")]
+    [InlineData("the palette")]
+    public void AMessageArrivingWhileAMenuIsOpenIsNotWhatItsCommandTakes(string way) => MouseClickInputTests.Run(app =>
+    {
+        app.ReadInTabs([], MessageOpenMode.Tab);
+        var loading = StartASlowOpen(app, app.Messages[1]);
+        CheckDownMoves(app);
+        var row = app.FocusedMessage!;
+        Assert.NotSame(app.Messages[1], row);
+        if (way == "the palette")
+        {
+            OsInput.PressKeyWith(OsInput.VK_P, ctrl: true, shift: true);
+            app.WaitUntil(() => app.HasOwnedWindow, "setup: the palette did not open");
+        }
+        else app.OpenTheMessageMenu();
+        app.Settle();
+
+        app.LetGo(loading);
+        app.WaitUntil(() => app.IsMessageOpen, "setup: the message did not arrive");
+        app.Settle();
+        if (way == "the palette")
+        {
+            MouseClickInputTests.Type(app.TitleOf("mail.delete"));
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_RETURN);
+        }
+        else app.ChooseOpenMenuItem("mail.delete");
+        app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "nothing was deleted; focus is on " + app.FocusedDescription);
+        app.Settle();
+
+        Assert.Equal(row.MessageId, Assert.Single(app.Mail.Trashed));
+        Assert.True(app.HasTabOf(app.Messages[1]), "the message's tab closed: " + app.Tabs);
+        app.WaitUntil(() => app.BodyHasFocus, () => "focus is not in the message that is open; it is on " + app.FocusedDescription);
+    });
+
+    /// <summary>
+    /// In Conversations the tree's selection doesn't follow the tab. Delete, with the tab's message still loading and focus
+    /// in no pane, takes that message, not the conversation left behind.
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void DeleteWhileATabLoadsLeavesTheConversationThatWasSelected() => MouseClickInputTests.Run(app =>
+    {
+        app.ReadInTabs([], MessageOpenMode.Tab);
+        app.ShowConversations();
+        app.Settle();
+        var selected = app.ListedMessage(3);
+        app.FocusConversation(app.ConversationIndexOf(selected));
+        app.Settle();
+        var loading = app.HoldEveryLoad();
+        app.OpenATabOf(app.Messages[1]);
+        app.PutFocusNowhere();
+        app.Settle();
+        Assert.False(app.IsMessageOpen, "setup: the message did not wait.");
+
+        OsInput.PressKey(OsInput.VK_DELETE);
+        app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "Delete deleted nothing; focus is on " + app.FocusedDescription);
+        app.LetGo(loading);
+        app.Settle();
+
+        Assert.Equal(app.Messages[1].MessageId, Assert.Single(app.Mail.Trashed));
+    });
+
+    /// <summary>A move waits for the server. The user has gone to the folders by the time the row goes, and stays there.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void AMoveThatEndsLaterLeavesTheUserWhereTheyWent() => MouseClickInputTests.Run(app =>
+    {
+        app.ReadInTabs([], MessageOpenMode.ReadingPane);
+        app.SelectInTheList(app.Messages[1]);
+        app.FocusMessageRow(app.Messages[1]);
+        app.Settle();
+        var moving = app.HoldTheMoves();
+        app.MoveTo("Projects");
+        PressCtrlTo(app, '2', TheFolderTree, () => app.IsIn(TheFolderTree));
+
+        app.LetGo(moving);
+        app.WaitUntil(() => app.ListedCount == app.Messages.Count - 1, "the message did not leave the list");
+        app.Settle();
+
+        Assert.True(app.IsIn(TheFolderTree), "focus was taken to " + app.FocusedDescription);
+    });
+
+    /// <summary>
+    /// One message is being read and another is moved. The one on show stays, with focus in it. It used to close.
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void MovingAnotherMessageLeavesTheOneBeingReadOpen() => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, MessageOpenMode.ReadingPane);
+        PressCtrlTo(app, '3', "the list", () => app.FocusedMessage is not null);
+        CheckDownMoves(app);
+        var row = app.FocusedMessage!;
+        var moving = app.HoldTheMoves();
+        app.MoveTo("Projects");
+        PressCtrlTo(app, '4', "the message", () => app.BodyHasFocus && !app.IsOpeningMessageBody);
+
+        app.LetGo(moving);
+        app.WaitUntil(() => app.ListedCount == app.Messages.Count - 1, "the message did not leave the list");
+        app.Settle();
+
+        Assert.Equal(row.MessageId, Assert.Single(app.Mail.Moved));
+        Assert.Equal(app.Messages[1], app.OpenMessage);
+        Assert.True(app.BodyHasFocus, "focus left the message for " + app.FocusedDescription);
+        CheckEndReachesThePage(app);
+    });
+
+    /// <summary>Delete in the list with another message on show takes the row, and focus goes to the next.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void DeletingARowBesideTheOpenMessageGoesToTheNextRow() => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, MessageOpenMode.ReadingPane);
+        PressCtrlTo(app, '3', "the list", () => app.FocusedMessage is not null);
+        var rows = Enumerable.Range(0, app.ListedCount).Select(app.ListedMessage).ToList();
+        app.SelectInTheList(rows[0]);
+        app.FocusMessageRow(rows[0]);
+        app.Settle();
+
+        OsInput.PressKey(OsInput.VK_DELETE);
+        app.WaitUntil(() => app.FocusedMessage == rows[1], () => "focus did not go to the next row; it is on " + app.FocusedDescription);
+        app.Settle();
+
+        Assert.Equal(rows[0].MessageId, Assert.Single(app.Mail.Trashed));
+        Assert.Equal(app.Messages[1], app.OpenMessage);
+        CheckDownMoves(app);
+    });
+}

@@ -3031,6 +3031,54 @@ public class MouseClickInputTests
             Settle();
         }
 
+        /// <summary>Opens a message's tab without waiting for it to load.</summary>
+        public void OpenATabOf(MailMessageSummary message) => On(() => { _vm.OpenMessageTab(message); });
+
+        /// <summary>Until <see cref="LetGo"/>, the server has not moved what it is asked to.</summary>
+        public TaskCompletionSource HoldTheMoves() => On(() => _mail.HoldMoves = new TaskCompletionSource());
+
+        /// <summary>A load ends with no rows, as when the server can't be reached.</summary>
+        public void EndTheLoad()
+        {
+            On(() => { _vm.IsBusy = true; _vm.IsBusy = false; });
+            Settle();
+        }
+
+        /// <summary>One subject, sender and recipient for all of them, so that each grouped view has one group.</summary>
+        public void PutEveryMessageInOneGroup() => On(() =>
+        {
+            foreach (var message in Messages)
+            {
+                message.Subject = "The same subject";
+                message.To = "bob@example.com";
+            }
+        });
+
+        /// <summary>Opens the one group of a grouped view, and puts focus on one of its messages.</summary>
+        /// <returns>The group's messages, in order.</returns>
+        public List<MailMessageSummary> OpenTheOnlyGroup(ViewMode view, int focusOn) => On(() =>
+        {
+            var tree = Find<TreeView>(view switch
+            {
+                ViewMode.From => "SenderGroupTree",
+                ViewMode.To => "ToGroupTree",
+                _ => "ConversationTree",
+            });
+            tree.UpdateLayout();
+            Assert.Equal(1, tree.Items.Count);
+            var group = (TreeViewItem)tree.ItemContainerGenerator.ContainerFromIndex(0);
+            group.IsExpanded = true;
+            tree.UpdateLayout();
+            var row = (TreeViewItem)group.ItemContainerGenerator.ContainerFromIndex(focusOn);
+            row.IsSelected = true;
+            row.Focus();
+            return group.Items.Cast<MailMessageSummary>().ToList();
+        });
+
+        /// <summary>The message with focus in a grouped view.</summary>
+        public MailMessageSummary? FocusedInAGroup => On(() =>
+            System.Windows.Input.Keyboard.FocusedElement is TreeViewItem { DataContext: MailMessageSummary message } ? message : null);
+
         /// <summary>
         /// Puts keyboard focus on a message row. Opening a message by clicking it can leave focus in
         /// the reading pane; the keys under test are pressed in the list.

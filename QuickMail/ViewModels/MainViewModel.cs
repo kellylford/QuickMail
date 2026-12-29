@@ -6825,6 +6825,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private const string LoadingMessageStatus = "Loading message…";
     internal const string MessageLoadedStatus = "Message loaded.";
+    internal const string MessageLeftTheList = "The message can't be shown. It is no longer in the list.";
 
     private async Task LoadMessageAsync(MailMessageSummary summary, MessageTabViewModel? tab)
     {
@@ -6915,6 +6916,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (HasGoneFromTheList())
             {
                 DropMessageLoad();
+                // Someone who has opened another folder has left it. Otherwise nothing they did says why it isn't there.
+                if (SelectedFolder == folder)
+                {
+                    SetStatusSilently(MessageLeftTheList);
+                    MessageLoadFailed?.Invoke(MessageLeftTheList);
+                }
                 return;
             }
 

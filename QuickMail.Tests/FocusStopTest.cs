@@ -10,8 +10,8 @@ namespace QuickMail.Tests;
 /// <summary>
 /// Nothing in the main window moves focus from one pane to another but the focus director (#1555). Read from source:
 /// every direct focus call, and every call to one of the window's own methods that makes one, must be in
-/// <see cref="Allowed"/>, with how many there are. What a request says to go to (<c>at:</c>) is the director's to run,
-/// so it needs no entry.
+/// <see cref="Allowed"/>, with what it goes to. Selecting an item of a tree that has focus moves focus as well, so that
+/// counts. What a request says to go to (<c>at:</c>) is the director's to run, so it needs no entry.
 /// <para>
 /// When this fails on a new call, ask the director instead: <c>GoToPane</c> for where a command goes,
 /// <c>ReturnToTheList</c> or <c>ReturnWhenClosed</c> for the way back. A new entry is for a move that stays inside the
@@ -27,70 +27,200 @@ public class FocusStopTest
     private const string BeforeRowsGo = "before its row is removed, or focus goes with the row (#667); the director has said that it moves";
     private const string TabOrder= "Tab and Shift+Tab, in the order WPF gives";
 
-    private static readonly Dictionary<string, (int Calls, string Why)> Allowed = new()
+    private static readonly Dictionary<string, (string[] Moves, string Why)> Allowed = new()
     {
-        ["MainWindow.Focus.cs Enter"] = (9, Director),
-        ["MainWindow.Focus.cs EnterFolderTree"] = (2, Director),
-        ["MainWindow.Focus.cs FocusFolderRow"] = (3, Director),
-        ["MainWindow.Focus.cs EnterMessageBody"] = (2, Director),
-        ["MainWindow.Focus.cs EnterThePageFromItsStartAsync"] = (4, Director),
-        ["MainWindow.Focus.cs EnterMessageListArea"] = (3, Director),
-        ["MainWindow.Focus.cs FocusMonthCell"] = (2, Director),
-        ["MainWindow.Focus.cs FocusTreeRow"] = (2, Director),
-        ["MainWindow.xaml.cs FocusMessageBodyHost"] = (3, Director),
-        ["MainWindow.xaml.cs FocusStatusBarRegion"] = (9, Director),
-        ["MainWindow.xaml.cs FocusTabStrip"] = (2, Director),
-        ["MainWindow.xaml.cs FocusActiveTabStripItem"] = (1, Director),
+        ["MainWindow.Focus.cs Enter"] = (
+        [
+            "FirstToolbarStop()?.Focus()",
+            "ListRowFocus.FocusSelectedRow(AccountList)",
+            "EnterFolderTree(request)",
+            "SearchBox.Focus()",
+            "EnterMessageListArea(request)",
+            "FocusTabStrip()",
+            "SubjectField.Focus()",
+            "EnterMessageBody(request)",
+            "FocusStatusBarRegion(1)",
+        ], Director),
+        ["MainWindow.Focus.cs EnterFolderTree"] = (["FolderList.Focus()", "FocusFolderRow()"], Director),
+        ["MainWindow.Focus.cs FocusFolderRow"] = (
+        [
+            "SelectTreeViewNode(FolderList, selected)",
+            "first.IsSelected = true",
+            "first.Focus()",
+            "FolderList.Focus()",
+        ], Director),
+        ["MainWindow.Focus.cs EnterMessageBody"] = (
+        [
+            "EnterThePageFromItsStartAsync(entry, entry.RenderVersion ?? _messageBodyRenderVersion)",
+            "MessageBody.ReturnFocus(MessageBodyFocus.EntryToken(entry.Id, entry.Attempt), () => FinishReturnToThePage(null))",
+        ], Director),
+        ["MainWindow.Focus.cs EnterThePageFromItsStartAsync"] = (
+        [
+            "MessageBody.Focus()",
+            "Keyboard.Focus(MessageBody)",
+            "FocusMessageBodyHost()",
+            "FocusMessageBodyHost()",
+        ], Director),
+        ["MainWindow.Focus.cs EnterMessageListArea"] = (
+        [
+            "FocusMonthCell()",
+            "FocusTreeRow(tree)",
+            "ListRowFocus.FocusSelectedRow(_vm.IsCalendarView ? CalendarList : MessageList,",
+        ], Director),
+        ["MainWindow.Focus.cs FocusMonthCell"] = (["cell.Focus()", "MonthGrid.Focus()"], Director),
+        ["MainWindow.Focus.cs FocusTreeRow"] = (["item.IsSelected = true", "item.Focus()", "tree.Focus()"], Director),
+        ["MainWindow.xaml.cs FocusMessageBodyHost"] = (
+        [
+            "MessageBody.Focus()",
+            "Keyboard.Focus(MessageBody)",
+            "((IKeyboardInputSink)MessageBody).TabInto(",
+        ], Director),
+        ["MainWindow.xaml.cs FocusStatusBarRegion"] = (
+        [
+            "StatusTextBox.Focus()",
+            "ConnectionStatusTextBox.Focus()",
+            "RulesStatusButton.Focus()",
+            "OfflineStatusTextBox.Focus()",
+            "FocusStatusBarRegion(1)",
+            "SenderAddressStatusTextBox.Focus()",
+            "FocusStatusBarRegion(1)",
+            "StatusProgressBar.Focus()",
+            "FocusStatusBarRegion(1)",
+        ], Director),
+        ["MainWindow.xaml.cs FocusTabStrip"] = (["TabStrip.Focus()", "FocusActiveTabStripItem()"], Director),
+        ["MainWindow.xaml.cs FocusActiveTabStripItem"] = (["item.Focus()"], Director),
 
-        ["MainWindow.xaml.cs FocusGroupedRow"] = (2, AtOfARequest),
-        ["MainWindow.xaml.cs FocusFolderInTree"] = (1, AtOfARequest),
-        ["MainWindow.xaml.cs OpenRenameFolder"] = (1, AtOfARequest),
-        ["MainWindow.xaml.cs FocusConversationMessage"] = (1, AtOfARequest),
-        ["MainWindow.xaml.cs FocusSenderGroupMessage"] = (1, AtOfARequest),
-        ["MainWindow.xaml.cs FocusToGroupMessage"] = (1, AtOfARequest),
-        ["MainWindow.xaml.cs JumpToGroupBoundary"] = (3, AtOfARequest),
-        ["MainWindow.xaml.cs GoToUnread"] = (3, AtOfARequest),
-        ["MainWindow.xaml.cs FocusTreeItem"] = (1, AtOfARequest),
+        ["MainWindow.xaml.cs FocusGroupedRow"] = (
+        [
+            "TreeViewItemRealizer.FocusMessage(tree, index, group, row, messages.ToList().IndexOf(row))",
+            "groupRow.Focus()",
+        ], AtOfARequest),
+        ["MainWindow.xaml.cs FocusFolderInTree"] = (["FocusTreeItem(FolderList, node)"], AtOfARequest),
+        ["MainWindow.xaml.cs OpenRenameFolder"] = (["FocusFolderInTree("], AtOfARequest),
+        ["MainWindow.xaml.cs FocusConversationMessage"] = (["TreeViewItemRealizer.FocusMessage("], AtOfARequest),
+        ["MainWindow.xaml.cs FocusSenderGroupMessage"] = (["TreeViewItemRealizer.FocusMessage("], AtOfARequest),
+        ["MainWindow.xaml.cs FocusToGroupMessage"] = (["TreeViewItemRealizer.FocusMessage("], AtOfARequest),
+        ["MainWindow.xaml.cs JumpToGroupBoundary"] = (
+        [
+            "FocusConversationMessage(group, first ? 0 : group.Messages.Count - 1)",
+            "FocusSenderGroupMessage(group, first ? 0 : group.Messages.Count - 1)",
+            "FocusToGroupMessage(group, first ? 0 : group.Messages.Count - 1)",
+        ], AtOfARequest),
+        ["MainWindow.xaml.cs GoToUnread"] = (
+        [
+            "FocusConversationMessage(g, i)",
+            "FocusSenderGroupMessage(g, i)",
+            "FocusToGroupMessage(g, i)",
+        ], AtOfARequest),
+        ["MainWindow.xaml.cs FocusTreeItem"] = (["row.IsSelected = true", "row.Focus()"], AtOfARequest),
         // With focus asked for, only from FolderList_GotKeyboardFocus and a request.
-        ["MainWindow.xaml.cs SyncFolderTreeSelection"] = (3, AtOfARequest),
-        ["MainWindow.xaml.cs SelectTreeViewNode"] = (1, AtOfARequest),
+        ["MainWindow.xaml.cs SyncFolderTreeSelection"] = (
+        [
+            "SelectTreeViewNode(FolderList, shown, focusNode)",
+            "SelectTreeViewNode(FolderList, current, focusNode)",
+            "SelectTreeViewNode(FolderList, target, focusNode)",
+        ], AtOfARequest),
+        ["MainWindow.xaml.cs SelectTreeViewNode"] = (
+        [
+            "TreeViewFocusHelper.SelectTreeViewNode(parent, target, focusNode)",
+        ], AtOfARequest),
 
-        ["MainWindow.ListRows.cs GoToTheSelectedRowNow"] = (2, BeforeRowsGo),
-        ["MainWindow.ListRows.cs OnMessagesReplaced"] = (1, InsideAPane),
+        ["MainWindow.ListRows.cs GoToTheSelectedRowNow"] = (["MessageList.Focus()", "row.Focus()"], BeforeRowsGo),
+        ["MainWindow.ListRows.cs OnMessagesReplaced"] = (["MessageList.Focus()"], InsideAPane),
 
-        ["MainWindow.xaml.cs FocusPanelSynchronously"] = (5, ShiftF10),
-        ["MainWindow.xaml.cs OnWmContextMenu"] = (1, ShiftF10),
-        ["MainWindow.xaml.cs OpenActivePanelContextMenu"] = (1, ShiftF10),
-        ["MainWindow.xaml.cs OnWindowKeyDown"] = (4, ShiftF10),
+        ["MainWindow.xaml.cs FocusPanelSynchronously"] = (
+        [
+            "CalendarList.Focus()",
+            "ConversationTree.Focus()",
+            "SenderGroupTree.Focus()",
+            "ToGroupTree.Focus()",
+            "MessageList.Focus()",
+        ], ShiftF10),
+        ["MainWindow.xaml.cs OnWmContextMenu"] = (["FocusPanelSynchronously()"], ShiftF10),
+        ["MainWindow.xaml.cs OpenActivePanelContextMenu"] = (["FocusPanelSynchronously()"], ShiftF10),
+        ["MainWindow.xaml.cs OnWindowKeyDown"] = (
+        [
+            "ConversationTree.Focus()",
+            "SenderGroupTree.Focus()",
+            "ToGroupTree.Focus()",
+            "MessageList.Focus()",
+        ], ShiftF10),
 
-        ["MainWindow.xaml.cs AccountList_PreviewKeyDown"] = (2, TabOrder),
-        ["MainWindow.xaml.cs EnterMessageBodyFromEnd"] = (1, TabOrder),
-        ["MainWindow.xaml.cs FocusLastTabStopInWindow"] = (1, TabOrder),
-        ["MainWindow.xaml.cs ClearSearchButton_PreviewKeyDown"] = (1, TabOrder),
-        ["MainWindow.xaml.cs Toolbar_PreviewKeyDown"] = (1, InsideAPane),
+        ["MainWindow.xaml.cs AccountList_PreviewKeyDown"] = (
+        [
+            "EnterMessageBodyFromEnd()",
+            "FocusLastTabStopInWindow()",
+        ], TabOrder),
+        ["MainWindow.xaml.cs EnterMessageBodyFromEnd"] = (
+        [
+            "((IKeyboardInputSink)MessageBody).TabInto(new TraversalRequest(FocusNavigationDirection.Last))",
+        ], TabOrder),
+        ["MainWindow.xaml.cs FocusLastTabStopInWindow"] = (
+        [
+            "MoveFocus(new TraversalRequest(FocusNavigationDirection.Last))",
+        ], TabOrder),
+        ["MainWindow.xaml.cs ClearSearchButton_PreviewKeyDown"] = (
+        [
+            "((UIElement)sender).MoveFocus(new TraversalRequest(FocusNavigationDirection.Previous))",
+        ], TabOrder),
+        ["MainWindow.xaml.cs Toolbar_PreviewKeyDown"] = (["MainToolbar.MoveFocus(new TraversalRequest(dir))"], InsideAPane),
 
-        ["MainWindow.xaml.cs FolderList_GotKeyboardFocus"] = (2, InsideAPane),
-        ["MainWindow.xaml.cs SelectFolderByTypedName"] = (1, InsideAPane),
-        ["MainWindow.xaml.cs MoveWithinTree"] = (1, InsideAPane),
-        ["MainWindow.xaml.cs TrySelectMessageListMatch"] = (1, InsideAPane),
-        ["MainWindow.xaml.cs SelectOnlyMessageAt"] = (1, InsideAPane),
-        ["MainWindow.xaml.cs ExtendMessageSelection"] = (1, InsideAPane),
-        ["MainWindow.xaml.cs ExtendSelectionToTop"] = (2, InsideAPane),
-        ["MainWindow.xaml.cs ExtendSelectionToBottom"] = (2, InsideAPane),
-        ["MainWindow.xaml.cs ReadingPaneAttachmentList_GotKeyboardFocus"] = (1, InsideAPane),
-        ["MainWindow.xaml.cs NavigateStatusBar"] = (3, InsideAPane),
-        ["MainWindow.xaml.cs SenderAddressStatusItem_VisibilityChanged"] = (2, InsideAPane),
-        ["MainWindow.xaml.cs MoveTab"] = (1, InsideAPane),
-        ["MainWindow.xaml.cs SelectAdjacentTab"] = (6, InsideAPane),
-        ["GroupedMessageTreeController.cs OnGotKeyboardFocus"] = (1, InsideAPane),
-        ["GroupedMessageTreeController.cs OnPreviewMouseRightButtonDown"] = (1, "a right-click takes focus to the row it is on"),
+        ["MainWindow.xaml.cs FolderList_GotKeyboardFocus"] = (
+        [
+            "SyncFolderTreeSelection(true)",
+            "(FolderList.ItemContainerGenerator.ContainerFromIndex(0) as TreeViewItem)?.Focus()",
+        ], InsideAPane),
+        ["MainWindow.xaml.cs SelectFolderByTypedName"] = (
+        [
+            "TreeViewFocusHelper.TrySelectNextMatch(FolderList, FolderList.Items.OfType<FolderTreeNode>(), typed)",
+        ], InsideAPane),
+        ["MainWindow.xaml.cs MoveWithinTree"] = (["FocusTreeItem(tree, item)"], InsideAPane),
+        ["MainWindow.xaml.cs TrySelectMessageListMatch"] = (["ListRowFocus.FocusRow(MessageList, targetIndex)"], InsideAPane),
+        ["MainWindow.xaml.cs SelectOnlyMessageAt"] = (["ListRowFocus.FocusRow(MessageList, at)"], InsideAPane),
+        ["MainWindow.xaml.cs ExtendMessageSelection"] = (["container.Focus()"], InsideAPane),
+        ["MainWindow.xaml.cs ExtendSelectionToTop"] = (["container.Focus()", "container.Focus()"], InsideAPane),
+        ["MainWindow.xaml.cs ExtendSelectionToBottom"] = (["container.Focus()", "container.Focus()"], InsideAPane),
+        ["MainWindow.xaml.cs ReadingPaneAttachmentList_GotKeyboardFocus"] = (["focusItem.Focus()"], InsideAPane),
+        ["MainWindow.xaml.cs NavigateStatusBar"] = (
+        [
+            "FocusStatusBarRegion(1)",
+            "FocusStatusBarRegion(visible[0])",
+            "FocusStatusBarRegion(visible[nextPos])",
+        ], InsideAPane),
+        ["MainWindow.xaml.cs SenderAddressStatusItem_VisibilityChanged"] = (
+        [
+            "FocusManager.SetFocusedElement(this, target)",
+            "target.Focus()",
+        ], InsideAPane),
+        ["MainWindow.xaml.cs MoveTab"] = (
+        [
+            "(TabStrip.ItemContainerGenerator.ContainerFromItem(tab) as ListBoxItem)?.Focus()",
+        ], InsideAPane),
+        ["MainWindow.xaml.cs SelectAdjacentTab"] = (
+        [
+            "FocusActiveTabStripItem()",
+            "closeBtn.Focus()",
+            "(TabStrip.ItemContainerGenerator.ContainerFromIndex(nextIdx) as ListBoxItem)?.Focus()",
+            "currentItem?.Focus()",
+            "prevClose.Focus()",
+            "prevItem?.Focus()",
+        ], InsideAPane),
+        ["GroupedMessageTreeController.cs OnGotKeyboardFocus"] = (["first.IsSelected = true", "first.Focus()"], InsideAPane),
+        ["GroupedMessageTreeController.cs OnPreviewMouseRightButtonDown"] = (
+        [
+            "tvi.IsSelected = true",
+            "tvi.Focus()",
+        ], "a right-click takes focus to the row it is on"),
 
-        ["MainWindow.ListRows.cs SelectInGroups"] = (1, "selects without taking focus"),
-        ["MainWindow.xaml.cs MoveFocusOutOfMessageBody"] = (2, "parks focus outside the page while a dialog is open, and asks for the way back"),
-        ["MainWindow.xaml.cs ShowInviteResponseMenu"] = (2, "into the menu that has just opened, which the director holds requests for"),
-        ["MainWindow.xaml.cs OpenRulesManager"] = (1, "in a message window, which isn't the director's yet"),
-        ["MainWindow.Focus.cs ComeBack"] = (1, "the window itself and no pane, from nothing, so that keys are heard while a message loads"),
-        ["MainWindow.Focus.cs NoteMenusAndTheToolbar"] = (1, "clears what the window remembers, and moves nothing"),
+        ["MainWindow.ListRows.cs SelectInGroups"] = (
+        [
+            "TreeViewItemRealizer.FocusMessage(tree, index, group, message,",
+        ], "selects without taking focus"),
+        ["MainWindow.xaml.cs MoveFocusOutOfMessageBody"] = (["MoveFocusOutOfMessageBody()", "DateField.Focus()"], "parks focus outside the page while a dialog is open, and asks for the way back"),
+        ["MainWindow.xaml.cs ShowInviteResponseMenu"] = (["first.Focus()", "Keyboard.Focus(first)"], "into the menu that has just opened, which the director holds requests for"),
+        ["MainWindow.xaml.cs OpenRulesManager"] = (["element?.Focus()"], "in a message window, which isn't the director's yet"),
+        ["MainWindow.Focus.cs ComeBack"] = (["Keyboard.Focus(this)"], "the window itself and no pane, from nothing, so that keys are heard while a message loads"),
+        ["MainWindow.Focus.cs NoteMenusAndTheToolbar"] = (["FocusManager.SetFocusedElement(this, null)"], "clears what the window remembers, and moves nothing"),
     };
 
     [Fact]
@@ -98,12 +228,13 @@ public class FocusStopTest
     {
         var found = Files().SelectMany(file => MovesIn(Path.GetFileName(file), File.ReadAllText(file)))
             .GroupBy(move => move.Member)
-            .ToDictionary(member => member.Key, member => member.Select(move => move.Line).ToList());
+            .ToDictionary(member => member.Key, member => member.Select(move => move.Move).ToList());
 
         var wrong = found
-            .Where(member => !Allowed.TryGetValue(member.Key, out var entry) || entry.Calls != member.Value.Count)
-            .Select(member => $"{member.Key} makes {member.Value.Count}, {(Allowed.TryGetValue(member.Key, out var entry) ? entry.Calls : 0)} allowed:\n    "
-                              + string.Join("\n    ", member.Value))
+            .Where(member => !Allowed.TryGetValue(member.Key, out var entry)
+                             || !entry.Moves.Order(StringComparer.Ordinal).SequenceEqual(member.Value.Order(StringComparer.Ordinal)))
+            .Select(member => $"{member.Key} makes:\n    " + string.Join("\n    ", member.Value) + "\n  and may make:\n    "
+                              + string.Join("\n    ", Allowed.TryGetValue(member.Key, out var entry) ? entry.Moves : ["none"]))
             .Concat(Allowed.Keys.Where(member => !found.ContainsKey(member)).Select(member => member + " makes none now: take it off the list."));
         Assert.True(!wrong.Any(), "Direct focus moves outside the focus director:\n" + string.Join("\n", wrong));
     }
@@ -118,7 +249,7 @@ public class FocusStopTest
     private static readonly Regex Primitive = new(
         @"\.Focus(?=\s*[(),;])|\bMoveFocus\(|\bTabInto\(|\bSetFocusedElement\(|\bSetFocus\(|\.ReturnFocus\(|\.FocusHeader\(|\.FocusInput\("
         + @"|\bListRowFocus\.\w+\(|\bTreeViewItemRealizer\.\w+\((?!.*takeFocus: false)|\bTreeViewFocusHelper\.(SelectTreeViewNode|TrySelectNextMatch)\("
-        + @"|\b(TabStripNavigation|RadioGroupNavigation)\.\w+\(",
+        + @"|\b(TabStripNavigation|RadioGroupNavigation)\.\w+\(|\.IsSelected = (?!false)\w+",
         RegexOptions.Compiled);
 
     private static readonly Regex Member = new(
@@ -138,7 +269,7 @@ public class FocusStopTest
 
     private static readonly Regex Text = new(@"""(?:[^""\\]|\\.)*""", RegexOptions.Compiled);
 
-    private static IEnumerable<(string Member, string Line)> MovesIn(string file, string code)
+    private static IEnumerable<(string Member, string Move)> MovesIn(string file, string code)
     {
         var member = "";
         foreach (var whole in code.ReplaceLineEndings("\n").Split('\n'))
@@ -152,10 +283,44 @@ public class FocusStopTest
                 line = line[(declared.Groups["name"].Index + member.Length)..];
             }
             line = Text.Replace(line, "\"\"");
-            // What the director runs for a request.
-            if (line.IndexOf("at: ", StringComparison.Ordinal) is var at and >= 0) line = line[..at];
-            for (var i = Primitive.Count(line) + Mover.Count(line); i > 0; i--) yield return ($"{file} {member}", whole.Trim());
+            // What the director runs for a request, and no more: a statement after the request counts.
+            for (var at = line.IndexOf("at: ", StringComparison.Ordinal); at >= 0; at = line.IndexOf("at: ", at, StringComparison.Ordinal))
+                line = line.Remove(at, EndOfArgument(line, at) - at);
+            foreach (var move in Primitive.Matches(line).Concat(Mover.Matches(line))) yield return ($"{file} {member}", MoveAt(line, move));
         }
+    }
+
+    /// <summary>The whole call, with what it is made on and what it is given, as far as the line has them.</summary>
+    private static string MoveAt(string line, Match move)
+    {
+        var start = move.Index;
+        for (var depth = 0; start > 0; start--)
+        {
+            var before = line[start - 1];
+            if (before is ')' or ']') depth++;
+            else if (before is '(' or '[')
+            {
+                if (--depth < 0) break;
+            }
+            else if (depth == 0 && !char.IsLetterOrDigit(before) && before is not ('_' or '.' or '?' or '!')) break;
+        }
+        var end = move.Index + move.Length;
+        if (move.Value.EndsWith('(')) end--;
+        if (end < line.Length && line[end] == '(') end = Math.Min(EndOfArgument(line, end + 1, all: true) + 1, line.Length);
+        return line[start..end].Trim();
+    }
+
+    /// <summary>Where the argument at <paramref name="from"/> ends, or all of them do.</summary>
+    private static int EndOfArgument(string line, int from, bool all = false)
+    {
+        var depth = 0;
+        for (var i = from; i < line.Length; i++)
+        {
+            if (line[i] is '(' or '[' or '{') depth++;
+            else if (line[i] is ')' or ']' or '}' && --depth < 0) return i;
+            else if (line[i] == ',' && depth == 0 && !all) return i;
+        }
+        return line.Length;
     }
 
     [Theory]
@@ -166,12 +331,42 @@ public class FocusStopTest
     [InlineData("    private void OpenSearch()\n    {\n        ListRowFocus.FocusSelectedRow(MessageList);\n    }", 1)]
     [InlineData("    private void OpenSearch()\n    {\n        // SearchBox.Focus();\n        GoToPane(Pane.Search, \"search\");\n    }", 0)]
     [InlineData("    private void OpenSearch() => GoToPane(Pane.List, \"search\", at: () => CalendarSearchBox.Focus());", 0)]
+    [InlineData("    private void OpenSearch()\n    {\n        GoToPane(Pane.List, \"search\", at: () => Go(1, 2)); SearchBox.Focus();\n    }", 1)]
+    [InlineData("    private void OpenSearch()\n    {\n        row.IsSelected = true;\n    }", 1)]
+    [InlineData("    private void OpenSearch()\n    {\n        row.IsSelected = false;\n    }", 0)]
     public void ANewDirectMoveIsFound(string code, int moves)
     {
         var found = MovesIn("MainWindow.xaml.cs", code).ToList();
         Assert.Equal(moves, found.Count);
         Assert.All(found, move => Assert.Equal("MainWindow.xaml.cs OpenSearch", move.Member));
         Assert.False(Allowed.ContainsKey("MainWindow.xaml.cs OpenSearch"));
+    }
+
+    /// <summary>A call that goes somewhere else is another move, though there are as many as before.</summary>
+    [Theory]
+    [InlineData("SearchBox.Focus();", "SearchBox.Focus()")]
+    [InlineData("if (row?.Focus() == true) return;", "row?.Focus()")]
+    [InlineData("(Find(1) as Button)?.Focus();", "(Find(1) as Button)?.Focus()")]
+    [InlineData("Keyboard.Focus(SearchBox);", "Keyboard.Focus(SearchBox)")]
+    [InlineData("ListRowFocus.FocusSelectedRow(Find(1), 2);", "ListRowFocus.FocusSelectedRow(Find(1), 2)")]
+    [InlineData("FocusTabStrip();", "FocusTabStrip()")]
+    [InlineData("Dispatcher.InvokeAsync(FocusTabStrip);", "FocusTabStrip")]
+    public void AMoveIsKnownByWhatItGoesTo(string statement, string move) =>
+        Assert.Equal(move, Assert.Single(MovesIn("MainWindow.xaml.cs", "    private void OpenSearch()\n    {\n        " + statement + "\n    }")).Move);
+
+    /// <summary>
+    /// The view model reports what has happened to the mail, and the director decides whether focus moves (#1555). It
+    /// neither asks where focus is nor asks for it to go anywhere. Go to Calendar is a command that goes to a pane.
+    /// </summary>
+    [Fact]
+    public void TheMainViewModelNeitherAsksWhereFocusIsNorMovesIt()
+    {
+        var found = Directory.GetFiles(Path.Combine(RepoRoot(), "QuickMail", "ViewModels"), "MainViewModel*.cs")
+            .SelectMany(File.ReadLines)
+            .Where(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal))
+            .Select(line => Regex.Match(line, @"\b(?:event\s+)?(?:Action|Func|EventHandler)\b[^=;(]*\s(\w*Focus\w*)\s*(?:;|\{|=)"))
+            .Where(member => member.Success).Select(member => member.Groups[1].Value);
+        Assert.Equal(["CalendarPaneFocusRequested"], found);
     }
 
     /// <summary>A move inside a pane that is queued runs after a key can have taken the user out of the pane.</summary>

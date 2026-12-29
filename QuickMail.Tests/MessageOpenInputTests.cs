@@ -25,17 +25,19 @@ public class MessageOpenInputTests
     /// </summary>
     [StaTheory(Skip = InputTests.SkipReason,
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
-    [InlineData(MessageOpenMode.ReadingPane)]
-    [InlineData(MessageOpenMode.Tab)]
-    public void AMessageThatArrivesWhileAMenuIsOpenIsNotAnnouncedAsWellAsRead(MessageOpenMode mode) => MouseClickInputTests.Run(app =>
+    [InlineData(MessageOpenMode.ReadingPane, "Alt")]
+    [InlineData(MessageOpenMode.Tab, "Alt")]
+    [InlineData(MessageOpenMode.ReadingPane, "Alt+M")]
+    [InlineData(MessageOpenMode.Tab, "Alt+M")]
+    public void AMessageThatArrivesWhileAMenuIsOpenIsNotAnnouncedAsWellAsRead(MessageOpenMode mode, string way) => MouseClickInputTests.Run(app =>
     {
         app.ReadInTabs([], mode);
         var loading = StartASlowOpen(app, app.Messages[1]);
-        OpenAMenu(app, "Alt");
+        OpenAMenu(app, way);
         using var speech = Listen(app);
 
         LetItOpen(app, loading);
-        Assert.True(app.IsMenuBarFocused, "the message took focus out of the menu bar; it is on " + app.FocusedDescription);
+        Assert.True(way == "Alt" ? app.IsMenuBarFocused : app.IsAMenuOpen, "the message took focus out of the menu; it is on " + app.FocusedDescription);
         CheckNothingSaid(speech, "the message arriving");
 
         LeaveTheMenus(app);
@@ -182,7 +184,7 @@ public class MessageOpenInputTests
 
     /// <summary>
     /// The message has covered the list, and its page has not come. The row is the last thing the user heard, so Delete
-    /// deletes that, not a message nothing has told them of.
+    /// deletes that, not a message nothing has told them of. That one stays, and is gone into when its page comes.
     /// </summary>
     [StaFact(Skip = InputTests.SkipReason,
              SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
@@ -200,13 +202,16 @@ public class MessageOpenInputTests
 
         OsInput.PressKey(OsInput.VK_DELETE);
         app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "Delete deleted nothing; focus is on " + app.FocusedDescription);
-        app.LetThePageShow(page);
+        // The row has gone, and nothing has said where the list is now.
+        OsInput.PressKey(OsInput.VK_DELETE);
+        app.Settle();
+        LetThePageShow(app, page);
+        app.WaitUntil(() => app.BodyHasFocus && !app.IsOpeningMessageBody, () => "after Delete, focus is on " + app.FocusedDescription);
         app.Settle();
 
         Assert.Equal(row.MessageId, Assert.Single(app.Mail.Trashed));
-        Assert.True(app.FocusedMessage is not null, "after Delete, focus is on " + app.FocusedDescription);
         Assert.True(app.HasTabOf(app.Messages[1]), "the message's tab closed: " + app.Tabs);
-        CheckDownMoves(app);
+        CheckInTheMessage(app);
     });
 
     /// <summary>The first message is given up, and is not shown or said later.</summary>

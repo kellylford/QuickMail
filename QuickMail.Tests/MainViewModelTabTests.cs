@@ -389,12 +389,14 @@ public class MainViewModelTabTests
         Assert.False(vm.IsBusy);
     }
 
-    /// <summary>The message has gone from the list, or the list is another folder's. It does not open, and nothing goes on
-    /// saying that it is loading.</summary>
+    /// <summary>The message has gone from the list, or the list is another folder's. It does not open, which is said when
+    /// nothing the user did explains it, and nothing goes on saying that it is loading.</summary>
     [Theory]
-    [InlineData(MessageOpenMode.ReadingPane)]
-    [InlineData(MessageOpenMode.Tab)]
-    public async Task AMessageThatLeavesTheListDuringItsLoadDoesNotOpen(MessageOpenMode mode)
+    [InlineData(MessageOpenMode.ReadingPane, false)]
+    [InlineData(MessageOpenMode.Tab, false)]
+    [InlineData(MessageOpenMode.ReadingPane, true)]
+    [InlineData(MessageOpenMode.Tab, true)]
+    public async Task AMessageThatLeavesTheListDuringItsLoadDoesNotOpen(MessageOpenMode mode, bool opensAnotherFolder)
     {
         var loading = new TaskCompletionSource();
         var vm = MakeVm(mode, new StubLocalStoreService { HoldDetails = loading });
@@ -402,17 +404,23 @@ public class MainViewModelTabTests
         MailMessageSummary opened = Msg("1", accountId: vm.SelectedAccount.Id), row = Msg("2", accountId: vm.SelectedAccount.Id);
         vm.Messages.Add(opened);
         vm.Messages.Add(row);
+        var said = new List<string>();
+        vm.MessageLoadFailed += said.Add;
         var load = StartLoading(vm, opened, mode);
 
         vm.SelectedMessage = row;
         vm.Messages.Remove(opened);
+        if (opensAnotherFolder) vm.SelectedFolder = new MailFolderModel { AccountId = opened.AccountId, FullName = "Other", DisplayName = "Other" };
         loading.SetResult();
         await load;
+
+        // Someone who has gone to another folder has left it, and hears about that instead.
+        Assert.Equal(opensAnotherFolder ? [] : [MainViewModel.MessageLeftTheList], said);
 
         Assert.False(vm.IsMessageOpen);
         Assert.Null(vm.MessageDetail);
         Assert.False(opened.IsRead);
-        Assert.Equal("", vm.StatusText);
+        Assert.Equal(opensAnotherFolder ? "" : MainViewModel.MessageLeftTheList, vm.StatusText);
         Assert.False(vm.IsBusy);
         Assert.False(vm.IsLoadingMessage);
     }

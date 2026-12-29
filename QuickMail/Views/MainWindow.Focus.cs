@@ -388,7 +388,9 @@ public partial class MainWindow : IFocusSurface
     {
         _notShown = detail;
         _focus.PageLost(renderVersion);
-        SayNotShown("The message view stopped working. Press Ctrl+4 to show the message again.");
+        // The key can be changed in Settings, or have been taken away.
+        var key = _registry.GetGestureText("view.focusMessage");
+        SayNotShown("The message view stopped working." + (key.Length > 0 ? $" Press {key} to show the message again." : ""));
     }
 
     /// <summary>The user is in another program. What is said now could be missed.</summary>
@@ -863,6 +865,7 @@ public partial class MainWindow : IFocusSurface
     {
         _origin.GaveBack();
         _covered = null;
+        _lostFocus = null;
         if (_menu is { } menu)
         {
             _menu = null;
@@ -1146,11 +1149,16 @@ public partial class MainWindow : IFocusSurface
         _focus.UserPressedKey();
     }
 
-    // The key for the tab list opens it over a message that is still loading, and goes nowhere itself.
+    // The key for the tab list opens it over a message that is still loading, and goes nowhere itself. Nor does Alt with a
+    // menu's letter, unless a command has that key: it opens the menu, as Alt and then the letter does.
     private bool IsAMove(KeyEventArgs e)
     {
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
-        return FocusIntent.CountsAsMove(key) && _registry.FindByGesture(key, e.KeyboardDevice.Modifiers)?.Id != "tabs.list";
+        if (!FocusIntent.CountsAsMove(key)) return false;
+        var modifiers = e.KeyboardDevice.Modifiers;
+        if (_registry.FindByGesture(key, modifiers) is { } command) return command.Id != "tabs.list";
+        return !(modifiers == ModifierKeys.Alt && key is >= Key.A and <= Key.Z
+                 && MenuBarAccess.FindByAccessKey(MainMenuBar, (char)('A' + (key - Key.A))) is not null);
     }
 
     // An open menu's own window is not this one.
