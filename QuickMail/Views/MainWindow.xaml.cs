@@ -2931,19 +2931,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (SyncFolderTreeSelection(true))
             return;
 
+        // With no folder to go to, the first one, if the user is still in the tree.
         Dispatcher.InvokeAsync(() =>
         {
-            if (FolderList.Items.Count == 0)
-            {
-                FolderList.Focus();
-                return;
-            }
-
+            if (!FolderList.IsKeyboardFocusWithin) return;
             FolderList.UpdateLayout();
-            if (FolderList.ItemContainerGenerator.ContainerFromIndex(0) is TreeViewItem first)
-                first.Focus();
-            else
-                FolderList.Focus();
+            (FolderList.ItemContainerGenerator.ContainerFromIndex(0) as TreeViewItem)?.Focus();
         }, DispatcherPriority.Input);
     }
 
@@ -3088,7 +3081,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         MessageList.SelectedItem = candidate;
         MessageList.ScrollIntoView(candidate);
         var targetIndex = MessageList.Items.IndexOf(candidate);
-        Dispatcher.InvokeAsync(() => ListRowFocus.FocusRow(MessageList, targetIndex), DispatcherPriority.Input);
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (MessageList.IsKeyboardFocusWithin) ListRowFocus.FocusRow(MessageList, targetIndex);
+        }, DispatcherPriority.Input);
         return true;
     }
 
@@ -3842,7 +3838,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         {
             // Found by item, not by the index at the key press: a sync can insert above it first.
             var at = MessageList.Items.IndexOf(item);
-            if (at < 0) return;
+            if (at < 0 || !MessageList.IsKeyboardFocusWithin) return;
             ListRowFocus.FocusRow(MessageList, at);
             ListKeyboardSelection.SetAnchor(MessageList, item);
         }, DispatcherPriority.Input);

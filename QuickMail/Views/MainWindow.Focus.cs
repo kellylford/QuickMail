@@ -445,7 +445,7 @@ public partial class MainWindow : IFocusSurface
 
     /// <summary>Goes to an item of the folder tree that a command the user gave has moved, changed or left them on.</summary>
     private void ReturnToTheFolder(FolderTreeNode node, string reason) =>
-        AskOnceLaidOut(Pane.Folders, FocusRequestKind.Return, reason, () => FocusTreeItem(FolderList, node));
+        AskOnceLaidOut(Pane.Folders, FocusRequestKind.Return, reason, at: () => FocusTreeItem(FolderList, node));
 
     /// <summary>On a later turn, when what has just changed has been laid out.</summary>
     private void AskOnceLaidOut(Pane pane, FocusRequestKind kind, string reason, Func<bool>? at)
@@ -600,7 +600,7 @@ public partial class MainWindow : IFocusSurface
         // After a tab closes in a grouped view, its message's row, or its group's if that is collapsed.
         var row = _vm.ClosedTabsRow;
         _vm.ClosedTabsRow = null;
-        AskOnceLaidOut(Pane.List, FocusRequestKind.Move, "the list has taken a tab's place", row is null ? null : () => FocusGroupedRow(row));
+        AskOnceLaidOut(Pane.List, FocusRequestKind.Move, "the list has taken a tab's place", at: row is null ? null : () => FocusGroupedRow(row));
     }
 
     private async Task ShowTabMessageAsync(MessageTabViewModel tab, int version, bool asksForFocus)
@@ -973,7 +973,7 @@ public partial class MainWindow : IFocusSurface
         // A list makes its rows again as it scrolls and refills. The list knows which one to go to.
         var isARow = focused is System.Windows.Controls.ListBoxItem or System.Windows.Controls.TreeViewItem
                      && pane is Pane.Accounts or Pane.Folders or Pane.List or Pane.TabStrip;
-        return () => GoBackTo(pane, focused is null || isARow ? null : () => focused.IsVisible && focused.Focus());
+        return () => GoBackTo(pane, at: focused is null || isARow ? null : () => focused.IsVisible && focused.Focus());
     }
 
     private void GoBackTo(Pane pane, Func<bool>? at = null)
