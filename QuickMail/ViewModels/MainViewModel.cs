@@ -5092,7 +5092,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         var previous = SelectedMessage;
         var previousIndex = previous == null ? -1 : Messages.IndexOf(previous);
-        // With a message open, its neighbour is never the answer: see SelectAwayFrom.
+        // With a message open, its neighbor is never the answer: see SelectAwayFrom.
         var keep = previous == null || next.Count == 0 ? null
             : next.Contains(previous) ? previous
             : IsMessageOpen ? null

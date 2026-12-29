@@ -139,7 +139,7 @@ public class ListFillInputTests
     {
         var messages = StartInAGroup(app, view);
 
-        DeleteTheFocusedMessage(app, byItsMenu);
+        DeleteTheFocusedMessage(app, view, byItsMenu);
 
         Assert.Equal(messages[1].MessageId, Assert.Single(app.Mail.Trashed));
         app.WaitUntil(() => app.FocusedInAGroup == messages[2], () => "focus is not on the next message; it is on " + app.FocusedDescription);
@@ -155,7 +155,7 @@ public class ListFillInputTests
     public void AfterDeletingInAGroupTheNextRefillKeepsTheRowTheUserWentTo() => MouseClickInputTests.Run(app =>
     {
         var messages = StartInAGroup(app, ViewMode.Conversations);
-        DeleteTheFocusedMessage(app, byItsMenu: true);
+        DeleteTheFocusedMessage(app, ViewMode.Conversations, byItsMenu: true);
         app.WaitUntil(() => app.FocusedInAGroup == messages[2], () => "focus is not on the next message; it is on " + app.FocusedDescription);
         app.Settle();
         OsInput.PressKey(OsInput.VK_DOWN);
@@ -181,7 +181,7 @@ public class ListFillInputTests
         return messages;
     }
 
-    private static void DeleteTheFocusedMessage(AppUnderMouse app, bool byItsMenu)
+    private static void DeleteTheFocusedMessage(AppUnderMouse app, ViewMode view, bool byItsMenu)
     {
         if (!byItsMenu) OsInput.PressKey(OsInput.VK_DELETE);
         else
@@ -194,6 +194,7 @@ public class ListFillInputTests
         }
         app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "nothing was deleted; focus is on " + app.FocusedDescription);
         app.Settle();
+        app.ShowGroups(view);   // the groups made again, which this harness has to do itself
     }
 
     /// <summary>On the second row, so that going to the first would show.</summary>

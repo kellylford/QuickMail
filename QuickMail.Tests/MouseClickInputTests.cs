@@ -983,8 +983,8 @@ public class MouseClickInputTests
     }
 
     /// <summary>
-    /// Delete on the tab strip, whose tab then closes: focus goes to the next message in the flat list, and to the
-    /// strip's active tab in a grouped view, never to the bare strip, where the arrow keys do nothing (#1469).
+    /// Delete on the tab strip, whose tab then closes: focus stays in the strip, on its active tab, never on the bare
+    /// strip, where the arrow keys do nothing (#1469). Only someone in the list or the message is taken to the next row.
     /// </summary>
     [StaTheory(Skip = InputTests.SkipReason,
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
@@ -1007,14 +1007,6 @@ public class MouseClickInputTests
             if (conversations) app.ShowConversations();   // the rebuild, which this harness has to make itself
             app.Settle();
 
-            if (!conversations)
-            {
-                var landed = app.FocusedMessage;
-                Assert.True(landed is not null, "focus is on " + app.FocusedDescription);
-                OsInput.PressKey(OsInput.VK_UP);   // newest first, so this is the last row
-                app.WaitUntil(() => app.FocusedMessage is { } now && now != landed, () => "Up did nothing; focus is on " + app.FocusedDescription);
-                return;
-            }
             Assert.True(app.FocusedTab == "Messages", "focus is on " + app.FocusedDescription);
             if (!withAnotherTab) return;   // there is nowhere for the arrow keys to go
             OsInput.PressKey(OsInput.VK_RIGHT);

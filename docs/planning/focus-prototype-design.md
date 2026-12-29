@@ -131,6 +131,10 @@ Not covered by the input tests, because the test window has a thread of its own 
 Only menus and the palette are overlays. **The toolbar is not one: it is a pane.** Reported as an overlay, it would hold the next F6 and trap the user in it.
 
 - `OverlayOpened(return to, reason)` as it opens. Keep the result. For one opened from another, pass where the user was before both. By the time focus is in a menu, `Where` is already Nowhere, so take where the user was from the old focus, as `TrackWhereFocusIs` does.
+- **What the user was on is recorded as they go in, with where they were** (`CommandOrigin`, `UsersPlace`). One record says where focus goes back to and what the command acts on. There used to be two, and a message that arrived while a menu was open came between them: Delete took that message, and not the row the menu was opened on. The palette keeps what the menu it was opened from had.
+- **What has gone by the time the command runs is left alone** (`StillThere`). A command never takes what has come in its place. Rows that a refill has replaced are found again.
+- **A key acts on what is there as it is pressed.** So does one pressed on the toolbar, which stays open while its keys act on one row after another.
+- **Alt with a menu's letter is not a move,** as Alt and then the letter isn't. A command that has been given that key counts as before.
 - `OverlayClosed(that result)` when it has closed. Every overlay needs this, or `Cancel(that result)` if it did not open after all. `OpenByAccessKey` returns false when no menu has the letter (MW:2503).
 - **While a menu is open, `Where` must be Nowhere,** a toolbar button's menu included. The director relies on this: a key pressed while `Where` is a pane means that every menu has closed, whether or not that was reported. So a missed close holds requests only until the next key in a pane, or the next click. Keys pressed with focus nowhere don't end that, because they look the same as keys in a menu.
 - **A menu:** call `OverlayClosed` when focus leaves the menu, before the command runs, because commands read where focus is (MW:3236).
@@ -167,7 +171,9 @@ In the main window every render goes through one method, `RenderMessageAsync`, w
 - **The load starts before the request is made.** It closes the message on show at once, and `PageClosed` would end a request made just before it.
 - **A tab dropped while its message was loading** needs its own `PageClosed`: no message was open, so nothing changes to tell by.
 - **An arrow key in the list doesn't stop a load.** Like F6 and Ctrl+2, it only ends the open's claim on focus. In the reading pane the message opens, focus and the selection stay on the user's row, and commands there act on that row. Escape drops the load. So does the message leaving the list, and a second message opened takes over.
-- **After a tab's message is shown, ask for a Repair.** It covers the list, so it can have taken the place focus was in after the user moved on. When they moved to another row, commands act on that row until the page has come, because it is the last thing they heard.
+- **After a tab's message is shown, ask for a Repair.** It covers the list, so it can have taken the place focus was in after the user moved on. When they went on in the list, what they were on there is recorded as the message covers it, and commands act on that until focus goes into the message or a pane, because it is the last thing they heard. A page being ready doesn't end that: with a menu open, focus can't go in yet.
+- **While a message loads and focus is in no pane, commands act on that message.** A grouped tree's selection doesn't follow a tab, so what is selected there is what the user left behind.
+- **A message whose row has left the list by itself doesn't open, and that is said.** Not when the user has opened another folder.
 - **A new page ends a Return into the old one** through `RenderStarted` and `PageClosed`. `NavigationStarting` no longer does.
 - **Waiting for the browser is part of the render.** `RenderStarted` comes before the wait, so Ctrl+4 waits for the message too. After a start that failed, Ctrl+4 or opening a message tries again.
 - **F6 passes by a message that is on its way** or could not be shown. Waiting for it, F6 left focus where it was, and every press after it came to the message again.
@@ -194,6 +200,10 @@ In the main window every render goes through one method, `RenderMessageAsync`, w
 - **"Go to the list" is one request,** `GoToMessageList` for a command and `ReturnToTheList` for the way back. Either can wait for the list to be laid out or filled (`FocusWait.List`, ended by `ListReady`).
 - **A refill asks for nothing when the user has gone elsewhere.** It keeps the row for someone who was in the list, and otherwise only changes the selection.
 - **Before focused rows are removed (#667),** focus moves at once, through `MoveNow`. It takes the place of a waiting Return, and a pending Move still runs after it.
+- **The view model reports, and the director decides.** Before messages leave the list, for whatever reason, `MessagesLeaving` says which they are and whether the open message is one. `LosesItsPlace` says whether focus has to move: it is on a row that goes, in the message that goes, or nowhere. Someone anywhere else stays there, as after a move that waited for the server. The view model asks nothing about focus.
+- **The page closes only when the open message is leaving.** Deleting or moving another row leaves the one being read open.
+- **In a grouped view, where to land is said before the groups are made again,** from the tree's own selection, so the Delete key, a context menu, a move and a removal on the server all land alike. It is used once, and a key or a click ends it, because where the user goes then is their place.
+- **A folder's request for the list ends with its load,** rows or none. One that waited on after a load that failed could take focus from the folder tree at the next sync.
 - **A change of tab asks at the key press.** A Move to the message, or to the list, ends when the user goes elsewhere, so nothing has to compare panes afterwards.
 - **Search, unread messages, the ends of a group, the attachment list, Shift+Tab to the folders and Go in Go To Date** are Moves.
 
@@ -228,7 +238,9 @@ These had to move in first:
 3. Tab changes. **Done.** `MayMoveFocus`, `_paneToLeave`, `PutLostFocusBack`, `_tabList` and `_shownBeforeTheTabList` are gone.
 4. List refills. **Done.**
 
-`ComeBack` no longer works out whether something else moved focus, and neither does a menu or the palette as it closes. The source test is `FocusStopTest`. It counts every direct focus call in the main window by method, against a list with a reason for each. It also counts calls to the window's own methods that move focus, so a command can't go round the director through those. What a request gives as its `At` is not counted.
+`ComeBack` no longer works out whether something else moved focus, and neither does a menu or the palette as it closes. The source test is `FocusStopTest`. It has every direct focus call in the main window by method, with what the call goes to, against a list with a reason for each. A call changed to go somewhere else fails it. Selecting an item in a tree counts too, because that moves focus when the tree has it. So do calls to the window's own methods that move focus, so a command can't go round the director through those. What a request gives as its `At` is not counted. A second check fails when the main view model asks where focus is or asks for it to go anywhere.
+
+**Still beside the director,** all after focus has arrived in a pane: the folder tree's own handler, which goes to the open folder (#1219), landing beside a folder that was removed, a list's first row being selected as focus comes in, and the page being given the keyboard when its control gets focus.
 
 **Exceptions that weren't in the plan.** These also move focus between panes, or could, and are on the list:
 
@@ -236,7 +248,7 @@ These had to move in first:
 - **Parking focus on the Date field while a dialog is open over the page.** The way back is a request, made at the same time.
 - **The Rules window going back to a message window.** That belongs to step 9.
 
-**What the test can't see:** focus that WPF moves by itself, and a focus call in a window opened over this one. It reads the source, so a call made through a new kind of helper needs the helper added to it. A second check fails when a new helper file moves focus.
+**What the test can't see:** focus that WPF moves by itself, and a focus call in a window opened over this one. It reads the source, so a call made through a new kind of helper needs the helper added to it. Another check fails when a new helper file moves focus.
 
 Two more stop deciding focus but stay, because they also time speech (MW:6780, 6785): `_menuEnteredFromBody` and `_paletteRestoresFocus`. One tab version stays, to tell whether a tab's load has been overtaken by another.
 
@@ -298,7 +310,8 @@ The announcement system doesn't change. The prototype must say less than build 5
 | Main window load failure (VM:7015): existing text, Status becomes Result | Result | Why nothing opened, with Status turned off |
 | Message window load failure (MsgW:611): new. Focus goes to Subject | Result | That the window is empty because of an error |
 | "The message can't be shown. QuickMail could not start its browser.": new | Result | Why the message has no text. Until now it was blank |
-| "The message view stopped working. Press Ctrl+4 to show the message again.": new. The browser or the page was running and ended with a message on show. Like the one above, it waits until the user is back from another program | Result | Why the message has gone, and what to do |
+| "The message can't be shown. It is no longer in the list.": new. The message's row went while it was loading, and the user has gone on to another | Result | Why nothing opened. An IMAP server can already have marked it read |
+| "The message view stopped working. Press Ctrl+4 to show the message again.": new. It names the key Focus Message has now, and leaves the second sentence out when it has none. The browser or the page was running and ended with a message on show. Like the one above, it waits until the user is back from another program | Result | Why the message has gone, and what to do |
 | A load that timed out: the failure text above, where nothing was said | Result | Why nothing opened |
 
 **Removed:**
