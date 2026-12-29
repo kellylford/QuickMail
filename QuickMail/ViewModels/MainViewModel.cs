@@ -12301,6 +12301,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
         foreach (var msg in leaving)
             Messages.Remove(msg);
 
+        // As delete and archive do: a change of filter must not bring one back, and a menu opened on one before it went
+        // must not find it still there (#1555).
+        var filed = leaving.Select(m => (m.MessageId, m.AccountId, m.FolderName)).ToHashSet();
+        _rawMessages.RemoveAll(m => filed.Contains((m.MessageId, m.AccountId, m.FolderName)));
+
         // Was missing the To-view branch before §2.1; helper covers all three.
         RebuildActiveGroupView();
 

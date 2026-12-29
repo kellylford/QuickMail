@@ -78,14 +78,14 @@ public class CommandTargetInputTests
              SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
     public void DeleteAfterATabsMessageFailsToLoadTakesThatMessage() => MouseClickInputTests.Run(app =>
     {
-        StartOnARowBesideATab(app, conversations: false);
+        StartOnARowBesideATab(app, conversations: true);
         app.LoseTheBodyOf(app.Messages[1]);
         OsInput.PressCtrlKey(OsInput.VK_TAB);
         app.WaitUntil(() => app.Tabs.Contains("*" + app.Messages[1].Subject, StringComparison.Ordinal) && !app.IsBusy,
                       () => "setup: the tabs are " + app.Tabs);
         app.Settle();
         Assert.False(app.IsMessageOpen, "setup: the message was shown.");
-        Assert.Equal(app.Messages[3], app.FocusedMessage);
+        Assert.Equal(app.ConversationIndexOf(app.Messages[3]), app.FocusedConversationIndex);
 
         OsInput.PressKey(OsInput.VK_DELETE);
         app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "Delete deleted nothing; focus is on " + app.FocusedDescription);

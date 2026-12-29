@@ -411,6 +411,20 @@ public class MessageRemovalFocusTests
         Assert.Equal("1 message deleted.", f.Vm.StatusText);
     }
 
+    /// <summary>A menu opened on a message while its move waited for the server finds nothing there once it has gone (#1555).</summary>
+    [Fact]
+    public async Task AMessageThatHasMovedIsNoLongerThereForACommand()
+    {
+        var f = await Fixture.CreateAsync();
+        var before = new MessageTarget([f.Row("b")], FolderTreeFocused: false);
+        Assert.Single(f.Vm.StillThere(before).Messages);
+
+        await f.Vm.MoveSelectedMessagesToFolderAsync([f.Row("b")], Folder("Archive", SpecialFolderKind.Archive));
+
+        Assert.Empty(f.Vm.StillThere(before).Messages);
+        Assert.DoesNotContain(f.Vm.LoadedMessages, m => m.MessageId == "b");
+    }
+
     /// <summary>
     /// What became of one message is said once when the next row is not read, as for someone who has gone to the folders
     /// while a move waited for the server (#1555). Nothing else would tell them.

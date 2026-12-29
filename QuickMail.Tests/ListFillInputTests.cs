@@ -92,7 +92,7 @@ public class ListFillInputTests
         app.FillTheListAgain();
 
         Assert.True(app.FocusedMessage is not null, "focus is on " + app.FocusedDescription);
-        CheckDownMoves(app, conversations: false);
+        MainWindowPaneKeyInputTests.CheckDownMoves(app);
     });
 
     /// <summary>

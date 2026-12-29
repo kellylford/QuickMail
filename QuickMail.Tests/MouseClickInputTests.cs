@@ -2937,8 +2937,9 @@ public class MouseClickInputTests
         /// <summary>Every message opened from here on has a picture on the web.</summary>
         public void PutAPictureInEveryMessage() => On(() =>
         {
-            Store.SeededDetail = new MailMessageDetail
+            Store.SeededDetailOf = (account, folder, id) => new MailMessageDetail
             {
+                AccountId = account, FolderName = folder, MessageId = id,
                 HtmlBody = "<p>Winter sale.</p><p><img alt='A coat' src='https://pictures.invalid/coat.png'></p>",
             };
         });
