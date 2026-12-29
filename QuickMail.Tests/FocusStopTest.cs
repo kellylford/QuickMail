@@ -95,18 +95,40 @@ public class FocusStopTest
         ["MainWindow.Focus.cs NoteMenusAndTheToolbar"] = (1, "clears what the window remembers, and moves nothing"),
     };
 
-    [Fact]
-    public void OnlyTheDirectorMovesFocusBetweenPanes()
+    /// <summary>The same for a message window, whose own list is short.</summary>
+    private static readonly Dictionary<string, (int Calls, string Why)> AllowedInAMessageWindow = new()
     {
-        var found = Files().SelectMany(file => MovesIn(Path.GetFileName(file), File.ReadAllText(file)))
+        ["FocusDirectedWindow.cs Enter"] = (3, Director),
+        ["FocusDirectedWindow.Page.cs EnterMessageBody"] = (2, Director),
+        ["FocusDirectedWindow.Page.cs EnterThePageFromItsStartAsync"] = (4, Director),
+        ["FocusDirectedWindow.Page.cs FocusMessageBodyHost"] = (3, Director),
+        ["FocusDirectedWindow.cs MoveFocusOutOfMessageBody"] = (1, "parks focus outside the page while a dialog is open, and asks for the way back"),
+        ["FocusDirectedWindow.cs ComeBack"] = (1, "the window itself and no pane, from nothing, so that keys are heard while a message loads"),
+        ["FocusDirectedWindow.cs NoteMenus"] = (1, "clears what the window remembers, and moves nothing"),
+        ["MessageWindow.xaml.cs AttachmentList_GotKeyboardFocus"] = (1, InsideAPane),
+    };
+
+    [Fact]
+    public void OnlyTheDirectorMovesFocusBetweenAMessageWindowsPanes()
+    {
+        var views = Path.Combine(RepoRoot(), "QuickMail", "Views");
+        Check(Directory.GetFiles(views, "FocusDirectedWindow*.cs").Append(Path.Combine(views, "MessageWindow.xaml.cs")), AllowedInAMessageWindow);
+    }
+
+    [Fact]
+    public void OnlyTheDirectorMovesFocusBetweenPanes() => Check(Files(), Allowed);
+
+    private static void Check(IEnumerable<string> files, Dictionary<string, (int Calls, string Why)> allowed)
+    {
+        var found = files.SelectMany(file => MovesIn(Path.GetFileName(file), File.ReadAllText(file)))
             .GroupBy(move => move.Member)
             .ToDictionary(member => member.Key, member => member.Select(move => move.Line).ToList());
 
         var wrong = found
-            .Where(member => !Allowed.TryGetValue(member.Key, out var entry) || entry.Calls != member.Value.Count)
-            .Select(member => $"{member.Key} makes {member.Value.Count}, {(Allowed.TryGetValue(member.Key, out var entry) ? entry.Calls : 0)} allowed:\n    "
+            .Where(member => !allowed.TryGetValue(member.Key, out var entry) || entry.Calls != member.Value.Count)
+            .Select(member => $"{member.Key} makes {member.Value.Count}, {(allowed.TryGetValue(member.Key, out var entry) ? entry.Calls : 0)} allowed:\n    "
                               + string.Join("\n    ", member.Value))
-            .Concat(Allowed.Keys.Where(member => !found.ContainsKey(member)).Select(member => member + " makes none now: take it off the list."));
+            .Concat(allowed.Keys.Where(member => !found.ContainsKey(member)).Select(member => member + " makes none now: take it off the list."));
         Assert.True(!wrong.Any(), "Direct focus moves outside the focus director:\n" + string.Join("\n", wrong));
     }
 

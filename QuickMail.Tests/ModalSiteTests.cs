@@ -67,6 +67,8 @@ public class ModalSiteTests
     [InlineData("Views/MainWindow.xaml.cs")]
     [InlineData("Views/MainWindow.SettingsTransfer.cs")]
     [InlineData("Views/MessageWindow.xaml.cs")]
+    [InlineData("Views/FocusDirectedWindow.cs")]
+    [InlineData("Views/FocusDirectedWindow.Page.cs")]
     [InlineData("Views/MarkdownPreviewWindow.xaml.cs")]
     [InlineData("Views/MessageSaveUi.cs")]
     [InlineData("Views/FailureReport.cs")]

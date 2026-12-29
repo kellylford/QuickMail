@@ -732,7 +732,8 @@ public class ComposeOpenCallSiteTests
     [Fact]
     public void MessageWindowsPalette_IsModelessFromTheBody()
     {
-        var body = MethodBody("MessageWindow.xaml.cs", "OpenCommandPalette");
+        Assert.Contains("ShowPalette(", MethodBody("MessageWindow.xaml.cs", "OpenCommandPalette"), StringComparison.Ordinal);
+        var body = MethodBody("FocusDirectedWindow.cs", "ShowPalette");
         var branch = body.IndexOf("if (!fromMessageBody)", StringComparison.Ordinal);
         Assert.True(branch >= 0, "The branch for a palette opened outside the message body is gone.");
         var ret = body.IndexOf("return;", branch, StringComparison.Ordinal);
@@ -745,12 +746,13 @@ public class ComposeOpenCallSiteTests
     /// <summary>After a parked dialog, the user goes back to where they were in the body, as when the window is
     /// activated again (#1408).</summary>
     [Theory]
-    [InlineData("MainWindow.xaml.cs", "_focus.Request(Pane.Body, FocusRequestKind.Return, \"a dialog has closed\", FocusWait.Activation);")]
-    [InlineData("MessageWindow.xaml.cs", "return ReturnFocusToMessageBody;")]
-    public void AfterADialogFocusReturnsToWhereItWasInTheBody(string file, string returns)
+    [InlineData("MainWindow.xaml.cs")]
+    [InlineData("FocusDirectedWindow.cs")]
+    public void AfterADialogFocusReturnsToWhereItWasInTheBody(string file)
     {
         var park = MethodBodyOf(file, "Action?", "MoveFocusOutOfMessageBody");
-        Assert.Contains(returns, park, StringComparison.Ordinal);
+        Assert.Contains("_focus.Request(Pane.Body, FocusRequestKind.Return, \"a dialog has closed\", FocusWait.Activation);", park,
+                        StringComparison.Ordinal);
     }
 
     /// <summary>Message boxes park too: the owned overload runs its box through Run.</summary>
@@ -767,7 +769,8 @@ public class ComposeOpenCallSiteTests
     private static string MethodBodyOf(string file, string returnType, string methodName)
     {
         var source = Source(file);
-        var signature = Regex.Match(source, $@"private\s+{Regex.Escape(returnType)}\s+{Regex.Escape(methodName)}\s*\([^)]*\)\s*\{{");
+        var signature = Regex.Match(source,
+            $@"(?:private\s+{Regex.Escape(returnType)}\s+|{Regex.Escape(returnType)}\s+\w+\.){Regex.Escape(methodName)}\s*\([^)]*\)\s*\{{");
         Assert.True(signature.Success, $"{methodName} not found in {file}: renamed or removed?");
         return BracedBlockAfter(source, signature.Index + signature.Length - 1);
     }
@@ -806,12 +809,12 @@ public class ComposeOpenCallSiteTests
     private static string MethodBody(string file, string methodName)
     {
         var source = Source(file);
-        var signature = Regex.Match(source, $@"private\s+void\s+{Regex.Escape(methodName)}\s*\([^)]*\)\s*\{{");
+        var signature = Regex.Match(source, $@"private\s+(?:protected\s+)?void\s+{Regex.Escape(methodName)}\s*\([^)]*\)\s*\{{");
         Assert.True(signature.Success, $"{methodName} not found in {file}: renamed or removed?");
         return BracedBlockAfter(source, signature.Index + signature.Length - 1);
     }
 
-    /// <summary>A member's text, block-bodied or expression-bodied: from its signature to the next member.</summary>
+    /// <summary>A member's text,block-bodied or expression-bodied: from its signature to the next member.</summary>
     private static string MemberText(string file, string name)
     {
         var source = Source(file);

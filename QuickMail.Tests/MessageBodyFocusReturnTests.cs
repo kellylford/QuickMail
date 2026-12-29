@@ -19,7 +19,6 @@ namespace QuickMail.Tests;
 public class MessageBodyFocusReturnTests
 {
     private static readonly object Body = new();
-    private static readonly object Window = new();
     private static readonly object OtherControl = new();
 
     // ── The body-focus flag (#1244) ──────────────────────────────────────────
@@ -83,31 +82,19 @@ public class MessageBodyFocusReturnTests
 
     // ── Activation (#1237) ───────────────────────────────────────────────────
 
-    // The main window's return is in ComingBackInputTests. This is the message window's.
+    // What coming back does is in ComingBackInputTests, and for a message window in MessageWindowFocusInputTests.
 
-    /// <summary>WPF reports nothing focused while the page has focus, whoever put it there, and the window when nothing
-    /// did. The page is told in each case: it is silent otherwise (#1408).</summary>
-    [Fact]
-    public void TheBodyTakesFocusWhenNoOtherControlHasIt()
+    /// <summary>Only the director's entry goes back into the page, so a return is made once.</summary>
+    [Theory]
+    [InlineData("MainWindow.xaml.cs", "MainWindow.Focus.cs")]
+    [InlineData("MessageWindow.xaml.cs", "FocusDirectedWindow.Page.cs")]
+    [InlineData("FocusDirectedWindow.cs", "FocusDirectedWindow.Page.cs")]
+    public void OnlyTheDirectorsEntryReturnsFocusToThePage(string window, string entries)
     {
-        Assert.True(ActivationFocusPolicy.BodyTakesFocus(null, Window, Body));
-        Assert.True(ActivationFocusPolicy.BodyTakesFocus(Window, Window, Body));
-        Assert.True(ActivationFocusPolicy.BodyTakesFocus(Body, Window, Body));
-    }
-
-    /// <summary>A click on a list row that activated the window put focus there on purpose.</summary>
-    [Fact]
-    public void FocusOnAnotherControlIsLeftThere() =>
-        Assert.False(ActivationFocusPolicy.BodyTakesFocus(OtherControl, Window, Body));
-
-    /// <summary>In the main window only the director's entry goes back into the page, so a return is made once.</summary>
-    [Fact]
-    public void OnlyTheDirectorsEntryReturnsFocusToTheMainWindowsPage()
-    {
-        Assert.DoesNotContain("MessageBody.ReturnFocus(", View("MainWindow.xaml.cs"), StringComparison.Ordinal);
-        var code = View("MainWindow.Focus.cs");
-        Assert.Contains("MessageBody.ReturnFocus(", Method(code, "private FocusEntry EnterMessageBody("), StringComparison.Ordinal);
-        Assert.Equal(2, code.Split("MessageBody.ReturnFocus(").Length);
+        Assert.DoesNotContain("Body.ReturnFocus(", View(window), StringComparison.Ordinal);
+        var code = View(entries);
+        Assert.Contains("Body.ReturnFocus(", Method(code, "private FocusEntry EnterMessageBody("), StringComparison.Ordinal);
+        Assert.Equal(2, code.Split("Body.ReturnFocus(").Length);
     }
 
     /// <summary>
@@ -123,12 +110,12 @@ public class MessageBodyFocusReturnTests
         Assert.Contains("MessageBodyFocus.ReturnScript", restore, StringComparison.Ordinal);
         Assert.DoesNotContain("TabInto", restore, StringComparison.Ordinal);
 
-        foreach (var window in new[] { "MainWindow.xaml.cs", "MessageWindow.xaml.cs" })
+        foreach (var window in new[] { "MainWindow.xaml.cs", "FocusDirectedWindow.Page.cs" })
         {
             var code = View(window);
             var handler = Method(code, "void MessageBody_GotKeyboardFocus(");
-            var guard = handler.IndexOf("if (MessageBody.IsReturningFocus) return;", StringComparison.Ordinal);
-            var script = handler.IndexOf(window == "MainWindow.xaml.cs" ? "FocusScriptFor(" : "TryFocusDocumentAsync()", StringComparison.Ordinal);
+            var guard = handler.IndexOf("Body.IsReturningFocus) return;", StringComparison.Ordinal);
+            var script = handler.IndexOf("FocusScriptFor(", StringComparison.Ordinal);
             Assert.True(guard >= 0 && guard < script,
                 $"{window}: the focus script must stand aside while focus goes back to where the user was.");
         }

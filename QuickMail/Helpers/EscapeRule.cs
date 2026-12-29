@@ -40,4 +40,10 @@ public static class EscapeRule
         Pane.List or Pane.Nowhere when loading && !messageOpen => EscapeAction.DropLoad,
         _ => EscapeAction.NotOurs,
     };
+
+    /// <summary>
+    /// Whether Escape closes a message window. With focus nowhere it does too, or a window whose message is still loading
+    /// could not be closed with it.
+    /// </summary>
+    public static bool ClosesAMessageWindow(Pane where) => where is Pane.Header or Pane.Body or Pane.Nowhere;
 }

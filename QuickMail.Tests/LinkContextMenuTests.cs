@@ -431,7 +431,7 @@ public class LinkContextMenuTests
     /// </summary>
     [Theory]
     [InlineData("MainWindow.xaml.cs")]
-    [InlineData("MessageWindow.xaml.cs")]
+    [InlineData("FocusDirectedWindow.Page.cs")]
     public void EveryMessageBodySurface_ReleasesTheClaimWhenTheMessageChanges(string codeBehind)
     {
         var source = Source(Path.Combine("Views", codeBehind));

@@ -36,7 +36,7 @@ public class MessageBodyFocusTests
     /// <summary>All three windows that show a message body focus it the same way.</summary>
     [Theory]
     [InlineData("MainWindow.xaml.cs")]
-    [InlineData("MessageWindow.xaml.cs")]
+    [InlineData("FocusDirectedWindow.Page.cs")]
     [InlineData("MarkdownPreviewWindow.xaml.cs")]
     public void EveryBodyWindow_UsesTheSharedScript(string file)
     {
@@ -55,7 +55,7 @@ public class MessageBodyFocusTests
     public void EveryMessageWindow_UsesTheRenderTokenScript(string file)
     {
         var code = View(file);
-        if (file == "MainWindow.xaml.cs") code += View("MainWindow.Focus.cs");
+        code += View(file == "MainWindow.xaml.cs" ? "MainWindow.Focus.cs" : "FocusDirectedWindow.Page.cs");
         Assert.Contains("MessageBodyFocus.FocusScriptFor(", code);
         Assert.Contains("MessageBodyFocus.FocusUntilReadyAsync(", code);
         Assert.Contains("MessageBodyHtmlBuilder.WithRenderToken(", code);
@@ -81,48 +81,33 @@ public class MessageBodyFocusTests
     /// <summary>
     /// #959 review: the open loop's own first step (focus to the host) raises the host's
     /// GotKeyboardFocus, whose handler focuses the page without waiting for the load. It must stand
-    /// aside while the loop for the current render runs, before it reaches the focus script. In the main window the
-    /// director says whether one is running.
+    /// aside while the loop for the current render runs, before it reaches the focus script. The director says whether
+    /// one is running.
     /// </summary>
     [Theory]
-    [InlineData("MainWindow.xaml.cs", "void MessageBody_GotKeyboardFocus(", "FocusScriptFor(", "if (_focus.IsEntering) return;")]
-    [InlineData("MessageWindow.xaml.cs", "void MessageBody_GotKeyboardFocus(", "TryFocusDocumentAsync()", "_openFocus.IsRunning(_renderVersion)) return;")]
-    public void GotKeyboardFocus_StandsAsideWhileTheOpenLoopRuns(string file, string handler, string focuses, string check)
+    [InlineData("MainWindow.xaml.cs")]
+    [InlineData("FocusDirectedWindow.Page.cs")]
+    public void GotKeyboardFocus_StandsAsideWhileTheOpenLoopRuns(string file)
     {
-        var body = Method(View(file), handler);
-        var guard = body.IndexOf(check, StringComparison.Ordinal);
+        var body = Method(View(file), "void MessageBody_GotKeyboardFocus(");
+        var guard = body.IndexOf("if (_focus.IsEntering) return;", StringComparison.Ordinal);
         Assert.True(guard >= 0, "The handler does not check the open loop.");
-        Assert.True(guard < body.IndexOf(focuses, StringComparison.Ordinal), "The check comes after the focus script.");
+        Assert.True(guard < body.IndexOf("FocusScriptFor(", StringComparison.Ordinal), "The check comes after the focus script.");
     }
 
     /// <summary>
-    /// One loop per render (F6 during an open must not start a second that announces again), always
-    /// released in a finally, and the loop stops when the user moves focus away; after it, the host
-    /// step and the announcement only when <c>ShouldFinish</c> says so.
-    /// </summary>
-    [Fact]
-    public void OpenLoop_IsGatedAndFinishesOnlyWhenItShould()
-    {
-        var body = Method(View("MessageWindow.xaml.cs"), "private async Task FocusMessageBodyAsync(");
-        Assert.Contains("_openFocus.TryBegin(", body);
-        Assert.Contains("finally", body);
-        Assert.Contains("_openFocus.End(", body);
-        Assert.Contains("MessageBodyHoldsFocus", body);
-        var finish = body.IndexOf("MessageOpenFocusPolicy.ShouldFinish(result, MessageBodyHoldsFocus)", StringComparison.Ordinal);
-        Assert.True(finish >= 0);
-        Assert.True(finish < body.IndexOf("AccessibilityHelper.Announce(", StringComparison.Ordinal));
-        Assert.True(finish < body.LastIndexOf("FocusMessageBodyHost();", StringComparison.Ordinal));
-    }
-
-    /// <summary>
-    /// The same in the main window, where the director says whether the entry still stands (#975): the loop stops when
+    /// The director says whether the entry still stands (#975): the loop stops when
     /// focus leaves the page, the entry goes on or a newer page comes; the last step waits for <c>ShouldFinish</c>; and
     /// the director is always told how it ended, or it holds every later request behind this one.
     /// </summary>
-    [Fact]
-    public void TheMainWindowsOpenLoopIsGatedAndAlwaysReportsItsEnd()
+    [Theory]
+    [InlineData("MainWindow.Focus.cs", "_vm.IsMessageOpen")]
+    [InlineData("FocusDirectedWindow.Page.cs", "MessageOnShow is not null")]
+    public void TheOpenLoopIsGatedAndAlwaysReportsItsEnd(string file, string messageIsOpen)
     {
-        var body = Method(View("MainWindow.Focus.cs"), "private async Task EnterThePageFromItsStartAsync(");
+        var body = Method(View(file), "private async Task EnterThePageFromItsStartAsync(");
+        // A page that has focus is read by the screen reader. Nothing is said over it.
+        Assert.DoesNotContain("Announce(", body);
 
         var last = body.IndexOf("finally { FinishEntry(entry, Pane.Body, reached); }", StringComparison.Ordinal);
         Assert.True(last >= 0, "The end of the loop is not always reported.");
@@ -137,7 +122,7 @@ public class MessageBodyFocusTests
         foreach (var condition in new[]
                  {
                      "IsActive", "_focus.IsStillEntering(entry)", "renderVersion == _messageBodyRenderVersion",
-                     "_vm.IsMessageOpen", "MessageBodyHoldsFocus",
+                     messageIsOpen, "MessageBodyHoldsFocus",
                  })
             Assert.Contains(condition, goesOn);
     }
@@ -145,10 +130,12 @@ public class MessageBodyFocusTests
     /// <summary>
     /// The last step of going into a page, for every caller. Without it focus is left on the first text (#786).
     /// </summary>
-    [Fact]
-    public void GoingIntoThePageEndsOnTheWholeMessage()
+    [Theory]
+    [InlineData("MainWindow.Focus.cs")]
+    [InlineData("FocusDirectedWindow.Page.cs")]
+    public void GoingIntoThePageEndsOnTheWholeMessage(string file)
     {
-        var body = Method(View("MainWindow.Focus.cs"), "private async Task EnterThePageFromItsStartAsync(");
+        var body = Method(View(file),"private async Task EnterThePageFromItsStartAsync(");
         var finish = body[body.IndexOf("MessageOpenFocusPolicy.ShouldFinish(result, MessageBodyHoldsFocus)", StringComparison.Ordinal)..];
         Assert.Contains("FocusMessageBodyHost();", finish);
     }
@@ -158,7 +145,7 @@ public class MessageBodyFocusTests
     /// no announcement on a closed window) and picture requests still waiting are released.
     /// </summary>
     [Theory]
-    [InlineData("MessageWindow.xaml.cs", "private void OnClosing(", "Interlocked.Increment(ref _renderVersion)")]
+    [InlineData("MessageWindow.xaml.cs", "private void OnClosing(", "Interlocked.Increment(ref _messageBodyRenderVersion)")]
     [InlineData("MainWindow.xaml.cs", "protected override void OnClosed(", "Interlocked.Increment(ref _messageBodyRenderVersion)")]
     [InlineData("MainWindow.xaml.cs", "private void CloseReadingPane(", "Interlocked.Increment(ref _messageBodyRenderVersion)")]
     public void Closing_EndsTheRender(string file, string method, string advance)

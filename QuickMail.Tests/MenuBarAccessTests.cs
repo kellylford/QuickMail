@@ -108,15 +108,15 @@ public class MenuBarAccessTests
     }
 
     [Theory]
-    [InlineData("MainWindow.xaml.cs")]
-    [InlineData("MessageWindow.xaml.cs")]
-    public void EveryMessageBody_RelaysAltAndALetter_AndHandlesIt(string file)
+    [InlineData("MainWindow.xaml.cs", "MainWindow.xaml.cs")]
+    [InlineData("MessageWindow.xaml.cs", "FocusDirectedWindow.cs")]
+    public void EveryMessageBody_RelaysAltAndALetter_AndHandlesIt(string file, string hooks)
     {
         var code = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file));
         Assert.Contains("MenuBarAccess.AltKeyRelayScript", code);
         Assert.Contains("MenuBarAccess.AltKeyMessagePrefix", code);
         Assert.Contains("OnAltKeyFromBody", code);
-        Assert.Contains("AddHook(OnWmKeyMenu)", code);   // the lone Alt
+        Assert.Contains("AddHook(OnWmKeyMenu)", File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", hooks)));   // the lone Alt
     }
 
     /// <summary>

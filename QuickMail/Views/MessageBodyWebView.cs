@@ -57,9 +57,7 @@ public class MessageBodyWebView : WebView2
     /// </summary>
     /// <param name="entry">Posted back by the page when it is done; see <see cref="MessageBodyFocus.ReturnScriptFor"/>.</param>
     /// <param name="couldNotAsk">Called on a later turn when the page can't be asked, so nothing will be posted.</param>
-    /// <param name="pageIsOpening">For the message window: the page is still loading, and what opens it puts focus in it
-    /// when it is ready.</param>
-    public async void ReturnFocus(string? entry = null, Action? couldNotAsk = null, bool pageIsOpening = false)
+    public async void ReturnFocus(string? entry = null, Action? couldNotAsk = null)
     {
         var asked = false;
         try
@@ -75,7 +73,7 @@ public class MessageBodyWebView : WebView2
                 }
                 finally { IsReturningFocus = false; }
             }
-            if (!pageIsOpening && CoreWebView2 is { } core)
+            if (CoreWebView2 is { } core)
             {
                 await core.ExecuteScriptAsync(MessageBodyFocus.ReturnScriptFor(entry));
                 asked = true;
