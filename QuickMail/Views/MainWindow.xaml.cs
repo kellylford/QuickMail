@@ -504,9 +504,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 Owner = this,
             };
             SafeModal.ShowDialog(dialog);
-            // Only reached when the dialog was dismissed (restart exits the process).
-            // WPF's return-to-owner focus is unreliable; land in the message list explicitly.
-            FocusActiveMessagePanel();
         };
         vm.UpdateInstalledDialogRequested += (_, info) =>
         {
@@ -515,7 +512,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 Owner = this,
             };
             SafeModal.ShowDialog(dialog);
-            FocusActiveMessagePanel();
         };
         vm.DesktopShortcutOfferRequested += (_, _) =>
         {
@@ -525,8 +521,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 "QuickMail",
                 MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
             vm.ApplyDesktopShortcutChoice(choice == MessageBoxResult.Yes);
-            // Same unreliable return-to-owner focus as the update dialogs below.
-            FocusActiveMessagePanel();
         };
         vm.AboutRequested += (_, _) => ShowAboutDialog();
         vm.ReportBugRequested += (_, _) => ShowReportBugWindow();
@@ -3735,15 +3729,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         menu.IsOpen = true;
     }
 
-    /// <summary>Opens the modeless appointment editor and restores focus to the list on close.</summary>
+    /// <summary>Opens the modeless appointment editor.</summary>
     private void OpenEventEditor(EventEditorViewModel editorVm)
     {
         var editor = new EventEditorWindow(editorVm, _contactService, _configService, _recipientHistory, _vm.Sounds) { Owner = this };
-        editor.Closed += (_, _) =>
-        {
-            // Return focus to the calendar list (virtualised — re-focus the selected row).
-            Dispatcher.InvokeAsync(FocusCalendarList, DispatcherPriority.Input);
-        };
+        ReturnWhenClosed(editor);
         editor.Show();
     }
 
@@ -3754,7 +3744,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     /// <summary>
     /// Opens the modeless Go To Date picker seeded with <paramref name="initial"/>. On confirm it
-    /// jumps the calendar; either way focus returns to the calendar list on close. Modeless per the
+    /// jumps the calendar; either way focus returns to where it was on close. Modeless per the
     /// CLAUDE.md modal rules (editable DatePicker over the live WebView2 reading pane). Only one
     /// picker is shown at a time — a second request activates the existing one.
     /// </summary>
@@ -3770,11 +3760,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         pickerVm.Saved += date => _vm.CalendarVm?.GoToDate(date);
         var picker = new GoToDateWindow(pickerVm) { Owner = this };
         _goToDateWindow = picker;
-        picker.Closed += (_, _) =>
-        {
-            _goToDateWindow = null;
-            Dispatcher.InvokeAsync(FocusCalendarList, DispatcherPriority.Input);
-        };
+        ReturnWhenClosed(picker);
+        picker.Closed += (_, _) => _goToDateWindow = null;
         picker.Show();
     }
 
@@ -4439,7 +4426,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             return;
         }
 
-        var returnFocus = FocusReturnAfterWindow();
         var vmWc = new WatchedConversationsViewModel(_watchService, _localStore, _vm.OnlineMode);
         vmWc.GoToRequested += subject =>
         {
@@ -4452,13 +4438,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         vmWc.WatchesChanged += subject => _vm.RefreshWatchStateFor(subject);
 
         _watchedConversationsWindow = new WatchedConversationsWindow(vmWc) { Owner = this };
-        _watchedConversationsWindow.Closed += (_, _) =>
-        {
-            _watchedConversationsWindow = null;
-            // Modeless windows do not restore focus for us, and WPF's return-to-owner is not
-            // reliable for virtualized list items.
-            returnFocus();
-        };
+        ReturnWhenClosed(_watchedConversationsWindow);
+        _watchedConversationsWindow.Closed += (_, _) => _watchedConversationsWindow = null;
         _watchedConversationsWindow.Show();
     }
 
@@ -4479,10 +4460,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var target = CurrentMessageTarget();
         if (target.One is not { } msg) return;
 
-        var returnFocus = FocusReturnAfterWindow();
         var picker = new FlagPickerWindow(_flagService, msg.IsFlagged) { Owner = this };
         SafeModal.ShowDialog(picker);
-        returnFocus();
 
         if (picker.DialogResult != true) return;
 
@@ -4509,19 +4488,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             return;
         }
 
-        var returnFocus = FocusReturnAfterWindow();
         // Preview the row the user is actually standing on, so the window shows what THIS message
         // says rather than a synthetic sample that is always flagged and always has an attachment.
         var sampleRow = CurrentTreeSelection() ?? (object?)_vm.SelectedMessage;
         var vmRf = new RowFieldsViewModel(_rowLayoutService, _configService, sampleRow);
         _rowFieldsWindow = new RowFieldsWindow(vmRf) { Owner = this };
-        _rowFieldsWindow.Closed += (_, _) =>
-        {
-            _rowFieldsWindow = null;
-            // Modeless windows do not restore focus for us, and WPF's return-to-owner is not
-            // reliable for virtualized list items.
-            returnFocus();
-        };
+        ReturnWhenClosed(_rowFieldsWindow);
+        _rowFieldsWindow.Closed += (_, _) => _rowFieldsWindow = null;
         _rowFieldsWindow.Show();
     }
 
@@ -4540,7 +4513,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private void OpenFlagManager()
     {
         if (_flagService == null) return;
-        var returnFocus = FocusReturnAfterWindow();
         var vmFm = new FlagManagerViewModel(_flagService);
         var win  = new FlagManagerWindow(vmFm) { Owner = this };
         // The Flag Manager saves on every change, arrow presses in its colors included; refresh
@@ -4548,7 +4520,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         _vm.DeferFlagDefinitionRefresh();
         try { SafeModal.ShowDialog(win); }
         finally { _ = _vm.ResumeFlagDefinitionRefresh(); }
-        returnFocus();
     }
 
     private void ExtendSelectionToTop()
@@ -5801,10 +5772,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (_bugReportService == null) return;
 
-        var previousFocus = Keyboard.FocusedElement as IInputElement;
         var context = _vm.CaptureBugReportContext();
         var window = new ReportBugWindow(_bugReportService, context) { Owner = this };
-        window.Closed += (_, _) => previousFocus?.Focus();
+        ReturnWhenClosed(window);
         window.Show();
     }
 
@@ -5817,11 +5787,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // WebView2 reading pane, and a modal nested message loop there can deadlock the UI thread.
     private void ShowConnectionDiagnosticsWindow()
     {
-        var previousFocus = Keyboard.FocusedElement as IInputElement;
         var window = new ConnectionDiagnosticsWindow(
             _truthProbe,
             () => _vm.Accounts.ToList()) { Owner = this };
-        window.SetFocusRestoreTarget(previousFocus);
+        ReturnWhenClosed(window);
         window.Show();
     }
 
@@ -5835,13 +5804,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }
         if (_vm.Sounds is not { } sounds) return;
 
-        var previousFocus = Keyboard.FocusedElement;
         var window = new SoundTutorialWindow(new SoundTutorialViewModel(_configService, sounds)) { Owner = this };
-        window.Closed += (_, _) =>
-        {
-            _soundTutorialWindow = null;
-            previousFocus?.Focus();
-        };
+        ReturnWhenClosed(window);
+        window.Closed += (_, _) => _soundTutorialWindow = null;
         _soundTutorialWindow = window;
         window.Show();
     }
@@ -5861,9 +5826,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // modal nested message loop can deadlock the UI thread. Focus returns to wherever it was on close.
     private void ShowAdminConsentWindow()
     {
-        var previousFocus = Keyboard.FocusedElement as IInputElement;
         var window = new AdminConsentWindow { Owner = this };
-        window.Closed += (_, _) => previousFocus?.Focus();
+        ReturnWhenClosed(window);
         window.Show();
     }
 
@@ -7504,21 +7468,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }, DispatcherPriority.Background);
     }
 
-    /// <summary>
-    /// Ask before opening a window over this one, and call the result when it closes: focus goes back to what had
-    /// it, or to the message list. For someone reading when they asked, by a key, a menu or the palette, it goes
-    /// back to the message, which returning to this window does by itself; only focus left with nowhere to be is
-    /// moved here (#1408). WPF reports nothing focused while the page has focus, so that can't be told from
-    /// <see cref="Keyboard.FocusedElement"/>.
-    /// </summary>
-    private Action FocusReturnAfterWindow()
-    {
-        if (_vm.IsMessageOpen && (_origin.Current ?? PlaceNow()) == FocusPlace.MessageBody)
-            return () => PutLostFocusBack();
-        var previous = Keyboard.FocusedElement;
-        return () => (previous is DependencyObject d && GetWindow(d) == this ? previous : MessageList).Focus();
-    }
-
     /// <summary>Focuses the list a tab gave way to. After a tab closes in a grouped view, on its message's row, or
     /// on its group's if that is collapsed.</summary>
     private void FocusListShownForTab()
@@ -7636,9 +7585,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Where an opened message came from (often another message window, for an attached email),
         // so closing it goes back there rather than to the message list.
         var cameFrom = opened == null ? null : Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive);
-        // Within this window, the element itself (the reading pane's attachment list), so closing an
+        // Within this window, the place itself (the reading pane's attachment list), so closing an
         // attached email opened from the reading pane returns to that attachment, not the message list.
-        var cameFromElement = opened != null && ReferenceEquals(cameFrom, this) ? Keyboard.FocusedElement as UIElement : null;
+        var wayBack = opened != null && ReferenceEquals(cameFrom, this) ? WayBack() : null;
 
         if (opened != null)
         {
@@ -7890,11 +7839,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     Dispatcher.InvokeAsync(() => cameFrom.Activate(), System.Windows.Threading.DispatcherPriority.Input);
                     return;
                 }
-                if (cameFromElement is { IsVisible: true, Focusable: true })
-                {
-                    Dispatcher.InvokeAsync(() => { Activate(); cameFromElement.Focus(); }, System.Windows.Threading.DispatcherPriority.Input);
-                    return;
-                }
                 // A file opened from Explorer while this window was minimized or in the notification area
                 // leaves it there (StartupFocusPolicy.RestoresMainWindow): focus into a window the user
                 // cannot see would be focus nowhere. Windows gives it to the window underneath instead.
@@ -7902,6 +7846,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             }
             // One that closed behind another window leaves the user where they are.
             if (!wasActive || _closedForGood) return;
+            if (wayBack is not null)
+            {
+                wayBack();
+                return;
+            }
             if (movedHere) Activate();
             // To the row it was opened from, which is still selected (issue 46). A message moved here that has to load
             // has asked for focus already, and that goes first.
@@ -8444,40 +8393,27 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         var folder = node!.Folder!;
         var rootKey = FolderTreeRootKeyOf(node);
-        // Logical focus, which survives the menu bar and the palette taking keyboard focus.
-        var previousFocus = FocusManager.GetFocusedElement(this);
 
         var vm = new RenameFolderViewModel(folder.DisplayName, name => _vm.RenameFolderAsync(folder, name));
         var window = new RenameFolderWindow(vm);
         _renameFolderWindow = window;
+        ReturnWhenClosed(window, fromFolderTree ? () => GoBackTo(Pane.Folders, FocusTheFolder) : null);
         window.Closed += (_, _) =>
         {
             _renameFolderWindow = null;
-            var result = window.Result;
-            // Queued behind the folder tree's own catching up after the rebuild (the FolderTree
-            // handler's selection sync), so this has the last word on where focus is.
-            Dispatcher.InvokeAsync(() =>
-            {
-                Activate();
-                if (fromFolderTree)
-                {
-                    var landOn = result?.Rename is { } rename
-                        ? new MailFolderModel { AccountId = rename.AccountId, FullName = rename.NewFullName }
-                        : folder;
-                    if (!FocusFolderInTree(landOn, rootKey)) FolderList.Focus();
-                }
-                else
-                {
-                    (previousFocus is DependencyObject d && GetWindow(d) == this ? previousFocus : MessageList).Focus();
-                }
-
-                // What else changed, after focus, so it is not cut off by the folder's name being read.
-                if (result is { Succeeded: true, Announcement.Length: > 0 } done)
-                    Dispatcher.InvokeAsync(
-                        () => AccessibilityHelper.Announce(this, done.Announcement, category: AnnouncementCategory.Result),
-                        DispatcherPriority.ContextIdle);
-            }, DispatcherPriority.Input);
+            // What else changed, after focus, so it is not cut off by the folder's name being read.
+            if (window.Result is { Succeeded: true, Announcement.Length: > 0 } done)
+                Dispatcher.InvokeAsync(
+                    () => AccessibilityHelper.Announce(this, done.Announcement, category: AnnouncementCategory.Result),
+                    DispatcherPriority.ContextIdle);
         };
+
+        // Under its new name. The tree has been made again by then.
+        bool FocusTheFolder() => FocusFolderInTree(
+            window.Result?.Rename is { } rename
+                ? new MailFolderModel { AccountId = rename.AccountId, FullName = rename.NewFullName }
+                : folder,
+            rootKey);
         window.Show();
         window.Activate();
     }
@@ -9275,8 +9211,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             return;
         }
 
-        var returnFocus = Keyboard.FocusedElement as UIElement;
-        var openedIn = _vm.SelectedFolder?.FullName;
+        var wayBack = WayBack();
         var previous = _vm.CurrentSearchResultsRequest
             ?? (_vm.IsSearchFiltering
                 ? new AdvancedSearchRequest(_vm.SearchText, InCurrentFolder: true, [])
@@ -9293,6 +9228,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             CancelPendingListAnnouncements();
             return outcome;
         };
+        ReturnWhenClosed(window, () => { if (!window.ClosedWithResults) wayBack(); });
         window.Closed += (_, _) =>
         {
             _advancedSearchWindow = null;
@@ -9307,18 +9243,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 else if (window.LastOutcome?.Server is { FailedAccounts.Count: > 0 } server)
                     text += $" Could not search {string.Join(", ", server.FailedAccounts)}.";
                 AccessibilityHelper.Announce(this, text, interrupt: true, category: AnnouncementCategory.Result);
-            }
-            else if (returnFocus is { IsVisible: true } element
-                     && element is not MenuItem
-                     && PresentationSource.FromVisual(element) != null
-                     && string.Equals(openedIn, _vm.SelectedFolder?.FullName, StringComparison.Ordinal))
-            {
-                element.Focus();
-            }
-            else
-            {
-                // Opened from the menu (whose item is gone), or the list under it was rebuilt meanwhile.
-                ReturnFocusToMessageList();
             }
         };
         _advancedSearchWindow = window;
@@ -9480,16 +9404,15 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             return;
         }
 
-        var previousFocus = Keyboard.FocusedElement as IInputElement;
         var vm = new ThemeManagerViewModel(_themeService, _configService);
         var window = new ThemeManagerWindow(vm) { Owner = this };
+        ReturnWhenClosed(window);
         window.Closed += (_, _) =>
         {
             _themeManagerWindow = null;
             // Safe point for parent updates — no nested message loop is running.
             // Re-register theme.apply.{id} commands for imported/renamed/deleted themes.
             _vm.RegisterThemeCommands();
-            previousFocus?.Focus();
         };
         _themeManagerWindow = window;
         window.Show();
@@ -9684,13 +9607,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (!(_vm.IsMessageOpen && IsMessageBodyFocused)) return null;
         DateField.Focus();
-        return () =>
-        {
-            const string reason = "a dialog has closed";
-            // The tab list may go on to show another message. Its Move then goes first, and the page is entered once.
-            if (_tabList is not null) ReturnOnALaterTurn(Pane.Body, reason);
-            else _focus.Request(Pane.Body, FocusRequestKind.Return, reason);
-        };
+        // Asked for now, so that the user is still known to be in the message if they leave before the dialog closes.
+        _focus.Request(Pane.Body, FocusRequestKind.Return, "a dialog has closed", FocusWait.Activation);
+        // The tab list may go on to show another message. Its Move then goes first, and the page is entered once, so this
+        // waits for the later turn that being active again brings.
+        return () => { if (_tabList is null) _focus.WindowActivated(); };
     }
 
     // Every entry point defers to a fresh dispatcher turn before any dialog opens. A shortcut pressed
@@ -9986,11 +9907,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private Window? _rulesWindow;
     private UnifiedRulesViewModel? _rulesVm;
 
-    // Where focus goes when the Rules Manager closes. Fields, not locals captured by its Closed handler:
+    // Where focus goes when the Rules Manager closes. A field, not a local captured by its Closed handler:
     // a request that finds it already open (Tools > Rules here, then Ctrl+Shift+T in a message window)
     // moves the return point to where that request came from.
-    private Window? _rulesReturnTo;
-    private Action? _rulesReturnFocus;
+    private Action? _rulesReturn;
 
     /// <param name="returnTo">
     /// The window to give focus back to when the Rules Manager closes, when it was opened from one
@@ -10001,12 +9921,22 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         void NoteWhereRulesReturns()
         {
-            _rulesReturnTo = returnTo;
+            if (returnTo is null)
+            {
+                _rulesReturn = WayBack();
+                return;
+            }
             // A message window gives focus back to its own message; one of its other controls is noted here.
-            _rulesReturnFocus = returnTo is null ? FocusReturnAfterWindow()
-                : Keyboard.FocusedElement is DependencyObject inIt and IInputElement element && GetWindow(inIt) == returnTo
-                    ? () => element.Focus()
-                    : null;
+            var element = Keyboard.FocusedElement is UIElement focused && GetWindow(focused) == returnTo ? focused : null;
+            _rulesReturn = () =>
+            {
+                if (returnTo.IsLoaded)
+                {
+                    returnTo.Activate();
+                    element?.Focus();
+                }
+                else Activate();   // which goes back to where the user was here
+            };
         }
 
         // Single-instance: this window is modeless (see below), so a second open request
@@ -10124,29 +10054,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // out-of-process WebView2 UIA provider + screen reader combine into a cross-apartment
         // STA wait that never resolves. See CLAUDE.md "Modal Dialog Rules". Because Show() does
         // not block, the after-close work runs from the Closed handler rather than inline.
+        ReturnWhenClosed(dialog, () => _rulesReturn?.Invoke());
         dialog.Closed += (_, _) =>
         {
             _rulesWindow = null;
             _rulesVm = null;
-            var returnTo = _rulesReturnTo;
-            var returnFocus = _rulesReturnFocus;
-            _rulesReturnTo = null;
-            _rulesReturnFocus = null;
-
-            // Return focus to where it was before opening (falling back to the message list);
-            // Show() does not restore owner focus the way ShowDialog() did. Opened from a message
-            // window that is still open, that window is where the user goes back to.
-            if (returnTo is { IsLoaded: true })
-            {
-                returnTo.Activate();
-                returnFocus?.Invoke();
-            }
-            else
-            {
-                Activate();
-                if (returnTo is null) returnFocus?.Invoke();
-                else PutLostFocusBack();   // the message window has closed
-            }
+            _rulesReturn = null;
 
             // Refresh the rules status text now that the window has closed.
             _vm.UpdateRulesStatusText();

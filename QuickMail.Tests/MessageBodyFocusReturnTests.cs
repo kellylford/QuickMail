@@ -140,7 +140,7 @@ public class MessageBodyFocusReturnTests
     public void AMessageATabIsStillToOpenIsNotReturnedTo()
     {
         var code = View("MainWindow.xaml.cs");
-        Assert.Contains("if (_tabList is not null) ReturnOnALaterTurn(Pane.Body, reason);",
+        Assert.Contains("return () => { if (_tabList is null) _focus.WindowActivated(); };",
             Method(code, "private Action? MoveFocusOutOfMessageBody("), StringComparison.Ordinal);
         // One that loaded behind the list is opened when the list closes, also with nothing changed there.
         var list = Method(code, "private void OpenTabList(");

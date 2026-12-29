@@ -1,3 +1,5 @@
+using System;
+
 namespace QuickMail.Helpers;
 
 /// <summary>Why focus is to move, weakest first: a stronger request is never put aside for a weaker one (#1555).</summary>
@@ -80,6 +82,12 @@ public sealed record FocusRequest(
     /// again first, a screen reader hears the page arrive twice (#1515).
     /// </summary>
     public bool FocusIsAlreadyInPage { get; init; }
+
+    /// <summary>
+    /// For a Return to one place in its pane, such as the field a window was opened from: puts focus there, or returns
+    /// false when it has gone, and the pane is entered as usual. Only the window calls it.
+    /// </summary>
+    public Func<bool>? At { get; init; }
 }
 
 /// <summary>

@@ -1049,6 +1049,90 @@ public class FocusDirectorTests : FocusDirectorHarness
         Assert.Equal([Pane.Body], Window.Entered);
     }
 
+    // ── One place in a pane ─────────────────────────────────────────────────
+
+    /// <summary>Focus in the pane already does not cover it: it can be on another of its controls.</summary>
+    [Fact]
+    public void AReturnToOnePlaceGoesThereFromElsewhereInItsPane()
+    {
+        Window.Where = Pane.Header;
+        var times = 0;
+        var back = Director.Request(Pane.Header, Return, "closed", at: () => { times++; return true; });
+        Assert.Equal(Entered, OutcomeOf(back));
+        Assert.Equal(1, times);
+        Assert.Empty(Window.Entered);   // the pane itself is not entered as well
+    }
+
+    [Fact]
+    public void AReturnToOnePlaceThatHasGoneEntersItsPane()
+    {
+        Assert.Equal(Entered, OutcomeOf(Director.Request(Pane.Header, Return, "closed", at: () => false)));
+        Assert.Equal([Pane.Header], Window.Entered);
+    }
+
+    /// <summary>The place is in the pane that has gone, and what stands in for that has nothing to do with it.</summary>
+    [Fact]
+    public void AStandInIsEnteredAsUsual()
+    {
+        Window.Showing.Remove(Pane.Header);
+        var asked = false;
+        Director.Request(Pane.Header, Return, "closed", at: () => asked = true);
+        Assert.False(asked);
+        Assert.Equal([Pane.List], Window.Entered);
+    }
+
+    /// <summary>The window is active before the one over it says it has closed, so the plain Return comes first.</summary>
+    [Fact]
+    public void AReturnToOnePlaceTakesOverFromOneToItsPane()
+    {
+        LeaveWindow();
+        var there = 0;
+        FocusRequest? closed = null;
+        Activate(Pane.Header, () => closed = Director.Request(Pane.Header, Return, "closed", FocusWait.Activation, at: () => { there++; return true; }));
+        Assert.Equal(Entered, OutcomeOf(closed!));
+        Assert.Equal(1, there);
+        Assert.Empty(Window.Entered);
+    }
+
+    [Fact]
+    public void AReturnToThePaneDoesNotTakeOverFromOneToAPlaceInIt()
+    {
+        LeaveWindow();
+        var there = 0;
+        Director.Request(Pane.Header, Return, "closed", FocusWait.Activation, at: () => { there++; return true; });
+        Activate(Pane.Header);
+        Assert.Equal(1, there);
+        Assert.Empty(Window.Entered);
+    }
+
+    // ── Where a Return is going ─────────────────────────────────────────────
+
+    /// <summary>A dialog over the message: focus waits in the header, and the user is still in the message.</summary>
+    [Fact]
+    public void WhileAReturnWaitsItSaysWhereTheUserWas()
+    {
+        Assert.Null(Director.ReturningTo);
+        Window.Where = Pane.Header;
+        Director.Request(Pane.Body, Return, "a dialog", FocusWait.Activation);
+        LeaveProgram();
+        Assert.Equal(Pane.Body, Director.ReturningTo);
+        Activate(Pane.Body);
+        Assert.Null(Director.ReturningTo);
+        Assert.Equal([Pane.Body], Window.Entered);
+    }
+
+    /// <summary>The user has not been where a Move goes, so it says nothing about where they were.</summary>
+    [Fact]
+    public void AMoveIsNoPlaceToReturnTo()
+    {
+        Open();
+        Assert.Null(Director.ReturningTo);
+        Director.Request(Pane.Folders, Return, "closed");
+        Assert.Equal(Pane.Folders, Director.ReturningTo);   // behind the Move
+        Director.UserMoved();
+        Assert.Null(Director.ReturningTo);
+    }
+
     // ── Never nowhere ───────────────────────────────────────────────────────
 
     [Fact]

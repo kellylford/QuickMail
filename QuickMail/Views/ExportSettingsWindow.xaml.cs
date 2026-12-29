@@ -19,7 +19,6 @@ public partial class ExportSettingsWindow : Window
 {
     private readonly ExportSettingsViewModel _vm;
     private readonly CommandRegistry _localRegistry = new();
-    private IInputElement? _restoreFocusTo;
 
     public ExportSettingsWindow(ExportSettingsViewModel vm)
     {
@@ -30,9 +29,6 @@ public partial class ExportSettingsWindow : Window
         RegisterLocalCommands();
         Loaded += (_, _) => CategoryList.FocusRow(0);
     }
-
-    /// <summary>Where focus returns when the window closes (WPF's return-to-owner is unreliable for list items).</summary>
-    public void SetFocusRestoreTarget(IInputElement? element) => _restoreFocusTo = element;
 
     private async void Export_Click(object sender, RoutedEventArgs e)
     {
@@ -108,11 +104,5 @@ public partial class ExportSettingsWindow : Window
             case 1: SummaryBox.Focus(); break;
             default: (ExportButton.IsEnabled ? ExportButton : (UIElement)ButtonRow.Children[1]).Focus(); break;
         }
-    }
-
-    protected override void OnClosed(EventArgs e)
-    {
-        base.OnClosed(e);
-        try { _restoreFocusTo?.Focus(); } catch (InvalidOperationException) { /* the target may be gone */ }
     }
 }

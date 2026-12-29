@@ -108,6 +108,7 @@ public partial class MainWindow : IFocusSurface
 
     FocusEntry IFocusSurface.Enter(Pane pane, FocusRequest request)
     {
+        if (pane == request.Target && request.At?.Invoke() == true) return FocusEntry.Landed;
         switch (pane)
         {
             case Pane.Toolbar:
@@ -667,11 +668,18 @@ public partial class MainWindow : IFocusSurface
 
     // ── Leaving the window, and coming back ─────────────────────────────────
 
-    /// <summary>The pane the user was in when they last left the window. Null until they first do.</summary>
-    private Pane? _paneLeft;
+    /// <param name="Pane">The pane the user was in.</param>
+    /// <param name="Focused">What WPF gives focus back to by itself. It can be in another pane, as after a click in the page.</param>
+    /// <param name="Selected">The selected row of the list on show.</param>
+    private sealed record PlaceLeft(Pane Pane, IInputElement? Focused, object? Selected);
 
-    /// <summary>The window was last activated by a click in its content. See <see cref="ActivatingClick"/>.</summary>
-    private bool _activatedByClick;
+    /// <summary>Where the user was when they last left the window. Null until they first do.</summary>
+    private PlaceLeft? _left;
+
+    private enum ActivatedBy { NoClick, ClickInThePage, ClickElsewhere }
+
+    /// <summary>What last activated the window. A click on its title bar is none in its content.</summary>
+    private ActivatedBy _activatedBy;
 
     protected override void OnSourceInitialized(EventArgs e)
     {
@@ -682,7 +690,9 @@ public partial class MainWindow : IFocusSurface
     // Windows sends this before Activated is raised.
     private IntPtr NoteHowItWasActivated(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (msg == ActivatingClick.ActivateMessage) _activatedByClick = ActivatingClick.IsInContent(hwnd, wParam);
+        if (msg == ActivatingClick.ActivateMessage)
+            _activatedBy = !ActivatingClick.IsInContent(hwnd, wParam) ? ActivatedBy.NoClick
+                : ActivatingClick.IsInAHostedWindow(hwnd) ? ActivatedBy.ClickInThePage : ActivatedBy.ClickElsewhere;
         return IntPtr.Zero;
     }
 
@@ -693,10 +703,17 @@ public partial class MainWindow : IFocusSurface
     private void OnDeactivated(object? sender, EventArgs e)
     {
         var pane = FocusedPane;
-        _paneLeft = pane == Pane.Nowhere ? _paneBeforeBar ?? pane : pane;
-        if (LogService.DebugMode) LogService.Debug($"[FOCUS] Deactivated, left {_paneLeft} {FocusInfo()}");
+        // Focus still on its way back, as while it waits outside the page for a dialog, is where the user was.
+        pane = _focus.ReturningTo ?? (pane == Pane.Nowhere ? _paneBeforeBar ?? pane : pane);
+        _left = new PlaceLeft(pane, FocusManager.GetFocusedElement(this), ListOnShow?.SelectedItem);
+        if (LogService.DebugMode) LogService.Debug($"[FOCUS] Deactivated, left {pane} {FocusInfo()}");
         _focus.WindowDeactivated();
     }
+
+    /// <summary>The list in the message list's place, or null for a grouped tree, where focus and the selection go together.</summary>
+    private Selector? ListOnShow =>
+        _vm.IsCalendarView ? _vm.CalendarVm?.IsMonthView == true ? MonthGrid : CalendarList
+        : ActiveGroupedTree is null ? MessageList : null;
 
     /// <summary>
     /// The user went to another program. Raised by the application, for any of its windows, so this one can have been left
@@ -711,48 +728,97 @@ public partial class MainWindow : IFocusSurface
     /// </summary>
     private void OnActivated(object? sender, EventArgs e)
     {
-        var byClick = _activatedByClick;
-        if (LogService.DebugMode) LogService.Debug($"[FOCUS] Activated, left {_paneLeft}, by a click: {byClick} {FocusInfo()}");
-        if (byClick) _focus.UserMoved();
-        else if (_paneLeft is { } pane and not Pane.Nowhere)
-            _focus.Request(pane, FocusRequestKind.Return, "the window is active again", FocusWait.Activation);
+        var by = _activatedBy;
+        if (LogService.DebugMode) LogService.Debug($"[FOCUS] Activated, left {_left?.Pane}, by: {by} {FocusInfo()}");
+        if (by != ActivatedBy.NoClick) _focus.UserMoved();
+        else if (_left is { Pane: not Pane.Nowhere } left)
+            _focus.Request(left.Pane, FocusRequestKind.Return, "the window is active again", FocusWait.Activation, at: SameRowAs(left));
         // On a later turn, when WPF has put focus back and a click has been counted.
-        Dispatcher.InvokeAsync(() => ComeBack(byClick), DispatcherPriority.Input);
+        Dispatcher.InvokeAsync(() => ComeBack(by), DispatcherPriority.Input);
     }
 
-    private void ComeBack(bool byClick)
+    /// <summary>
+    /// For a list left from one of its rows. WPF gives focus back to that row, which is right even when it is not selected,
+    /// as while several are being chosen with Ctrl. When the selection has changed since, as after its message was deleted
+    /// from a message window, that is no longer the place, and the list is entered at the selected row.
+    /// </summary>
+    private Func<bool>? SameRowAs(PlaceLeft left)
+    {
+        if (left is not { Pane: Pane.List, Focused: System.Windows.Controls.ListBoxItem } || ListOnShow is not { } list) return null;
+        return () => ReferenceEquals(list.SelectedItem, left.Selected)
+                     && Keyboard.FocusedElement is System.Windows.Controls.ListBoxItem && list.IsKeyboardFocusWithin;
+    }
+
+    private void ComeBack(ActivatedBy by)
     {
         // Active for a moment only, while one window handed over to another (#333).
         if (!IsActive) return;
         if (_menu is not null) CheckMenuHasClosed();
         var now = FocusedPane;
         var isOnItsWay = _focus.IsEntering || _focus.HasPendingMove;
-        // What closed a dialog has put focus somewhere itself.
-        if (!isOnItsWay && now != Pane.Nowhere && now != _paneLeft) _focus.UserMoved();
+        // Focus is where a click or a command put it, and not only where WPF gave it back.
+        if (!isOnItsWay && now != Pane.Nowhere && now != _left?.Pane
+            && (by != ActivatedBy.NoClick || !ReferenceEquals(Keyboard.FocusedElement, _left?.Focused))) _focus.UserMoved();
+        // A click that landed on nothing. Windows can have given focus back to the page, which has yet to report it.
+        if (!isOnItsWay && by == ActivatedBy.ClickElsewhere && now is Pane.Nowhere or Pane.Body && _left is { Pane: not Pane.Nowhere } left)
+            _focus.Request(left.Pane, FocusRequestKind.Return, "a click that landed on nothing", FocusWait.Activation);
         _focus.WindowActivated();
-        if (!byClick && !isOnItsWay) LeaveAnUnselectedRow();
-        if (_paneLeft is { } pane) RepairIfNowhere(pane, "nothing has focus in the window that is active again");
+        if (_left is { } place) RepairIfNowhere(place.Pane, "nothing has focus in the window that is active again");
     }
 
-    /// <summary>
-    /// The selected row can have changed while the window was away, as when its message was deleted from a message window.
-    /// WPF gives focus back to a row all the same.
-    /// </summary>
-    private void LeaveAnUnselectedRow()
-    {
-        if (Keyboard.FocusedElement is System.Windows.Controls.ListViewItem { IsSelected: false }
-            && MessageList.IsKeyboardFocusWithin && MessageList.SelectedItem is not null)
-            ListRowFocus.FocusSelectedRow(MessageList);
-    }
+    // ── Windows opened over this one ────────────────────────────────────────
 
     /// <summary>
     /// Asks to go back to a pane as a window closes over this one. It waits for this window to be active, and for what
     /// closing it still has to do, which can ask for something stronger.
     /// </summary>
-    private void ReturnOnALaterTurn(Pane pane, string reason)
+    private void ReturnOnALaterTurn(Pane pane, string reason, Func<bool>? at = null)
     {
-        _focus.Request(pane, FocusRequestKind.Return, reason, FocusWait.Activation);
+        _focus.Request(pane, FocusRequestKind.Return, reason, FocusWait.Activation, at: at);
         Dispatcher.InvokeAsync(_focus.WindowActivated, DispatcherPriority.Input);
+    }
+
+    /// <summary>
+    /// Goes back to where the user is now when <paramref name="window"/>, which is about to open, closes. One that closes
+    /// behind another window leaves the user where they are, and this window goes back to its own place when they return.
+    /// </summary>
+    /// <param name="wayBack">For somewhere else, or for a place noted earlier. See <see cref="WayBack"/>.</param>
+    private void ReturnWhenClosed(Window window, Action? wayBack = null)
+    {
+        wayBack ??= WayBack();
+        var wasActive = false;
+        window.Closing += (_, _) => wasActive = window.IsActive;
+        window.Closed += (_, _) =>
+        {
+            if (wasActive && !_closedForGood) wayBack();
+        };
+    }
+
+    /// <summary>
+    /// Notes where the user is, and returns how to go back there: to the control, or to its pane when it has gone. Asked
+    /// for from a key, a menu or the palette, that is where they were before it. In the message it is their place in the
+    /// page.
+    /// </summary>
+    private Action WayBack()
+    {
+        var focused = Keyboard.FocusedElement as UIElement;
+        // The window's own focus outlasts a menu and the palette.
+        if (focused is null or Window || IsInMenu(focused) || GetWindow(focused) != this)
+            focused = FocusManager.GetFocusedElement(this) as UIElement;
+        if (_vm.IsMessageOpen && (_origin.Current ?? PlaceNow()) == FocusPlace.MessageBody) return () => GoBackTo(Pane.Body);
+
+        var pane = PaneOf(focused);
+        if (pane == Pane.Nowhere) pane = _focus.ReturningTo ?? _paneBeforeBar ?? Pane.List;
+        // A list makes its rows again as it scrolls and refills. The list knows which one to go to.
+        var isARow = focused is System.Windows.Controls.ListBoxItem or System.Windows.Controls.TreeViewItem
+                     && pane is Pane.Accounts or Pane.Folders or Pane.List or Pane.TabStrip;
+        return () => GoBackTo(pane, focused is null || isARow ? null : () => focused.IsVisible && focused.Focus());
+    }
+
+    private void GoBackTo(Pane pane, Func<bool>? at = null)
+    {
+        Activate();   // some of these windows have no owner for Windows to go back to
+        ReturnOnALaterTurn(pane, "a window has closed", at);
     }
 
     private void RepairIfNowhere(Pane pane, string reason)

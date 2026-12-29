@@ -94,6 +94,12 @@ public sealed class FocusDirector
     /// </summary>
     public bool HasMoveSince(FocusRequest earlier) => HasPendingMove && _current!.Id > earlier.Id;
 
+    /// <summary>
+    /// Where a Return that has not finished goes. That is where the user was, though focus can be somewhere else until
+    /// then, as while a dialog is over the message.
+    /// </summary>
+    public Pane? ReturningTo => _current is { Kind: FocusRequestKind.Return } current ? current.Target : _behind?.Target;
+
     // ── Requests ────────────────────────────────────────────────────────────
 
     /// <summary>
@@ -101,10 +107,11 @@ public sealed class FocusDirector
     /// request in later calls, whatever has become of it already.
     /// </summary>
     /// <param name="focusIsAlreadyInPage">See <see cref="FocusRequest.FocusIsAlreadyInPage"/>.</param>
+    /// <param name="at">See <see cref="FocusRequest.At"/>.</param>
     public FocusRequest Request(Pane target, FocusRequestKind kind, string reason, FocusWait waitsFor = FocusWait.None,
-        bool focusIsAlreadyInPage = false)
+        bool focusIsAlreadyInPage = false, Func<bool>? at = null)
     {
-        var request = new FocusRequest(++_lastId, target, kind, reason, waitsFor) { FocusIsAlreadyInPage = focusIsAlreadyInPage };
+        var request = new FocusRequest(++_lastId, target, kind, reason, waitsFor) { FocusIsAlreadyInPage = focusIsAlreadyInPage, At = at };
         Log($"asked, waits for {waitsFor}", request);
         if (waitsFor == FocusWait.Render) _opening = request.Id;
         Accept(request);
@@ -389,7 +396,8 @@ public sealed class FocusDirector
     private FocusOutcome? NotNeeded(FocusRequest request)
     {
         var isMove = request.Kind == FocusRequestKind.Move;
-        var atOnce = request.WaitsFor == FocusWait.None;
+        // Being in the pane, or on the way to it, does not cover one for a place in it.
+        var atOnce = request is { WaitsFor: FocusWait.None, At: null };
         if (_current is not { } current)
             return !isMove && atOnce && IsBackIn(request.Target) ? FocusOutcome.Merged : null;
 
@@ -400,7 +408,7 @@ public sealed class FocusDirector
             && !_surface.IsAvailable(request.Target) && !IsOnItsWay(request.Target)) return FocusOutcome.Unavailable;
         // Only a Return waits behind something stronger.
         if (request.Kind == FocusRequestKind.Repair && current.Kind > request.Kind) return FocusOutcome.Superseded;
-        return !isMove && (StandsFor(current) || StandsFor(_behind)) ? FocusOutcome.Merged : null;
+        return !isMove && request.At is null && (StandsFor(current) || StandsFor(_behind)) ? FocusOutcome.Merged : null;
 
         bool StandsFor(FocusRequest? waiting) => waiting?.Kind == request.Kind && waiting.Target == request.Target;
     }
@@ -467,12 +475,13 @@ public sealed class FocusDirector
     /// A Repair has nothing to do once focus is somewhere. Going to the message from the message would send some
     /// screen readers back to its top, unless its page is one that focus has not really been in. A Move enters any other
     /// pane again, which is how Ctrl+0 goes to the first button. A Return does not, because Windows may have put focus
-    /// back in the right field already. The message is the exception: its page has to report its focus again (#1408).
+    /// back in the right field already, unless it is for one place there. The message is the exception: its page has to
+    /// report its focus again (#1408).
     /// </summary>
     private bool IsThereAlready(FocusRequest request) => request.Kind switch
     {
         FocusRequestKind.Repair => _surface.Where != Pane.Nowhere,
-        FocusRequestKind.Return => request.Target != Pane.Body && _surface.Where == request.Target,
+        FocusRequestKind.Return => request is { At: null, Target: not Pane.Body } && _surface.Where == request.Target,
         _                       => request is { Target: Pane.Body, RenderVersion: null } && _surface.Where == Pane.Body
                                    && _page == _pageEntered,
     };

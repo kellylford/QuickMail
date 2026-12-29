@@ -35,6 +35,11 @@ public abstract class FocusDirectorHarness
         public FocusEntry Enter(Pane pane, FocusRequest request)
         {
             if (Refusing.Contains(pane)) return FocusEntry.Refused;
+            if (pane == request.Target && request.At?.Invoke() == true)
+            {
+                Where = pane;
+                return FocusEntry.Landed;
+            }
             Entered.Add(pane);
             EnteredFor.Add(request);
             var later = (pane == Pane.Body && BodyArrivesLater) || (pane == Pane.List && ListArrivesLater);

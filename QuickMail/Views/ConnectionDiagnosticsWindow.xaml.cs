@@ -25,7 +25,6 @@ public partial class ConnectionDiagnosticsWindow : Window
 {
     private readonly ConnectionDiagnosticsViewModel _vm;
     private readonly IUiDispatcher? _ui;
-    private IInputElement? _restoreFocusTo;
     private bool _accountHintAnnounced;
 
     // Per the New Window Checklist: async work is owned by a field-scoped CTS, cancelled in
@@ -69,12 +68,6 @@ public partial class ConnectionDiagnosticsWindow : Window
 
         Loaded += (_, _) => Helpers.ListRowFocus.OpenOnRow(AccountList);
     }
-
-    /// <summary>
-    /// Where focus should return when this window closes. WPF's default return-to-owner is not
-    /// reliable for virtualised list items, so the caller captures the element explicitly.
-    /// </summary>
-    public void SetFocusRestoreTarget(IInputElement? element) => _restoreFocusTo = element;
 
     // ── Journal → UI ─────────────────────────────────────────────────────────────
 
@@ -261,7 +254,5 @@ public partial class ConnectionDiagnosticsWindow : Window
         _testCts = null;
 
         base.OnClosed(e);
-
-        try { _restoreFocusTo?.Focus(); } catch { /* the target may be gone */ }
     }
 }

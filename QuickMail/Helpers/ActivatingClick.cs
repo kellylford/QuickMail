@@ -24,6 +24,12 @@ internal static class ActivatingClick
     internal static bool IsInContent(IntPtr wParam, Func<int> hitTest) =>
         (wParam.ToInt64() & 0xFFFF) == ClickActive && hitTest() == Client;
 
+    /// <summary>
+    /// Whether that click was in a window hosted in this one, as the message's page is. Focus in the page then came from
+    /// the click, and otherwise from Windows, which gives it back there without the page saying so.
+    /// </summary>
+    public static bool IsInAHostedWindow(IntPtr hwnd) => GetCursorPos(out var at) && WindowFromPoint(at) != hwnd;
+
     // Not GetMessagePos, which can hold an old position.
     private static int HitTestAtThePointer(IntPtr hwnd) =>
         GetCursorPos(out var at)
@@ -37,6 +43,10 @@ internal static class ActivatingClick
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetCursorPos(out POINT point);
+
+    [DllImport("user32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern IntPtr WindowFromPoint(POINT point);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
