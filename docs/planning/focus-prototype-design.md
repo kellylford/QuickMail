@@ -70,7 +70,7 @@ The director logs every request and its outcome. It also logs any change of pane
 | Call | When |
 |---|---|
 | `UserPressedKey` | A key that `CountsAsMove`, before its command runs. Also for keys the page relays |
-| `UserMoved` | A click in the window or page, not in an open menu. Also when a command put focus somewhere without asking the director, which is today's "untouched" test (MW:2972) |
+| `UserMoved` | A click in the window or page, not in an open menu |
 | `FocusChanged(pane)` | Every time focus changes, including into the page. The director relies on it: it ends requests, and records that the user has been in the page |
 | `LeftProgram` | `Application.Deactivated`. Unsubscribe when the window closes, or the window stays in memory |
 | `WindowDeactivated` | `Deactivated` |
@@ -105,7 +105,7 @@ In the main window (step 8):
 
 - **There is one way back,** `OnActivated` and then `ComeBack`, for another program, another window of QuickMail's, a dialog, a closed message window and the notification area.
 - **Only `Application.Deactivated` ends a pending Move.** Another window of QuickMail's opening does not, the tab list included. The message takes focus once the user is back.
-- **What closed a window can have put focus somewhere itself** by the later turn. That counts as the user's move, unless an entry or a Move is on its way, or focus is only on the control WPF gives it back to by itself. The window notes that control as it is left. Without a click, going back to it is never the user's doing: after a click in the page, WPF still names the folder that had focus before it.
+- **Nothing works out who moved focus while the window was away.** A command that goes somewhere asks the director, so its Move takes the place of the Return. Whatever else focus is on when the window comes back is WPF's doing, and the Return stands.
 - **The selected row can have changed meanwhile.** WPF gives focus back to the old row. The window notes the selection as it is left, and goes to the selected row only when that has changed. A focused row that is not selected is otherwise where the user was, as while they choose several with Ctrl.
 - **A Return that has not finished says where the user was.** `ReturningTo` gives its pane, and leaving the window goes by that before it goes by focus.
 - **A dialog over the message** puts focus on the Date field while it is up. Its Return is asked for as the dialog opens, so a user who leaves meanwhile still comes back to the message. After the tab list it waits a turn, so that a Move to the chosen tab's message goes first (#1515).
@@ -137,7 +137,7 @@ Only menus and the palette are overlays. **The toolbar is not one: it is a pane.
 - **When focus leaves the toolbar for the window itself** and no menu has opened, ask for a plain Return to where the user was before the toolbar.
 - **The palette opened from the page:** call `OverlayClosed` at Input priority from `Closed`, behind the chosen command. A Move the command asked for is held until then, and wins.
 - **The palette opened as a dialog** gives focus back before its command, as today. Either order works.
-- If the command put focus somewhere without asking the director, call `UserMoved` before `OverlayClosed`.
+- A command that goes somewhere asks the director for it. Nothing checks whether one moved focus by itself.
 - If a click closed it and focus is nowhere on a later turn, ask for a Repair. The director doesn't do this at the close: the click may be about to put focus somewhere.
 
 **The message's page**
@@ -186,6 +186,15 @@ In the main window every render goes through one method, `RenderMessageAsync`, w
 - A second call for the same request starts again. The earlier entry has been interrupted.
 - `RenderVersion` set means a message focus has not been in: enter it as an open, whatever the kind. Null means go back to the message as it was: GoTo for a Move, `ReturnFocus` for a Return.
 
+**Lists, folders and tabs**
+
+- **A request can say where in its pane to go** (`At`): a row, a folder, a control. The window tries that first, and enters the pane as usual when it has gone. A Return or Repair with an `At` acts even when its pane has focus, because focus can be on a row that has gone.
+- **"Go to the list" is one request,** `GoToMessageList` for a command and `ReturnToTheList` for the way back. Either can wait for the list to be laid out or filled (`FocusWait.List`, ended by `ListReady`).
+- **A refill asks for nothing when the user has gone elsewhere.** It keeps the row for someone who was in the list, and otherwise only changes the selection.
+- **Before focused rows are removed (#667),** focus moves at once, through `MoveNow`. It takes the place of a waiting Return, and a pending Move still runs after it.
+- **A change of tab asks at the key press.** A Move to the message, or to the list, ends when the user goes elsewhere, so nothing has to compare panes afterwards.
+- **Search, unread messages, the ends of a group, the attachment list, Shift+Tab to the folders and Go in Go To Date** are Moves.
+
 `IsStillWanted(request)` says whether a request may still move focus. False is no reason to stop loading the message.
 
 ### What this costs
@@ -206,20 +215,28 @@ All five are gone from the main window. The review of step 8 found that this tes
 
 **The second test for going on.** No code outside the director moves focus between panes. A source test enforces it, with a short list of exceptions, each with its reason:
 
-- moves inside one pane: status bar regions, tab strip arrows, attachments, header fields, calendar cells
+- moves inside one pane: status bar regions, tab strip arrows, attachments, rows and folders
 - the Shift+F10 repair and Shift+Tab into the page, which follow a key and need focus at once
 - the move made before focused rows are removed from a list (#667), which has to happen first and tells the director
 
-It is written when the last of these has moved in:
+These had to move in first:
 
 1. Windows that put focus back as they close. **Done.**
-2. "Go to the list" after a command: `ReturnFocusToMessageList` and `FocusActiveMessagePanel`.
-3. Tab changes: `MayMoveFocus`, `_paneToLeave`, `PutLostFocusBack`.
-4. List refills, which have to stand aside for a pending request.
+2. "Go to the list" after a command. **Done.** `ReturnFocusToMessageList`, `FocusActiveMessagePanel` and `FocusCalendarList` are gone.
+3. Tab changes. **Done.** `MayMoveFocus`, `_paneToLeave`, `PutLostFocusBack`, `_tabList` and `_shownBeforeTheTabList` are gone.
+4. List refills. **Done.**
 
-Once they have, `ComeBack` no longer has to work out whether something else moved focus. If it still does, stop: the director is then one more layer, not a replacement.
+`ComeBack` no longer works out whether something else moved focus, and neither does a menu or the palette as it closes. The source test is `FocusStopTest`. It counts every direct focus call in the main window by method, against a list with a reason for each. It also counts calls to the window's own methods that move focus, so a command can't go round the director through those. What a request gives as its `At` is not counted.
 
-Two more stop deciding focus but stay, because they also time speech (MW:6780, 6785): `_menuEnteredFromBody` and `_paletteRestoresFocus`. The tab code stays too: `MayMoveFocus`, `_paneToLeave` and the tab versions.
+**Exceptions that weren't in the plan.** These also move focus between panes, or could, and are on the list:
+
+- **Tab and Shift+Tab where WPF's own order is asked for:** Shift+Tab from the account list and from Clear search. The key has already ended any request.
+- **Parking focus on the Date field while a dialog is open over the page.** The way back is a request, made at the same time.
+- **The Rules window going back to a message window.** That belongs to step 9.
+
+**What the test can't see:** focus that WPF moves by itself, and a focus call in a window opened over this one. It reads the source, so a call made through a new kind of helper needs the helper added to it. A second check fails when a new helper file moves focus.
+
+Two more stop deciding focus but stay, because they also time speech (MW:6780, 6785): `_menuEnteredFromBody` and `_paletteRestoresFocus`. One tab version stays, to tell whether a tab's load has been overtaken by another.
 
 The main risk is a missed call. A menu that is never reported closed holds requests until the next key in a pane or the next click. A render that is never reported leaves whatever waits for it waiting, until the user goes somewhere else. The log lines starting "held" show both.
 
@@ -257,12 +274,14 @@ Nothing new is added.
 | 2. Menu or toolbar: MW:2502, 2508, 3240; MsgW:976 | A menu is an overlay, opened and closed by name, and so is a toolbar button's menu. The toolbar itself is a pane, and leaving it for the window asks for a plain Return. The synchronous return at 3240 must stay synchronous, because the chosen command reads focus next |
 | 3. Message window closed: MW:8158-8199 | One Return, to the row the window was opened from. `ReturnToOpener` is attached to the window (finding 18) |
 | 4. Activation: MW:5685, MsgW:962 | Asks the director. `_paletteRestoresFocus`, `_checkFocusOnActivation` and `_focusGoesToMovedMessage` stop deciding focus. `_paletteRestoresFocus` also times speech (MW:6775-6790), so it stays for that |
-| 5. List refill: MW:585-785, six "land on" methods | Unchanged, except that they stand aside for a pending Move |
-| 6. Going to the list: MW:5607, 5776, 7844, 7852 | One entry with a "show the list first" option. MW:5569 stays separate, because it must run before rows are removed (#667) |
+| 5. List refill: MW:585-785, six "land on" methods | The director is asked for the row, or the refill leaves focus alone. In `MainWindow.ListRows.cs` |
+| 6. Going to the list: MW:5607, 5776, 7844, 7852 | One request, `GoToMessageList`. The move before rows are removed (#667) is still made at once, through `MoveNow` |
 | 7. Folder tree: MW:3292 | Waits for #1219 |
 | 8. F6: MW:6160-6225, MsgW:1056 and `_f6FocusStop` | `FocusRing` |
 
-Tab changes (`MayMoveFocus`, MW:7732) keep their code, and their Move must also be `IsStillWanted`.
+Tab changes ask for a Move at the key press.
+
+**Ctrl+F4** is Windows' Close Document key. It closes the tab or message that Ctrl+W closes, from the page too, as it closes a message window. A command the user has given that key comes first.
 
 ### Announcements
 
@@ -435,7 +454,7 @@ Steps 4 to 9 all edit the same two windows, so they are done in order.
 - **JAWS after a tab change:** one entry may help (*inferred*), but the cause isn't known, so there is no claim.
 - **Menu timing** is the most fragile part. An early return sends the menu's Escape to the page, which closes the message.
 - **The status bar line** was added for screen readers with slow updates. Step 10 must show that JAWS and NVDA read the bar without it.
-- **Focus calls outside the director** remain, over 100 of them. The prototype proves the rules and the reading path, not a whole rebuild.
+- **Focus calls outside the director** remain in message windows and the other windows. In the main window, the ones left are on the list in `FocusStopTest`.
 
 **To judge by using it**
 
