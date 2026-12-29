@@ -7407,8 +7407,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 shown = await RenderMessageAsync(detail, sameMessage: false, beforeReady: () =>
                 {
                     mayTake = mayTakeFocus();
-                    // Asked for from another window, as Move to Main Window does, it waits for this one to be active.
-                    if (!mayTake && open is not null && (IsActive || _tabList is not null)) _focus.Cancel(open);
+                    if (mayTake || open is null) return;
+                    if (_tabList is not null || (IsActive && IsMenuOrToolbarFocused())) _focus.Cancel(open);
+                    // The user is in another pane, so nothing may move focus, and that includes a return to where they
+                    // were before the tab list. Asked for from another window, as Move to Main Window does, it waits for
+                    // this one to be active.
+                    else if (IsActive) _focus.UserMoved();
                 }, afterReady: () =>
                 {
                     if (version != _tabChangedVersion) return;
