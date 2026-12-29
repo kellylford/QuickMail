@@ -360,6 +360,118 @@ public class MainViewModelTabTests
         Assert.Equal("", vm.StatusText);
     }
 
+    /// <summary>An arrow key in the list used to drop the message without a word (#1555). A tab's message can be one that
+    /// is not in the list.</summary>
+    [Theory]
+    [InlineData(MessageOpenMode.ReadingPane, true)]
+    [InlineData(MessageOpenMode.Tab, true)]
+    [InlineData(MessageOpenMode.Tab, false)]
+    public async Task SelectingAnotherRowDuringTheLoadDoesNotStopIt(MessageOpenMode mode, bool isInTheList)
+    {
+        var loading = new TaskCompletionSource();
+        var vm = MakeVm(mode, new StubLocalStoreService { HoldDetails = loading });
+        vm.SelectedAccount = new AccountModel { Id = Guid.NewGuid() };
+        MailMessageSummary opened = Msg("1", accountId: vm.SelectedAccount.Id), row = Msg("2", accountId: vm.SelectedAccount.Id);
+        if (isInTheList) vm.Messages.Add(opened);
+        vm.Messages.Add(row);
+        var load = StartLoading(vm, opened, mode);
+
+        vm.SelectedMessage = row;
+        loading.SetResult();
+        await load;
+
+        Assert.True(vm.IsMessageOpen);
+        Assert.Same(opened, vm.OpenMessage);
+        Assert.Same(row, vm.SelectedMessage);
+        Assert.True(opened.IsRead);
+        Assert.False(row.IsRead);
+        Assert.Equal("Message loaded.", vm.StatusText);
+        Assert.False(vm.IsBusy);
+    }
+
+    /// <summary>The message has gone from the list, or the list is another folder's. It does not open, and nothing goes on
+    /// saying that it is loading.</summary>
+    [Theory]
+    [InlineData(MessageOpenMode.ReadingPane)]
+    [InlineData(MessageOpenMode.Tab)]
+    public async Task AMessageThatLeavesTheListDuringItsLoadDoesNotOpen(MessageOpenMode mode)
+    {
+        var loading = new TaskCompletionSource();
+        var vm = MakeVm(mode, new StubLocalStoreService { HoldDetails = loading });
+        vm.SelectedAccount = new AccountModel { Id = Guid.NewGuid() };
+        MailMessageSummary opened = Msg("1", accountId: vm.SelectedAccount.Id), row = Msg("2", accountId: vm.SelectedAccount.Id);
+        vm.Messages.Add(opened);
+        vm.Messages.Add(row);
+        var load = StartLoading(vm, opened, mode);
+
+        vm.SelectedMessage = row;
+        vm.Messages.Remove(opened);
+        loading.SetResult();
+        await load;
+
+        Assert.False(vm.IsMessageOpen);
+        Assert.Null(vm.MessageDetail);
+        Assert.False(opened.IsRead);
+        Assert.Equal("", vm.StatusText);
+        Assert.False(vm.IsBusy);
+        Assert.False(vm.IsLoadingMessage);
+    }
+
+    [Theory]
+    [InlineData(MessageOpenMode.ReadingPane)]
+    [InlineData(MessageOpenMode.Tab)]
+    public async Task ASecondMessageOpenedDuringTheLoadWins(MessageOpenMode mode)
+    {
+        var loading = new TaskCompletionSource();
+        var vm = MakeVm(mode, new StubLocalStoreService { HoldDetails = loading });
+        vm.SelectedAccount = new AccountModel { Id = Guid.NewGuid() };
+        MailMessageSummary first = Msg("1", accountId: vm.SelectedAccount.Id), second = Msg("2", accountId: vm.SelectedAccount.Id);
+        vm.Messages.Add(first);
+        vm.Messages.Add(second);
+        var load = StartLoading(vm, first, mode);
+
+        vm.SelectedMessage = second;
+        var next = StartLoading(vm, second, mode);
+        loading.SetResult();
+        await Task.WhenAll(load, next);
+
+        Assert.Same(second, vm.OpenMessage);
+        Assert.False(first.IsRead);
+        Assert.True(second.IsRead);
+        Assert.False(vm.IsBusy);
+    }
+
+    private static Task StartLoading(MainViewModel vm, MailMessageSummary message, MessageOpenMode mode)
+    {
+        if (mode != MessageOpenMode.Tab) return vm.SelectMessageCommand.ExecuteAsync(message);
+        vm.OpenMessageTab(message);
+        return vm.ShowTabMessageAsync((MessageTabViewModel)vm.ActiveTab!);
+    }
+
+    /// <summary>
+    /// In a tab the message covers the list as it arrives. Until it has focus, the last row the user heard is what a
+    /// command acts on, unless they are in the message's header fields.
+    /// </summary>
+    [Theory]
+    [InlineData(false, "2")]
+    [InlineData(true, "1")]
+    public async Task AMessageThatCoversTheUsersRowIsNotActedOnUntilTheyAreInIt(bool reading, string expected)
+    {
+        var vm = MakeVm(MessageOpenMode.Tab);
+        vm.SelectedAccount = new AccountModel { Id = Guid.NewGuid() };
+        MailMessageSummary opened = Msg("1", accountId: vm.SelectedAccount.Id), row = Msg("2", accountId: vm.SelectedAccount.Id);
+        vm.Messages.Add(opened);
+        vm.Messages.Add(row);
+        await StartLoading(vm, opened, MessageOpenMode.Tab);
+        vm.SelectedMessage = row;
+        Assert.False(vm.IsMessageListAreaVisible);
+
+        var target = vm.MessageTargetFor(reading, null, () => [row], folderTreeFocused: false, coversTheUsersRow: true);
+
+        Assert.Equal(expected, Assert.Single(target.Messages).MessageId);
+        Assert.Equal(reading, target.IsOpenMessage);
+    }
+
     /// <summary>Going from a loading tab to another one loads that one: only the list drops a load.</summary>
     [Fact]
     public async Task ClosingALoadingTabShowsTheNextOne()

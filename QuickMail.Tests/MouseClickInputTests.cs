@@ -2554,6 +2554,13 @@ public class MouseClickInputTests
                 _browserStarts++;
                 if (_browserStart is { } held) await held.Task;
             };
+            _window.ReadingPaneConnected = async watched =>
+            {
+                if (_browserConnection is not { } held || held.Watched != watched) return;
+                _browserConnection = null;
+                _isBrowserConnecting = true;
+                await held.Release.Task;
+            };
             _window.AddHandler(System.Windows.Input.Keyboard.GotKeyboardFocusEvent, new System.Windows.Input.KeyboardFocusChangedEventHandler((_, e) =>
             {
                 if (ReferenceEquals(e.NewFocus, Body)) _timesSentIntoTheMessage++;
@@ -2833,16 +2840,57 @@ public class MouseClickInputTests
         /// <param name="meanwhile">Run on the window's thread as soon as the process has gone.</param>
         public void CrashTheBrowser(Action? meanwhile = null)
         {
-            var (ended, id) = On(() => (Body, (int)Body.CoreWebView2.BrowserProcessId));
-            using (var browser = System.Diagnostics.Process.GetProcessById(id))
-            {
-                browser.Kill();
-                Assert.True(browser.WaitForExit(10_000), "setup: the browser did not end.");
-            }
+            var ended = On(() => Body);
+            EndTheBrowser();
             if (meanwhile is not null) On(meanwhile);
-            WaitUntil(() => On(() => !ReferenceEquals(Body, ended)), () => "the window still has the control whose browser ended", seconds: 15);
+            WaitForANewControlInPlaceOf(ended);
+        }
+
+        /// <summary>As <see cref="CrashTheBrowser"/>, for the process of the page alone. The browser goes on running.</summary>
+        public void CrashThePage()
+        {
+            var (ended, pages) = On(() => (Body, Body.CoreWebView2.Environment.GetProcessInfos()
+                .Where(p => p.Kind == Microsoft.Web.WebView2.Core.CoreWebView2ProcessKind.Renderer).Select(p => p.ProcessId).ToList()));
+            Assert.NotEmpty(pages);
+            foreach (var id in pages) EndTheProcess(id);
+            WaitForANewControlInPlaceOf(ended);
+        }
+
+        /// <summary>Ends the browser's process, and waits for nothing the window does about it.</summary>
+        public void EndTheBrowser() => EndTheProcess(On(() => (int)Body.CoreWebView2.BrowserProcessId));
+
+        private static void EndTheProcess(int id)
+        {
+            using var process = System.Diagnostics.Process.GetProcessById(id);
+            process.Kill();
+            Assert.True(process.WaitForExit(10_000), "setup: the process did not end.");
+        }
+
+        private void WaitForANewControlInPlaceOf(FrameworkElement ended)
+        {
+            WaitUntil(() => On(() => !ReferenceEquals(Body, ended)), () => "the window still has the control whose browser or page ended", seconds: 15);
             Settle();
         }
+
+        private (bool Watched, TaskCompletionSource Release)? _browserConnection;
+        private bool _isBrowserConnecting;
+
+        /// <summary>The browser has started, and <see cref="HoldTheBrowserAsItConnects"/> holds it there.</summary>
+        public bool IsBrowserConnecting => On(() => _isBrowserConnecting);
+
+        /// <summary>
+        /// Makes the reading pane's next browser wait, once it has started, until the result is completed: just before the
+        /// window begins to watch for its end, or just after.
+        /// </summary>
+        public TaskCompletionSource HoldTheBrowserAsItConnects(bool watched) => On(() =>
+        {
+            var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _browserConnection = (watched, release);
+            return release;
+        });
+
+        /// <summary>The message on show, or null.</summary>
+        public MailMessageSummary? OpenMessage => On(() => _vm.IsMessageOpen ? _vm.OpenMessage : null);
 
         /// <summary>Focus on the window itself, where a control that goes leaves it.</summary>
         public void PutFocusNowhere()

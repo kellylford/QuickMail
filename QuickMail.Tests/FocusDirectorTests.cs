@@ -225,6 +225,79 @@ public class FocusDirectorTests : FocusDirectorHarness
         Assert.Equal(goesToTheList ? [Pane.List] : [], Window.Entered);
     }
 
+    /// <summary>
+    /// The browser or the page's process ends, and the message is still open. The list's selected row can be another
+    /// message, and a command there acts on that one. Focus that was in the page, or on its way, goes to the header.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WhenThePageWithFocusIsLostTheHeaderHasIt(bool onItsWay)
+    {
+        Open();
+        Window.BodyArrivesLater = onItsWay;
+        Director.RenderReady(1);
+        LoseThePage();
+        Assert.Equal([Pane.Body, Pane.Header], Window.Entered);
+    }
+
+    [Fact]
+    public void WhenThePageIsLostFocusElsewhereStays()
+    {
+        Open();
+        Director.RenderReady(1);
+        Window.Where = Pane.Folders;
+        Window.Showing.Remove(Pane.Body);
+        Director.PageLost(1);
+        Assert.Equal([Pane.Body], Window.Entered);
+    }
+
+    /// <summary>The user was in the page when they left, or opened a menu from it.</summary>
+    [Theory]
+    [InlineData("another program")]
+    [InlineData("a menu")]
+    public void ComingBackToAPageLostMeanwhileGoesToTheHeader(string from)
+    {
+        Open();
+        Director.RenderReady(1);
+        if (from == "a menu")
+        {
+            var menu = OpenOverlay(Pane.Body);
+            LoseThePage();
+            CloseOverlay(menu);
+        }
+        else
+        {
+            LeaveProgram();
+            LoseThePage();
+            Activate(Pane.Body);
+        }
+        Assert.Equal([Pane.Body, Pane.Header], Window.Entered);
+    }
+
+    /// <summary>What was lost says nothing about the messages after it.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AfterALostPageTheNextFailureGoesToTheListAsBefore(bool closedFirst)
+    {
+        Open(1);
+        Director.RenderReady(1);
+        LoseThePage();
+        if (closedFirst) Director.PageClosed();
+        Open(2);
+        Window.Where = Pane.Nowhere;
+        Director.RenderFailed(2);
+        Assert.Equal(Pane.List, Window.Where);
+    }
+
+    private void LoseThePage()
+    {
+        Window.Showing.Remove(Pane.Body);
+        Window.Where = Pane.Nowhere;
+        Director.PageLost(1);
+    }
+
     /// <summary>Also when the user had moved on, so that the page after it isn't taken for one that never came.</summary>
     [Fact]
     public void AfterAPageThatFailedTheOneOnShowIsStillEnteredAsBefore()

@@ -6908,6 +6908,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         IsMessageOpen   = false;
         StatusText = LoadingMessageStatus;
         IsBusy = true;
+        // A tab's message, or one from a notification or the calendar, can be from another folder than the list's.
+        var wasListed = Messages.Contains(summary);
+        var folder = SelectedFolder;
         CancellationToken token = default;
         try
         {
@@ -6964,8 +6967,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 ? _imap.GetMessageDetailAsync(summary.AccountId, summary.FolderName, summary.MessageId, token)
                 : _imap.PrefetchMessageDetailAsync(summary.AccountId, summary.FolderName, summary.MessageId, token);
 
-            if (loadVersion != _messageLoadVersion || SelectedMessage != summary)
+            if (loadVersion != _messageLoadVersion) return;
+            if (HasGoneFromTheList())
+            {
+                DropMessageLoad();
                 return;
+            }
+
+            // The user can have gone to another row by now. The message still opens, and that row stays the selected one.
+            bool HasGoneFromTheList() => SelectedMessage != summary
+                && (wasListed ? !Messages.Contains(summary) : SelectedMessage is null || SelectedFolder != folder);
 
             OpenMessage   = summary;
             MessageDetail = detail;
@@ -8707,16 +8718,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     /// <param name="reading">The user is in the reading pane, or was when they opened the menu, toolbar or
     /// palette. A message tab covers the list, so there it is the open message without this.</param>
+    /// <param name="coversTheUsersRow">The tab's message has only just covered the row the user went to while it loaded,
+    /// and focus is not in it yet. That row is the last thing they heard, so it is still what they act on.</param>
     internal MessageTarget MessageTargetFor(
         bool reading, (object Header, IReadOnlyList<MailMessageSummary> Messages)? selectedGroup,
-        Func<IReadOnlyList<MailMessageSummary>> selectedMessages, bool folderTreeFocused)
+        Func<IReadOnlyList<MailMessageSummary>> selectedMessages, bool folderTreeFocused, bool coversTheUsersRow = false)
     {
         // The calendar hides the mail selection, and a command must not act on what can't be seen (#1014).
         if (IsCalendarView && !IsMessageOpen)
             return new MessageTarget([], FolderTreeFocused: false)
                 { HiddenByCalendar = selectedGroup != null || selectedMessages().Count > 0 };
 
-        if (IsMessageOpen && (reading || !IsMessageListAreaVisible))
+        if (IsMessageOpen && (reading || (!IsMessageListAreaVisible && !coversTheUsersRow)))
             // Its row now, if it has one: a background reload replaces rows, and a delete takes them out by reference.
             return new MessageTarget(OpenMessage is { } open ? CurrentRowsFor([open]) : [], FolderTreeFocused: false, IsOpenMessage: true);
         if (selectedGroup is { } group)

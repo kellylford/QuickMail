@@ -127,6 +127,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <summary>For tests: runs as the browser starts. One that throws is a start that fails.</summary>
     internal Func<Task>? ReadingPaneStarting { get; set; }
 
+    /// <summary>For tests: runs once the browser has started, with false just before this window begins to watch for its
+    /// end, and with true just after.</summary>
+    internal Func<bool, Task>? ReadingPaneConnected { get; set; }
+
     // The last link-menu failure this window put in the status bar, so a later success clears
     // only that and not whatever else has since been reported there.
     private string? _linkMenuStatusText;
@@ -359,6 +363,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (app != null && app.CheckAccess())
         {
             app.Deactivated += OnLeftProgram;
+            app.Activated += OnCameBackToProgram;
             app.SessionEnding += (_, e) =>
             {
                 _explicitExit = true;
@@ -973,7 +978,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         ComponentDispatcher.LeaveThreadModal -= OnLeaveThreadModal;   // a static event would hold this window
         StopWatchingForUserMoves();
         // The application outlives the window, and can be used only on its own thread.
-        if (Application.Current is { } app && app.CheckAccess()) app.Deactivated -= OnLeftProgram;
+        if (Application.Current is { } app && app.CheckAccess())
+        {
+            app.Deactivated -= OnLeftProgram;
+            app.Activated -= OnCameBackToProgram;
+        }
         // A DependencyPropertyDescriptor holds its handlers strongly, so the window would never be collected.
         SenderAddressRegionVisibility.RemoveValueChanged(SenderAddressStatusItem, SenderAddressStatusItem_VisibilityChanged);
         UnwireCalendarColumnFit(); // #547: the same, for the calendar list's font descriptors
@@ -4009,8 +4018,15 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             reading: place is FocusPlace.MessageBody or FocusPlace.MessageFields,
             SelectedGroupTarget(),
             GetSelectedMessages,
-            folderTreeFocused: place == FocusPlace.FolderTree);
+            folderTreeFocused: place == FocusPlace.FolderTree,
+            coversTheUsersRow: _messageCoversTheUsersRow);
     }
+
+    /// <summary>
+    /// The user went to another row while a tab's message loaded, and the message has covered the list before its page has
+    /// come. The row is the last thing they heard, so until then it is what a command acts on.
+    /// </summary>
+    private bool _messageCoversTheUsersRow;
 
     // Keeps the Message menu's Watch Conversation check state, and which items are unavailable, honest: what
     // the commands act on can change without SelectedMessage changing (a group header selection), so it is
@@ -4327,9 +4343,21 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// </summary>
     private Task<bool> StartReadingPaneAsync()
     {
-        // One that started and then failed is not tried again: its handlers would be attached twice.
-        if (_readingPaneStart is { } start && (!start.IsCompleted || _webViewReady || MessageBody.CoreWebView2 is not null))
-            return start;
+        if (_readingPaneStart is { } start)
+        {
+            if (!start.IsCompleted || _webViewReady) return start;
+            try
+            {
+                // One that started and then failed is not tried again: its handlers would be attached twice.
+                if (MessageBody.CoreWebView2 is not null) return start;
+            }
+            catch (Exception ex)
+            {
+                // Reading it throws once the browser has exited, here before anything was watching for that.
+                LogService.Log("The reading pane's browser ended as it started", ex);
+                PutANewMessageBodyInPlaceOf(MessageBody);
+            }
+        }
         _readingPaneStarted.Restart();
         return _readingPaneStart = InitReadingPaneWebViewAsync();
     }
@@ -4356,12 +4384,23 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     }
 
     /// <summary>
-    /// The browser behind <paramref name="ended"/> has exited, and the control can't be used again. A new one takes its
-    /// place, and the next message starts a browser in it. A message on show has lost its page.
+    /// The browser behind <paramref name="ended"/> has exited, or the process of its page. A new control takes its place,
+    /// and the next message starts a browser in it. A message on show has lost its page.
     /// </summary>
     private void ReplaceMessageBody(MessageBodyWebView ended)
     {
-        if (_closedForGood || !ReferenceEquals(ended, MessageBody) || ended.Parent is not DockPanel panel) return;
+        var wasRunning = _webViewReady;
+        if (!PutANewMessageBodyInPlaceOf(ended)) return;
+        if (!_vm.IsMessageOpen || _vm.MessageDetail is not { } detail || IsOpenMessageNotShown) return;
+        if (wasRunning) ReportLost(detail, _messageBodyRenderVersion);
+        else ReportNotShown(detail, _messageBodyRenderVersion);
+        Interlocked.Increment(ref _messageBodyRenderVersion);   // a page being built ends quietly
+    }
+
+    /// <returns>False when that is not the control in use, or the window has closed.</returns>
+    private bool PutANewMessageBodyInPlaceOf(MessageBodyWebView ended)
+    {
+        if (_closedForGood || !ReferenceEquals(ended, MessageBody) || ended.Parent is not DockPanel panel) return false;
 
         _readingPaneStart = null;
         _returning = null;
@@ -4387,10 +4426,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         panel.Children.Insert(place, fresh);
         try { ended.Dispose(); }
         catch (Exception ex) { LogService.Log("Disposing of the reading pane's ended browser", ex); }
-
-        if (!_vm.IsMessageOpen || _vm.MessageDetail is not { } detail || IsOpenMessageNotShown) return;
-        ReportNotShown(detail, _messageBodyRenderVersion);
-        Interlocked.Increment(ref _messageBodyRenderVersion);   // a page being built ends quietly
+        return true;
     }
 
     // One-time setup of the reading pane WebView2, for StartReadingPaneAsync only.
@@ -4402,7 +4438,24 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             if (ReadingPaneStarting is { } starting) await starting();
             await CreateBrowserEnvironmentAsync();
             if (_webViewEnvironment == null) return false;
-            await MessageBody.EnsureCoreWebView2Async(_webViewEnvironment);
+            var body = MessageBody;
+            await body.EnsureCoreWebView2Async(_webViewEnvironment);
+            // First, so that a browser that ends during the rest of this is replaced too.
+            if (ReadingPaneConnected is { } connecting) await connecting(false);
+            body.CoreWebView2.ProcessFailed += (_, args) =>
+            {
+                LogService.Log($"[ERROR] WebView2 ProcessFailed kind={args.ProcessFailedKind} exit={args.ExitCode} reason={args.Reason}");
+                if (args.ProcessFailedKind is CoreWebView2ProcessFailedKind.BrowserProcessExited or CoreWebView2ProcessFailedKind.RenderProcessExited)
+                {
+                    _readingPaneHoldsBrowser = false;
+                    // Not from inside the control's own event. Ahead of any key, which would use the control again.
+                    Dispatcher.InvokeAsync(() => ReplaceMessageBody(body), DispatcherPriority.Send);
+                }
+                // A page that has only stopped answering can start again by itself, so it is left as it is.
+                else Dispatcher.InvokeAsync(() => FinishReturnToThePage(null), DispatcherPriority.Input);
+            };
+            if (ReadingPaneConnected is { } connected) await connected(true);
+            if (!ReferenceEquals(body, MessageBody)) return false;
             // Pictures sent inside a message are served from the message itself (#729).
             _pictureHost = EmbeddedPictureHost.Attach(MessageBody.CoreWebView2, _webViewEnvironment);
 
@@ -4469,6 +4522,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 + LinkActivationGate.ReportActivationsScript
                 // Alt+letter opens that menu, as it does outside the message.
                 + MenuBarAccess.AltKeyRelayScript);
+            if (!ReferenceEquals(body, MessageBody)) return false;   // it ended meanwhile, and another has taken its place
 
             MessageBody.CoreWebView2.WebMessageReceived += (_, args) =>
             {
@@ -4575,18 +4629,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 args.Cancel = true;
                 args.Handled = true;
                 LogService.Debug("Message body: refused a download started from the message.");
-            };
-            var body = MessageBody;
-            body.CoreWebView2.ProcessFailed += (_, args) =>
-            {
-                LogService.Log($"[ERROR] WebView2 ProcessFailed kind={args.ProcessFailedKind} exit={args.ExitCode} reason={args.Reason}");
-                if (args.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
-                {
-                    _readingPaneHoldsBrowser = false;
-                    // Not from inside the control's own event. Ahead of any key, which would use the control again.
-                    Dispatcher.InvokeAsync(() => ReplaceMessageBody(body), DispatcherPriority.Send);
-                }
-                else Dispatcher.InvokeAsync(() => FinishReturnToThePage(null), DispatcherPriority.Input);
             };
             _readingPaneHoldsBrowser = true;
             started = true;
@@ -7825,7 +7867,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private List<MailMessageSummary> GetSelectedMessages()
     {
         // MessageList (standard view)
-        if (MessageList.IsVisible && MessageList.SelectedItems.Count > 0)
+        var isCovered = _messageCoversTheUsersRow && ReferenceEquals(ListOnShow, MessageList);
+        if ((MessageList.IsVisible || isCovered) && MessageList.SelectedItems.Count > 0)
             return MessageList.SelectedItems.OfType<MailMessageSummary>().ToList();
 
         // ConversationTree child node (individual message)

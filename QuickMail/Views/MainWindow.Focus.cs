@@ -368,7 +368,40 @@ public partial class MainWindow : IFocusSurface
     {
         _notShown = detail;
         _focus.RenderFailed(renderVersion);
-        SayWhyNoMessage("The message can't be shown. QuickMail could not start its browser.");
+        SayNotShown("The message can't be shown. QuickMail could not start its browser.");
+    }
+
+    /// <summary>
+    /// The browser or the page was running and has stopped, with this message on show. Focus that was in it goes to the
+    /// message's header, and the user is told.
+    /// </summary>
+    private void ReportLost(MailMessageDetail detail, int renderVersion)
+    {
+        _notShown = detail;
+        _focus.PageLost(renderVersion);
+        SayNotShown("The message view stopped working. Press Ctrl+4 to show the message again.");
+    }
+
+    /// <summary>The user is in another program. What is said now could be missed.</summary>
+    private bool _isInAnotherProgram;
+
+    /// <summary>Why the open message isn't shown, to be said when the user is back.</summary>
+    private string? _toSayWhenBack;
+
+    // On a later turn, once focus has settled, and only then is it known whether the user is here to hear it.
+    private void SayNotShown(string why) => Dispatcher.InvokeAsync(() =>
+    {
+        if (_isInAnotherProgram) _toSayWhenBack = why;
+        else SayWhereFocusIs(why, AnnouncementCategory.Result);
+    }, DispatcherPriority.ContextIdle);
+
+    /// <summary>The user is back, in this window or in another of QuickMail's.</summary>
+    private void OnCameBackToProgram(object? sender, EventArgs e)
+    {
+        _isInAnotherProgram = false;
+        if (_toSayWhenBack is not { } why) return;
+        _toSayWhenBack = null;
+        if (IsOpenMessageNotShown) SayNotShown(why);
     }
 
     /// <summary>The Return into the page whose script has not finished yet.</summary>
@@ -607,7 +640,9 @@ public partial class MainWindow : IFocusSurface
     {
         // Handles SelectedMessage and the cache, and marks the message read if this is opening it. It closes the message
         // on show as it starts, which ends every request for that one, so focus is asked for after it.
+        _messageCoversTheUsersRow = false;
         var load = _vm.ShowTabMessageAsync(tab);
+        var row = SelectedRow();
         var open = asksForFocus
             ? _focus.Request(Pane.Body, FocusRequestKind.Move, "show a tab's message", FocusWait.Render)
             : null;
@@ -618,6 +653,7 @@ public partial class MainWindow : IFocusSurface
             // MessageDetail and not IsMessageOpen, which goes by how messages open. A tab needs the reading pane whatever
             // that is, as after Move to Main Window.
             if (version != _tabChangedVersion || _vm.MessageDetail is not { } detail) return;
+            _messageCoversTheUsersRow = (open is null || !_focus.IsStillWanted(open)) && !ReferenceEquals(row, SelectedRow());
             _vm.IsMessageOpen = true;
             // Another message may have been opened while this one loaded.
             if (MainViewModel.IsDetailOf(detail, tab.Summary))
@@ -635,8 +671,10 @@ public partial class MainWindow : IFocusSurface
         }
         finally
         {
+            if (version == _tabChangedVersion) _messageCoversTheUsersRow = false;
             if (!shown && open is not null) _focus.Cancel(open);
         }
+        object? SelectedRow() => CurrentTreeSelection() ?? _vm.SelectedMessage;
     }
 
     /// <summary>
@@ -885,7 +923,11 @@ public partial class MainWindow : IFocusSurface
     /// The user went to another program. Raised by the application, for any of its windows, so this one can have been left
     /// for a message window some time before.
     /// </summary>
-    internal void OnLeftProgram(object? sender, EventArgs e) => _focus.LeftProgram();
+    internal void OnLeftProgram(object? sender, EventArgs e)
+    {
+        _isInAnotherProgram = true;
+        _focus.LeftProgram();
+    }
 
     /// <summary>
     /// The window is active again, from another program, another window of QuickMail's, a dialog, or the notification area.
@@ -894,6 +936,7 @@ public partial class MainWindow : IFocusSurface
     /// </summary>
     private void OnActivated(object? sender, EventArgs e)
     {
+        OnCameBackToProgram(sender, e);
         var by = _activatedBy;
         if (LogService.DebugMode) LogService.Debug($"[FOCUS] Activated, left {_left?.Pane}, by: {by} {FocusInfo()}");
         if (by != ActivatedBy.NoClick) _focus.UserMoved();

@@ -129,6 +129,141 @@ public class MessageOpenInputTests
         if (key == "Ctrl+3") CheckDownMoves(app);
     });
 
+    /// <summary>
+    /// The user stays on the row they went to, and a command there acts on that row and not on the message that has opened.
+    /// It used to be dropped without a word.
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void AnArrowKeyDuringTheLoadLeavesFocusOnTheNewRow() => MouseClickInputTests.Run(app =>
+    {
+        app.ReadInTabs([], MessageOpenMode.ReadingPane);
+        var loading = StartASlowOpen(app, app.Messages[1]);
+        CheckDownMoves(app);
+        var row = app.FocusedMessage!;
+        using var speech = Listen(app);
+
+        LetItOpen(app, loading);
+
+        Assert.Equal(row, app.FocusedMessage);
+        Assert.Equal(app.Messages[1], app.OpenMessage);
+        Assert.Equal(MessageLoaded, Assert.Single(speech.TakeOnceQuiet()).ToString());
+        OsInput.PressKey(OsInput.VK_DELETE);
+        app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "Delete deleted nothing; focus is on " + app.FocusedDescription);
+        app.Settle();
+        Assert.Equal(row.MessageId, Assert.Single(app.Mail.Trashed));
+        Assert.True(app.FocusedMessage is not null, "after Delete, focus is on " + app.FocusedDescription);
+    });
+
+    /// <summary>In a tab the message covers the row, and focus can't be left there. It is read, and a command acts on it.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void InATabAMessageThatCoversTheNewRowTakesFocus() => MouseClickInputTests.Run(app =>
+    {
+        app.ReadInTabs([], MessageOpenMode.Tab);
+        var loading = StartASlowOpen(app, app.Messages[1]);
+        CheckDownMoves(app);
+        var row = app.FocusedMessage!;
+        using var speech = Listen(app);
+
+        LetItOpen(app, loading);
+
+        app.WaitUntil(() => app.BodyHasFocus && !app.IsOpeningMessageBody, () => "focus was left on " + app.FocusedDescription);
+        app.Settle();
+        CheckInTheMessage(app);
+        CheckNothingSaid(speech, "the message arriving");
+        Assert.Equal(app.Messages[1], app.OpenMessage);
+        Assert.True(app.SelectedMessageIs(row), "the list's selection moved.");
+        // From a header field: a command relayed out of the page looks through the Application's windows, which belong to
+        // another thread here.
+        app.FocusAHeaderField();
+        app.Settle();
+        OsInput.PressKey(OsInput.VK_DELETE);
+        app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "Delete deleted nothing; focus is on " + app.FocusedDescription);
+        app.Settle();
+        Assert.Equal(app.Messages[1].MessageId, Assert.Single(app.Mail.Trashed));
+    });
+
+    /// <summary>
+    /// The message has covered the list, and its page has not come. The row is the last thing the user heard, so Delete
+    /// deletes that, not a message nothing has told them of.
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void DeleteBeforeTheTabsPageHasComeDeletesTheRowTheUserWentTo() => MouseClickInputTests.Run(app =>
+    {
+        app.ReadInTabs([], MessageOpenMode.Tab);
+        var loading = StartASlowOpen(app, app.Messages[1]);
+        CheckDownMoves(app);
+        var row = app.FocusedMessage!;
+        var pages = app.PagesStarted;
+        var page = app.HoldThePage();
+        app.LetGo(loading);
+        app.WaitUntil(() => app.IsMessageOpen && app.PagesStarted > pages, "setup: the message did not load");
+        app.Settle();
+
+        OsInput.PressKey(OsInput.VK_DELETE);
+        app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "Delete deleted nothing; focus is on " + app.FocusedDescription);
+        app.LetThePageShow(page);
+        app.Settle();
+
+        Assert.Equal(row.MessageId, Assert.Single(app.Mail.Trashed));
+        Assert.True(app.FocusedMessage is not null, "after Delete, focus is on " + app.FocusedDescription);
+        Assert.True(app.HasTabOf(app.Messages[1]), "the message's tab closed: " + app.Tabs);
+        CheckDownMoves(app);
+    });
+
+    /// <summary>The first message is given up, and is not shown or said later.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(MessageOpenMode.ReadingPane)]
+    [InlineData(MessageOpenMode.Tab)]
+    public void EnterOnAnotherRowDuringTheLoadOpensThatOne(MessageOpenMode mode) => MouseClickInputTests.Run(app =>
+    {
+        app.ReadInTabs([], mode);
+        var pages = app.PagesStarted;
+        var loading = StartASlowOpen(app, app.Messages[1]);
+        CheckDownMoves(app);
+        var row = app.FocusedMessage!;
+        OsInput.PressKey(OsInput.VK_RETURN);
+        app.Settle();
+        using var speech = Listen(app);
+
+        LetItOpen(app, loading);
+        app.WaitUntil(() => app.BodyHasFocus && !app.IsOpeningMessageBody, () => "focus did not go to the message; it is on " + app.FocusedDescription);
+        app.Settle();
+
+        Assert.Equal(row, app.OpenMessage);
+        Assert.Equal(pages + 1, app.PagesStarted);
+        CheckInTheMessage(app);
+        CheckNothingSaid(speech, "the message arriving");
+    });
+
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(MessageOpenMode.ReadingPane)]
+    [InlineData(MessageOpenMode.Tab)]
+    public void EscapeAfterAnArrowKeyDuringTheLoadStillDropsTheMessage(MessageOpenMode mode) => MouseClickInputTests.Run(app =>
+    {
+        app.ReadInTabs([], mode);
+        var pages = app.PagesStarted;
+        var loading = StartASlowOpen(app, app.Messages[1]);
+        CheckDownMoves(app);
+        var row = app.FocusedMessage!;
+        using var speech = Listen(app);
+
+        OsInput.PressKey(OsInput.VK_ESCAPE);
+        app.WaitUntil(() => !app.IsBusy, "the message is still loading");
+        app.LetGo(loading);
+        app.Settle();
+
+        CheckNothingSaid(speech, "Escape");
+        Assert.False(app.IsMessageOpen, "the message opened.");
+        Assert.Equal(pages, app.PagesStarted);
+        Assert.Equal(row, app.FocusedMessage);
+        CheckDownMoves(app);
+    });
+
     /// <summary>The message does not open, and nothing is said of it later.</summary>
     [StaTheory(Skip = InputTests.SkipReason,
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]

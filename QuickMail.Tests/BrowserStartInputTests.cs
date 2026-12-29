@@ -18,6 +18,7 @@ public class BrowserStartInputTests
 {
     private const string TheFolderTree = "the folder tree";
     private const string CouldNotStart = "The message can't be shown. QuickMail could not start its browser.";
+    private const string Stopped = "The message view stopped working. Press Ctrl+4 to show the message again.";
 
     [StaTheory(Skip = InputTests.SkipReason,
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
@@ -178,26 +179,28 @@ public class BrowserStartInputTests
     // ── A browser that crashes ──────────────────────────────────────────────
 
     /// <summary>
-    /// The message has lost its page. That is said once, focus is somewhere the keys work, and the message can be shown
-    /// again. A theme changed at that moment reads the browser that has gone.
+    /// The message has lost its page, with the browser or by itself. That is said once, focus is in the message's header
+    /// fields, and the message can be shown again. A theme changed at that moment reads the browser that has gone.
     /// </summary>
     [StaTheory(Skip = InputTests.SkipReason,
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
-    [InlineData(MessageOpenMode.ReadingPane, false)]
-    [InlineData(MessageOpenMode.Tab, false)]
-    [InlineData(MessageOpenMode.ReadingPane, true)]
-    public void AfterACrashWhileReadingTheMessageCanBeShownAgain(MessageOpenMode mode, bool changingTheTheme) => MouseClickInputTests.Run(app =>
+    [InlineData(MessageOpenMode.ReadingPane, "browser")]
+    [InlineData(MessageOpenMode.Tab, "browser")]
+    [InlineData(MessageOpenMode.ReadingPane, "browser, as the theme changes")]
+    [InlineData(MessageOpenMode.ReadingPane, "page")]
+    [InlineData(MessageOpenMode.Tab, "page")]
+    public void AfterACrashWhileReadingTheMessageCanBeShownAgain(MessageOpenMode mode, string what) => MouseClickInputTests.Run(app =>
     {
         OpenOne(app, mode);
         using var speech = Listen(app);
 
-        app.CrashTheBrowser(changingTheTheme ? () => app.ChangeTheThemeTo("dark") : null);
+        if (what == "page") app.CrashThePage();
+        else app.CrashTheBrowser(what == "browser" ? null : () => app.ChangeTheThemeTo("dark"));
 
         var said = speech.TakeOnceQuiet().Where(s => !s.Text.StartsWith("Theme changed", StringComparison.Ordinal));
-        Assert.Equal("Result: " + CouldNotStart, Assert.Single(said).ToString());
-        if (mode == MessageOpenMode.ReadingPane) Assert.True(app.FocusedMessage is not null, "focus is on " + app.FocusedDescription);
-        else Assert.True(app.FocusedPane == "Header", "focus is on " + app.FocusedDescription);
-        app.PressF6To("the next pane", () => app.FocusedPane == (mode == MessageOpenMode.ReadingPane ? "Header" : "StatusBar"));
+        Assert.Equal("Result: " + Stopped, Assert.Single(said).ToString());
+        Assert.True(app.FocusedPane == "Header", "focus is on " + app.FocusedDescription);
+        app.PressF6To("the status bar", () => app.FocusedPane == "StatusBar");
 
         var rendered = app.BodiesRendered;
         OsInput.PressCtrlKey('4');
@@ -207,6 +210,82 @@ public class BrowserStartInputTests
         app.WaitUntil(() => app.FocusedMessage == app.Messages[1], () => "Escape went to " + app.FocusedDescription);
         Assert.Equal(2, app.BrowserStarts);
     }, withThemes: true);
+
+    /// <summary>
+    /// The list's selected row is another message, and Delete there deletes that one. In the header fields it deletes the
+    /// message the user was reading.
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void AfterACrashAKeyStillActsOnTheMessageBeingRead() => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, MessageOpenMode.ReadingPane);
+        PressCtrlTo(app, '3', "the list", () => app.FocusedMessage is not null);
+        CheckDownMoves(app);
+        PressCtrlTo(app, '4', "the message", () => app.BodyHasFocus && !app.IsOpeningMessageBody);
+
+        app.CrashTheBrowser();
+
+        Assert.True(app.FocusedPane == "Header", "focus is on " + app.FocusedDescription);
+        OsInput.PressKey(OsInput.VK_DELETE);
+        app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "Delete deleted nothing; focus is on " + app.FocusedDescription);
+        app.Settle();
+        Assert.Equal(app.Messages[1].MessageId, Assert.Single(app.Mail.Trashed));
+    });
+
+    /// <summary>Said from the background, it could be missed. It is said when the user is back, and once.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void ACrashBehindAnotherProgramIsSaidWhenTheUserComesBack() => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, MessageOpenMode.ReadingPane);
+        using var speech = Listen(app);
+
+        app.LeaveForAnotherProgramAndBack(() =>
+        {
+            app.CrashTheBrowser();
+            CheckNothingSaid(speech, "the crash, behind another program,");
+        });
+
+        Assert.Equal("Result: " + Stopped, Assert.Single(speech.TakeOnceQuiet()).ToString());
+        Assert.True(app.FocusedPane == "Header", "focus is on " + app.FocusedDescription);
+        app.LeaveForAnotherProgramAndBack();
+        CheckNothingSaid(speech, "coming back again");
+        var rendered = app.BodiesRendered;
+        OsInput.PressCtrlKey('4');
+        app.WaitForABody(rendered);
+        CheckInTheMessage(app);
+    });
+
+    /// <summary>
+    /// The browser ends before the window has finished setting it up, before or after it begins to watch for that. No
+    /// message could be shown again until QuickMail was restarted.
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ABrowserThatEndsAsItStartsIsReplaced(bool watched) => RunInWindowMode(app =>
+    {
+        app.ReadInTabs([], MessageOpenMode.ReadingPane);
+        var connecting = app.HoldTheBrowserAsItConnects(watched);
+        PressEnterOn(app, app.Messages[1]);
+        app.WaitUntil(() => app.IsMessageOpen && app.IsBrowserConnecting, () => "setup: the browser did not start", seconds: 30);
+        using var speech = Listen(app);
+
+        app.EndTheBrowser();
+        app.Settle();
+        connecting.SetResult();
+        app.WaitUntil(() => speech.Heard.Any(s => s.Category == AnnouncementCategory.Result), () => "nothing was said of it", seconds: 15);
+        Assert.Equal("Result: " + CouldNotStart, Assert.Single(speech.TakeOnceQuiet()).ToString());
+        Assert.Equal(app.Messages[1], app.FocusedMessage);
+
+        var rendered = app.BodiesRendered;
+        PressEnterOn(app, app.Messages[2]);
+        app.WaitForABody(rendered);
+        CheckInTheMessage(app);
+        Assert.Equal(2, app.BrowserStarts);
+    });
 
     [StaFact(Skip = InputTests.SkipReason,
              SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
@@ -218,7 +297,7 @@ public class BrowserStartInputTests
 
         app.CrashTheBrowser();
 
-        Assert.Equal("Result: " + CouldNotStart, Assert.Single(speech.TakeOnceQuiet()).ToString());
+        Assert.Equal("Result: " + Stopped, Assert.Single(speech.TakeOnceQuiet()).ToString());
         Assert.True(app.IsIn(TheFolderTree), "focus went to " + app.FocusedDescription);
         var rendered = app.BodiesRendered;
         PressEnterOn(app, app.Messages[2]);
