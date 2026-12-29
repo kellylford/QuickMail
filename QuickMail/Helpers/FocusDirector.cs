@@ -221,6 +221,9 @@ public sealed class FocusDirector
         RunOrRepair("a page did not load");
     }
 
+    /// <summary>The page of the open message has gone, with the process that showed it.</summary>
+    public void PageLost(int renderVersion) => RenderFailed(renderVersion);
+
     /// <summary>
     /// The message has closed, with its page or before it had one. Called once the message is no longer available, and
     /// before asking for the list, which the window always does. An open or an entry that was on its way ends.

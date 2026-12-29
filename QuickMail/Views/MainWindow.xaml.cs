@@ -127,6 +127,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <summary>For tests: runs as the browser starts. One that throws is a start that fails.</summary>
     internal Func<Task>? ReadingPaneStarting { get; set; }
 
+    /// <summary>For tests: runs once the browser has started, with false just before this window begins to watch for its
+    /// end, and with true just after.</summary>
+    internal Func<bool, Task>? ReadingPaneConnected { get; set; }
+
     // The last link-menu failure this window put in the status bar, so a later success clears
     // only that and not whatever else has since been reported there.
     private string? _linkMenuStatusText;
@@ -4727,6 +4731,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             await CreateBrowserEnvironmentAsync();
             if (_webViewEnvironment == null) return false;
             await MessageBody.EnsureCoreWebView2Async(_webViewEnvironment);
+            if (ReadingPaneConnected is { } connected)
+            {
+                await connected(false);
+                await connected(true);
+            }
             // Pictures sent inside a message are served from the message itself (#729).
             _pictureHost = EmbeddedPictureHost.Attach(MessageBody.CoreWebView2, _webViewEnvironment);
 

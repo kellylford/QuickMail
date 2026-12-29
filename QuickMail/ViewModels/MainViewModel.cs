@@ -8713,9 +8713,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     /// <param name="reading">The user is in the reading pane, or was when they opened the menu, toolbar or
     /// palette. A message tab covers the list, so there it is the open message without this.</param>
+    /// <param name="coversTheUsersRow">The tab's message has only just covered the row the user went to while it loaded,
+    /// and focus is not in it yet. That row is the last thing they heard, so it is still what they act on.</param>
     internal MessageTarget MessageTargetFor(
         bool reading, (object Header, IReadOnlyList<MailMessageSummary> Messages)? selectedGroup,
-        Func<IReadOnlyList<MailMessageSummary>> selectedMessages, bool folderTreeFocused)
+        Func<IReadOnlyList<MailMessageSummary>> selectedMessages, bool folderTreeFocused, bool coversTheUsersRow = false)
     {
         // The calendar hides the mail selection, and a command must not act on what can't be seen (#1014).
         if (IsCalendarView && !IsMessageOpen)
