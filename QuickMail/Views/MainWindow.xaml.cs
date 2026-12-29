@@ -2932,10 +2932,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // another folder. Only arriving from another pane of this window goes to the open folder.
         // The toolbar gives focus back the same way, and before its button's click is raised, so
         // following the open folder there changed which folder the button acted on (#1278).
+        // A request for one folder, such as the one just renamed, has gone to that folder.
         if (e.NewFocus is TreeViewItem &&
-            (IsFocusReturning(e.OldFocus) || _origin is { InBar: true, Current: FocusPlace.FolderTree }))
+            (IsFocusReturning(e.OldFocus) || _origin is { InBar: true, Current: FocusPlace.FolderTree }
+             || _focus.IsEnteringAPlaceIn(Pane.Folders)))
         {
-            LogService.Debug("[FOCUS] folder tree: focus returned from a menu, the toolbar or another window; the item keeps it");
+            LogService.Debug("[FOCUS] folder tree: focus returned from a menu, the toolbar or another window, or was sent to this item; the item keeps it");
             return;
         }
 
