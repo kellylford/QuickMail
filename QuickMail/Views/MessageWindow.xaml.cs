@@ -873,6 +873,12 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                 Keyboard.Focus(MessageBody);
             }, DispatcherPriority.Input);
 
+            // Prototype for #1481; see FirstOpenPrototype.
+            bool GoesOn() => IsActive && version == _renderVersion && MessageBodyHoldsFocus;
+            var first = GoesOn() && FirstOpenPrototype.TakeFirst(MessageBody.CoreWebView2);
+            if (first && FirstOpenPrototype.EntersInTwoParts && !await FirstOpenPrototype.WaitAsync(MessageBody.CoreWebView2)) return;
+            if (first && FirstOpenPrototype.LoadsAgain) await FirstOpenPrototype.LoadAgainAsync(MessageBody.CoreWebView2);
+
             // Stops quietly if the user moves focus elsewhere while the page arrives.
             var result = await MessageBodyFocus.FocusUntilReadyAsync(
                 Dispatcher,
@@ -892,6 +898,13 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                 _f6FocusStop = 2; // body is now focused
                 AccessibilityHelper.Announce(this, focusLabel, interrupt: true, category: AnnouncementCategory.Result);
             }, DispatcherPriority.Input);
+            if (first) FirstOpenPrototype.Log("the usual entry is done");
+            if (first && FirstOpenPrototype.EntersAgain && await FirstOpenPrototype.WaitAsync(MessageBody.CoreWebView2)
+                && GoesOn() && HostedWindowFocus.IsWithin(MessageBody))
+            {
+                FirstOpenPrototype.Log("entering again");
+                await ExecuteInMessageBodyAsync(MessageBodyFocus.ReturnScript);
+            }
         }
         finally
         {

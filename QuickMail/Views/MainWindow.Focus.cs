@@ -217,6 +217,12 @@ public partial class MainWindow : IFocusSurface
                 Keyboard.Focus(MessageBody);
             }
             await Dispatcher.Yield(DispatcherPriority.Input);
+            // Prototype for #1481; see FirstOpenPrototype.
+            var first = GoesOn() && FirstOpenPrototype.TakeFirst(MessageBody.CoreWebView2);
+            var untouched = true;
+            if (first && FirstOpenPrototype.EntersInTwoParts) untouched = await FirstOpenPrototype.WaitAsync(MessageBody.CoreWebView2);
+            if (first && FirstOpenPrototype.LoadsAgain) await FirstOpenPrototype.LoadAgainAsync(MessageBody.CoreWebView2);
+            if (!untouched) { reached = true; return; }
             // Stops quietly if the user moves focus elsewhere while the page arrives.
             var result = await MessageBodyFocus.FocusUntilReadyAsync(Dispatcher, GoesOn,
                 () =>
@@ -231,6 +237,14 @@ public partial class MainWindow : IFocusSurface
                 // Not into another message's page. From the first text to the whole message, which Ctrl+A needs.
                 if (GoesOn() && MessageOpenFocusPolicy.ShouldFinish(result, MessageBodyHoldsFocus)) FocusMessageBodyHost();
             }, DispatcherPriority.Input);
+            // Prototype for #1481. Still this entry, so a key that goes to another pane ends it.
+            if (first) FirstOpenPrototype.Log("the usual entry is done");
+            if (first && FirstOpenPrototype.EntersAgain && await FirstOpenPrototype.WaitAsync(MessageBody.CoreWebView2)
+                && GoesOn() && HostedWindowFocus.IsWithin(MessageBody))
+            {
+                FirstOpenPrototype.Log("entering again");
+                await ExecuteInMessageBodyAsync(MessageBodyFocus.ReturnScript);
+            }
         }
         catch (Exception ex)
         {

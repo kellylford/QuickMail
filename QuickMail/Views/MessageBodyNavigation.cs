@@ -61,6 +61,7 @@ internal sealed class MessageBodyNavigation : IDisposable
         try { core.Stop(); }
         catch (Exception ex) { LogService.Log($"{where}/Stop", ex); }
         navigation.Clock.Restart();
+        Helpers.FirstOpenPrototype.LastPage = html;   // prototype for #1481
         core.NavigateToString(html);
         return navigation;
     }
