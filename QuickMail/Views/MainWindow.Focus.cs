@@ -1135,6 +1135,7 @@ public partial class MainWindow : IFocusSurface
     {
         if (e.OriginalSource is not DependencyObject clicked || IsInMenu(clicked)) return;
         DropLandingAfterRemoval();
+        _openMessagesRow = null;
         _focus.UserMoved();
     }
 
@@ -1146,6 +1147,8 @@ public partial class MainWindow : IFocusSurface
     private void NoteAKey()
     {
         DropLandingAfterRemoval();
+        // Not a key in the search box: Backspace can still be repeating in it.
+        if (FocusedPane == Pane.List) _openMessagesRow = null;
         _focus.UserPressedKey();
     }
 

@@ -2288,8 +2288,10 @@ public class MouseClickInputTests
     // -- Harness --------------------------------------------------------------
 
     /// <param name="startsIn">How messages open when QuickMail starts. In Window mode the reading pane has no browser yet.</param>
+    /// <param name="groupsItself">The view model makes the groups of a grouped view, as in the app. Otherwise the test does,
+    /// because what the view model does in the background never reaches the window's thread.</param>
     internal static void Run(Action<AppUnderMouse> test, bool withCalendar = false, bool withManagers = false,
-                             MessageOpenMode startsIn = MessageOpenMode.ReadingPane, bool withThemes = false)
+                             MessageOpenMode startsIn = MessageOpenMode.ReadingPane, bool withThemes = false, bool groupsItself = false)
     {
         // A locked screen or a UAC prompt puts the secure desktop in front: input goes there instead,
         // and the test would fail for a reason that has nothing to do with the code.
@@ -2307,7 +2309,7 @@ public class MouseClickInputTests
             // mouse test on "another top-level window is in front" and takes the other windowed
             // classes in this collection with it. One seeding regression, a whole-suite failure that
             // looks nothing like its cause.
-            using var app = new AppUnderMouse(withCalendar, withManagers, startsIn, withThemes);
+            using var app = new AppUnderMouse(withCalendar, withManagers, startsIn, withThemes, groupsItself);
             test(app);
         }
         finally
@@ -2374,15 +2376,31 @@ public class MouseClickInputTests
 
         private readonly bool _withManagers;
 
+        private readonly bool _groupsItself;
+
+        /// <summary>The window's own thread, as the app's dispatcher is in the app.</summary>
+        private sealed class WindowsThread(Dispatcher dispatcher) : IUiDispatcher
+        {
+            public void Invoke(Action action) => dispatcher.Invoke(action);
+            public void Post(Action action)
+            {
+                if (dispatcher.CheckAccess()) action();
+                else dispatcher.InvokeAsync(action);
+            }
+            public bool CheckAccess() => dispatcher.CheckAccess();
+        }
+
         private readonly MessageOpenMode _startsIn;
 
         /// <param name="withManagers">The windows for flags, watched conversations, message list fields, themes, sounds and bug
         /// reports can open.</param>
         /// <param name="startsIn">As for <see cref="Run"/>.</param>
         /// <param name="withThemes">The theme can be changed.</param>
+        /// <param name="groupsItself">As for <see cref="Run"/>.</param>
         public AppUnderMouse(bool withCalendar = false, bool withManagers = false, MessageOpenMode startsIn = MessageOpenMode.ReadingPane,
-                             bool withThemes = false)
+                             bool withThemes = false, bool groupsItself = false)
         {
+            _groupsItself = groupsItself;
             _themes = withThemes || withManagers ? new StubThemeService() : null;
             _startsIn = startsIn;
             LogService.DebugMode = true;   // for FocusLog
@@ -2522,7 +2540,8 @@ public class MouseClickInputTests
                 new StubSyncService(), config, registry, new StubViewService(), new StubRuleService(),
                 new StubSmtpService(), rowLayoutService: new StubRowLayoutService(), flagService: new StubFlagService(),
                 calendarService: _calendar, themeService: _withManagers ? _themes : null, watchService: _withManagers ? _watches : null,
-                soundService: _withManagers ? new RecordingSoundService() : null);
+                soundService: _withManagers ? new RecordingSoundService() : null,
+                uiDispatcher: _groupsItself ? new WindowsThread(Dispatcher.CurrentDispatcher) : null);
 
             // Before the window exists, because its start-up reads _vm.Accounts directly and opens
             // the modal Account Manager over itself when that is empty - the ViewModel does not fill
@@ -3066,6 +3085,29 @@ public class MouseClickInputTests
             row.Focus();
             return group.Items.Cast<MailMessageSummary>().ToList();
         });
+
+        /// <summary>
+        /// The message whose row is selected in the view on show, with how many the list or the groups hold. In a grouped
+        /// view a group of one message is that message's row.
+        /// </summary>
+        public (MailMessageSummary? Message, int Listed) SelectedRow(ViewMode view) => On(() =>
+        {
+            if (view == ViewMode.Messages) return (MessageList.SelectedItem as MailMessageSummary, MessageList.Items.Count);
+            var tree = Find<TreeView>(view switch
+            {
+                ViewMode.From => "SenderGroupTree",
+                ViewMode.To => "ToGroupTree",
+                _ => "ConversationTree",
+            });
+            return (MessageOf(tree.SelectedItem), tree.Items.Cast<object>().Sum(g => Helpers.GroupedPlace.MessagesOf(g)!.Count));
+        });
+
+        /// <summary>The message whose row has focus, in any view. See <see cref="SelectedRow"/>.</summary>
+        public MailMessageSummary? FocusedRow => On(() =>
+            MessageOf((System.Windows.Input.Keyboard.FocusedElement as FrameworkElement)?.DataContext));
+
+        private static MailMessageSummary? MessageOf(object? item) =>
+            item as MailMessageSummary ?? (Helpers.GroupedPlace.MessagesOf(item) is { Count: 1 } only ? only[0] : null);
 
         /// <summary>The message with focus in a grouped view.</summary>
         public MailMessageSummary? FocusedInAGroup => On(() =>
