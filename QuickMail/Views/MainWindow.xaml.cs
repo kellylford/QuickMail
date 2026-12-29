@@ -2633,12 +2633,14 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// key for those commands, so the palette and Settings have one entry for each, and a command the user gives
     /// Ctrl+F4 comes first.
     /// </summary>
-    private CommandDefinition? CommandForKey(Key key, ModifierKeys modifiers) =>
-        _registry.FindByGesture(key, modifiers)
-        ?? (MessageWindow.IsCloseDocumentGesture(key, modifiers)
-            ? new[] { "tabs.close", "mail.closeMessage" }.Select(_registry.FindById)
-                .FirstOrDefault(command => command?.IsAvailable?.Invoke() == true)
-            : null);
+    private CommandDefinition? CommandForKey(Key key, ModifierKeys modifiers)
+    {
+        if (_registry.FindByGesture(key, modifiers) is { } command) return command;
+        return MessageWindow.IsCloseDocumentGesture(key, modifiers) ? IfAvailable("tabs.close") ?? IfAvailable("mail.closeMessage") : null;
+
+        CommandDefinition? IfAvailable(string id) =>
+            _registry.FindById(id) is { } close && close.IsAvailable?.Invoke() == true ? close : null;
+    }
 
     /// <param name="from">Where the user was, when that isn't where focus is now: chosen from a menu.</param>
     private void OpenCommandPalette(FocusPlace? from = null)
