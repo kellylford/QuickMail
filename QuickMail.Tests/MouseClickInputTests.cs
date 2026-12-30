@@ -2970,6 +2970,19 @@ public class MouseClickInputTests
             ((MessageWindowViewModel)window.DataContext).MoveToMainWindowCommand.Execute(null);
         });
 
+        /// <summary>
+        /// Opens an email attached to the message in <paramref name="from"/>. The application's own list of windows can't be
+        /// asked for here, as it belongs to another thread, so the main window is told which one the user is in.
+        /// </summary>
+        public void OpenAnAttachedEmail(MessageWindow from) => On(() =>
+        {
+            _window.WindowTheUserIsIn = () => from;
+            var email = new MailMessageDetail { MessageId = "attached", Subject = "An attached email", PlainTextBody = "Hello." };
+            var open = typeof(MainWindow).GetMethod("OpenMessageInNewWindow",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+            open.Invoke(_window, [email, email, null]);
+        });
+
         private int _bodyEntries;
 
         /// <summary>How many times focus has been brought into a message so far.</summary>

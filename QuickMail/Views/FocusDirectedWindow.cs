@@ -123,8 +123,11 @@ public abstract partial class FocusDirectedWindow : Window, IFocusSurface, IPark
     private bool IsFocusNowhere =>
         FocusedPane == Pane.Nowhere && Keyboard.FocusedElement is null or Window or UIElement { IsVisible: false };
 
+    /// <summary>There is a message, and it can be shown. One that can't leaves an empty page, which is no place to be.</summary>
+    private bool HasAPage => MessageOnShow is not null && !IsMessageNotShown;
+
     private protected bool IsMessageBodyFocused =>
-        Body.IsKeyboardFocusWithin || (_messageBodyHasFocus && MessageOnShow is not null);
+        Body.IsKeyboardFocusWithin || (_messageBodyHasFocus && HasAPage);
 
     /// <summary>
     /// Whether focus is in the message's page. Windows can have given it back to the page while WPF still names the window
@@ -132,7 +135,7 @@ public abstract partial class FocusDirectedWindow : Window, IFocusSurface, IPark
     /// </summary>
     private protected bool IsFocusInThePage =>
         IsMessageBodyFocused
-        || (MessageOnShow is not null && Keyboard.FocusedElement is null or Window && HostedWindowFocus.IsWithin(Body));
+        || (HasAPage && Keyboard.FocusedElement is null or Window && HostedWindowFocus.IsWithin(Body));
 
     /// <summary>
     /// Where a key the page relayed was pressed: in the message, even when nothing here says it has focus. When a key
@@ -160,7 +163,7 @@ public abstract partial class FocusDirectedWindow : Window, IFocusSurface, IPark
     {
         Pane.Toolbar => FirstToolbarStop() is not null,
         Pane.Header  => true,
-        Pane.Body    => MessageOnShow is not null && _webViewReady && !IsMessageNotShown,
+        Pane.Body    => HasAPage && _webViewReady,
         _            => false,
     };
 
@@ -240,7 +243,7 @@ public abstract partial class FocusDirectedWindow : Window, IFocusSurface, IPark
     private protected void FocusAttachmentList()
     {
         if (HasAttachmentsToGoTo) GoToPane(Pane.Header, "go to the attachments", at: Attachments.Focus);
-        else AccessibilityHelper.Announce(this, "No attachments.", interrupt: true, category: AnnouncementCategory.Result);
+        else SayWhereFocusIs("No attachments.");
     }
 
     /// <summary>Shift+Tab out of the page: to the attachments, or to the last field when there are none.</summary>
@@ -445,17 +448,19 @@ public abstract partial class FocusDirectedWindow : Window, IFocusSurface, IPark
     }
 
     /// <summary>
-    /// Waits until no menu or palette is open and the command chosen from it has started. The window keeps the message it
-    /// had when the menu opened until then, so the command acts on that one and not on one that came meanwhile.
+    /// Waits until no menu or palette is open, and the command chosen from it, or of a key already pressed, has started.
+    /// The window keeps the message it had until then, so the command acts on that one and not on one that came meanwhile.
     /// </summary>
     private protected async Task MenusHaveClosedAsync()
     {
-        while (InputManager.Current.IsInMenuMode || _isPaletteOpen)
+        while (true)
         {
+            // Behind the command, which can be queued with no menu open any more: a menu queues its own at Render, and the
+            // palette, and a key pressed in the page, at Input.
+            await Dispatcher.Yield(DispatcherPriority.Background);
+            if (!InputManager.Current.IsInMenuMode && !_isPaletteOpen) return;
             _oneClosed ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             await _oneClosed.Task;
-            // Behind the command: a menu queues its own at Render, and the palette at Input.
-            await Dispatcher.Yield(DispatcherPriority.Background);
         }
     }
 
@@ -531,6 +536,8 @@ public abstract partial class FocusDirectedWindow : Window, IFocusSurface, IPark
         if (pane == Pane.Nowhere) pane = PaneOf(_lostFocus);
         _left = _focus.ReturningTo
                 ?? (pane == Pane.Nowhere ? _paneBeforeBar ?? PaneOf(FocusManager.GetFocusedElement(this)) : pane);
+        // With focus nowhere while a message loads, the user is waiting for the message, and gets it when they are back.
+        if (_left == Pane.Nowhere && (_focus.IsMessageOnItsWay || _focus.IsGoingTo(Pane.Body))) _left = Pane.Body;
         LogService.Debug($"[FOCUS] Message window deactivated, left {_left}");
         _focus.WindowDeactivated();
     }

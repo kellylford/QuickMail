@@ -32,6 +32,14 @@ internal sealed class MessageBodyNavigation : IDisposable
     /// <summary>True once this navigation's own NavigationCompleted has arrived.</summary>
     public bool IsCompleted => _completed.Task.IsCompleted;
 
+    private readonly TaskCompletionSource _onShow = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>
+    /// Ends once this navigation's page has taken the place of the one before, which can still be loading then, or once the
+    /// navigation has ended. Never ends when the browser does first.
+    /// </summary>
+    public Task OnShow => _onShow.Task;
+
     /// <summary>
     /// Stops whatever the WebView2 is loading and shows <paramref name="html"/>, watching for this
     /// navigation's own completion. Dispose it when done watching.
@@ -55,6 +63,7 @@ internal sealed class MessageBodyNavigation : IDisposable
         var navigation = new MessageBodyNavigation(core);
         // Subscribed before NavigateToString, so the id of the navigation it starts is seen.
         core.NavigationStarting += navigation.OnStarting;
+        core.ContentLoading += navigation.OnContentLoading;
         core.NavigationCompleted += navigation.OnCompleted;
         // Cancel any prior in-flight navigation before starting this one so we don't
         // queue two pending navigations on the WebView2 renderer.
@@ -80,6 +89,11 @@ internal sealed class MessageBodyNavigation : IDisposable
     private void OnStarting(object? sender, CoreWebView2NavigationStartingEventArgs e) =>
         _matcher.Started(e.NavigationId, e.Uri);
 
+    private void OnContentLoading(object? sender, CoreWebView2ContentLoadingEventArgs e)
+    {
+        if (_matcher.IsOurs(e.NavigationId)) _onShow.TrySetResult();
+    }
+
     private void OnCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
     {
         if (!_matcher.IsOurs(e.NavigationId))
@@ -89,6 +103,7 @@ internal sealed class MessageBodyNavigation : IDisposable
         }
         LogService.Debug($"[FOCUS] NavigationCompleted {Clock.ElapsedMilliseconds} ms after the document was handed over (success {e.IsSuccess}, status {e.WebErrorStatus}).");
         _completed.TrySetResult(e.IsSuccess);
+        _onShow.TrySetResult();
         Unsubscribe();
     }
 
@@ -99,6 +114,7 @@ internal sealed class MessageBodyNavigation : IDisposable
         try
         {
             _core.NavigationStarting -= OnStarting;
+            _core.ContentLoading -= OnContentLoading;
             _core.NavigationCompleted -= OnCompleted;
         }
         catch (Exception ex)

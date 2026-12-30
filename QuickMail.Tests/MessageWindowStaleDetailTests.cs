@@ -184,18 +184,52 @@ public class MessageWindowStaleDetailTests
         Assert.Equal("The message is still loading.", window.WhyNoMessage);
 
         window.MessageDetail = Detail("1", "Testing");
+        window.MessageIsOnShow();
         window.NextMessageCommand.Execute(null);
         Assert.Same(second, window.SelectedMessage);
         Assert.Same(first, window.ShownMessage);
         Assert.Null(window.WhyNoMessage);
 
-        window.MessageDetail = Detail("2", "Bug Report");
-        Assert.Same(second, window.ShownMessage);
-
+        window.MessageDetail = Detail("2", "Bug Report");   // loaded, and the page of the first is still there
+        Assert.Null(window.ShownMessage);
         window.IsLoading = false;
+        Assert.Equal("The message is still loading.", window.WhyNoMessage);
+
+        window.PreviousMessageCommand.Execute(null);   // another is chosen before it comes
+        window.MessageIsOnShow();
+        Assert.Same(second, window.ShownMessage);
+        Assert.Null(window.WhyNoMessage);
+
         window.MessageDetail = null;   // the next one did not load
         Assert.Null(window.ShownMessage);
         Assert.Equal("No message is open.", window.WhyNoMessage);
+    }
+
+    /// <summary>The status bar names the message the title and the page are of, and tells the window when that changes.</summary>
+    [Fact]
+    public void AWindowsPositionIsThatOfTheMessageOnShow()
+    {
+        var first = Summary("1", "Testing");
+        var second = Summary("2", "Bug Report");
+        var window = new MessageWindowViewModel { SelectedMessage = first };
+        window.MessageList.Add(first);
+        window.MessageList.Add(second);
+        var shown = "";
+        window.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(window.PositionText)) shown = window.PositionText;
+        };
+        Assert.Equal("Message 1 of 2", window.PositionText);   // on its way, with none before it
+        window.MessageDetail = Detail("1", "Testing");
+        window.MessageIsOnShow();
+
+        window.NextMessageCommand.Execute(null);
+        Assert.Equal("Message 1 of 2", shown);
+
+        window.MessageDetail = Detail("2", "Bug Report");
+        Assert.Equal("Message 2 of 2", shown);
+        window.MessageIsOnShow();
+        Assert.Equal("Message 2 of 2", shown);
     }
 
     [Fact]
@@ -210,6 +244,8 @@ public class MessageWindowStaleDetailTests
             ReplyAction = () => ran++, ReplyAllAction = () => ran++, ForwardAction = Run, EditAsNewAction = Run,
             DeleteAction = () => ran++, ArchiveAction = () => ran++, MarkReadAction = () => ran++, MarkUnreadAction = () => ran++,
             GrabAddressesAction = () => ran++, CreateRuleAction = () => ran++, SaveAction = Run, SaveAsAction = Run, PrintAction = Run,
+            OpenAttachmentAction = _ => Run(), SaveAttachmentAction = _ => Run(), SaveAllAttachmentsAction = Run,
+            CopyAttachmentAction = _ => Run(), CopyAllAttachmentsAction = Run,
         };
         window.RequestMoveToMainWindow += _ => ran++;
         System.Windows.Input.ICommand[] commands =
@@ -218,6 +254,8 @@ public class MessageWindowStaleDetailTests
             window.DeleteMessageCommand, window.ArchiveMessageCommand, window.MarkReadCommand, window.MarkUnreadCommand,
             window.GrabAddressesCommand, window.CreateRuleFromMessageCommand, window.SaveMessageCommand,
             window.SaveMessageAsCommand, window.PrintMessageCommand, window.MoveToMainWindowCommand,
+            window.OpenAttachmentCommand, window.SaveAttachmentCommand, window.SaveAllAttachmentsCommand,
+            window.CopyAttachmentCommand, window.CopyAllAttachmentsCommand,
         ];
 
         foreach (var command in commands) command.Execute(null);
@@ -225,10 +263,18 @@ public class MessageWindowStaleDetailTests
         Assert.Equal(commands.Length, said.Count);
         Assert.All(said, why => Assert.Equal("The message is still loading.", why));
 
+        // Loaded, and the page before it can still be on show.
         window.MessageDetail = Detail("1", "Testing");
+        window.IsLoading = false;
+        foreach (var command in commands) command.Execute(null);
+        Assert.Equal(0, ran);
+        Assert.Equal(commands.Length * 2, said.Count);
+        Assert.All(said, why => Assert.Equal("The message is still loading.", why));
+
+        window.MessageIsOnShow();
         foreach (var command in commands) command.Execute(null);
         Assert.Equal(commands.Length, ran);
-        Assert.Equal(commands.Length, said.Count);
+        Assert.Equal(commands.Length * 2, said.Count);
     }
 
     [Fact]

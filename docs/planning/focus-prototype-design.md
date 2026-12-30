@@ -129,9 +129,12 @@ Not covered by the input tests, because the test window has a thread of its own 
 - **The main window does not derive from it yet.** Its own copy of the same code was being changed on another branch at the time. The names are the same on both sides, so that it can move over. Until it does, the two are duplicates.
 - **A message that comes while a menu or the palette is open waits for it to close,** and for the command chosen from it to start. The command acts on the message the menu was opened on.
 - **Alt and a letter that opens a menu is not the user moving on,** as Alt and then the letter is not. It is when a command has that key, or no menu does.
-- **A message whose browser has stopped** is said once and focus goes to Subject. All message windows share one browser, so each loses its page at once: only the active one says so, and each of the others when the user comes to it. Show Message Again in the palette shows it again.
+- **A message whose browser has stopped** is said once and focus goes to Subject. All message windows share one browser, so each loses its page at once: only the active one says so, and each of the others when the user comes to it. Show Message Again in the palette shows it again, and loads again one that did not load. A load that fails while the user is elsewhere waits for them in the same way.
 - **The Rules window** activates the message window as it closes, and the message window's own return does the rest.
 - **A command acts on the message on show** (`ShownMessage`). Alt+Left and Alt+Right choose a message at once, and the window shows the one before until the new one has loaded. Delete, Archive, Mark as Read, Reply, Save and the rest used to act on the new one, which the user had not been shown. With no message on show, as while the first one loads or after one failed to load, a command does nothing and says why.
+- **From the moment the new one takes its place until its page is on show, there is none.** The page of the one before is still there and still takes keys. A command queued before either moment runs before it: the window lets what is waiting run first. An invitation button or Load Pictures counts only in the page of the message the window has, by its render token. The new page is on show when it has loaded, or, when that takes longer than its grace period, once it has replaced the one before.
+- **A message is marked read when its page is on show,** and not when it could not be shown or was passed by.
+- **Leaving while the first message loads** counts as being in the message, and it is read when the user is back.
 
 **For the VM:** restoring from the notification area while reading was silent with NVDA 6 of 6 times. It is now the same Return as Alt+Tab. Listen for whether that is enough: the page may still count as hidden when the script runs.
 
@@ -327,6 +330,7 @@ The announcement system doesn't change. The prototype must say less than build 5
 | "1 message deleted.", "1 message archived." and "1 message moved to {folder}.": existing text, said once when the next row is not read. The user is somewhere else by then, a message covers the list, or the calendar is on show. Silent as before when the next row is read, and while another window is active | MessageAction | That it finished |
 | "No message is open.": new for the message commands in a message window whose message did not load | Result | The same |
 | Main window load failure (VM:7015): existing text, Status becomes Result | Result | Why nothing opened, with Status turned off |
+| "Message loaded.": now in a message window too, under the same conditions as in the main window (see below) | Status | That the message changed while the user was in the toolbar or the header fields |
 | Message window load failure (MsgW:611): new there, with the main window's text ("Failed to load message: …" or "This message is not available offline."). Focus goes to Subject | Result | That the window is empty because of an error |
 | "The message view stopped working. To show the message again, choose Show Message Again in the command palette.": new, in a message window | Result | Why the message has gone, and what to do |
 | "The message can't be shown. QuickMail could not start its browser.": new | Result | Why the message has no text. Until now it was blank |

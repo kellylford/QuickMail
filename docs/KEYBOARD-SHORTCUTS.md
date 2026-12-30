@@ -250,7 +250,7 @@ In a `MessageWindow`, `F6` and `Shift+F6` go round the toolbar, the header field
 wherever focus is. `Escape` closes the window from the message and the header fields, and does nothing in
 the toolbar. `Alt+Left` and `Alt+Right` at an end of the list say "No more messages."
 `window.showMessageAgain` (Show Message Again) has no key. It is in the palette only while the window's
-message could not be shown.
+message could not be loaded or shown.
 
 `Ctrl+F4`, Windows' Close Document Window key, also closes a `MessageWindow`, as `Ctrl+W`
 (`window.close`) and `Escape` do. Like compose's `Ctrl+Enter`, it is a second gesture for a

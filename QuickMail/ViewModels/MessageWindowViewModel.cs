@@ -26,8 +26,10 @@ public sealed partial class MessageWindowViewModel : ObservableObject
     private bool _isLoading;
 
     /// <summary>
-    /// The message the user is being shown, which is the one its commands act on. After Previous or Next that is not
-    /// <see cref="SelectedMessage"/> until the new one has loaded. Null while the first one loads, and when one did not load.
+    /// The message whose page the user is on, which is the one its commands act on. After Previous or Next that is not
+    /// <see cref="SelectedMessage"/> until the new one has loaded, and then it is none until the new one's page is on show
+    /// or has failed (<see cref="MessageIsOnShow"/>): the page before is still there, and still takes keys. Null too while
+    /// the first one loads, and when one did not load.
     /// </summary>
     public MailMessageSummary? ShownMessage { get; private set; }
 
@@ -35,7 +37,26 @@ public sealed partial class MessageWindowViewModel : ObservableObject
     /// Why a command has nothing to act on, or null when it has a message.
     /// </summary>
     public string? WhyNoMessage =>
-        ShownMessage is not null ? null : IsLoading ? MessageTarget.StillLoading : "No message is open.";
+        ShownMessage is not null ? null
+        : IsLoading || MessageDetail is not null ? MessageTarget.StillLoading : "No message is open.";
+
+    /// <summary>
+    /// The page of <see cref="MessageDetail"/> is the one on show, or there will be none and the header fields are where the
+    /// message is. Commands act on it from now on.
+    /// </summary>
+    public void MessageIsOnShow() => SetShownMessage(_rowOfDetail);
+
+    /// <summary>
+    /// The row <see cref="MessageDetail"/> was loaded for, where there is one, as the main window's commands act on rows.
+    /// Taken as it is loaded, because the user can choose another before it is on show.
+    /// </summary>
+    private MailMessageSummary? _rowOfDetail;
+
+    private void SetShownMessage(MailMessageSummary? message)
+    {
+        ShownMessage = message;
+        OnPropertyChanged(nameof(PositionText));
+    }
 
     /// <summary>Says a command's result in the window. Set by the window.</summary>
     public Action<string>? SayAction { get; set; }
@@ -47,9 +68,11 @@ public sealed partial class MessageWindowViewModel : ObservableObject
         return false;
     }
 
-    // The row where there is one, as the main window's commands act on rows.
-    partial void OnMessageDetailChanged(MailMessageDetail? value) =>
-        ShownMessage = value is null ? null : SelectedMessage ?? value;
+    partial void OnMessageDetailChanged(MailMessageDetail? value)
+    {
+        _rowOfDetail = value is null ? null : SelectedMessage ?? value;
+        SetShownMessage(null);
+    }
 
     public ObservableCollection<MailMessageSummary> MessageList { get; } = [];
     public MailMessageSummary? OriginalSummary { get; init; }
@@ -65,6 +88,7 @@ public sealed partial class MessageWindowViewModel : ObservableObject
         var held = new System.Collections.Generic.List<MailMessageSummary>(MessageList);
         if (SelectedMessage is { } selected) held.Add(selected);
         if (ShownMessage is { } shown) held.Add(shown);
+        if (_rowOfDetail is { } coming) held.Add(coming);
         if (OriginalSummary is { } original) held.Add(original);
         if (MessageDetail is { } body) held.Add(body);   // matched to its message by folder
         foreach (var m in held)
@@ -155,8 +179,9 @@ public sealed partial class MessageWindowViewModel : ObservableObject
     {
         get
         {
-            if (SelectedMessage == null || MessageList.Count == 0) return string.Empty;
-            var idx = MessageList.IndexOf(SelectedMessage);
+            // The one on show, as the title is. With none, the one on its way.
+            if ((ShownMessage ?? SelectedMessage) is not { } message || MessageList.Count == 0) return string.Empty;
+            var idx = MessageList.IndexOf(message);
             if (idx < 0) return string.Empty;
             return $"Message {idx + 1} of {MessageList.Count}";
         }
@@ -236,23 +261,23 @@ public sealed partial class MessageWindowViewModel : ObservableObject
 
     [RelayCommand]
     private Task OpenAttachment(AttachmentModel? attachment) =>
-        OpenAttachmentAction?.Invoke(attachment) ?? Task.CompletedTask;
+        HasMessageOrSaysWhy() && OpenAttachmentAction is { } run ? run(attachment) : Task.CompletedTask;
 
     [RelayCommand]
     private Task SaveAttachment(AttachmentModel? attachment) =>
-        SaveAttachmentAction?.Invoke(attachment) ?? Task.CompletedTask;
+        HasMessageOrSaysWhy() && SaveAttachmentAction is { } run ? run(attachment) : Task.CompletedTask;
 
     [RelayCommand]
     private Task SaveAllAttachments() =>
-        SaveAllAttachmentsAction?.Invoke() ?? Task.CompletedTask;
+        HasMessageOrSaysWhy() && SaveAllAttachmentsAction is { } run ? run() : Task.CompletedTask;
 
     [RelayCommand]
     private Task CopyAttachment(AttachmentModel? attachment) =>
-        CopyAttachmentAction?.Invoke(attachment) ?? Task.CompletedTask;
+        HasMessageOrSaysWhy() && CopyAttachmentAction is { } run ? run(attachment) : Task.CompletedTask;
 
     [RelayCommand]
     private Task CopyAllAttachments() =>
-        CopyAllAttachmentsAction?.Invoke() ?? Task.CompletedTask;
+        HasMessageOrSaysWhy() && CopyAllAttachmentsAction is { } run ? run() : Task.CompletedTask;
 
     [RelayCommand]
     private Task SaveMessage() => HasMessageOrSaysWhy() && SaveAction is { } run ? run() : Task.CompletedTask;

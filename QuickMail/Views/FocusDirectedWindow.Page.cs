@@ -12,6 +12,7 @@ using Microsoft.Web.WebView2.Core;
 using QuickMail.Helpers;
 using QuickMail.Models;
 using QuickMail.Services;
+using QuickMail.ViewModels;
 
 namespace QuickMail.Views;
 
@@ -19,6 +20,8 @@ namespace QuickMail.Views;
 public abstract partial class FocusDirectedWindow
 {
     // ── The browser ─────────────────────────────────────────────────────────
+
+    private const string NoBrowser = "The message can't be shown. QuickMail could not start its browser.";
 
     /// <summary>The one start of the browser that everything needing it waits for. Null until it is first needed.</summary>
     private Task<bool>? _browserStart;
@@ -33,8 +36,15 @@ public abstract partial class FocusDirectedWindow
     {
         get
         {
-            try { return Body.CoreWebView2 is { BrowserProcessId: > 0 }; }
-            catch (Exception) { return false; }   // reading it throws once the browser has exited
+            // Both reading the control and finding the process throw once the browser has exited. The control can go on
+            // answering for a moment after that.
+            try
+            {
+                if (Body.CoreWebView2 is not { } core) return false;
+                using var process = Process.GetProcessById((int)core.BrowserProcessId);
+                return !process.HasExited;
+            }
+            catch (Exception) { return false; }
         }
     }
 
@@ -140,8 +150,8 @@ public abstract partial class FocusDirectedWindow
         if (!PutANewMessageBodyInPlaceOf(ended)) return;
         if (MessageOnShow is not { } detail || IsMessageNotShown) return;
         if (wasRunning) ReportLost(detail, _messageBodyRenderVersion);
-        else ReportNotShown(detail, _messageBodyRenderVersion);
-        Interlocked.Increment(ref _messageBodyRenderVersion);   // a page being built ends quietly
+        else ReportNotShown(detail, _messageBodyRenderVersion, NoBrowser);
+        EndRender();   // a page being built ends quietly
     }
 
     /// <returns>False when that is not the control in use, or the window has closed.</returns>
@@ -177,6 +187,49 @@ public abstract partial class FocusDirectedWindow
     // ── Showing a message ───────────────────────────────────────────────────
 
     private protected int _messageBodyRenderVersion;
+
+    /// <summary>The first render of the message in the latest page. Every page since then is that message's.</summary>
+    private int _firstRenderOfMessage;
+
+    /// <summary>Ends when the render that is on its way is over, for one waiting for a browser that will never answer.</summary>
+    private TaskCompletionSource _renderIsOver = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>Whatever is being rendered stops quietly.</summary>
+    /// <returns>The version of the next render.</returns>
+    private protected int EndRender()
+    {
+        var next = Interlocked.Increment(ref _messageBodyRenderVersion);
+        _renderIsOver.TrySetResult();
+        _renderIsOver = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        return next;
+    }
+
+    /// <summary>For tests: runs once a page's browser is ready, before the page is built.</summary>
+    internal Func<Task>? MessagePageStarting { get; set; }
+
+    /// <summary>
+    /// Commands may act on <see cref="MessageOnShow"/> from now on. Not before: the page of the message before it can still
+    /// be there, taking keys.
+    /// </summary>
+    /// <param name="hasPage">False when it can't be shown, and only the header fields have it.</param>
+    private protected abstract void OnMessageIsOnShow(bool hasPage);
+
+    /// <summary>The message the window has is the one the user is on, and not still to take the place of another.</summary>
+    private bool _hasArrived;
+
+    private void NoteItHasArrived(bool hasPage)
+    {
+        _hasArrived = true;
+        OnMessageIsOnShow(hasPage);
+    }
+
+    /// <summary>
+    /// Whether a page with this render token is of the message the window has. One of the message before can still be on
+    /// show, and what was activated in it can come after it has gone.
+    /// </summary>
+    private protected bool IsPageOfThisMessage(string? token) =>
+        int.TryParse(token, NumberStyles.None, CultureInfo.InvariantCulture, out var render)
+        && render >= _firstRenderOfMessage && render <= _messageBodyRenderVersion;
 
     /// <summary>The message the user chose Load Pictures for (#508); it lasts while that message is open.</summary>
     private protected readonly WebPicturePermission _webPictures = new();
@@ -221,7 +274,7 @@ public abstract partial class FocusDirectedWindow
     /// Shows a message, and reports its page to the director, which decides whether focus goes into it.
     /// </summary>
     /// <param name="sameMessage">The message on show is rendered again, for a change of theme or its pictures.</param>
-    /// <returns>False when nothing was rendered, as there is no browser. True also when a later page took over.</returns>
+    /// <returns>False when it could not be shown, which has been said. True also when a later page took over.</returns>
     private protected async Task<bool> RenderMessageAsync(MailMessageDetail detail, bool sameMessage)
     {
         // The page is replaced, so any link menu it had is gone with it.
@@ -230,7 +283,16 @@ public abstract partial class FocusDirectedWindow
         if (sameMessage && ReferenceEquals(_notShown, detail)) return false;
 
         _notShown = null;
-        var renderVersion = Interlocked.Increment(ref _messageBodyRenderVersion);
+        var renderVersion = EndRender();
+        var isOver = _renderIsOver.Task;
+        if (!sameMessage)
+        {
+            _firstRenderOfMessage = renderVersion;
+            _hasArrived = false;
+            _toSayWhenBack = null;
+        }
+        // Also when it is rendered again before it has come.
+        var isArriving = !_hasArrived;
         _focus.RenderStarted(renderVersion, sameMessage);
         try
         {
@@ -238,8 +300,13 @@ public abstract partial class FocusDirectedWindow
             if (IsOver()) return true;
             if (!hasBrowser)
             {
-                ReportNotShown(detail, renderVersion);
+                ReportNotShown(detail, renderVersion, NoBrowser);
                 return false;
+            }
+            if (MessagePageStarting is { } starting)
+            {
+                await starting();
+                if (IsOver()) return true;
             }
 
             var opened = Stopwatch.StartNew();
@@ -253,17 +320,29 @@ public abstract partial class FocusDirectedWindow
             LogService.Debug($"[FOCUS] Message window: UID {detail.MessageId}, render {renderVersion}, document built in {opened.ElapsedMilliseconds} ms.");
             using var navigation = MessageBodyNavigation.Navigate(Body.CoreWebView2, html, "MessageWindow.RenderMessage", _rendered, detail);
             var completed = await navigation.WaitAsync(MessageOpenFocusPolicy.LoadGrace);
-            if (!completed) LogService.Log($"MessageWindow.RenderMessage: WebView navigation timed out for UID {detail.MessageId}");
+            if (!completed)
+            {
+                LogService.Log($"MessageWindow.RenderMessage: WebView navigation timed out for UID {detail.MessageId}");
+                // One that is only slow to finish can be read. Until it has replaced the page before, that is still the one
+                // the user is on.
+                await Task.WhenAny(navigation.OnShow, isOver);
+            }
+            // A key pressed in the page before, or a command chosen from a menu opened over it, comes first and finds no
+            // message to act on.
+            if (!IsOver() && isArriving) await MenusHaveClosedAsync();
             if (IsOver()) return true;
             if (completed) OnPageLoaded(detail, renderVersion);
         }
-        catch
+        catch (Exception ex)
         {
-            if (!IsOver()) _notShown = detail;
-            _focus.RenderFailed(renderVersion);
-            throw;
+            LogService.Log("MessageWindow.RenderMessage", ex);
+            // One whose browser has gone is reported as that, once the browser says so.
+            if (!IsOver() && IsBrowserRunning) ReportNotShown(detail, renderVersion, $"Failed to load message: {ex.Message}");
+            return false;
         }
+        NoteItHasArrived(hasPage: true);
         _focus.RenderReady(renderVersion);
+        if (isArriving) SayMessageLoadedIfNotGoingToIt();
         return true;
 
         // A newer page, or the message closing, has been reported in this one's place.
@@ -276,22 +355,42 @@ public abstract partial class FocusDirectedWindow
     /// </summary>
     private protected void ClosePage()
     {
-        Interlocked.Increment(ref _messageBodyRenderVersion);
+        EndRender();
         _linkMenu?.Released();
         _pictureHost?.End();
         _focus.PageClosed();
+        ClearPage();
+    }
+
+    private void ClearPage()
+    {
         if (!_webViewReady) return;
         // Throws when the browser has exited and that has not been reported here yet.
         try { Body.CoreWebView2.NavigateToString("<html><body></body></html>"); }
         catch (Exception ex) { LogService.Log("Clearing a message window", ex); }
     }
 
-    /// <summary>There is no browser to show the message in. Focus that was going to it goes elsewhere, and the user is told.</summary>
-    private void ReportNotShown(MailMessageDetail detail, int renderVersion)
+    /// <summary>
+    /// A message has arrived and focus is not going into it, because the user has gone somewhere since asking for it.
+    /// Nothing else would tell them. Otherwise the message is read, and this says nothing.
+    /// </summary>
+    private void SayMessageLoadedIfNotGoingToIt()
+    {
+        if (FocusedPane != Pane.Body && !_focus.IsGoingTo(Pane.Body))
+            AccessibilityHelper.Announce(this, MainViewModel.MessageLoadedStatus, category: AnnouncementCategory.Status);
+    }
+
+    /// <summary>
+    /// The message could not be shown. A page before it goes, focus that was there or on its way goes to the header fields,
+    /// and the user is told.
+    /// </summary>
+    private void ReportNotShown(MailMessageDetail detail, int renderVersion, string why)
     {
         _notShown = detail;
-        _focus.RenderFailed(renderVersion);
-        SayNotShown("The message can't be shown. QuickMail could not start its browser.");
+        ClearPage();
+        NoteItHasArrived(hasPage: false);
+        _focus.PageLost(renderVersion);
+        SayOnceTheUserIsHere(why);
     }
 
     /// <summary>
@@ -301,16 +400,20 @@ public abstract partial class FocusDirectedWindow
     private void ReportLost(MailMessageDetail detail, int renderVersion)
     {
         _notShown = detail;
+        NoteItHasArrived(hasPage: false);
         _focus.PageLost(renderVersion);
-        SayNotShown("The message view stopped working. " + HowToShowTheMessageAgain);
+        SayOnceTheUserIsHere("The message view stopped working. " + HowToShowTheMessageAgain);
     }
 
-    /// <summary>Why the message isn't shown, to be said when the user is in this window again.</summary>
+    /// <summary>Why there is no message to read, to be said when the user is in this window again.</summary>
     private string? _toSayWhenBack;
 
-    // On a later turn, once focus has settled. Every message window shares one browser, so each loses its page at once:
-    // only the one the user is in says so, and the others when the user comes to them.
-    private void SayNotShown(string why) => Dispatcher.InvokeAsync(() =>
+    /// <summary>
+    /// Says why there is no message to read, on a later turn, once focus has settled where that leaves it. Every message
+    /// window shares one browser, so each loses its page at once: only the one the user is in says so, and the others when
+    /// the user comes to them.
+    /// </summary>
+    private protected void SayOnceTheUserIsHere(string why) => Dispatcher.InvokeAsync(() =>
     {
         if (IsActive) SayWhereFocusIs(why);
         else _toSayWhenBack = why;
@@ -320,7 +423,7 @@ public abstract partial class FocusDirectedWindow
     {
         if (_toSayWhenBack is not { } why) return;
         _toSayWhenBack = null;
-        if (IsMessageNotShown) SayNotShown(why);
+        if (MessageOnShow is null || IsMessageNotShown) SayOnceTheUserIsHere(why);
     }
 
     // ── Going into the page ─────────────────────────────────────────────────
@@ -463,7 +566,13 @@ public abstract partial class FocusDirectedWindow
         }
     }
 
-    /// <summary>Says why there is no message to read, once focus has settled where that leaves it.</summary>
-    private protected void SayWhyNoMessage(string why) =>
-        Dispatcher.InvokeAsync(() => SayWhereFocusIs(why), DispatcherPriority.ContextIdle);
+    /// <summary>
+    /// Renders the message again and then says a command's outcome. Said before, it would be in the page about to go, and
+    /// be lost with it.
+    /// </summary>
+    private protected async Task RenderAgainAndSayAsync(MailMessageDetail detail, string text)
+    {
+        await RenderMessageAsync(detail, sameMessage: true);
+        if (!_closedForGood) SayWhereFocusIs(text);
+    }
 }

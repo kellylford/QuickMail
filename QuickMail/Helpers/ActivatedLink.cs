@@ -16,12 +16,22 @@ public static class ActivatedLink
     /// </summary>
     public static void Open(string uri, string? token, Action<string> quickMailAction, Action<string, string?> link)
     {
+        ArgumentNullException.ThrowIfNull(quickMailAction);
+        Open(uri, token, (action, _) => quickMailAction(action), link);
+    }
+
+    /// <summary>
+    /// The same, for a window whose page can still be the message before's. Its own actions are given the page's render
+    /// token too, so that an Accept pressed in one invitation doesn't answer another.
+    /// </summary>
+    public static void Open(string uri, string? token, Action<string, string?> quickMailAction, Action<string, string?> link)
+    {
         ArgumentNullException.ThrowIfNull(uri);
         ArgumentNullException.ThrowIfNull(quickMailAction);
         ArgumentNullException.ThrowIfNull(link);
 
         if (uri.StartsWith("quickmail:", StringComparison.OrdinalIgnoreCase))
-            quickMailAction(uri);
+            quickMailAction(uri, token);
         else
             link(uri, token);
     }
