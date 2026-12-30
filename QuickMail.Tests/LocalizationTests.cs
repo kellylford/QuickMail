@@ -314,10 +314,21 @@ public class LocalizationTests
     [Fact]
     public void ALanguageWithNoTranslationFallsBackToEnglish()
     {
-        // No Strings.de.resx: German must read the English text, not a blank or a key name.
-        var german = Strings.ResourceManager.GetString(nameof(Strings.Settings_LanguageFollowWindows), CultureInfo.GetCultureInfo("de"));
-        Assert.Equal("Same as Windows", german);
+        // No Strings.sv.resx: Swedish must read the English text, not a blank or a key name.
+        var swedish = Strings.ResourceManager.GetString(nameof(Strings.Settings_LanguageFollowWindows), CultureInfo.GetCultureInfo("sv"));
+        Assert.Equal("Same as Windows", swedish);
     }
+
+    // The AI translations are built into the app like the Dutch, and every culture test above and
+    // in LocalizedAccessKeyTests reads them. Being built in doesn't offer them: that is
+    // UiLanguage.Available.
+    [Theory]
+    [InlineData("es-ES", "Cancelar")]
+    [InlineData("es-MX", "Cancelar")]
+    [InlineData("de-DE", "Abbrechen")]
+    [InlineData("de-AT", "Abbrechen")]
+    public void SpanishAndGermanAreBuiltIn(string culture, string cancel) =>
+        Assert.Equal(cancel, Strings.ResourceManager.GetString(nameof(Strings.Common_Cancel), CultureInfo.GetCultureInfo(culture)));
 
     [Fact]
     public void ADutchStringReadsInDutchAndOneDutchLacksFallsBackToEnglish()

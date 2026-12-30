@@ -303,7 +303,7 @@ public class DutchAcceptanceFixesTests : IDisposable
     private static readonly Regex HeaderKey = new(@"\bHeader=""\{x:Static res:Strings\.(\w+)\}""");
     private static readonly Regex NameKey = new(@"\bAutomationProperties\.Name=""\{x:Static res:Strings\.(\w+)\}""");
 
-    public static TheoryData<string> Languages => new() { "en-US", "nl-NL" };
+    public static TheoryData<string> Languages => new() { "en-US", "nl-NL", "es-ES", "de-DE" };
 
     /// <summary>
     /// A tab's screen reader name contains its visible text as a whole word, in every language, so

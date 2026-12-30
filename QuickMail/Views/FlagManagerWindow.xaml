@@ -59,7 +59,7 @@
                     Content="{x:Static res:Strings.FlagManager_Close}"
                     IsCancel="True"
                     HorizontalAlignment="Right"
-                    Width="72"/>
+                    MinWidth="72"/>
         </Border>
 
         <!-- Main content: flag list + edit panel -->
@@ -152,7 +152,7 @@
                             <Button DockPanel.Dock="Right"
                                     Content="{x:Static res:Strings.FlagManager_Rename}"
                                     Command="{Binding BeginRenameCommand}"
-                                    Width="68" Margin="4,0,0,0"
+                                    MinWidth="68" Margin="4,0,0,0"
                                     AutomationProperties.Name="{x:Static res:Strings.FlagManager_Rename}"/>
                             <TextBlock Text="{Binding SelectedFlag.Name}"
                                        VerticalAlignment="Center"
@@ -194,11 +194,11 @@
                             <StackPanel Orientation="Horizontal">
                                 <Button Content="{x:Static res:Strings.FlagManager_Save}"
                                         Command="{Binding SaveRenameCommand}"
-                                        Width="60" Margin="0,0,4,0"
+                                        MinWidth="60" Margin="0,0,4,0"
                                         IsDefault="True"/>
                                 <Button Content="{x:Static res:Strings.Common_Cancel}"
                                         Command="{Binding CancelRenameCommand}"
-                                        Width="60"/>
+                                        MinWidth="60"/>
                             </StackPanel>
                         </StackPanel>
 

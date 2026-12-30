@@ -33,11 +33,11 @@
             <Button x:Name="ClearButton"
                     Content="{x:Static res:Strings.FlagPicker_ClearFlag}"
                     Command="{Binding ClearFlagCommand}"
-                    Width="80" Margin="0,0,4,0"/>
+                    MinWidth="80" Margin="0,0,4,0"/>
             <Button x:Name="CancelButton"
                     Content="{x:Static res:Strings.Common_Cancel}"
                     IsCancel="True"
-                    Width="64"/>
+                    MinWidth="64"/>
         </StackPanel>
 
         <ListBox x:Name="FlagList"
