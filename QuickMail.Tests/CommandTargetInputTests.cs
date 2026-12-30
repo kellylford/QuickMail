@@ -21,6 +21,8 @@ public class CommandTargetInputTests
     private const string TheTabStrip = "Enter in the tab strip";
     private const string CtrlTab = "Ctrl+Tab";
     private const string TheTabList = "the tab list";
+    private const string AnotherProgramAndBack = "another program and back";
+    private const string AMenuAndEscape = "a menu and Escape";
 
     /// <summary>
     /// The user goes to a message's tab, by each way there is, and presses Delete while it loads. Focus is still on a row of
@@ -89,6 +91,118 @@ public class CommandTargetInputTests
 
         OsInput.PressKey(OsInput.VK_DELETE);
         app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "Delete deleted nothing; focus is on " + app.FocusedDescription);
+        app.Settle();
+
+        Assert.Equal(app.Messages[1].MessageId, Assert.Single(app.Mail.Trashed));
+    });
+
+    /// <summary>
+    /// The tab's message could not be shown, and then focus comes back to the row, which is read. That is what the user is on
+    /// now. In the flat list the tab's message is the selected one by then.
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(AnotherProgramAndBack, true)]
+    [InlineData(AnotherProgramAndBack, false)]
+    [InlineData(AMenuAndEscape, true)]
+    [InlineData(AMenuAndEscape, false)]
+    public void DeleteOnceFocusIsBackOnARowAfterATabsMessageFailsToLoadTakesThatRow(string way, bool conversations) => MouseClickInputTests.Run(app =>
+    {
+        StartOnARowBesideATab(app, conversations);
+        app.LoseTheBodyOf(app.Messages[1]);
+        OsInput.PressCtrlKey(OsInput.VK_TAB);
+        app.WaitUntil(() => app.Tabs.Contains("*" + app.Messages[1].Subject, StringComparison.Ordinal) && !app.IsBusy,
+                      () => "setup: the tabs are " + app.Tabs);
+        app.Settle();
+        Assert.False(app.IsMessageOpen, "setup: the message was shown.");
+
+        if (way == AnotherProgramAndBack) app.LeaveForAnotherProgramAndBack();
+        else
+        {
+            OpenAMenu(app, "Alt+M");
+            LeaveTheMenus(app);
+        }
+        if (conversations) Assert.Equal(app.ConversationIndexOf(app.Messages[3]), app.FocusedConversationIndex);
+        else Assert.Equal(app.Messages[3], app.FocusedMessage);
+
+        OsInput.PressKey(OsInput.VK_DELETE);
+        app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "Delete deleted nothing; focus is on " + app.FocusedDescription);
+        app.Settle();
+
+        Assert.Equal(app.Messages[3].MessageId, Assert.Single(app.Mail.Trashed));
+        Assert.True(app.HasTabOf(app.Messages[1]), "the message's tab closed: " + app.Tabs);
+    });
+
+    /// <summary>
+    /// The user backs out of a conversation's menu, goes down and presses Delete or Archive, all before the window has dealt
+    /// with any of it. The key takes the conversation they went to, not the one the menu was about.
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AKeyQueuedBehindAMenuClosingTakesTheConversationTheUserWentTo(bool archive) => MouseClickInputTests.Run(app =>
+    {
+        StartOnAConversation(app);
+        if (archive) app.HaveAnArchiveFolder();
+        var next = app.Messages.Single(m => app.ConversationIndexOf(m) == app.FocusedConversationIndex + 1);
+        var taken = archive ? app.Mail.Moved : app.Mail.Trashed;
+        OpenTheRowsMenu(app);
+
+        app.WhileTheWindowIsBusy(() =>
+        {
+            OsInput.PressKey(OsInput.VK_ESCAPE);
+            OsInput.PressKey(OsInput.VK_DOWN);
+            if (archive) OsInput.PressKeyWith(OsInput.VK_M, ctrl: true, shift: true);
+            else OsInput.PressKey(OsInput.VK_DELETE);
+        });
+        app.WaitUntil(() => !taken.IsEmpty, () => "the key took nothing; focus is on " + app.FocusedDescription);
+        app.Settle();
+
+        Assert.Equal(next.MessageId, Assert.Single(taken));
+    });
+
+    /// <summary>As above with several messages selected, and one more after the menu has closed.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void DeleteQueuedBehindAMenuClosingTakesEveryMessageSelectedByThen() => MouseClickInputTests.Run(app =>
+    {
+        app.ReadInTabs([], MessageOpenMode.ReadingPane);
+        var rows = Enumerable.Range(0, app.ListedCount).Select(app.ListedMessage).ToList();
+        app.SelectInTheList(rows[0]);
+        app.FocusMessageRow(rows[0]);
+        app.Settle();
+        OsInput.PressKey(OsInput.VK_DOWN, shift: true);
+        app.WaitUntil(() => app.SelectedMessageCount == 2, () => "setup: selected " + app.SelectedMessageCount);
+        OpenTheRowsMenu(app);
+
+        app.WhileTheWindowIsBusy(() =>
+        {
+            OsInput.PressKey(OsInput.VK_ESCAPE);
+            OsInput.PressKey(OsInput.VK_DOWN, shift: true);
+            OsInput.PressKey(OsInput.VK_DELETE);
+        });
+        app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "Delete deleted nothing; focus is on " + app.FocusedDescription);
+        app.Settle();
+
+        Assert.Equal(rows.Take(3).Select(m => m.MessageId).Order(), app.Mail.Trashed.Order());
+    });
+
+    /// <summary>The command chosen from the menu still takes what the menu was about, with a key waiting behind it.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void ACommandChosenFromAMenuWithAKeyQueuedBehindItTakesWhatTheMenuWasAbout() => MouseClickInputTests.Run(app =>
+    {
+        StartOnAConversation(app);
+        OpenTheRowsMenu(app);
+        app.GoToOpenMenuItemNamed("Delete Conversation");
+
+        app.WhileTheWindowIsBusy(() =>
+        {
+            OsInput.PressKey(OsInput.VK_RETURN);
+            OsInput.PressKey(OsInput.VK_DOWN);
+        });
+        app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "nothing was deleted; focus is on " + app.FocusedDescription);
         app.Settle();
 
         Assert.Equal(app.Messages[1].MessageId, Assert.Single(app.Mail.Trashed));

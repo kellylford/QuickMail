@@ -2700,6 +2700,26 @@ public class MouseClickInputTests
             Idle();
         }
 
+        /// <summary>Presses keys while the window's thread is busy, so that all of them are waiting when it goes on.</summary>
+        public void WhileTheWindowIsBusy(Action pressKeys)
+        {
+            using var busy = new ManualResetEventSlim();
+            using var goOn = new ManualResetEventSlim();
+            var work = _dispatcher.InvokeAsync(() =>
+            {
+                busy.Set();
+                Assert.True(goOn.Wait(Patience), "the keys were never pressed.");
+            });
+            Assert.True(busy.Wait(Patience), "the window never became busy.");
+            try
+            {
+                pressKeys();
+                Thread.Sleep(100);   // SendInput only queues
+            }
+            finally { goOn.Set(); }
+            Assert.Equal(DispatcherOperationStatus.Completed, work.Wait(Patience));
+        }
+
         /// <summary>
         /// Lets everything already in flight finish, for the assertions that something did NOT
         /// happen - which cannot be waited for, only given time to.
@@ -3092,6 +3112,14 @@ public class MouseClickInputTests
 
         /// <summary>Opens a message's tab without waiting for it to load.</summary>
         public void OpenATabOf(MailMessageSummary message) => On(() => { _vm.OpenMessageTab(message); });
+
+        /// <summary>The account has an Archive folder, as when its folders have come from the server.</summary>
+        public void HaveAnArchiveFolder() => On(() =>
+        {
+            var folder = new MailFolderModel { AccountId = AccountId, FullName = "Archive", DisplayName = "Archive", Kind = SpecialFolderKind.Archive };
+            typeof(MainViewModel).GetMethod("HoldFolderList", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                .Invoke(_vm, [AccountId, new List<MailFolderModel> { folder }]);
+        });
 
         /// <summary>Until <see cref="LetGo"/>, the server has not moved what it is asked to.</summary>
         public TaskCompletionSource HoldTheMoves() => On(() => _mail.HoldMoves = new TaskCompletionSource());
@@ -4100,14 +4128,17 @@ public class MouseClickInputTests
         /// <summary>Presses Down to the item of the open menu with this name, and Enter.</summary>
         public void ChooseOpenMenuItemNamed(string name)
         {
+            GoToOpenMenuItemNamed(name);
+            OsInput.PressKey(OsInput.VK_RETURN);
+        }
+
+        /// <summary>Presses Down to the item of the open menu with this name.</summary>
+        public void GoToOpenMenuItemNamed(string name)
+        {
             for (var i = 0; i < 40; i++)
             {
                 if (On(() => System.Windows.Input.Keyboard.FocusedElement is MenuItem item
-                             && System.Windows.Automation.AutomationProperties.GetName(item) == name))
-                {
-                    OsInput.PressKey(OsInput.VK_RETURN);
-                    return;
-                }
+                             && System.Windows.Automation.AutomationProperties.GetName(item) == name)) return;
                 OsInput.PressKey(OsInput.VK_DOWN);
                 Settle();
             }
