@@ -213,7 +213,7 @@ internal sealed class UiProbeDriver
             case "settings-appearance":
                 return await CaptureChildWindowAsync(() => _window.ShowSettingsDialogForProbe(),
                     w => w is SettingsDialog, path,
-                    prepare: w => SelectTabByHeader((SettingsDialog)w, "ppearance"));
+                    prepare: w => SelectTabByHeader((SettingsDialog)w, QuickMail.Resources.Strings.Settings_Appearance));
 
             // #516. Its own surface rather than riding on settings-appearance: the Startup tab is
             // the only Settings pane combining a read-only field, a button row, and a radio group,
@@ -221,13 +221,13 @@ internal sealed class UiProbeDriver
             case "settings-startup":
                 return await CaptureChildWindowAsync(() => _window.ShowSettingsDialogForProbe(),
                     w => w is SettingsDialog, path,
-                    prepare: w => SelectTabByHeader((SettingsDialog)w, "tart"));
+                    prepare: w => SelectTabByHeader((SettingsDialog)w, QuickMail.Resources.Strings.Settings_Startup));
 
             // #912. The only Settings pane with a list and its detail controls side by side.
             case "settings-sounds":
                 return await CaptureChildWindowAsync(() => _window.ShowSettingsDialogForProbe(),
                     w => w is SettingsDialog, path,
-                    prepare: w => SelectTabByHeader((SettingsDialog)w, "Sounds"));
+                    prepare: w => SelectTabByHeader((SettingsDialog)w, QuickMail.Resources.Strings.Settings_Sounds));
 
             // #971. The question for a gallery scheme added before changes were tracked: the longest
             // text and the longest button row of any small dialog, so the one to check at 200%.
@@ -247,7 +247,7 @@ internal sealed class UiProbeDriver
                     w => w is SettingsDialog, path,
                     prepare: w =>
                     {
-                        SelectTabByHeader((SettingsDialog)w, "eneral");
+                        SelectTabByHeader((SettingsDialog)w, QuickMail.Resources.Strings.Settings_General);
                         w.UpdateLayout();
                         if (w.FindName("ConfirmBeforeSendCheckBox") is FrameworkElement checkbox)
                         {
@@ -262,7 +262,7 @@ internal sealed class UiProbeDriver
                     w => w is SettingsDialog, path,
                     prepare: w =>
                     {
-                        SelectTabByHeader((SettingsDialog)w, "eneral");
+                        SelectTabByHeader((SettingsDialog)w, QuickMail.Resources.Strings.Settings_General);
                         w.UpdateLayout();
                         (w.FindName("SaveFolderBox") as FrameworkElement)?.BringIntoView();
                     });
@@ -279,6 +279,21 @@ internal sealed class UiProbeDriver
                 return await CaptureChildWindowAsync(() => ExecuteCommand("view.rowFields"),
                     w => w is RowFieldsWindow, path);
 
+            case "settings-advanced":
+                return await CaptureChildWindowAsync(() => _window.ShowSettingsDialogForProbe(),
+                    w => w is SettingsDialog, path,
+                    prepare: w => SelectTabByHeader((SettingsDialog)w, QuickMail.Resources.Strings.Settings_Advanced));
+            case "settings-keyboard":
+                return await CaptureChildWindowAsync(() => _window.ShowSettingsDialogForProbe(),
+                    w => w is SettingsDialog, path,
+                    prepare: w => SelectTabByHeader((SettingsDialog)w, QuickMail.Resources.Strings.Settings_KeyboardShortcuts));
+            case "settings-windowing":
+                return await CaptureChildWindowAsync(() => _window.ShowSettingsDialogForProbe(),
+                    w => w is SettingsDialog, path,
+                    prepare: w => SelectTabByHeader((SettingsDialog)w, QuickMail.Resources.Strings.Settings_Windowing));
+            case var cmd when cmd.StartsWith("cmd-", StringComparison.Ordinal):
+                return await CaptureChildWindowAsync(() => ExecuteCommand(cmd[4..]),
+                    w => !ReferenceEquals(w, _window), path);
             default:
                 LogService.Log($"ui-probe: unknown surface \"{surface}\". Known: inbox, reading-pane, reading-pane-attachment, reading-pane-attachment-selected, compose-attachment, calendar, compose, theme-manager, address-book, accounts, flag-manager, rules, rule-editor, rule-editor-advanced, saved-views, settings-appearance, settings-startup, settings-sounds, settings-composing, settings-saving, command-palette, folder-picker, row-fields.");
                 return false;

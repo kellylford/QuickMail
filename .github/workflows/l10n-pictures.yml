@@ -1,0 +1,48 @@
+# Temporary, on this branch only: pictures of the Spanish and German windows, to look for text
+# that does not fit. The branch is deleted afterwards.
+name: Localization pictures
+on:
+  push:
+    branches: [l10n/es-de-pictures]
+permissions:
+  contents: read
+jobs:
+  pictures:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [es, de]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Write placeholder credential partials
+        shell: pwsh
+        run: ./scripts/write-credential-partials.ps1
+      - name: Build
+        shell: pwsh
+        run: |
+          dotnet build QuickMail/QuickMail.csproj -c Debug --nologo -v quiet
+          dotnet build Tools/QuickMail.Fixtures/QuickMail.Fixtures.csproj -c Debug --nologo -v quiet
+      - name: Take pictures
+        shell: pwsh
+        run: |
+          $prof = Join-Path $env:RUNNER_TEMP 'prof'; $run = Join-Path $env:GITHUB_WORKSPACE 'pics'
+          dotnet run --project Tools/QuickMail.Fixtures/QuickMail.Fixtures.csproj -c Debug --no-build -- --out $prof
+          $ini = Join-Path $prof 'config.ini'
+          $lines = if (Test-Path $ini) { @(Get-Content $ini) } else { @('[global]') }
+          $lines = @($lines | Where-Object { $_ -notmatch '^\s*UILanguage' })
+          $out = foreach ($l in $lines) { $l; if ($l -match '^\[global\]') { "UILanguage = ${{ matrix.lang }}" } }
+          if (-not ($out -match 'UILanguage')) { $out = @('[global]', "UILanguage = ${{ matrix.lang }}") + $out }
+          Set-Content $ini $out
+          ./scripts/ui-probe.ps1 -NoBuild -ProfileDir $prof -RunDir $run -Plan scripts/l10n-pictures.json
+          exit 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures-${{ matrix.lang }}
+          path: pics/*.png
+          retention-days: 3

@@ -21,7 +21,7 @@ public static class UiLanguage
     /// contributed in #1288) is listed on the l10n branch for preview builds, so the translator
     /// can try it; it is partial, and what it lacks shows in English.
     /// </summary>
-    public static IReadOnlyList<string> Available { get; } = ["en", "nl"];
+    public static IReadOnlyList<string> Available { get; } = ["en", "nl", "es", "de"];
 
     /// <summary>
     /// The setting as stored: <see cref="FollowWindows"/>, or a language tag in
