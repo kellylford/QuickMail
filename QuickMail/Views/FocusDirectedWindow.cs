@@ -242,13 +242,13 @@ public abstract partial class FocusDirectedWindow : Window, IFocusSurface, IPark
     /// </summary>
     private protected void FocusAttachmentList()
     {
-        if (HasAttachmentsToGoTo) GoToPane(Pane.Header, "go to the attachments", at: Attachments.Focus);
+        if (HasAttachmentsToGoTo) GoToPane(Pane.Header, "go to the attachments", at: () => ListRowFocus.FocusInto(Attachments));
         else SayWhereFocusIs("No attachments.");
     }
 
     /// <summary>Shift+Tab out of the page: to the attachments, or to the last field when there are none.</summary>
     private protected void FocusLastHeaderField() => GoToPane(Pane.Header, "Shift+Tab to the last field",
-        at: () => HasAttachmentsToGoTo ? Attachments.Focus() : LastField.Focus());
+        at: () => HasAttachmentsToGoTo ? ListRowFocus.FocusInto(Attachments) : LastField.Focus());
 
     // ── Following focus ─────────────────────────────────────────────────────
 

@@ -53,6 +53,17 @@ internal static class ListRowFocus
         if ((bool)e.NewValue) list.GotKeyboardFocus += OnListGotKeyboardFocus;
     }
 
+    /// <summary>
+    /// Gives a list focus, for a list whose own handler moves that on to a row at once, as the attachment lists do. True
+    /// when focus is in the list. <c>Focus()</c> says no there, as the list has already passed focus on when it returns, and
+    /// a caller that believed it went somewhere else instead.
+    /// </summary>
+    public static bool FocusInto(ListBox list)
+    {
+        list.Focus();
+        return list.IsKeyboardFocusWithin;
+    }
+
     private static void OnListGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
         if (sender is not ListBox list) return;

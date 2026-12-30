@@ -5012,7 +5012,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (ReadingPaneAttachmentList.Visibility == Visibility.Visible
             && ReadingPaneAttachmentList.Items.Count > 0)
         {
-            GoToPane(Pane.Header, "go to the attachments", at: ReadingPaneAttachmentList.Focus);
+            GoToPane(Pane.Header, "go to the attachments", at: () => ListRowFocus.FocusInto(ReadingPaneAttachmentList));
         }
         else
         {
@@ -5045,7 +5045,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // Focuses the last visible field in the reading-pane header so Shift+Tab from the
     // WebView2 body lands in the right place (attachments list if present, else Date).
     private void FocusLastHeaderField() => GoToPane(Pane.Header, "Shift+Tab to the last field",
-        at: () => ReadingPaneAttachmentList.Visibility == Visibility.Visible ? ReadingPaneAttachmentList.Focus() : DateField.Focus());
+        at: () => ReadingPaneAttachmentList.Visibility == Visibility.Visible ? ListRowFocus.FocusInto(ReadingPaneAttachmentList) : DateField.Focus());
 
     private void ReadingPaneAttachmentList_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
