@@ -18,7 +18,7 @@ A menu item or button names its command with `sc:CommandShortcut.Id` (`Helpers/C
 | Ctrl+Alt+2 | *(hardcoded)* | Focus Folder Tree (always) |
 | Ctrl+Alt+3 | `view.focusMessages` | Focus Message List (always) |
 | F6 / Shift+F6 | *(hardcoded)* | Cycle panes |
-| Escape | *(hardcoded)* | From the message, its header fields or its attachments: close the reading pane, or in Tab mode show the list and leave the tab open. In the search bar: clear the search. Elsewhere a message stays open (`Helpers/EscapeRule.cs`, #1555) |
+| Escape | *(hardcoded)* | From the message, its header fields or its attachments: close the reading pane, or in Tab mode show the list and leave the tab open. In the search bar: clear the search; a message stays open, and its row is selected if the list has it. Elsewhere a message stays open. In the toolbar, focus goes back to where it was, unless search or contact mail results are showing, which Escape closes (`Helpers/EscapeRule.cs`, #1555) |
 | Escape | `view.closeContactMail` | Close Contact Mail Results — dispatched only when no earlier Escape case claims the key (the message, the search bar, the calendar) and the search box does not have focus |
 | Escape | `view.closeSearchResults` | Close Search Results — the same conditions as Close Contact Mail Results; the two share Escape and never apply at once (#717) |
 | Ctrl+Shift+P | *(hardcoded)* | Command Palette |
@@ -247,8 +247,8 @@ commands: `MessageWindow.MainCommandIds` maps each of them (`message.reply` to `
 (#849). Its other commands keep their default keys.
 
 In a `MessageWindow`, `F6` and `Shift+F6` go round the toolbar, the header fields and the message from
-wherever focus is. `Escape` closes the window from the message and the header fields, and does nothing in
-the toolbar. `Alt+Left` and `Alt+Right` at an end of the list say "No more messages."
+wherever focus is. `Escape` closes the window from the message and the header fields, and does not close it
+from the toolbar. `Alt+Left` and `Alt+Right` at an end of the list say "No more messages."
 `window.showMessageAgain` (Show Message Again) has no key. It is in the palette only while the window's
 message could not be loaded or shown.
 

@@ -636,7 +636,7 @@ Press **F6** to go forward through the parts of the main window, or **Shift+F6**
 8. **Message** — the open message's text
 9. **Status bar**
 
-**Escape** in the message, its header fields or its attachments goes back to the message list. In the other parts of the window it leaves the message open.
+**Escape** in the message, its header fields or its attachments goes back to the message list. In the search box it clears the search. In the toolbar it goes back to where you were. In both of these, and in the other parts of the window, the message stays open.
 
 You can also jump directly to a pane, in every **Message Open Mode**:
 
@@ -1050,7 +1050,7 @@ Density changes spacing only. What a row says, and what a screen reader reports 
 
 ### Searching
 
-Press `Ctrl+Shift+S`, or `/` in the message list, to open the search box. The list narrows as you type to the matching messages in the folder you are in — an ordinary folder, or a combined one such as **All Inboxes** or **All Mail** — and the number found is announced when you pause. Press **Down** to move into the results. To clear the search and return to the whole folder, press **Escape** in the search box; the number of messages in the folder is announced. From the results, press `Ctrl+Shift+S` to go back to the search box first, or choose **Clear search**. **Tab** goes on to the account list, then the folder tree, the results and **Clear search**, and back to the search box. **Shift+Tab** goes the same way in reverse.
+Press `Ctrl+Shift+S`, or `/` in the message list, to open the search box. The list narrows as you type to the matching messages in the folder you are in — an ordinary folder, or a combined one such as **All Inboxes** or **All Mail** — and the number found is announced when you pause. Press **Down** to move into the results. To clear the search and return to the whole folder, press **Escape** in the search box; the number of messages in the folder is announced. If a message is open, it stays open, and it is the selected message in the list if the list has it. From the results, press `Ctrl+Shift+S` to go back to the search box first, or choose **Clear search**. **Tab** goes on to the account list, then the folder tree, the results and **Clear search**, and back to the search box. **Shift+Tab** goes the same way in reverse.
 
 Search reads the whole message, not only what the list shows: the sender, the recipients and Cc, the subject, the text of the message, and the names of its attachments. It searches the copy QuickMail keeps on this computer, so the text of a message is searchable once it has been downloaded — because you opened it, because QuickMail fetched it ahead of time, or because it is inside **Download messages for offline reading** (see [Reading messages without a connection](#reading-messages-without-a-connection)). The sender, recipients, subject and preview are always searchable, and there a match can be part of a word.
 
@@ -1113,7 +1113,7 @@ What each server can search for differs. Gmail and Microsoft 365 search the whol
 
 While a **Search results** folder is open, **View → Views → Save View…** — or **Save Search as View…** in the command palette — saves it as a view, with a name and, if you like, a keyboard shortcut. Choosing the view later runs the search again, so it always shows what matches now.
 
-The **Search results** folder works like any other folder: every view, sort, filter and message command applies, and the search box searches within the results. Above the list, a bar shows how many were found and for what, with **Change Search** — or **Ctrl+/** — to reopen the form with this search filled in, and **Close** — or **Escape** — to go back to the folder you started from. New mail that arrives while the results are open joins them if its sender, recipients, subject or preview match; a message that matches only in its text appears the next time the results are refreshed with **F5**.
+The **Search results** folder works like any other folder: every view, sort, filter and message command applies, and the search box searches within the results. Above the list, a bar shows how many were found and for what, with **Change Search** — or **Ctrl+/** — to reopen the form with this search filled in, and **Close** — or **Escape**, anywhere but in the search box or an open message — to go back to the folder you started from. New mail that arrives while the results are open joins them if its sender, recipients, subject or preview match; a message that matches only in its text appears the next time the results are refreshed with **F5**.
 
 The first time you start a version of QuickMail with this search, it builds its index of the mail it already has, in the background, newest mail first. Until that finishes, older messages are found by their sender, recipients, subject and preview only. When QuickMail runs in online mode (`--online`) there is no copy on this computer, so search matches the sender, recipients, subject and preview of the messages in the list, and `cc:` and `attachment:` find nothing.
 
@@ -1843,7 +1843,7 @@ From the contact list, you can pull up everything a person sent you, or everythi
 
 Both actions are also in the address book's Command Palette (**Ctrl+Shift+P**) as **Find Mail From Contact** and **Find Mail To Contact**. Commands that live inside the address book are not listed in File → Settings → Keyboard Shortcuts, which covers the main window's commands; reach them from the palette.
 
-Press **Escape** with focus in the message list to close the results and go back to the folder you started from; the folder name and its message count are announced. A **Close** button at the top of the results does the same, and **Close Contact Mail Results** is in the Command Palette. Selecting any folder in the folder tree also leaves the results.
+Press **Escape** anywhere but in the search box or an open message to close the results and go back to the folder you started from; the folder name and its message count are announced. A **Close** button at the top of the results does the same, and **Close Contact Mail Results** is in the Command Palette. Selecting any folder in the folder tree also leaves the results.
 
 The search covers every account and folder QuickMail has cached — not just the folder you were in. Mail older than your sync range is not stored locally, so it is not included. **Find mail to this contact** matches the To line, so a message where the person was only in Cc does not appear.
 
@@ -3295,7 +3295,7 @@ Every announcement is optional and controlled by the settings above. No custom s
 | `Alt+Home` / `Alt+End` | Move it to the start / end |
 | `Shift+,` | First message in group |
 | `Shift+.` | Last message in group |
-| `Escape` | Close contact mail results (message list focus) |
+| `Escape` | Close the open message (from the message, its header fields or its attachments); clear the search (from the search box); otherwise, close search results or contact mail results |
 
 **Move to Folder…** and **Copy to Folder…** are available from the context menu (Shift+F10) or the command palette; they have no default keyboard shortcut. **Manage Themes**, **Next Theme**, **Previous Theme**, **Message List Fields…**, **Density: Comfortable**, **Density: Compact**, **Manage Flags…**, **Expand Folder**, **Collapse Folder**, **Expand All Folders**, **Collapse All Folders**, and **Report a Bug** likewise have no default key — reach them from the menus or the command palette, or assign a shortcut yourself in File → Settings → Keyboard Shortcuts.
 

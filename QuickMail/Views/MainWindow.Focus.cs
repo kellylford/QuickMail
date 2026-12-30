@@ -1170,6 +1170,7 @@ public partial class MainWindow : IFocusSurface
         DropLandingAfterRemoval();
         _tabAskedFor?.UserActed();
         if (IsInARow(clicked)) _tabAskedFor = null;   // it can be the row that has focus already
+        _openMessagesRow = null;
         _focus.UserMoved();
     }
 
@@ -1182,6 +1183,8 @@ public partial class MainWindow : IFocusSurface
     {
         DropLandingAfterRemoval();
         _tabAskedFor?.UserActed();
+        // Not a key in the search box: Backspace can still be repeating in it.
+        if (FocusedPane == Pane.List) _openMessagesRow = null;
         _focus.UserPressedKey();
     }
 

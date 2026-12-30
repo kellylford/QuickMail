@@ -2441,8 +2441,9 @@ public class MouseClickInputTests
             // Bounded: a hang inside Build - WebView2 initialization being the obvious candidate -
             // would otherwise hang the whole run with no output at all, which is the single worst
             // failure mode a test can have and the one this file's header records happening once.
-            Assert.True(ready.Wait(Patience),
-                        $"the window under test did not finish starting up within {Patience.TotalSeconds}s.");
+            // The first window on a machine that has just started can take more than 10 seconds.
+            Assert.True(ready.Wait(StartupPatience),
+                        $"the window under test did not finish starting up within {StartupPatience.TotalSeconds}s.");
 
             if (failure is not null)
                 throw new InvalidOperationException("Could not stand up the window under test.", failure);
@@ -3145,6 +3146,29 @@ public class MouseClickInputTests
             row.Focus();
             return group.Items.Cast<MailMessageSummary>().ToList();
         });
+
+        /// <summary>
+        /// The message whose row is selected in the view on show, with how many the list or the groups hold. In a grouped
+        /// view a group of one message is that message's row.
+        /// </summary>
+        public (MailMessageSummary? Message, int Listed) SelectedRow(ViewMode view) => On(() =>
+        {
+            if (view == ViewMode.Messages) return (MessageList.SelectedItem as MailMessageSummary, MessageList.Items.Count);
+            var tree = Find<TreeView>(view switch
+            {
+                ViewMode.From => "SenderGroupTree",
+                ViewMode.To => "ToGroupTree",
+                _ => "ConversationTree",
+            });
+            return (MessageOf(tree.SelectedItem), tree.Items.Cast<object>().Sum(g => Helpers.GroupedPlace.MessagesOf(g)!.Count));
+        });
+
+        /// <summary>The message whose row has focus, in any view. See <see cref="SelectedRow"/>.</summary>
+        public MailMessageSummary? FocusedRow => On(() =>
+            MessageOf((System.Windows.Input.Keyboard.FocusedElement as FrameworkElement)?.DataContext));
+
+        private static MailMessageSummary? MessageOf(object? item) =>
+            item as MailMessageSummary ?? (Helpers.GroupedPlace.MessagesOf(item) is { Count: 1 } only ? only[0] : null);
 
         /// <summary>The message with focus in a grouped view.</summary>
         public MailMessageSummary? FocusedInAGroup => On(() =>

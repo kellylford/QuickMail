@@ -28,6 +28,12 @@ public partial class MainWindow
     /// </summary>
     private (GroupedPlace.Landing Place, MailFolderModel? Folder, bool AfterRemoval)? _landing;
 
+    /// <summary>
+    /// The open message, when a cleared search has yet to bring its row into the groups. Used once, when they are next made
+    /// again, and only until the user goes somewhere in them.
+    /// </summary>
+    private (MailMessageSummary Row, MailFolderModel? Folder)? _openMessagesRow;
+
     /// <summary>The folder that was open when the folder tree last followed it (#719).</summary>
     private MailFolderModel? _treeSyncedFolder;
 
@@ -136,7 +142,8 @@ public partial class MainWindow
     private void OnGroupsReplaced(TreeView tree)
     {
         var landing = _landing is { } asked && IsSameFolder(asked.Folder, _vm.SelectedFolder) ? asked.Place : null;
-        if (tree.Items.Count > 0) _landing = null;   // cleared on the way to another folder, it has yet to fill
+        var open = _openMessagesRow is { } comingBack && IsSameFolder(comingBack.Folder, _vm.SelectedFolder) ? comingBack.Row : null;
+        if (tree.Items.Count > 0) (_landing, _openMessagesRow) = (null, null);   // cleared on the way to another folder, it has yet to fill
         var place = _placeBeforeRebuild is { } noted && noted.Tree == tree && IsSameFolder(noted.Folder, _vm.SelectedFolder) ? noted : null;
         var messageOpen = _vm.IsMessageOpen;
 
@@ -144,12 +151,42 @@ public partial class MainWindow
         Dispatcher.InvokeAsync(() =>
         {
             var groups = GroupsIn(tree);
-            var (group, message) = landing is not null ? GroupedPlace.Find(groups, landing)
+            var (group, message) = open is not null && GroupedPlace.IndexOf(groups, open) >= 0 ? RowInGroups(tree, groups, open)
+                : landing is not null ? GroupedPlace.Find(groups, landing)
                 : GroupedPlace.Find(groups, place?.Item, place?.Index ?? 0, messageOpen, m => GroupKeyFor(tree, m));
             if (group is not null) SelectInGroups(tree, groups.IndexOf(group), group, message);
             // With nothing to select, going to a row would select one, and Delete would act on mail the user can't see.
             ListHasFilled(keepsARow: group is not null || groups.Count == 0);
         }, DispatcherPriority.Input);
+    }
+
+    /// <summary>
+    /// A search has been cleared with a message open, and its row is the selected one. The groups are made again a while
+    /// after, unless they already hold everything the list does. The row is selected in the ones on show too, when it is in
+    /// them, so that Escape goes straight to it.
+    /// </summary>
+    private void OnOpenMessagesRowSelected(MailMessageSummary row)
+    {
+        if (ActiveGroupedTree is not { } tree) return;
+        var groups = GroupsIn(tree);
+        var isMadeAgain = groups.Sum(g => GroupedPlace.MessagesOf(g)?.Count ?? 0) != _vm.Messages.Count;
+        _openMessagesRow = isMadeAgain ? (row, _vm.SelectedFolder) : null;
+        var (group, message) = RowInGroups(tree, groups, row);
+        if (group is not null) SelectInGroups(tree, groups.IndexOf(group), group, message);
+    }
+
+    /// <summary>
+    /// A message's row in these groups: its own, or its group's when it is the only one there, which is where it was opened
+    /// from. A larger group is never the answer, because Delete would take all of it.
+    /// </summary>
+    private (object? Group, MailMessageSummary? Message) RowInGroups(TreeView tree, List<object> groups, MailMessageSummary message)
+    {
+        var index = GroupedPlace.IndexOf(groups, message);
+        if (index < 0) return (null, null);
+        var key = GroupKeyFor(tree, message);
+        var isAlone = _vm.Messages.Count(m => string.Equals(GroupKeyFor(tree, m), key, StringComparison.OrdinalIgnoreCase)) == 1;
+        var isOpen = groups[index] is ConversationGroup { IsExpanded: true } or SenderGroup { IsExpanded: true };
+        return (groups[index], isAlone && !isOpen ? null : message);
     }
 
     private static List<object> GroupsIn(TreeView tree) => [.. tree.Items.Cast<object>()];

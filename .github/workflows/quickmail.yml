@@ -340,6 +340,7 @@ jobs:
                            $_.testName -like '*ListFillInputTests*' -or
                            $_.testName -like '*MessagesLeavingInputTests*' -or
                            $_.testName -like '*CommandTargetInputTests*' -or
+                           $_.testName -like '*SearchClearedInputTests*' -or
                            $_.testName -like '*MessageWindowFocusInputTests*' -or
                            $_.testName -like '*WindowReturnInputTests*' -or
                            $_.testName -like '*MouseClickInputTests*' })

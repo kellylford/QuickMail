@@ -564,6 +564,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             }
         };
 
+        vm.OpenMessagesRowSelected += OnOpenMessagesRowSelected;
+
         // Where the user is in a grouped tree, read while the tree still holds the old groups. By the
         // time PropertyChanged runs the binding has already replaced them, so the old index was -1.
         vm.PropertyChanging += (_, e) =>
@@ -583,6 +585,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 LogService.Debug($"[FOCUS] ViewMode → {vm.ViewMode} {FocusInfo()}");
                 _placeBeforeRebuild = null;   // a different view of the mail starts at its top
                 _landing = null;
+                _openMessagesRow = null;
                 // The list or tree the user was in is no longer the one on show.
                 if (FocusedPane is Pane.List or Pane.Body or Pane.Nowhere) ReturnToTheList("the view of the mail changed");
             }

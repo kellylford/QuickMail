@@ -1375,8 +1375,37 @@ public partial class MainViewModel : ObservableObject, IDisposable
             DrainCts(ref _searchIndexCts);
             return;
         }
-        if (!StartSearchIndexQuery()) ApplyFiltersAndSearch();
+        if (StartSearchIndexQuery()) return;
+        if (string.IsNullOrWhiteSpace(value)) ShowTheListWithoutTheSearch();
+        else ApplyFiltersAndSearch();
     }
+
+    /// <summary>
+    /// The search is over, by Escape, Clear search or an emptied box. While a message is being read its row is the
+    /// selected one, so that closing it goes there. The list used to start again at its first row (#1555).
+    /// </summary>
+    private void ShowTheListWithoutTheSearch()
+    {
+        var next = ComputeVisibleMessages();
+        var row = IsMessageOpen && OpenMessage is { } open ? next.FirstOrDefault(m => IsSameMessage(m, open)) : null;
+
+        RowKeptByReplacement = row;
+        Messages = new BatchObservableCollection<MailMessageSummary>(next);   // clears the selection, as in ReplaceMessagesKeepingPosition
+        RowKeptByReplacement = null;
+
+        if (row is not null)
+        {
+            SelectedMessage = row;
+            OpenMessagesRowSelected?.Invoke(row);
+        }
+        ReportVisibleCount();
+    }
+
+    /// <summary>
+    /// Raised when a cleared search has selected the open message's row. The flat list follows
+    /// <see cref="SelectedMessage"/>; a grouped view keeps its own selection, and has to be told.
+    /// </summary>
+    internal event Action<MailMessageSummary>? OpenMessagesRowSelected;
 
     [ObservableProperty]
     private ObservableCollection<ConversationGroup> _conversations = [];
@@ -2940,9 +2969,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // preferences — see NoteListStateChanged.
         ApplyListState(state);
 
+        // Before the search is cleared, which would select the row of a message still open. The view opens on its own first.
+        MessageDetail  = null;
         SearchText     = string.Empty;
         IsSearchActive = false;
-        MessageDetail  = null;
         IsMessageOpen  = false;
     }
 
@@ -4115,14 +4145,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
             LastSyncText = $"Synced {DateTime.Now:t}";
     }
 
-    private async Task AnnounceLoadingProgressAsync(CancellationToken ct)
+    /// <summary>The wait before each look at how many messages have loaded. Settable so tests do not wait.</summary>
+    internal Func<CancellationToken, Task> NextLoadingProgress { get; set; } = static ct => Task.Delay(10_000, ct);
+
+    internal async Task AnnounceLoadingProgressAsync(CancellationToken ct)
     {
         try
         {
+            int? said = null;
             while (true)
             {
-                await Task.Delay(10_000, ct);
+                await NextLoadingProgress(ct);
                 var count = Messages.Count;
+                if (count == said) continue;   // nothing new to say
+                said = count;
                 Announce($"{count} {(count == 1 ? "message" : "messages")} loaded so far.", AnnouncementCategory.Status);
             }
         }

@@ -2,6 +2,12 @@
 
 ## Changed
 
+- Ctrl+1 to Ctrl+4 and Ctrl+9 now go to the same place in every Message Open Mode, with tabs open or not: Ctrl+1 the account list, Ctrl+2 the folder tree, Ctrl+3 the message list, Ctrl+4 the open message, and Ctrl+9 the status bar. Ctrl+4 is new. If no message is open, it says so. These keys, and Ctrl+5 to Ctrl+8, no longer choose tabs. To change tabs, use Ctrl+Tab and Ctrl+Shift+Tab, the tab strip, or the tab list (Ctrl+Shift+\`). (#1555)
+- Escape closes the open message only when you are in the message, its header fields or its attachments. In Tab mode it still goes back to the list and leaves the tab open. In the search box, Escape clears the search and the message stays open. In the folder tree, account list, message list, tab strip and status bar, the message stays open. In the toolbar, Escape goes back to where you were. (#1555)
+- F6 and Shift+F6 in the main window now stop at the open message's header fields too, just before the message, starting at Subject. (#1555)
+- In a message window, Escape closes the window from the message and its header fields, and no longer from the toolbar. (#1555)
+- When there is no next or previous message in a message window, Alt+Right and Alt+Left say "No more messages." (#1555)
+- QuickMail says less of its own when you open a message or go to the status bar. It no longer adds "Message body" and the subject, "Press Escape to return to message list", or "Status bar" and its text. (#1555)
 - Manage Views, Group Manager, Manage Flags, Pick Flag, Connection Diagnostics, the tab list and the sound gallery open with an item in their list already selected, usually the first. So does the Groups tab of the Address Book. (#1470)
 - In Group Manager, Enter in the New group name box creates a group. It renames the selected group only after you press F2 or choose Rename. Rename with nothing typed puts the group's name in the box for you to edit, and Escape cancels the edit. (#1470)
 - On the tab strip, the message about Ctrl+Tab and Ctrl+W is spoken when you arrive, and not again at every arrow key. (#1489)
@@ -11,11 +17,15 @@
 
 ## Fixed
 
+- When you clear a search while a message is open, that message is now the selected one in the list, so closing it puts you on its row. The first message in the list used to be selected instead. If the open message isn't in the list, the first one is still selected. (#1555)
+- While a folder loads, "messages loaded so far" is spoken only when the number has changed. It used to be repeated every 10 seconds. (#1555)
+- When a message can't be loaded, QuickMail says why even if **Announce loading and sync status** is off. (#1555)
+- If the part of QuickMail that shows messages stops working, QuickMail says so. Press Ctrl+4 to show the message again, or in a message window, choose Show Message Again in the command palette. (#1555)
+- In a message window, commands act on the message the window is showing. After Alt+Left or Alt+Right, that is the message you were reading until the next one has loaded. (#1555)
 - Closing a message's tab with Ctrl+W or its close button now puts you in the message that shows next, or on the closed message in the list if no message tab is left. It used to show no message and leave you in an empty page, where most keys did nothing. (#1489)
 - When you close the tab you are reading from the tab list (Ctrl+Shift+\`) and press Escape, you are now in the message that shows next, or in the message list. The keyboard used to do nothing there. (#1515)
 - In reading-pane mode, Ctrl+W closes the message you are reading. If you had opened it from the list while another message was open in a tab, Ctrl+W used to close that tab instead, and take away the message you were reading. Closing that tab from the tab list now leaves the message open too. (#1489)
 - If you arrow to another tab in the tab strip and go back to the message without pressing Enter, commands such as Ctrl+W act on the message you are reading. They used to act on the tab you had arrowed to. (#1523)
-- In reading-pane mode, after you close a tab's message with Escape, Ctrl+1 to Ctrl+8 can show it again. They used to do nothing. (#1489)
 - Ctrl+Alt+3 now goes to the message list when a message's tab is showing in Tab mode, and leaves the tab open. It used to do nothing. (#1517)
 - Close Other Tabs, chosen from the command palette while you are on the tab strip, now puts you in the message that is left. It used to leave you on the strip but not on a tab, and the arrow keys did nothing. (#1489)
 - Enter and Space on a tab's close button now close the tab. They used to show its message instead. (#1489)
