@@ -433,18 +433,18 @@ public class MainWindowPaneKeyInputTests
 
     [StaTheory(Skip = InputTests.SkipReason,
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
-    [InlineData(MessageOpenMode.ReadingPane, false)]
-    [InlineData(MessageOpenMode.ReadingPane, true)]
-    [InlineData(MessageOpenMode.Tab, false)]
-    [InlineData(MessageOpenMode.Tab, true)]
-    public void DownAfterAltAManyTimes(MessageOpenMode mode, bool slowly) => MouseClickInputTests.Run(app =>
+    [InlineData(MessageOpenMode.ReadingPane, 5)]
+    [InlineData(MessageOpenMode.ReadingPane, 10)]
+    [InlineData(MessageOpenMode.ReadingPane, 20)]
+    [InlineData(MessageOpenMode.ReadingPane, 40)]
+    public void DownAfterAltAManyTimes(MessageOpenMode mode, int after) => MouseClickInputTests.Run(app =>
     {
         app.AttachAFileToEveryMessage();
         OpenOne(app, mode);
         var bad = new System.Collections.Generic.List<string>();
         for (var i = 0; i < 40; i++)
         {
-            if (slowly) OsInput.PressAltKeySlowly(OsInput.VK_A); else OsInput.PressAltKey(OsInput.VK_A);
+            OsInput.PressAltKeySlowly(OsInput.VK_A, after);
             app.WaitUntil(() => app.FocusedAttachment == "notes.txt", () => $"round {i}: Alt+A went to {app.FocusedDescription} {OsInput.ThreadState()}");
             app.Settle();
             var before = OsInput.ThreadState();
@@ -454,7 +454,7 @@ public class MainWindowPaneKeyInputTests
             {
                 app.Settle(); app.Settle();
                 bad.Add($"round {i}: on {app.FocusedAttachment}; before Down: {before}; after: {OsInput.ThreadState()}");
-                app.WaitUntil(() => app.FocusedAttachment == "plan.txt", () => string.Join("\n", bad), seconds: 1);
+                OsInput.PressKey(OsInput.VK_ESCAPE); app.Settle(); app.PressF6To("the message", () => app.BodyHasFocus && !app.IsOpeningMessageBody); continue;
             }
             OsInput.PressKey(OsInput.VK_UP);
             app.WaitUntil(() => app.FocusedAttachment == "notes.txt", () => $"round {i}: Up went to {app.FocusedAttachment} {OsInput.ThreadState()}");

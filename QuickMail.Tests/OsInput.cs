@@ -179,12 +179,12 @@ internal static class OsInput
         Send(Key(VK_MENU, false), Key(vk, false), Key(vk, true), Key(VK_MENU, true));
 
     /// <summary>Alt let go of a moment after the key, as a hand does.</summary>
-    public static void PressAltKeySlowly(ushort vk)
+    public static void PressAltKeySlowly(ushort vk, int after)
     {
         Send(Key(VK_MENU, false));
         System.Threading.Thread.Sleep(30);
         Send(Key(vk, false), Key(vk, true));
-        System.Threading.Thread.Sleep(80);
+        System.Threading.Thread.Sleep(after);
         Send(Key(VK_MENU, true));
     }
 
