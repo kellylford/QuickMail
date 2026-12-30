@@ -456,6 +456,25 @@ public class MainWindowPaneKeyInputTests
         app.WaitUntil(() => app.IsMenuBarFocused, () => "Alt did not go to the menu bar; focus is on " + app.FocusedDescription);
     });
 
+    /// <summary>The Alt of an Alt+M pressed in the message, let go once the menu is open, does not take the menu's next key.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void AnAltLeftOverFromOpeningAMenuDoesNotTakeTheNextKey() => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, MessageOpenMode.ReadingPane);
+        OsInput.ParkPointer();
+        OsInput.PressAltKey(OsInput.VK_M);
+        app.WaitUntil(() => app.IsAMenuOpen, () => "Alt+M opened no menu; focus is on " + app.FocusedDescription);
+        app.Settle();
+
+        app.PostStrayAlt();
+        app.Settle();
+        Assert.True(app.IsAMenuOpen, "the leftover Alt closed the menu; focus is on " + app.FocusedDescription);
+        var before = app.FocusedDescription;
+        OsInput.PressKey(OsInput.VK_DOWN);
+        app.WaitUntil(() => app.IsAMenuOpen && app.FocusedDescription != before, () => "Down did not move in the menu; focus is on " + app.FocusedDescription);
+    });
+
     // ── Escape ──────────────────────────────────────────────────────────────
 
     /// <summary>From the message, its fields and its attachments Escape goes back to the list, and a second one does nothing more.</summary>

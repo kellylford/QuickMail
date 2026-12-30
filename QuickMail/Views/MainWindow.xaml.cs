@@ -2193,17 +2193,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private IntPtr OnWmKeyMenu(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         if (!MenuBarAccess.IsKeyboardMenuKey(msg, wParam, lParam, out var letter)) return IntPtr.Zero;
-        // Already in the menus (Alt+F just opened File, say): this is the Alt being released, not a new press.
-        if (MainMenuBar.IsKeyboardFocusWithin) return IntPtr.Zero;
-        // Only where WPF could not see the key itself: focus in the message body, or nowhere WPF knows of.
-        if (!IsMessageBodyFocused && Keyboard.FocusedElement is not null)
-        {
-            handled = MenuBarAccess.IsStrayAlt(letter);
-            return IntPtr.Zero;
-        }
+        var answer = MenuBarAccess.Answer(letter, inTheMenus: MainMenuBar.IsKeyboardFocusWithin, inThePage: IsFocusInThePage,
+                                          isFocusNowhere: Keyboard.FocusedElement is null);
+        handled = answer != MenuBarAccess.MenuKeyAnswer.LeaveToWindows;
+        if (answer != MenuBarAccess.MenuKeyAnswer.OpenMenuBar) return IntPtr.Zero;
 
-        handled = true;
-        var fromBody = _vm.IsMessageOpen && IsMessageBodyFocused;
+        var fromBody = _vm.IsMessageOpen && IsFocusInThePage;
         Dispatcher.InvokeAsync(() =>
         {
             _menuEnteredFromBody = fromBody;
