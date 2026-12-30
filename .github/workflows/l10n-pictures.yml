@@ -1,5 +1,5 @@
-# Temporary, on this branch only: pictures of the Spanish and German windows, to look for text
-# that does not fit. The branch is deleted afterwards.
+# Temporary, on this branch only: measures every text in the main windows, to
+# find any that does not fit. The branch is deleted afterwards.
 name: Localization pictures
 on:
   push:
@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lang: [es, de]
+        lang: [en, nl, es, de]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -40,9 +40,9 @@ jobs:
           Set-Content $ini $out
           ./scripts/ui-probe.ps1 -NoBuild -ProfileDir $prof -RunDir $run -Plan scripts/l10n-pictures.json
           exit 0
-      - uses: actions/upload-artifact@v7
+      - name: What does not fit
         if: always()
-        with:
-          name: pictures-${{ matrix.lang }}
-          path: pics/*.png
-          retention-days: 3
+        shell: pwsh
+        run: |
+          Get-ChildItem pics -Recurse -Filter *.png.txt | Sort-Object Name | ForEach-Object {
+            $n = $_.Name; Get-Content $_.FullName -Encoding utf8 | ForEach-Object { "FIT`t$n`t$_" } }

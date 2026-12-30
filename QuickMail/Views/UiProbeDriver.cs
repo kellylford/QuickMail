@@ -538,6 +538,9 @@ internal sealed class UiProbeDriver
 
     private async Task<bool> CaptureSettledAsync(Window window, string path)
     {
+        await IdleAsync();
+        try { File.WriteAllLines(path + ".txt", FitReport(window)); }
+        catch (Exception ex) { File.WriteAllText(path + ".txt", "ERROR\t" + ex); }
         for (var attempt = 0; attempt < 5; attempt++)
         {
             await IdleAsync();
@@ -548,6 +551,81 @@ internal sealed class UiProbeDriver
             await Task.Delay(300);
         }
         return File.Exists(path);
+    }
+
+    // Temporary: one line per text that does not show whole in its window.
+    private static System.Collections.Generic.List<string> FitReport(Window window)
+    {
+        var lines = new System.Collections.Generic.List<string>();
+        var count = 0;
+        Walk(window);
+        lines.Insert(0, $"SEEN\t{count}\t{window.GetType().Name}\t{window.ActualWidth:F0}x{window.ActualHeight:F0}");
+        return lines;
+
+        void Walk(DependencyObject node)
+        {
+            if (node is UIElement { IsVisible: false }) return;
+            if (node is ToolBar { HasOverflowItems: true } bar)
+                lines.Add($"OVERFLOW\t{bar.Name}\t{bar.Items.Count}");
+            if (node is TextBlock t && !string.IsNullOrWhiteSpace(TextOf(t)))
+            {
+                count++;
+                Check(t);
+            }
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+                Walk(VisualTreeHelper.GetChild(node, i));
+        }
+
+        static string TextOf(TextBlock t) =>
+            new System.Windows.Documents.TextRange(t.ContentStart, t.ContentEnd).Text;
+
+        void Check(TextBlock t)
+        {
+            var copy = new TextBlock
+            {
+                Text = TextOf(t), FontFamily = t.FontFamily, FontSize = t.FontSize, FontWeight = t.FontWeight,
+                FontStyle = t.FontStyle, FontStretch = t.FontStretch, TextWrapping = t.TextWrapping,
+                LineHeight = t.LineHeight, Padding = t.Padding,
+            };
+            TextOptions.SetTextFormattingMode(copy, TextOptions.GetTextFormattingMode(t));
+            copy.Measure(new Size(t.TextWrapping == TextWrapping.NoWrap ? double.PositiveInfinity : Math.Max(1, t.ActualWidth),
+                double.PositiveInfinity));
+            var need = copy.DesiredSize;
+            if (t.TextTrimming != TextTrimming.None && need.Width > t.ActualWidth + 1)
+            {
+                Add("TRIMMED", need.Width - t.ActualWidth, 0, t);
+                return;
+            }
+            var full = new Rect(0, 0, need.Width, need.Height);
+            Visual v = t;
+            while (true)
+            {
+                var seen = full;
+                if (VisualTreeHelper.GetClip(v) is { } clip) seen.Intersect(clip.Bounds);
+                if (v is FrameworkElement fe && (fe.ClipToBounds || VisualTreeHelper.GetParent(v) is Window))
+                    seen.Intersect(new Rect(0, 0, fe.ActualWidth, fe.ActualHeight));
+                var w = seen.IsEmpty ? full.Width : full.Width - seen.Width;
+                var h = seen.IsEmpty ? full.Height : full.Height - seen.Height;
+                if (v is ScrollContentPresenter scp)
+                {
+                    // Below the fold is reachable by scrolling; sideways only when that scrolls too.
+                    if (!scp.CanHorizontallyScroll && w > 1) Add("CUT-SIDE", w, 0, t);
+                    return;
+                }
+                if (w > 1 || h > 2) { Add("CUT", w, h, t); return; }
+                if (VisualTreeHelper.GetParent(v) is not Visual parent || parent is Window) return;
+                full = v.TransformToAncestor(parent).TransformBounds(full);
+                v = parent;
+            }
+        }
+
+        void Add(string kind, double w, double h, TextBlock t)
+        {
+            var owner = "";
+            for (DependencyObject? d = t; d is not null; d = VisualTreeHelper.GetParent(d))
+                if (d is Control c) { owner = $"{c.GetType().Name} {c.Name} {c.ActualWidth:F0}x{c.ActualHeight:F0}"; break; }
+            lines.Add($"{kind}\t{w:F0}\t{h:F0}\t{owner}\t{TextOf(t).ReplaceLineEndings(" ")}");
+        }
     }
 
     private static async Task NextCompositionFrameAsync()
