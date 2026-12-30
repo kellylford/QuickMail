@@ -12,6 +12,7 @@
 - In Group Manager, Enter in the New group name box creates a group. It renames the selected group only after you press F2 or choose Rename. Rename with nothing typed puts the group's name in the box for you to edit, and Escape cancels the edit. (#1470)
 - On the tab strip, the message about Ctrl+Tab and Ctrl+W is spoken when you arrive, and not again at every arrow key. (#1489)
 - Ctrl+F4, the Windows key for closing a document, closes a message's tab in the main window, or the message in the reading pane, as Ctrl+W does. It works from the message body too. If you have given Ctrl+F4 to another command, it runs that command. (#1555)
+- In the Message menu, items you can't use right now are reported as unavailable to screen readers. The arrow keys still reach them, and Enter on one does nothing. (#1478)
 - **Go** in Go To Date puts you in the calendar's list on that date. Escape leaves you where you opened it from. (#1555)
 - **Help → About QuickMail** now lists everyone who has contributed to QuickMail, under a Contributors heading. (#1543)
 
@@ -20,6 +21,8 @@
 - When you clear a search while a message is open, that message is now the selected one in the list, so closing it puts you on its row. The first message in the list used to be selected instead. If the open message isn't in the list, the first one is still selected. (#1555)
 - While a folder loads, "messages loaded so far" is spoken only when the number has changed. It used to be repeated every 10 seconds. (#1555)
 - When a message can't be loaded, QuickMail says why even if **Announce loading and sync status** is off. (#1555)
+- When you change Message Open Mode from Window to Reading pane or Tab, messages show right away. They used to be blank until you restarted QuickMail. (#1556)
+- With messages set to open in their own windows, Move to Main Window now shows the message in its tab. The tab used to be blank. (#1554)
 - If the part of QuickMail that shows messages stops working, QuickMail says so. Press Ctrl+4 to show the message again, or in a message window, choose Show Message Again in the command palette. (#1555)
 - In a message window, commands act on the message the window is showing. After Alt+Left or Alt+Right, that is the message you were reading until the next one has loaded. (#1555)
 - Closing a message's tab with Ctrl+W or its close button now puts you in the message that shows next, or on the closed message in the list if no message tab is left. It used to show no message and leave you in an empty page, where most keys did nothing. (#1489)

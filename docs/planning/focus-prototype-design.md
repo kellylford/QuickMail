@@ -2,7 +2,7 @@
 
 Issue #1555. The rules are in `focus-rules-draft.md`, and they win if this document differs from them. The findings, given here by number, are in `focus-map-main-window.md` and `focus-map-dialogs.md`.
 
-This is a prototype, to be tried before anything is rebuilt. It isn't meant to be merged as it is.
+This began as a prototype, tried in test builds 6 and 7. It ships in 0.8.86. What it doesn't cover yet is tracked in #1555.
 
 **Short names for files.** `MW` is `Views/MainWindow.xaml.cs`, `MsgW` is `Views/MessageWindow.xaml.cs`, and `VM` is `ViewModels/MainViewModel.cs`. Line numbers are for commit eca8a962. *Inferred* marks what was worked out from the code and not tried.
 
