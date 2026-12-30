@@ -2411,6 +2411,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // Global key handler (PreviewKeyDown so it fires before any child can swallow the event).
     private void OnWindowKeyDown(object sender, KeyEventArgs e)
     {
+        // Before the lists' own keys, such as Delete, which ask what to act on directly.
+        if (!IsInMenuOrToolbar(Keyboard.FocusedElement)) _origin.KeyPressedOutside();
         var modifiers = e.KeyboardDevice.Modifiers;
         var key = e.Key == Key.System
             ? e.SystemKey
@@ -2867,7 +2869,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         NoteWhereTheUserIs(e.NewFocus);
         var pane = FocusedPane;
         if (pane is not (Pane.Nowhere or Pane.Toolbar or Pane.StatusBar)) _covered = null;
-        if (HasLeftTheTabAskedFor(e.OldFocus, e.NewFocus, pane)) _tabAskedFor = null;
+        if (HasLeftTheTabAskedFor(e.OldFocus, e.NewFocus, pane)) LeaveTheTabAskedFor(e.OldFocus, e.NewFocus);
         _focus.FocusChanged(pane);
         // Last: giving the message focus comes back through here.
         giveFocusBack?.Invoke();

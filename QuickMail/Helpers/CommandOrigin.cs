@@ -95,6 +95,12 @@ internal sealed class CommandOrigin
         if (visit == _visit) _asked = null;
     }
 
+    /// <summary>
+    /// A key was pressed outside the menus and the toolbar. A command chosen there has run by now, as it goes ahead of any
+    /// key, and this key acts on what is there as it is pressed. <see cref="Forget"/> comes behind keys that were waiting.
+    /// </summary>
+    public void KeyPressedOutside() => _asked = null;
+
     /// <summary>Runs a command asked for at <paramref name="place"/>, by a key or from the palette.</summary>
     public void Run(UsersPlace place, Action command)
     {

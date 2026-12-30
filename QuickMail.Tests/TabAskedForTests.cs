@@ -55,14 +55,20 @@ public class TabAskedForTests
         Assert.True(tab.EndsWith(Pane.List, Pane.List, isRowToRow: false, isListToRow: true, isSentThere: false));
     }
 
-    /// <summary>A menu or the tab list closes, and Windows gives focus back to the row it was on.</summary>
-    [Fact]
-    public void FocusGivenBackToWhereItWasDoesNot()
+    /// <summary>
+    /// A menu or the tab list closes, and Windows gives focus back to the row it was on. The message is still to come, or
+    /// has. Once it has failed to load, the row is where the user is.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, true)]
+    public void FocusGivenBackToWhereItWasDoesOnlyOnceTheLoadHasFailed(bool isLoadOver, bool failed, bool ends)
     {
         var tab = From(Pane.List);
         tab.UserActed();
-        tab.LoadIsOver();
-        Assert.False(tab.EndsWith(Pane.Nowhere, Pane.List, isRowToRow: false, isListToRow: false, isSentThere: false));
+        if (isLoadOver) tab.LoadIsOver(failed);
+        Assert.Equal(ends, tab.EndsWith(Pane.Nowhere, Pane.List, isRowToRow: false, isListToRow: false, isSentThere: false));
     }
 
     /// <summary>
@@ -77,7 +83,7 @@ public class TabAskedForTests
     {
         var tab = From(Pane.Nowhere);
         if (acted) tab.UserActed();
-        if (isLoadOver) tab.LoadIsOver();
+        if (isLoadOver) tab.LoadIsOver(failed: false);
         Assert.Equal(ends, tab.EndsWith(Pane.Nowhere, Pane.List, isRowToRow: false, isListToRow: false, isSentThere: false));
     }
 }

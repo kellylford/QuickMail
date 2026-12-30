@@ -45,6 +45,19 @@ public class CommandOriginTests
         Assert.Null(_origin.Current);
     }
 
+    /// <summary>A key that was waiting as the menu closed comes before the record is dropped, and is not about the menu.</summary>
+    [Fact]
+    public void AKeyOutsideTheMenusNeverActsOnWhatAClosedMenuWasAbout()
+    {
+        Enter(Pane.List);
+        _origin.LeftBar();
+        _origin.GaveBack();
+
+        _origin.KeyPressedOutside();
+
+        Assert.Null(_origin.Current);
+    }
+
     /// <summary>A message arriving, or the row going, does not change what the menu that is open is about.</summary>
     [Fact]
     public void WhatTheUserWasOnIsRecordedAsTheyGoIn()

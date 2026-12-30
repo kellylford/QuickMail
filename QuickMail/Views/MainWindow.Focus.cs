@@ -689,7 +689,7 @@ public partial class MainWindow : IFocusSurface
         }
         finally
         {
-            asked?.LoadIsOver();
+            asked?.LoadIsOver(failed: !shown);
             if (!shown && open is not null) _focus.Cancel(open);
         }
     }
@@ -701,6 +701,24 @@ public partial class MainWindow : IFocusSurface
             isListToRow: IsInARow(newFocus) && ListOrTreeInFocus(landed) is { } list && ReferenceEquals(oldFocus, list),
             isSentThere: _focus.IsSendingFocusTo(landed));
 
+    private void LeaveTheTabAskedFor(object? oldFocus, object? newFocus)
+    {
+        var cameBack = _tabAskedFor is { HasFailed: true } && !IsInARow(oldFocus);
+        _tabAskedFor = null;
+        if (cameBack) SelectTheListsRow(newFocus);
+    }
+
+    /// <summary>
+    /// The flat list selected the tab's message as it began to load, and a command takes what is selected. So the row the
+    /// user is on is selected again.
+    /// </summary>
+    private void SelectTheListsRow(object? on)
+    {
+        if (ReferenceEquals(ListOnShow, MessageList) && on is DependencyObject element
+            && System.Windows.Controls.ItemsControl.ContainerFromElement(MessageList, element) is System.Windows.Controls.ListViewItem { IsSelected: false } row)
+            MessageList.SelectedItem = row.Content;
+    }
+
     /// <summary>
     /// A context menu is about to open. On a row or a group it is about that one, by key as by mouse, so the user is on it
     /// now, and no longer on the message of a tab they have changed to (#1555).
@@ -711,10 +729,7 @@ public partial class MainWindow : IFocusSurface
         if (_tabAskedFor is null || PaneOf(openedOn) != Pane.List
             || !(IsInARow(openedOn) || ReferenceEquals(openedOn, ActiveGroupedTree))) return;
         _tabAskedFor = null;
-        // The flat list selected the tab's message as it began to load, and a command takes what is selected.
-        if (ReferenceEquals(ListOnShow, MessageList) && openedOn is DependencyObject element
-            && System.Windows.Controls.ItemsControl.ContainerFromElement(MessageList, element) is System.Windows.Controls.ListViewItem { IsSelected: false } row)
-            MessageList.SelectedItem = row.Content;
+        SelectTheListsRow(openedOn);
     }
 
     private object? ListOrTreeInFocus(Pane pane) => pane switch
