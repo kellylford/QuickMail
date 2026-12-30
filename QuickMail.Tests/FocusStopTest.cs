@@ -404,8 +404,9 @@ public class FocusStopTest
             .Where(member => member.Success)
             .Select(member => (IsAsked: member.Groups[1].Value == "Func", Name: member.Groups[2].Value)).ToList();
         // What it asks the window. A new one has to be looked at: none may ask where focus is, by whatever name.
+        // NextLoadingProgress is not asked of the window. It is the wait between two loading counts, which a test can replace.
         Assert.Equal(["ConfirmationRequested", "DestructiveConfirmationRequested", "FolderTreePlaceRequested", "IsModalDialogOpen",
-                      "MessageTargetResolver", "MessagesLeaving", "SaveFilePathRequested", "SaveFolderPathRequested",
+                      "MessageTargetResolver", "MessagesLeaving", "NextLoadingProgress", "SaveFilePathRequested", "SaveFolderPathRequested",
                       "SelectAttachmentsForForwardRequested"],
                      members.Where(member => member.IsAsked).Select(member => member.Name).Order(StringComparer.Ordinal));
         var found = members.Select(member => member.Name).Where(name => name.Contains("Focus", StringComparison.Ordinal));
