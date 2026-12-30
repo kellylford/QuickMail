@@ -3,7 +3,7 @@
 ## Changed
 
 - Ctrl+1 to Ctrl+4 and Ctrl+9 now go to the same place in every Message Open Mode, with tabs open or not: Ctrl+1 the account list, Ctrl+2 the folder tree, Ctrl+3 the message list, Ctrl+4 the open message, and Ctrl+9 the status bar. Ctrl+4 is new. If no message is open, it says so. These keys, and Ctrl+5 to Ctrl+8, no longer choose tabs. To change tabs, use Ctrl+Tab and Ctrl+Shift+Tab, the tab strip, or the tab list (Ctrl+Shift+\`). (#1555)
-- Escape closes the open message only when you are in the message, its header fields or its attachments. In Tab mode it still goes back to the list and leaves the tab open. In the search box, Escape clears the search and the message stays open. In the folder tree, account list, message list, tab strip and status bar, the message stays open. In the toolbar, Escape goes back to where you were. (#1555)
+- Escape closes the open message only when you are in the message, its header fields or its attachments. In Tab mode it still goes back to the list and leaves the tab open. In the search box, Escape clears the search and the message stays open. In the folder tree, account list, message list, tab strip and status bar, the message stays open. In the toolbar, Escape goes back to where you were, and no longer closes search results or a contact's mail. (#1555)
 - F6 and Shift+F6 in the main window now stop at the open message's header fields too, just before the message, starting at Subject. (#1555)
 - In a message window, Escape closes the window from the message and its header fields, and no longer from the toolbar. (#1555)
 - When there is no next or previous message in a message window, Alt+Right and Alt+Left say "No more messages." (#1555)

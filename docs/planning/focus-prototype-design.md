@@ -398,7 +398,7 @@ Principles 1 to 5 apply to everything the prototype routes.
 These points were open in the rules or conflicted with something, and are settled for the prototype.
 
 - **Escape in the message list leaves an open message open.** It closes the message only from the message, its header fields or its attachments. In the search box it clears the search.
-- **Escape elsewhere now reaches Close Search Results and Close Contact Mail Results** (MW:1737, 1763), even with a message open. That fits "one step back", but it is new.
+- **Escape elsewhere now reaches Close Search Results and Close Contact Mail Results** (MW:1737, 1763), even with a message open. That fits "one step back", but it is new. Not from the toolbar: Escape there goes back to where the user was, as it does with no results showing.
 - **In Tab mode, Escape from the message shows the list and keeps the tab.** It is a documented exception to rule 4. So does Escape while the tab's message is loading, from the list or from nowhere, and the load is dropped.
 - **In Reading pane mode, Escape while a message loads drops it** in the same way, and focus stays in the list. In the calendar that comes before Escape's own step to the folder tree. With nothing loading, Escape there is as it was.
 - **Ctrl+3 in Tab mode** shows the list and keeps the tab.

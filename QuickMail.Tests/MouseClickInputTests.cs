@@ -4045,6 +4045,14 @@ public class MouseClickInputTests
 
         public bool IsShowingAContactsMail => On(() => _vm.IsContactMailView);
 
+        /// <summary>Goes to the results of an Advanced Search across the accounts.</summary>
+        public void OpenSearchResults() => On(() =>
+        {
+            _vm.SelectedFolder = MainViewModel.CreateSearchResultsFolder("message", [.. _vm.Accounts.Select(a => a.Id)]);
+        });
+
+        public bool IsShowingSearchResults => On(() => _vm.IsSearchResultsView);
+
         /// <summary>Presses Down to a menu's item for a command, and Enter.</summary>
         public void ChooseOpenMenuItem(string commandId)
         {

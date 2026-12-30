@@ -18,8 +18,8 @@ A menu item or button names its command with `sc:CommandShortcut.Id` (`Helpers/C
 | Ctrl+Alt+2 | *(hardcoded)* | Focus Folder Tree (always) |
 | Ctrl+Alt+3 | `view.focusMessages` | Focus Message List (always) |
 | F6 / Shift+F6 | *(hardcoded)* | Cycle panes |
-| Escape | *(hardcoded)* | From the message, its header fields or its attachments: close the reading pane, or in Tab mode show the list and leave the tab open. In the search bar: clear the search; a message stays open, and its row is selected if the list has it. Elsewhere a message stays open. In the toolbar, focus goes back to where it was, unless search or contact mail results are showing, which Escape closes (`Helpers/EscapeRule.cs`, #1555) |
-| Escape | `view.closeContactMail` | Close Contact Mail Results — dispatched only when no earlier Escape case claims the key (the message, the search bar, the calendar) and the search box does not have focus |
+| Escape | *(hardcoded)* | From the message, its header fields or its attachments: close the reading pane, or in Tab mode show the list and leave the tab open. In the search bar: clear the search; a message stays open, and its row is selected if the list has it. Elsewhere a message stays open. In the toolbar, focus goes back to where it was, and search or contact mail results stay open (`Helpers/EscapeRule.cs`, #1555) |
+| Escape | `view.closeContactMail` | Close Contact Mail Results — dispatched only when no earlier Escape case claims the key (the message, the search bar, the calendar, the toolbar) and the search box does not have focus |
 | Escape | `view.closeSearchResults` | Close Search Results — the same conditions as Close Contact Mail Results; the two share Escape and never apply at once (#717) |
 | Ctrl+Shift+P | *(hardcoded)* | Command Palette |
 | Ctrl+N | `mail.new` | New Message. Also in a message window (`message.newMessage`) and a new message window (`compose.newMessage`), each on its File menu, from the default account, else the message's own account (#1350) |

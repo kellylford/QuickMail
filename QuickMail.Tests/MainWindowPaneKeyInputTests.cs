@@ -627,6 +627,49 @@ public class MainWindowPaneKeyInputTests
         app.WaitUntil(() => !app.IsShowingAContactsMail, () => "Escape in the list did not close the contact's mail; focus is on " + app.FocusedDescription);
     });
 
+    /// <summary>
+    /// Escape in the toolbar goes back to where the user was, and the results stay. The next Escape, in the list, is the one
+    /// that closes them.
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void EscapeInTheToolbarLeavesResultsOpen(bool searchResults, bool fromTheMessage) => MouseClickInputTests.Run(app =>
+    {
+        app.ClickFolderLabel(app.Inbox);
+        app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "setup: the click did not open Inbox");
+        app.Settle();
+        if (searchResults) app.OpenSearchResults();
+        else app.OpenAContactsMail();
+        app.Settle();
+        app.ListTheMessages();
+        app.Settle();
+        app.OpenMessageWithItsBody(app.Messages[1]);
+        if (!fromTheMessage) PressCtrlTo(app, '3', "the message list", () => app.FocusedMessage is not null);
+        Assert.True(AreResultsShowing(), "setup: no results are showing.");
+        var row = app.FocusedMessage;
+        using var speech = Listen(app);
+
+        PressCtrlTo(app, '0', "the toolbar", () => app.IsToolbarFocused);
+        OsInput.PressKey(OsInput.VK_ESCAPE);
+
+        app.WaitUntil(() => fromTheMessage ? app.BodyHasFocus : app.FocusedMessage == row && row is not null,
+                      () => "Escape in the toolbar did not go back to where the user was; focus is on " + app.FocusedDescription);
+        app.Settle();
+        Assert.True(AreResultsShowing(), "Escape in the toolbar closed the results.");
+        Assert.True(app.IsMessageOpen, "Escape in the toolbar closed the message.");
+        CheckNothingSaid(speech, "Escape in the toolbar");
+        if (fromTheMessage) return;
+
+        OsInput.PressKey(OsInput.VK_ESCAPE);
+        app.WaitUntil(() => !AreResultsShowing(), () => "Escape in the list did not close the results; focus is on " + app.FocusedDescription);
+
+        bool AreResultsShowing() => searchResults ? app.IsShowingSearchResults : app.IsShowingAContactsMail;
+    });
+
     // ── Menus and the toolbar (rule 4) ──────────────────────────────────────
 
     /// <summary>Twice, as WPF's own record of focus differs the second time. The first Escape in the page would close the

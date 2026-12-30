@@ -1475,9 +1475,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // from, the way Escape leaves any other search. Registered rather than hardcoded so it
         // reaches the palette and can be rebound. It is unavailable while the search box has
         // focus, so Escape there still clears the text search first; and the Escape cases
-        // earlier in OnWindowKeyDown (the calendar, and LeaveMessage from the message or the search)
-        // run before the registry. From the list, the folders and the other panes Escape comes
-        // here, with a message open or not (#1555).
+        // earlier in OnWindowKeyDown (the calendar, LeaveMessage from the message or the search, and the
+        // toolbar's own) run before the registry. From the list, the folders and the other panes Escape
+        // comes here, with a message open or not (#1555).
         _registry.Register(new CommandDefinition(
             id: "view.closeContactMail", category: "View", title: "Close Contact Mail Results",
             execute: () => CloseContactMailResultsAsync().LogFaults("close contact mail results"),
@@ -2574,6 +2574,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 // Not an Escape that cancels what an input method is composing, which the search box still needs.
                 case Key.Escape when e.Key != Key.ImeProcessed && LeaveMessage():
                     e.Handled = true;
+                    return;
+
+                // The toolbar's own: it gives focus back to where the user was. Before the commands on Escape, which
+                // closed search or contact mail results from here.
+                case Key.Escape when FocusedPane == Pane.Toolbar:
                     return;
             }
         }
