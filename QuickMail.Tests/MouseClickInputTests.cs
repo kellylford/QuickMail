@@ -4065,10 +4065,14 @@ public class MouseClickInputTests
             Assert.True(Find<TextBox>(name).Focus(), $"{name} did not take focus");
         });
 
-        /// <summary>Every message opened from here on has a file attached. Set it before a folder is opened.</summary>
+        /// <summary>Every message opened from here on has two files attached. Set it before a folder is opened.</summary>
         public void AttachAFileToEveryMessage() => On(() =>
         {
-            _mail.Attachments = [new AttachmentModel { FileName = "notes.txt", FileSize = 10 }];
+            _mail.Attachments =
+            [
+                new AttachmentModel { FileName = "notes.txt", FileSize = 10 },
+                new AttachmentModel { FileName = "plan.txt", FileSize = 20 },
+            ];
         });
 
         public void FocusTheAttachment() => On(() =>
@@ -4078,8 +4082,9 @@ public class MouseClickInputTests
             Assert.True(list.ItemContainerGenerator.ContainerFromIndex(0) is ListBoxItem row && row.Focus(), "the attachment did not take focus");
         });
 
-        public bool IsTheAttachmentFocused => On(() =>
-            System.Windows.Input.Keyboard.FocusedElement is ListBoxItem { DataContext: AttachmentModel });
+        /// <summary>The file name of the attachment with focus, or null.</summary>
+        public string? FocusedAttachment => On(() =>
+            ((System.Windows.Input.Keyboard.FocusedElement as ListBoxItem)?.DataContext as AttachmentModel)?.FileName);
 
         public bool IsClearSearchFocused => On(() =>
             System.Windows.Input.Keyboard.FocusedElement is Button b && System.Windows.Automation.AutomationProperties.GetName(b) == "Clear search");

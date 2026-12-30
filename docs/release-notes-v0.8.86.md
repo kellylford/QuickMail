@@ -22,7 +22,7 @@
 - While a folder loads, "messages loaded so far" is spoken only when the number has changed. It used to be repeated every 10 seconds. (#1555)
 - When a message can't be loaded, QuickMail says why even if **Announce loading and sync status** is off. (#1555)
 - When you change Message Open Mode from Window to Reading pane or Tab, messages show right away. They used to be blank until you restarted QuickMail. (#1556)
-- With messages set to open in their own windows, Move to Main Window now shows the message in its tab. The tab used to be blank. With some screen readers the message view can stop working as the message moves. QuickMail says so, and Ctrl+4 shows the message again. (#1554)
+- With messages set to open in their own windows, Move to Main Window now shows the message in its tab. The tab used to be blank. With some screen readers, the message view sometimes stops working during the move, and you are in the message list. QuickMail tells you, and Ctrl+4 shows the message. (#1554)
 - If the part of QuickMail that shows messages stops working, QuickMail says so. Press Ctrl+4 to show the message again, or in a message window, choose Show Message Again in the command palette. (#1555)
 - In a message window, commands act on the message the window is showing. After Alt+Left or Alt+Right, that is the message you were reading until the next one has loaded. (#1555)
 - Closing a message's tab with Ctrl+W or its close button now puts you in the message that shows next, or on the closed message in the list if no message tab is left. It used to show no message and leave you in an empty page, where most keys did nothing. (#1489)

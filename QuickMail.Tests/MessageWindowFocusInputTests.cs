@@ -692,13 +692,18 @@ public partial class MessageWindowFocusInputTests
         }
         else OsInput.PressAltKey(OsInput.VK_A);
 
-        app.WaitUntil(() => app.IsTheAttachmentFocused, () => $"from {from}, focus went to {Where(app)} {FocusedName(app)}");
+        app.WaitUntil(() => app.FocusedAttachment == "notes.txt", () => $"from {from}, focus went to {Where(app)} {FocusedName(app)}");
         app.Settle();
-        Assert.True(app.IsTheAttachmentFocused, $"focus did not stay on the attachment; it is in {Where(app)} {FocusedName(app)}");
+        Assert.True(app.FocusedAttachment == "notes.txt", $"focus did not stay on the attachment; it is in {Where(app)} {FocusedName(app)}");
         CheckNothingSaid(speech, "going to the attachments from " + from);
 
+        OsInput.PressKey(OsInput.VK_DOWN);
+        app.WaitUntil(() => app.FocusedAttachment == "plan.txt", () => $"Down went to {Where(app)} {FocusedName(app)}");
         PressF6To(app, "Body");
         CheckEndReachesThePage(app);
+
+        OsInput.PressAltKey(OsInput.VK_A);
+        app.WaitUntil(() => app.FocusedAttachment == "plan.txt", () => $"Alt+A did not go back to the second attachment; focus is in {Where(app)} {FocusedName(app)}");
     });
 
     // ── Helpers ─────────────────────────────────────────────────────────────
