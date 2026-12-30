@@ -665,6 +665,42 @@ public partial class MessageWindowFocusInputTests
         Assert.Equal("Header", Where(app));
     });
 
+    // ── The attachments ─────────────────────────────────────────────────────
+
+    /// <summary>As in the main window: the list hands focus on to its first attachment at once, and that is arriving.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("the text")]
+    [InlineData("Toolbar")]
+    [InlineData("the palette")]
+    [InlineData("Shift+Tab")]
+    public void AltAAndShiftTabGoToTheFirstAttachment(string from) => MouseClickInputTests.Run(app =>
+    {
+        app.AttachAFileToEveryMessage();
+        Open(app, 1);
+        if (from == "Toolbar") PressF6To(app, "Toolbar");
+        using var speech = Listen(app);
+
+        if (from == "Shift+Tab") OsInput.PressKey(OsInput.VK_TAB, shift: true);
+        else if (from == "the palette")
+        {
+            OpenThePalette(app);
+            MouseClickInputTests.Type("Focus Attachment List");
+            app.Settle();
+            speech.TakeOnceQuiet();   // the palette's own
+            OsInput.PressKey(OsInput.VK_RETURN);
+        }
+        else OsInput.PressAltKey(OsInput.VK_A);
+
+        app.WaitUntil(() => app.IsTheAttachmentFocused, () => $"from {from}, focus went to {Where(app)} {FocusedName(app)}");
+        app.Settle();
+        Assert.True(app.IsTheAttachmentFocused, $"focus did not stay on the attachment; it is in {Where(app)} {FocusedName(app)}");
+        CheckNothingSaid(speech, "going to the attachments from " + from);
+
+        PressF6To(app, "Body");
+        CheckEndReachesThePage(app);
+    });
+
     // ── Helpers ─────────────────────────────────────────────────────────────
 
     /// <summary>Alt+Right, with the message it asks for held back.</summary>

@@ -384,6 +384,48 @@ public class MainWindowPaneKeyInputTests
         CheckDownMoves(app);
     });
 
+    // ── The attachments ─────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Alt+A, from the message and from outside it, and Shift+Tab from the top of the message go to the first attachment.
+    /// The list hands focus on to it at once, which was taken for a failure, and Subject got focus instead.
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(MessageOpenMode.ReadingPane, "the text")]
+    [InlineData(MessageOpenMode.ReadingPane, "the list")]
+    [InlineData(MessageOpenMode.ReadingPane, "Date")]
+    [InlineData(MessageOpenMode.ReadingPane, "Shift+Tab")]
+    [InlineData(MessageOpenMode.Tab, "the text")]
+    [InlineData(MessageOpenMode.Tab, "Date")]
+    [InlineData(MessageOpenMode.Tab, "Shift+Tab")]
+    public void AltAAndShiftTabGoToTheFirstAttachment(MessageOpenMode mode, string from) => MouseClickInputTests.Run(app =>
+    {
+        app.AttachAFileToEveryMessage();
+        OpenOne(app, mode);
+        if (from == "Date") app.FocusField("DateField");
+        else if (from == "the list") PressCtrlTo(app, '3', "the message list", () => app.FocusedMessage == app.Messages[1]);
+        app.Settle();
+        using var speech = Listen(app);
+
+        if (from == "Shift+Tab") OsInput.PressKey(OsInput.VK_TAB, shift: true);
+        else OsInput.PressAltKey(OsInput.VK_A);
+
+        app.WaitUntil(() => app.IsTheAttachmentFocused, () => $"from {from}, focus went to " + app.FocusedDescription);
+        app.Settle();
+        Assert.True(app.IsTheAttachmentFocused, "focus did not stay on the attachment; it is on " + app.FocusedDescription);
+        CheckNothingSaid(speech, "going to the attachments from " + from);
+
+        // Again, from the attachment itself.
+        OsInput.PressAltKey(OsInput.VK_A);
+        app.Settle();
+        Assert.True(app.IsTheAttachmentFocused, "a second Alt+A went to " + app.FocusedDescription);
+        CheckNothingSaid(speech, "a second Alt+A");
+
+        app.PressF6To("the message", () => app.BodyHasFocus && !app.IsOpeningMessageBody);
+        CheckEndReachesThePage(app);
+    });
+
     // ── Escape ──────────────────────────────────────────────────────────────
 
     /// <summary>From the message, its fields and its attachments Escape goes back to the list, and a second one does nothing more.</summary>
