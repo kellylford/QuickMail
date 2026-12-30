@@ -2987,10 +2987,15 @@ public class MouseClickInputTests
 
         /// <summary>
         /// The next message gone into is the first in its browser, whatever ran before this test, and waits once the browser
-        /// has answered until the result is completed. So does the first in any later browser.
+        /// has answered until the result is completed. So does the first in any later browser. Every message opened from here
+        /// on has text for focus to go to first.
         /// </summary>
         public TaskCompletionSource HoldTheFirstEntry() => On(() =>
         {
+            Store.SeededDetailOf = (account, folder, id) => new MailMessageDetail
+            {
+                AccountId = account, FolderName = folder, MessageId = id, HtmlBody = "<p>Winter sale.</p><p>It ends on Friday.</p>",
+            };
             var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             FirstEntry.LastProcess = 0;
             FirstEntry.Answered = () =>
