@@ -2196,7 +2196,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Already in the menus (Alt+F just opened File, say): this is the Alt being released, not a new press.
         if (MainMenuBar.IsKeyboardFocusWithin) return IntPtr.Zero;
         // Only where WPF could not see the key itself: focus in the message body, or nowhere WPF knows of.
-        if (!IsMessageBodyFocused && Keyboard.FocusedElement is not null) return IntPtr.Zero;
+        if (!IsMessageBodyFocused && Keyboard.FocusedElement is not null)
+        {
+            handled = MenuBarAccess.IsStrayAlt(letter);
+            return IntPtr.Zero;
+        }
 
         handled = true;
         var fromBody = _vm.IsMessageOpen && IsMessageBodyFocused;

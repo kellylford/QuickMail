@@ -175,6 +175,19 @@ internal static class OsInput
     }
 
     /// <summary>Presses and releases <paramref name="vk"/> with Alt held around it.</summary>
+    public static void PressAltKeyTimed(ushort vk, int lead, int after)
+    {
+        if (lead == 0) Send(Key(VK_MENU, false), Key(vk, false), Key(vk, true));
+        else
+        {
+            Send(Key(VK_MENU, false));
+            System.Threading.Thread.Sleep(lead);
+            Send(Key(vk, false), Key(vk, true));
+        }
+        System.Threading.Thread.Sleep(after);
+        Send(Key(VK_MENU, true));
+    }
+
     public static void PressAltKey(ushort vk) =>
         Send(Key(VK_MENU, false), Key(vk, false), Key(vk, true), Key(VK_MENU, true));
 

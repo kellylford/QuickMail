@@ -46,6 +46,13 @@ internal static class MenuBarAccess
                                binder: null, types: [typeof(object), typeof(EventArgs)], modifiers: null);
 
     /// <summary>
+    /// Whether the menu key, arriving while a control has focus, is an Alt that was pressed in the message and let go here.
+    /// WPF answers a lone Alt itself, with the menu bar, so Windows is asked only about one WPF never saw go down: Alt+A
+    /// moved focus out of the page in between. Left to Windows it opened the system menu, which took the next key (#1577).
+    /// </summary>
+    public static bool IsStrayAlt(char letter) => letter == '\0';
+
+    /// <summary>
     /// If this window message is the keyboard's menu key (Alt, or Alt+letter) rather than Alt+Space
     /// (the system menu, which keeps working as everywhere), returns true with the letter — '\0' for
     /// a lone Alt.

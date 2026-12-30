@@ -2287,6 +2287,41 @@ public class MouseClickInputTests
 
     // -- Harness --------------------------------------------------------------
 
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(0)]
+    [InlineData(10)]
+    [InlineData(20)]
+    [InlineData(40)]
+    public void DownAfterAltAByLead(int lead) => Run(app =>
+    {
+        app.AttachAFileToEveryMessage();
+        app.ReadInTabs([], MessageOpenMode.ReadingPane);
+        app.OpenMessageWithItsBody(app.Messages[1]);
+        var bad = 0;
+        var elsewhere = 0;
+        for (var i = 0; i < 30; i++)
+        {
+            app.ClickInTheMessageBody();
+            OsInput.PressAltKeyTimed(OsInput.VK_A, lead, after: 40);
+            app.Settle();
+            if (app.DiagAttachment is null) { elsewhere++; OsInput.PressKey(OsInput.VK_ESCAPE); app.Settle(); continue; }
+            OsInput.PressKey(OsInput.VK_UP); // to the first, which is a miss as well when a menu takes it
+            app.Settle();
+            var up = app.DiagAttachment == "notes.txt";
+            OsInput.PressKey(OsInput.VK_DOWN);
+            app.Settle();
+            if (up && app.DiagAttachment == "plan.txt") continue;
+            bad++;
+            OsInput.PressKey(OsInput.VK_ESCAPE);
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_ESCAPE);
+            app.Settle();
+            if (!app.IsMessageOpen) app.OpenMessageWithItsBody(app.Messages[1]);
+        }
+        Assert.Fail($"COUNT lead {lead}: {bad} misses, {elsewhere} elsewhere, of 30");
+    });
+
     /// <param name="startsIn">How messages open when QuickMail starts. In Window mode the reading pane has no browser yet.</param>
     internal static void Run(Action<AppUnderMouse> test, bool withCalendar = false, bool withManagers = false,
                              MessageOpenMode startsIn = MessageOpenMode.ReadingPane, bool withThemes = false,
@@ -3067,6 +3102,9 @@ public class MouseClickInputTests
         /// <summary>The message whose row has keyboard focus, or null.</summary>
         public MailMessageSummary? FocusedMessage => On(() =>
             System.Windows.Input.Keyboard.FocusedElement is ListViewItem { DataContext: MailMessageSummary m } ? m : null);
+
+        public string? DiagAttachment => On(() =>
+            ((System.Windows.Input.Keyboard.FocusedElement as ListBoxItem)?.DataContext as AttachmentModel)?.FileName);
 
         public string FocusedDescription => On(() =>
             System.Windows.Input.Keyboard.FocusedElement is FrameworkElement { DataContext: { } data } focused
