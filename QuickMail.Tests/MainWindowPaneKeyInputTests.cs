@@ -431,6 +431,38 @@ public class MainWindowPaneKeyInputTests
         app.WaitUntil(() => app.FocusedAttachment == "plan.txt", () => "Alt+A did not go back to the second attachment; focus is on " + app.FocusedDescription);
     });
 
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(MessageOpenMode.ReadingPane, false)]
+    [InlineData(MessageOpenMode.ReadingPane, true)]
+    [InlineData(MessageOpenMode.Tab, false)]
+    [InlineData(MessageOpenMode.Tab, true)]
+    public void DownAfterAltAManyTimes(MessageOpenMode mode, bool slowly) => MouseClickInputTests.Run(app =>
+    {
+        app.AttachAFileToEveryMessage();
+        OpenOne(app, mode);
+        var bad = new System.Collections.Generic.List<string>();
+        for (var i = 0; i < 40; i++)
+        {
+            if (slowly) OsInput.PressAltKeySlowly(OsInput.VK_A); else OsInput.PressAltKey(OsInput.VK_A);
+            app.WaitUntil(() => app.FocusedAttachment == "notes.txt", () => $"round {i}: Alt+A went to {app.FocusedDescription} {OsInput.ThreadState()}");
+            app.Settle();
+            var before = OsInput.ThreadState();
+            OsInput.PressKey(OsInput.VK_DOWN);
+            app.Settle();
+            if (app.FocusedAttachment != "plan.txt")
+            {
+                app.Settle(); app.Settle();
+                bad.Add($"round {i}: on {app.FocusedAttachment}; before Down: {before}; after: {OsInput.ThreadState()}");
+                app.WaitUntil(() => app.FocusedAttachment == "plan.txt", () => string.Join("\n", bad), seconds: 1);
+            }
+            OsInput.PressKey(OsInput.VK_UP);
+            app.WaitUntil(() => app.FocusedAttachment == "notes.txt", () => $"round {i}: Up went to {app.FocusedAttachment} {OsInput.ThreadState()}");
+            app.PressF6To("the message", () => app.BodyHasFocus && !app.IsOpeningMessageBody);
+        }
+        Assert.True(bad.Count == 0, string.Join("\n", bad));
+    });
+
     // ── Escape ──────────────────────────────────────────────────────────────
 
     /// <summary>From the message, its fields and its attachments Escape goes back to the list, and a second one does nothing more.</summary>
