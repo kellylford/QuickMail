@@ -52,7 +52,7 @@
     <comment>Translates: Add Account</comment>
   </data>
   <data name="AddAccount_ProviderLabel" xml:space="preserve">
-    <value>_Proveedor:</value>
+    <value>Prov_eedor:</value>
     <comment>Translates: _Provider:</comment>
   </data>
   <data name="AddAccount_ProviderName" xml:space="preserve">
@@ -76,11 +76,11 @@
     <comment>Translates: Account _name:</comment>
   </data>
   <data name="AddAccount_DisplayNameLabel" xml:space="preserve">
-    <value>Nombre para mostrar del _remitente:</value>
+    <value>Nom_bre para mostrar del remitente:</value>
     <comment>Translates: Sender _display name:</comment>
   </data>
   <data name="AddAccount_SyncContacts" xml:space="preserve">
-    <value>Sincronizar los contactos de _esta cuenta</value>
+    <value>Sincr_onizar los contactos de esta cuenta</value>
     <comment>Translates: Sync _contacts from this account</comment>
   </data>
   <data name="AddAccount_SyncContactsName" xml:space="preserve">
@@ -188,7 +188,7 @@
     <comment>Translates: POP3 accept invalid SSL certificates</comment>
   </data>
   <data name="AddAccount_Pop3KeepOnServer" xml:space="preserve">
-    <value>C_onservar el correo en el servidor después de descargarlo</value>
+    <value>Conser_var el correo en el servidor después de descargarlo</value>
     <comment>Translates: _Keep mail on the server after downloading</comment>
   </data>
   <data name="AddAccount_OutgoingSmtpHeading" xml:space="preserve">
@@ -196,11 +196,11 @@
     <comment>Translates: Outgoing Mail (SMTP)</comment>
   </data>
   <data name="AddAccount_SmtpHostLabel" xml:space="preserve">
-    <value>Ser_vidor SMTP:</value>
+    <value>Servidor SM_TP:</value>
     <comment>Translates: SMTP h_ost:</comment>
   </data>
   <data name="AddAccount_SmtpPortLabel" xml:space="preserve">
-    <value>Puer_to SMTP:</value>
+    <value>_Puerto SMTP:</value>
     <comment>Translates: SMTP po_rt:</comment>
   </data>
   <data name="AddAccount_SmtpImplicitSsl" xml:space="preserve">
@@ -228,7 +228,7 @@
     <comment>Translates: Si_gnature (plain text, appended to new messages):</comment>
   </data>
   <data name="AddAccount_SignInMicrosoft" xml:space="preserve">
-    <value>Iniciar sesión _con Microsoft…</value>
+    <value>_Iniciar sesión con Microsoft…</value>
     <comment>Translates: Sign in _with Microsoft…</comment>
   </data>
   <data name="AddAccount_SignInMicrosoftName" xml:space="preserve">
@@ -236,7 +236,7 @@
     <comment>Translates: Sign in with Microsoft</comment>
   </data>
   <data name="AddAccount_SignInGoogle" xml:space="preserve">
-    <value>Iniciar sesión _con Google…</value>
+    <value>_Iniciar sesión con Google…</value>
     <comment>Translates: Sign in _with Google…</comment>
   </data>
   <data name="AddAccount_SignInGoogleName" xml:space="preserve">
@@ -248,7 +248,7 @@
     <comment>Translates: Status</comment>
   </data>
   <data name="AddAccount_ImportSettings" xml:space="preserve">
-    <value>_Importar configuración…</value>
+    <value>Impo_rtar configuración…</value>
     <comment>Translates: _Import Settings…</comment>
   </data>
   <data name="AddAccount_ImportSettingsName" xml:space="preserve">
@@ -604,7 +604,7 @@
     <comment>Translates: Cut Messages</comment>
   </data>
   <data name="MainWindow_SaveMessagesAs" xml:space="preserve">
-    <value>_Guardar mensajes como…</value>
+    <value>Guardar _mensajes como…</value>
     <comment>Translates: Sa_ve Messages As…</comment>
   </data>
   <data name="MainWindow_SaveMessagesFromSenderAsName" xml:space="preserve">
@@ -620,7 +620,7 @@
     <comment>Translates: Save All Attachments</comment>
   </data>
   <data name="MainWindow_DeleteAllFromSender" xml:space="preserve">
-    <value>Eliminar todos los _mensajes del remitente</value>
+    <value>_Eliminar todos los mensajes del remitente</value>
     <comment>Translates: _Delete All from Sender</comment>
   </data>
   <data name="MainWindow_DeleteAllFromSenderName" xml:space="preserve">
@@ -644,7 +644,7 @@
     <comment>Translates: Flags</comment>
   </data>
   <data name="MainWindow_ExpandGroup" xml:space="preserve">
-    <value>E_xpandir grupo</value>
+    <value>Expandir _grupo</value>
     <comment>Translates: E_xpand Group</comment>
   </data>
   <data name="MainWindow_ExpandGroupName" xml:space="preserve">
@@ -660,7 +660,7 @@
     <comment>Translates: Collapse Group</comment>
   </data>
   <data name="MainWindow_ExpandAllGroups" xml:space="preserve">
-    <value>_Expandir todos los grupos</value>
+    <value>Ex_pandir todos los grupos</value>
     <comment>Translates: _Expand All Groups</comment>
   </data>
   <data name="MainWindow_ExpandAllGroupsName" xml:space="preserve">
@@ -692,7 +692,7 @@
     <comment>Translates: Save Messages to Recipient As</comment>
   </data>
   <data name="MainWindow_DeleteAllToRecipient" xml:space="preserve">
-    <value>Eliminar todos los mensajes _para el destinatario</value>
+    <value>_Eliminar todos los mensajes para el destinatario</value>
     <comment>Translates: _Delete All to Recipient</comment>
   </data>
   <data name="MainWindow_DeleteAllToRecipientName" xml:space="preserve">
@@ -728,7 +728,7 @@
     <comment>Translates: Save Conversation As</comment>
   </data>
   <data name="MainWindow_DeleteConversation" xml:space="preserve">
-    <value>Eli_minar conversación</value>
+    <value>_Eliminar conversación</value>
     <comment>Translates: _Delete Conversation</comment>
   </data>
   <data name="MainWindow_DeleteConversationName" xml:space="preserve">
@@ -744,7 +744,7 @@
     <comment>Translates: Archive Conversation</comment>
   </data>
   <data name="MainWindow_ExpandConversation" xml:space="preserve">
-    <value>_Expandir conversación</value>
+    <value>E_xpandir conversación</value>
     <comment>Translates: E_xpand Conversation</comment>
   </data>
   <data name="MainWindow_ExpandConversationName" xml:space="preserve">
@@ -760,7 +760,7 @@
     <comment>Translates: Collapse Conversation</comment>
   </data>
   <data name="MainWindow_ExpandAllConversations" xml:space="preserve">
-    <value>E_xpandir todas las conversaciones</value>
+    <value>Ex_pandir todas las conversaciones</value>
     <comment>Translates: _Expand All Conversations</comment>
   </data>
   <data name="MainWindow_ExpandAllConversationsName" xml:space="preserve">
@@ -872,7 +872,7 @@
     <comment>Translates: Move Folder</comment>
   </data>
   <data name="MainWindow_CopyFolder" xml:space="preserve">
-    <value>Copiar carpe_ta…</value>
+    <value>_Copiar carpeta…</value>
     <comment>Translates: _Copy Folder…</comment>
   </data>
   <data name="MainWindow_CopyFolderName" xml:space="preserve">
@@ -968,7 +968,7 @@
     <comment>Translates: Expand Folder</comment>
   </data>
   <data name="MainWindow_CollapseFolder" xml:space="preserve">
-    <value>_Contraer carpeta</value>
+    <value>Con_traer carpeta</value>
     <comment>Translates: Colla_pse Folder</comment>
   </data>
   <data name="MainWindow_CollapseFolderName" xml:space="preserve">
@@ -1132,11 +1132,11 @@
     <comment>Translates: Edit a_s New Message</comment>
   </data>
   <data name="MainWindow_OpenInNewWindow" xml:space="preserve">
-    <value>_Abrir en una ventana nueva</value>
+    <value>Abrir en _una ventana nueva</value>
     <comment>Translates: Open _in New Window</comment>
   </data>
   <data name="MainWindow_OpenInNewTab" xml:space="preserve">
-    <value>Abrir en _una pestaña nueva</value>
+    <value>_Abrir en una pestaña nueva</value>
     <comment>Translates: Open in New Ta_b</comment>
   </data>
   <data name="MainWindow_EmptyTrash" xml:space="preserve">
@@ -1232,11 +1232,11 @@
     <comment>Translates: With _Attachments</comment>
   </data>
   <data name="MainWindow_Replied" xml:space="preserve">
-    <value>_Respondidos</value>
+    <value>Respon_didos</value>
     <comment>Translates: Re_plied</comment>
   </data>
   <data name="MainWindow_Forwarded" xml:space="preserve">
-    <value>Reen_viados</value>
+    <value>_Reenviados</value>
     <comment>Translates: _Forwarded</comment>
   </data>
   <data name="MainWindow_ToMe" xml:space="preserve">
@@ -1348,11 +1348,11 @@
     <comment>Translates: Manage Themes</comment>
   </data>
   <data name="MainWindow_GoToStartupFolder" xml:space="preserve">
-    <value>I_r a la carpeta de inicio</value>
+    <value>_Ir a la carpeta de inicio</value>
     <comment>Translates: Go to Start_up Folder</comment>
   </data>
   <data name="MainWindow_GoToFolder" xml:space="preserve">
-    <value>_Ir a carpeta…</value>
+    <value>I_r a carpeta…</value>
     <comment>Translates: Go to _Folder…</comment>
   </data>
   <data name="MainWindow_SearchFolders" xml:space="preserve">
@@ -1828,7 +1828,7 @@
     <comment>Translates: New appointment</comment>
   </data>
   <data name="MainWindow_Edit" xml:space="preserve">
-    <value>Edi_tar</value>
+    <value>Edita_r</value>
     <comment>Translates: _Edit</comment>
   </data>
   <data name="MainWindow_EditAppointmentName" xml:space="preserve">
@@ -4340,7 +4340,7 @@
     <comment>Translates: Client-side rules: {0} active, {1} disabled — Last run: {2}</comment>
   </data>
   <data name="MainVm_RulesStatusNotRun" xml:space="preserve">
-    <value>Reglas del cliente: activas, {0}; desactivadas, {1}. Última ejecución: aún no se han ejecutado</value>
+    <value>Reglas del cliente: activas, {0}; desactivadas, {1}. Aún no se han ejecutado</value>
     <comment>Translates: Client-side rules: {0} active, {1} disabled — Last run: not yet run</comment>
   </data>
   <data name="MainVm_RulesStatusMatched" xml:space="preserve">
@@ -6096,7 +6096,7 @@
     <comment>Translates: Notification settings</comment>
   </data>
   <data name="Settings_ShowANotificationWhenNewMail" xml:space="preserve">
-    <value>Mostrar una notificación _cuando llegue correo nuevo</value>
+    <value>_Mostrar una notificación cuando llegue correo nuevo</value>
     <comment>Translates: Show a _notification when new mail arrives</comment>
   </data>
   <data name="Settings_ShowANotificationWhenNewMailName" xml:space="preserve">
@@ -6108,11 +6108,11 @@
     <comment>Translates: Windows shows a notification when new mail arrives in an inbox while QuickMail is running.</comment>
   </data>
   <data name="Settings_ShowANotificationWhenAWatched" xml:space="preserve">
-    <value>_Mostrar una notificación cuando una conversación seguida reciba una respuesta</value>
+    <value>_Avisar cuando una conversación seguida reciba una respuesta</value>
     <comment>Translates: Show a notification when a _watched conversation gets a reply</comment>
   </data>
   <data name="Settings_ShowANotificationWhenAWatchedName" xml:space="preserve">
-    <value>Mostrar una notificación cuando una conversación seguida reciba una respuesta</value>
+    <value>Avisar cuando una conversación seguida reciba una respuesta</value>
     <comment>Translates: Show a notification when a watched conversation gets a reply</comment>
   </data>
   <data name="Settings_AppliesToConversationsYouWatchWith" xml:space="preserve">
@@ -6328,7 +6328,7 @@
     <comment>Translates: Instructional hints, such as how to use the search box</comment>
   </data>
   <data name="Settings_AnnounceLoadingAndSyncStatus" xml:space="preserve">
-    <value>Anunciar el estado de carga y sincroni_zación</value>
+    <value>Anunciar el estado _de carga y sincronización</value>
     <comment>Translates: Announce l_oading and sync status</comment>
   </data>
   <data name="Settings_BackgroundLoadingAndSyncProgressHelp" xml:space="preserve">
@@ -6336,7 +6336,7 @@
     <comment>Translates: Background loading and sync progress</comment>
   </data>
   <data name="Settings_AnnounceActionResults" xml:space="preserve">
-    <value>Anunciar los resultados _de las acciones</value>
+    <value>_Anunciar los resultados de las acciones</value>
     <comment>Translates: Announce action _results</comment>
   </data>
   <data name="Settings_OutcomesSuchAsSearchResultCountsHelp" xml:space="preserve">
@@ -6352,11 +6352,11 @@
     <comment>Translates: Turn off to stop delete, archive and move announcements from interrupting the next message.</comment>
   </data>
   <data name="Settings_AnnounceSpellingErrorsWhenTyping" xml:space="preserve">
-    <value>Anunciar los errores _ortográficos al escribir</value>
+    <value>Anunciar los _errores ortográficos al escribir</value>
     <comment>Translates: Announce spelling errors _when typing</comment>
   </data>
   <data name="Settings_AnnounceSpellingErrorsWhileNavigating" xml:space="preserve">
-    <value>Anunciar los errores ortográ_ficos al navegar</value>
+    <value>Anunciar los errores or_tográficos al navegar</value>
     <comment>Translates: Announce spelling errors while na_vigating</comment>
   </data>
   <data name="Settings_WhenTheCaretMovesIntoAHelp" xml:space="preserve">
@@ -6364,7 +6364,7 @@
     <comment>Translates: When the caret moves into a misspelled word. Ctrl+F7 and Ctrl+Shift+F7 always announce spelling regardless of this setting</comment>
   </data>
   <data name="Settings_AnnounceSpellingSuggestions" xml:space="preserve">
-    <value>_Anunciar las sugerencias ortográficas</value>
+    <value>Anunciar las sugerencias _ortográficas</value>
     <comment>Translates: Announce spelling su_ggestions</comment>
   </data>
   <data name="Settings_SuggestionsAreReadWhenAMisspellingHelp" xml:space="preserve">
@@ -6416,7 +6416,7 @@
     <comment>Translates: Which fields message list rows speak, and in what order, is set in View → Message List Fields.</comment>
   </data>
   <data name="Settings_ShowFieldLabelsInTheContact" xml:space="preserve">
-    <value>_Mostrar etiquetas de campo en la lista de contactos</value>
+    <value>Mostrar etiquetas de _campo en la lista de contactos</value>
     <comment>Translates: Show field _labels in the contact list</comment>
   </data>
   <data name="Settings_ShowFieldLabelsInTheContactName" xml:space="preserve">
@@ -6424,7 +6424,7 @@
     <comment>Translates: Show field labels in the contact list</comment>
   </data>
   <data name="Settings_ShowFieldLabelsInTheCalendar" xml:space="preserve">
-    <value>Mostrar etiquetas de _campo en la lista de eventos del calendario</value>
+    <value>_Mostrar etiquetas de campo en la lista de eventos del calendario</value>
     <comment>Translates: Show field labels in the calendar _event list</comment>
   </data>
   <data name="Settings_ShowFieldLabelsInTheCalendarName" xml:space="preserve">
@@ -6432,7 +6432,7 @@
     <comment>Translates: Show field labels in the calendar event list</comment>
   </data>
   <data name="Settings_ShowFieldLabelsInTheRules" xml:space="preserve">
-    <value>Mostrar _etiquetas de campo en la lista de reglas</value>
+    <value>Mostrar eti_quetas de campo en la lista de reglas</value>
     <comment>Translates: Show field labels in the r_ules list</comment>
   </data>
   <data name="Settings_ShowFieldLabelsInTheRulesName" xml:space="preserve">
@@ -6524,7 +6524,7 @@
     <comment>Translates: Account sign-in settings</comment>
   </data>
   <data name="Settings_SignInWithGoogleForGmail" xml:space="preserve">
-    <value>_Iniciar sesión con Google en las cuentas de Gmail</value>
+    <value>Iniciar _sesión con Google en las cuentas de Gmail</value>
     <comment>Translates: Sign in with _Google for Gmail accounts</comment>
   </data>
   <data name="Settings_SignInWithGoogleForGmailName" xml:space="preserve">
@@ -6556,7 +6556,7 @@
     <comment>Translates: Adds POP3/SMTP to the Connection method list under Advanced settings in Add Account, for mail services that offer no IMAP. Takes effect the next time QuickMail starts. POP3 downloads each message to this computer and keeps it there — QuickMail's own Inbox, Sent, Drafts and Trash — so the local copy is the only copy once a message leaves the server. Accounts already using POP3 keep working whether this is on or off.</comment>
   </data>
   <data name="Settings_MovingSettingsBetweenComputers" xml:space="preserve">
-    <value>_Pasar la configuración de un equipo a otro</value>
+    <value>Pasar la configuración de un _equipo a otro</value>
     <comment>Translates: Moving Settings _Between Computers</comment>
   </data>
   <data name="Settings_MovingSettingsBetweenComputersName" xml:space="preserve">
@@ -6564,7 +6564,7 @@
     <comment>Translates: Moving settings between computers</comment>
   </data>
   <data name="Settings_AllowExportingAndImportingSettings" xml:space="preserve">
-    <value>Permitir _exportar e importar la configuración</value>
+    <value>Permitir exportar e _importar la configuración</value>
     <comment>Translates: Allow e_xporting and importing settings</comment>
   </data>
   <data name="Settings_AllowExportingAndImportingSettingsName" xml:space="preserve">
@@ -6584,7 +6584,7 @@
     <comment>Translates: QuickMail logging settings</comment>
   </data>
   <data name="Settings_EnableLogging" xml:space="preserve">
-    <value>Activar regi_stro</value>
+    <value>_Activar registro</value>
     <comment>Translates: Enable _logging</comment>
   </data>
   <data name="Settings_EnableLoggingName" xml:space="preserve">
@@ -6632,7 +6632,7 @@
     <comment>Translates: Log format settings</comment>
   </data>
   <data name="Settings_ActionFirstRecommended" xml:space="preserve">
-    <value>_Acción primero (recomendado)</value>
+    <value>Acción _primero (recomendado)</value>
     <comment>Translates: _Action first (recommended)</comment>
   </data>
   <data name="Settings_ActionFirstName" xml:space="preserve">
@@ -6964,7 +6964,7 @@
     <comment>Translates: Volume</comment>
   </data>
   <data name="Settings_SoundScheme" xml:space="preserve">
-    <value>Combinación _de sonidos:</value>
+    <value>Com_binación de sonidos:</value>
     <comment>Translates: S_ound scheme:</comment>
   </data>
   <data name="Settings_SoundSchemeName" xml:space="preserve">
@@ -6996,7 +6996,7 @@
     <comment>Translates: Rename scheme</comment>
   </data>
   <data name="Settings_DeleteScheme" xml:space="preserve">
-    <value>Eliminar com_binación…</value>
+    <value>_Eliminar combinación…</value>
     <comment>Translates: Dele_te scheme…</comment>
   </data>
   <data name="Settings_DeleteSchemeName" xml:space="preserve">
@@ -7044,7 +7044,7 @@
     <comment>Translates: Check for updates to sound schemes from the gallery</comment>
   </data>
   <data name="Settings_SoundEvents" xml:space="preserve">
-    <value>_Eventos de sonido:</value>
+    <value>Eventos _de sonido:</value>
     <comment>Translates: Sound _events:</comment>
   </data>
   <data name="Settings_SoundEventsName" xml:space="preserve">
@@ -7088,7 +7088,7 @@
     <comment>Translates: Windows High Contrast is active; theme colors are supplied by Windows. Your theme choice below is saved and returns when High Contrast is turned off.</comment>
   </data>
   <data name="Settings_Theme" xml:space="preserve">
-    <value>_Tema</value>
+    <value>Te_ma</value>
     <comment>Translates: _Theme</comment>
   </data>
   <data name="Settings_ThemeSettingsName" xml:space="preserve">
@@ -7096,7 +7096,7 @@
     <comment>Translates: Theme settings</comment>
   </data>
   <data name="Settings_Theme2" xml:space="preserve">
-    <value>T_ema:</value>
+    <value>_Tema:</value>
     <comment>Translates: The_me:</comment>
   </data>
   <data name="Settings_SystemFollowsTheWindowsLightOr" xml:space="preserve">
@@ -7104,7 +7104,7 @@
     <comment>Translates: System follows the Windows light or dark setting. Themes can be managed, shared, and imported from the Theme Manager (Command Palette: Manage Themes).</comment>
   </data>
   <data name="Settings_Text" xml:space="preserve">
-    <value>Te_xto</value>
+    <value>Text_o</value>
     <comment>Translates: Te_xt</comment>
   </data>
   <data name="Settings_TextSettingsName" xml:space="preserve">
@@ -7116,7 +7116,7 @@
     <comment>Translates: _Font:</comment>
   </data>
   <data name="Settings_TextSize" xml:space="preserve">
-    <value>Ta_maño del texto:</value>
+    <value>Tamaño del te_xto:</value>
     <comment>Translates: Text si_ze:</comment>
   </data>
   <data name="Settings_MessageListDensity" xml:space="preserve">
@@ -7532,7 +7532,7 @@
     <comment>Translates: Fro_m:</comment>
   </data>
   <data name="Compose_SubjectLabel" xml:space="preserve">
-    <value>Asun_to:</value>
+    <value>Asu_nto:</value>
     <comment>Translates: S_ubject:</comment>
   </data>
   <data name="Compose_CancelButton" xml:space="preserve">
@@ -10708,11 +10708,11 @@
     <comment>Translates: From any of these addresses</comment>
   </data>
   <data name="ServerRule_SentTo" xml:space="preserve">
-    <value>Enviado a cualquiera de estas direcciones, en Para o CC (separadas por comas)</value>
+    <value>Enviado a alguna de estas direcciones, en Para o CC (separadas por comas)</value>
     <comment>Translates: Sent to any of these addresses, in To or Cc (comma-separated)</comment>
   </data>
   <data name="ServerRule_SentToName" xml:space="preserve">
-    <value>Enviado a cualquiera de estas direcciones</value>
+    <value>Enviado a alguna de estas direcciones</value>
     <comment>Translates: Sent to any of these addresses</comment>
   </data>
   <data name="ServerRule_SubjectContains" xml:space="preserve">
@@ -12000,7 +12000,7 @@
     <comment>Translates: New account</comment>
   </data>
   <data name="AccountManager_Delete" xml:space="preserve">
-    <value>Eli_minar</value>
+    <value>_Eliminar</value>
     <comment>Translates: _Delete</comment>
   </data>
   <data name="AccountManager_DeleteName" xml:space="preserve">
@@ -12008,15 +12008,15 @@
     <comment>Translates: Delete account</comment>
   </data>
   <data name="AccountManager_SetDefault" xml:space="preserve">
-    <value>Establecer como _predeterminada</value>
+    <value>_Hacer predeterminada</value>
     <comment>Translates: Set De_fault</comment>
   </data>
   <data name="AccountManager_SetDefaultName" xml:space="preserve">
-    <value>Establecer como predeterminada</value>
+    <value>Hacer predeterminada</value>
     <comment>Translates: Set as default</comment>
   </data>
   <data name="AccountManager_AddShared" xml:space="preserve">
-    <value>Agregar _buzón compartido…</value>
+    <value>_Buzón compartido…</value>
     <comment>Translates: Add shared mail_box…</comment>
   </data>
   <data name="AccountManager_AddSharedName" xml:space="preserve">
@@ -12064,7 +12064,7 @@
     <comment>Translates: Account na_me:</comment>
   </data>
   <data name="AccountManager_DisplayNameLabel" xml:space="preserve">
-    <value>Nombre para mostrar del _remitente:</value>
+    <value>Nombre para _mostrar del remitente:</value>
     <comment>Translates: Sender displa_y name:</comment>
   </data>
   <data name="AccountManager_SharedLabel" xml:space="preserve">
@@ -12280,7 +12280,7 @@
     <comment>Translates: {0} set as default.</comment>
   </data>
   <data name="SharedMailbox_Title" xml:space="preserve">
-    <value>Agregar buzón compartido</value>
+    <value>Buzón compartido</value>
     <comment>Translates: Add shared mailbox</comment>
   </data>
   <data name="SharedMailbox_AddressLabel" xml:space="preserve">
@@ -12640,11 +12640,11 @@
     <comment>Translates: Move down</comment>
   </data>
   <data name="FlagManager_SetDefault" xml:space="preserve">
-    <value>Establecer como predeterminada de K</value>
+    <value>Predeterminada para K</value>
     <comment>Translates: Set K Default</comment>
   </data>
   <data name="FlagManager_SetDefaultName" xml:space="preserve">
-    <value>Establecer como predeterminada de K</value>
+    <value>Establecer como predeterminada para K</value>
     <comment>Translates: Set K default</comment>
   </data>
   <data name="FlagManager_Close" xml:space="preserve">
@@ -14356,7 +14356,7 @@
     <comment>Translates: Accounts to sign in</comment>
   </data>
   <data name="SettingsImported_Password" xml:space="preserve">
-    <value>_Contraseña:</value>
+    <value>Con_traseña:</value>
     <comment>Translates: _Password:</comment>
   </data>
   <data name="SettingsImported_PasswordName" xml:space="preserve">
@@ -14368,7 +14368,7 @@
     <comment>Translates: Sign _In</comment>
   </data>
   <data name="SettingsImported_CopyReport" xml:space="preserve">
-    <value>Co_piar informe</value>
+    <value>_Copiar informe</value>
     <comment>Translates: _Copy Report</comment>
   </data>
   <data name="SettingsImported_Close" xml:space="preserve">
@@ -14548,7 +14548,7 @@
     <comment>Translates: Rename</comment>
   </data>
   <data name="ThemeManager_Delete" xml:space="preserve">
-    <value>_Eliminar</value>
+    <value>Eli_minar</value>
     <comment>Translates: _Delete</comment>
   </data>
   <data name="ThemeManager_DeleteName" xml:space="preserve">
@@ -14556,7 +14556,7 @@
     <comment>Translates: Delete</comment>
   </data>
   <data name="ThemeManager_Export" xml:space="preserve">
-    <value>E_xportar…</value>
+    <value>_Exportar…</value>
     <comment>Translates: _Export…</comment>
   </data>
   <data name="ThemeManager_ExportName" xml:space="preserve">
@@ -15196,7 +15196,7 @@
     <comment>Translates: Activate this view and close the dialog</comment>
   </data>
   <data name="ViewManager_Edit" xml:space="preserve">
-    <value>Edi_tar</value>
+    <value>Edita_r</value>
     <comment>Translates: _Edit</comment>
   </data>
   <data name="ViewManager_EditTip" xml:space="preserve">
@@ -15660,7 +15660,7 @@
     <comment>Translates: Close Gallery</comment>
   </data>
   <data name="SoundGalleryVm_Add" xml:space="preserve">
-    <value>A_gregar</value>
+    <value>Ag_regar</value>
     <comment>Translates: _Add</comment>
   </data>
   <data name="SoundGalleryVm_AddName" xml:space="preserve">

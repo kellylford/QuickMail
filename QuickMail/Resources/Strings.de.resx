@@ -548,7 +548,7 @@
     <comment>Translates: Sender group actions</comment>
   </data>
   <data name="MainWindow_Reply" xml:space="preserve">
-    <value>An_tworten</value>
+    <value>Antw_orten</value>
     <comment>Translates: _Reply</comment>
   </data>
   <data name="MainWindow_ReplyName" xml:space="preserve">
@@ -556,7 +556,7 @@
     <comment>Translates: Reply</comment>
   </data>
   <data name="MainWindow_ReplyAll" xml:space="preserve">
-    <value>Allen antw_orten</value>
+    <value>Allen an_tworten</value>
     <comment>Translates: Reply _All</comment>
   </data>
   <data name="MainWindow_ReplyAllName" xml:space="preserve">
@@ -572,7 +572,7 @@
     <comment>Translates: Forward</comment>
   </data>
   <data name="MainWindow_MoveToFolder" xml:space="preserve">
-    <value>In Ordner _verschieben…</value>
+    <value>In Ordner vers_chieben…</value>
     <comment>Translates: _Move to Folder…</comment>
   </data>
   <data name="MainWindow_MoveSenderGroupToFolderName" xml:space="preserve">
@@ -588,7 +588,7 @@
     <comment>Translates: Copy Sender Group to Folder</comment>
   </data>
   <data name="MainWindow_CopyMessages" xml:space="preserve">
-    <value>Na_chrichten kopieren</value>
+    <value>Nac_hrichten kopieren</value>
     <comment>Translates: Cop_y Messages</comment>
   </data>
   <data name="MainWindow_CopyMessagesName" xml:space="preserve">
@@ -736,7 +736,7 @@
     <comment>Translates: Delete Conversation</comment>
   </data>
   <data name="MainWindow_ArchiveConversation" xml:space="preserve">
-    <value>Unterhaltun_g archivieren</value>
+    <value>_Unterhaltung archivieren</value>
     <comment>Translates: Arc_hive Conversation</comment>
   </data>
   <data name="MainWindow_ArchiveConversationName" xml:space="preserve">
@@ -744,7 +744,7 @@
     <comment>Translates: Archive Conversation</comment>
   </data>
   <data name="MainWindow_ExpandConversation" xml:space="preserve">
-    <value>_Unterhaltung erweitern</value>
+    <value>Unterhaltung _erweitern</value>
     <comment>Translates: E_xpand Conversation</comment>
   </data>
   <data name="MainWindow_ExpandConversationName" xml:space="preserve">
@@ -752,7 +752,7 @@
     <comment>Translates: Expand Conversation</comment>
   </data>
   <data name="MainWindow_CollapseConversation" xml:space="preserve">
-    <value>Unterhaltung _reduzieren</value>
+    <value>Unterhaltung redu_zieren</value>
     <comment>Translates: Colla_pse Conversation</comment>
   </data>
   <data name="MainWindow_CollapseConversationName" xml:space="preserve">
@@ -760,7 +760,7 @@
     <comment>Translates: Collapse Conversation</comment>
   </data>
   <data name="MainWindow_ExpandAllConversations" xml:space="preserve">
-    <value>Alle Unterhaltungen _erweitern</value>
+    <value>_Alle Unterhaltungen erweitern</value>
     <comment>Translates: _Expand All Conversations</comment>
   </data>
   <data name="MainWindow_ExpandAllConversationsName" xml:space="preserve">
@@ -768,7 +768,7 @@
     <comment>Translates: Expand All Conversations</comment>
   </data>
   <data name="MainWindow_CollapseAllConversations" xml:space="preserve">
-    <value>_Alle Unterhaltungen reduzieren</value>
+    <value>Alle Unterhaltungen _reduzieren</value>
     <comment>Translates: Collapse A_ll Conversations</comment>
   </data>
   <data name="MainWindow_CollapseAllConversationsName" xml:space="preserve">
@@ -812,7 +812,7 @@
     <comment>Translates: Delete</comment>
   </data>
   <data name="MainWindow_MoveToArchive" xml:space="preserve">
-    <value>Ins Arc_hiv verschieben</value>
+    <value>Ins Archiv _verschieben</value>
     <comment>Translates: Move to Arc_hive</comment>
   </data>
   <data name="MainWindow_MoveToArchiveName" xml:space="preserve">
@@ -856,7 +856,7 @@
     <comment>Translates: Folder actions</comment>
   </data>
   <data name="MainWindow_NewFolder" xml:space="preserve">
-    <value>_Neuer Ordner…</value>
+    <value>Neuer Or_dner…</value>
     <comment>Translates: _New Folder…</comment>
   </data>
   <data name="MainWindow_NewFolderName" xml:space="preserve">
@@ -864,7 +864,7 @@
     <comment>Translates: New Folder</comment>
   </data>
   <data name="MainWindow_MoveFolder" xml:space="preserve">
-    <value>Ordner vers_chieben…</value>
+    <value>Ordner _verschieben…</value>
     <comment>Translates: _Move Folder…</comment>
   </data>
   <data name="MainWindow_MoveFolderName" xml:space="preserve">
@@ -896,7 +896,7 @@
     <comment>Translates: Paste Messages</comment>
   </data>
   <data name="MainWindow_SetAsArchiveFolder" xml:space="preserve">
-    <value>Als Archivordner festle_gen</value>
+    <value>_Als Archivordner festlegen</value>
     <comment>Translates: Set as _Archive Folder</comment>
   </data>
   <data name="MainWindow_SetAsArchiveFolderName" xml:space="preserve">
@@ -904,7 +904,7 @@
     <comment>Translates: Set as Archive Folder</comment>
   </data>
   <data name="MainWindow_UseAutomaticArchiveFolder" xml:space="preserve">
-    <value>Automatischen Archivordner _verwenden</value>
+    <value>Automatisc_hen Archivordner verwenden</value>
     <comment>Translates: Use A_utomatic Archive Folder</comment>
   </data>
   <data name="MainWindow_UseAutomaticArchiveFolderName" xml:space="preserve">
@@ -912,7 +912,7 @@
     <comment>Translates: Use Automatic Archive Folder</comment>
   </data>
   <data name="MainWindow_SetAsStartupFolder" xml:space="preserve">
-    <value>_Als Startordner festlegen</value>
+    <value>Als Startordner festle_gen</value>
     <comment>Translates: Set as _Startup Folder</comment>
   </data>
   <data name="MainWindow_SetAsStartupFolderName" xml:space="preserve">
@@ -936,7 +936,7 @@
     <comment>Translates: Favorite Folder</comment>
   </data>
   <data name="MainWindow_HideFolder" xml:space="preserve">
-    <value>Ordner aus_blenden</value>
+    <value>_Ordner ausblenden</value>
     <comment>Translates: _Hide Folder</comment>
   </data>
   <data name="MainWindow_HideFolderName" xml:space="preserve">
@@ -944,7 +944,7 @@
     <comment>Translates: Hide Folder</comment>
   </data>
   <data name="MainWindow_ShowAllHiddenFolders" xml:space="preserve">
-    <value>Alle ausgeblende_ten Ordner einblenden</value>
+    <value>Alle ausge_blendeten Ordner einblenden</value>
     <comment>Translates: Show All H_idden Folders</comment>
   </data>
   <data name="MainWindow_ShowAllHiddenFoldersName" xml:space="preserve">
@@ -960,7 +960,7 @@
     <comment>Translates: Delete Folder</comment>
   </data>
   <data name="MainWindow_ExpandFolder" xml:space="preserve">
-    <value>_Ordner erweitern</value>
+    <value>Ordner er_weitern</value>
     <comment>Translates: E_xpand Folder</comment>
   </data>
   <data name="MainWindow_ExpandFolderName" xml:space="preserve">
@@ -976,7 +976,7 @@
     <comment>Translates: Collapse Folder</comment>
   </data>
   <data name="MainWindow_ExpandAllFolders" xml:space="preserve">
-    <value>Alle Ordner er_weitern</value>
+    <value>Alle Ordner erwei_tern</value>
     <comment>Translates: _Expand All Folders</comment>
   </data>
   <data name="MainWindow_ExpandAllFoldersName" xml:space="preserve">
@@ -992,7 +992,7 @@
     <comment>Translates: Collapse All Folders</comment>
   </data>
   <data name="MainWindow_Reorder" xml:space="preserve">
-    <value>Neu anor_dnen</value>
+    <value>_Neu anordnen</value>
     <comment>Translates: Re_order</comment>
   </data>
   <data name="MainWindow_ReorderName" xml:space="preserve">
@@ -1000,7 +1000,7 @@
     <comment>Translates: Reorder</comment>
   </data>
   <data name="MainWindow_MoveUp" xml:space="preserve">
-    <value>_Nach oben</value>
+    <value>Nach _oben</value>
     <comment>Translates: Move _Up</comment>
   </data>
   <data name="MainWindow_MoveUpName" xml:space="preserve">
@@ -1008,7 +1008,7 @@
     <comment>Translates: Move Up</comment>
   </data>
   <data name="MainWindow_MoveDown" xml:space="preserve">
-    <value>Nach _unten</value>
+    <value>_Nach unten</value>
     <comment>Translates: Move Do_wn</comment>
   </data>
   <data name="MainWindow_MoveDownName" xml:space="preserve">
@@ -1232,7 +1232,7 @@
     <comment>Translates: With _Attachments</comment>
   </data>
   <data name="MainWindow_Replied" xml:space="preserve">
-    <value>Bea_ntwortet</value>
+    <value>_Beantwortet</value>
     <comment>Translates: Re_plied</comment>
   </data>
   <data name="MainWindow_Forwarded" xml:space="preserve">
@@ -1240,11 +1240,11 @@
     <comment>Translates: _Forwarded</comment>
   </data>
   <data name="MainWindow_ToMe" xml:space="preserve">
-    <value>An mic_h</value>
+    <value>An mi_ch</value>
     <comment>Translates: To _Me</comment>
   </data>
   <data name="MainWindow_Watched" xml:space="preserve">
-    <value>_Beobachtet</value>
+    <value>Beobac_htet</value>
     <comment>Translates: _Watched</comment>
   </data>
   <data name="MainWindow_Flagged" xml:space="preserve">
@@ -1288,7 +1288,7 @@
     <comment>Translates: Fe_west Messages</comment>
   </data>
   <data name="MainWindow_Views" xml:space="preserve">
-    <value>Ansi_chten</value>
+    <value>Ansic_hten</value>
     <comment>Translates: _Views</comment>
   </data>
   <data name="MainWindow_SaveView" xml:space="preserve">
@@ -1672,11 +1672,11 @@
     <comment>Translates: _Save…</comment>
   </data>
   <data name="MainWindow_SaveAll" xml:space="preserve">
-    <value>Alle speic_hern…</value>
+    <value>Alle spei_chern…</value>
     <comment>Translates: Save _All…</comment>
   </data>
   <data name="MainWindow_Open" xml:space="preserve">
-    <value>Öff_nen</value>
+    <value>Ö_ffnen</value>
     <comment>Translates: _Open</comment>
   </data>
   <data name="MainWindow_Copy" xml:space="preserve">
@@ -4340,7 +4340,7 @@
     <comment>Translates: Client-side rules: {0} active, {1} disabled — Last run: {2}</comment>
   </data>
   <data name="MainVm_RulesStatusNotRun" xml:space="preserve">
-    <value>Clientregeln: {0} aktiv, {1} deaktiviert. Letzte Ausführung: noch nicht ausgeführt</value>
+    <value>Clientregeln: {0} aktiv, {1} deaktiviert. Noch nicht ausgeführt</value>
     <comment>Translates: Client-side rules: {0} active, {1} disabled — Last run: not yet run</comment>
   </data>
   <data name="MainVm_RulesStatusMatched" xml:space="preserve">
@@ -6028,7 +6028,7 @@
     <comment>Translates: Recommended: emptying trash cannot be undone. With more than one account, QuickMail still asks if no folder is open, or if the folder tree and the folder you have open are for different accounts.</comment>
   </data>
   <data name="Settings_RecentFoldersOnMoveAndCopy" xml:space="preserve">
-    <value>Zuletzt verwendete Ordner in den Menüs Verschieben und Kopieren:</value>
+    <value>Zuletzt verwendete Ordner beim Verschieben und Kopieren:</value>
     <comment>Translates: Recent folders on Move and Copy menus:</comment>
   </data>
   <data name="Settings_5Folders" xml:space="preserve">
@@ -6108,11 +6108,11 @@
     <comment>Translates: Windows shows a notification when new mail arrives in an inbox while QuickMail is running.</comment>
   </data>
   <data name="Settings_ShowANotificationWhenAWatched" xml:space="preserve">
-    <value>Benachrichtigung bei Antwort in einer beobachteten _Unterhaltung anzeigen</value>
+    <value>Bei Antwort in einer beobachteten _Unterhaltung benachrichtigen</value>
     <comment>Translates: Show a notification when a _watched conversation gets a reply</comment>
   </data>
   <data name="Settings_ShowANotificationWhenAWatchedName" xml:space="preserve">
-    <value>Benachrichtigung bei Antwort in einer beobachteten Unterhaltung anzeigen</value>
+    <value>Bei Antwort in einer beobachteten Unterhaltung benachrichtigen</value>
     <comment>Translates: Show a notification when a watched conversation gets a reply</comment>
   </data>
   <data name="Settings_AppliesToConversationsYouWatchWith" xml:space="preserve">
@@ -6308,7 +6308,7 @@
     <comment>Translates: Screen reader announcement settings</comment>
   </data>
   <data name="Settings_EnableCustomAnnouncements" xml:space="preserve">
-    <value>_Eigene Ansagen einschalten</value>
+    <value>Eigene _Ansagen einschalten</value>
     <comment>Translates: Enable custom _announcements</comment>
   </data>
   <data name="Settings_AllOfQuickMailSOwnScreenHelp" xml:space="preserve">
@@ -6336,7 +6336,7 @@
     <comment>Translates: Background loading and sync progress</comment>
   </data>
   <data name="Settings_AnnounceActionResults" xml:space="preserve">
-    <value>Ergebnisse von _Aktionen ansagen</value>
+    <value>_Ergebnisse von Aktionen ansagen</value>
     <comment>Translates: Announce action _results</comment>
   </data>
   <data name="Settings_OutcomesSuchAsSearchResultCountsHelp" xml:space="preserve">
@@ -6376,7 +6376,7 @@
     <comment>Translates: Spelling Suggestions Verbosity</comment>
   </data>
   <data name="Settings_NumbersWithSuggestions" xml:space="preserve">
-    <value>Nummern mit den _Vorschlägen</value>
+    <value>_Nummern mit den Vorschlägen</value>
     <comment>Translates: _Numbers with suggestions</comment>
   </data>
   <data name="Settings_NumbersWithSuggestionsName" xml:space="preserve">
@@ -6388,7 +6388,7 @@
     <comment>Translates: Each suggestion is preceded by its number, for example: 1: the, 2: then, 3: them</comment>
   </data>
   <data name="Settings_JustSuggestions" xml:space="preserve">
-    <value>_Nur Vorschläge</value>
+    <value>Nur _Vorschläge</value>
     <comment>Translates: _Just suggestions</comment>
   </data>
   <data name="Settings_JustSuggestionsName" xml:space="preserve">
@@ -6400,7 +6400,7 @@
     <comment>Translates: Suggestions are read without numbers, for example: the, then, them</comment>
   </data>
   <data name="Settings_AnnounceFormattingWhileNavigatingInHTML" xml:space="preserve">
-    <value>Formatierung beim Navigieren _im HTML-Editor ansagen</value>
+    <value>_Formatierung beim Navigieren im HTML-Editor ansagen</value>
     <comment>Translates: Announce _formatting while navigating in HTML compose</comment>
   </data>
   <data name="Settings_AnnounceFormattingWhileNavigatingName" xml:space="preserve">
@@ -6416,7 +6416,7 @@
     <comment>Translates: Which fields message list rows speak, and in what order, is set in View → Message List Fields.</comment>
   </data>
   <data name="Settings_ShowFieldLabelsInTheContact" xml:space="preserve">
-    <value>Feldnamen in der _Kontaktliste anzeigen</value>
+    <value>Feldnamen in _der Kontaktliste anzeigen</value>
     <comment>Translates: Show field _labels in the contact list</comment>
   </data>
   <data name="Settings_ShowFieldLabelsInTheContactName" xml:space="preserve">
@@ -6424,7 +6424,7 @@
     <comment>Translates: Show field labels in the contact list</comment>
   </data>
   <data name="Settings_ShowFieldLabelsInTheCalendar" xml:space="preserve">
-    <value>Feldnamen in _der Terminliste des Kalenders anzeigen</value>
+    <value>Feldnamen in der Terminliste des _Kalenders anzeigen</value>
     <comment>Translates: Show field labels in the calendar _event list</comment>
   </data>
   <data name="Settings_ShowFieldLabelsInTheCalendarName" xml:space="preserve">
@@ -6432,7 +6432,7 @@
     <comment>Translates: Show field labels in the calendar event list</comment>
   </data>
   <data name="Settings_ShowFieldLabelsInTheRules" xml:space="preserve">
-    <value>_Feldnamen in der Regelliste anzeigen</value>
+    <value>Feldnamen _in der Regelliste anzeigen</value>
     <comment>Translates: Show field labels in the r_ules list</comment>
   </data>
   <data name="Settings_ShowFieldLabelsInTheRulesName" xml:space="preserve">
@@ -7508,7 +7508,7 @@
     <comment>Translates: _File</comment>
   </data>
   <data name="Compose_EditMenu" xml:space="preserve">
-    <value>Bearbeite_n</value>
+    <value>_Bearbeiten</value>
     <comment>Translates: _Edit</comment>
   </data>
   <data name="Compose_ViewMenu" xml:space="preserve">
@@ -7532,7 +7532,7 @@
     <comment>Translates: Fro_m:</comment>
   </data>
   <data name="Compose_SubjectLabel" xml:space="preserve">
-    <value>_Betreff:</value>
+    <value>Be_treff:</value>
     <comment>Translates: S_ubject:</comment>
   </data>
   <data name="Compose_CancelButton" xml:space="preserve">
@@ -7660,7 +7660,7 @@
     <comment>Translates: _Paragraph Style</comment>
   </data>
   <data name="Compose_BulletListMenu" xml:space="preserve">
-    <value>Auf_zählung</value>
+    <value>Aufzählun_g</value>
     <comment>Translates: Bu_llet List</comment>
   </data>
   <data name="Compose_NumberedListMenu" xml:space="preserve">
@@ -7672,11 +7672,11 @@
     <comment>Translates: _Clear Formatting</comment>
   </data>
   <data name="Compose_AnnounceFormattingMenu" xml:space="preserve">
-    <value>Formatierun_g ansagen</value>
+    <value>For_matierung ansagen</value>
     <comment>Translates: _Announce Formatting</comment>
   </data>
   <data name="Compose_ShowFormattingMenu" xml:space="preserve">
-    <value>Forma_tierung anzeigen…</value>
+    <value>Formatierung an_zeigen…</value>
     <comment>Translates: Sho_w Formatting…</comment>
   </data>
   <data name="Compose_NormalTextMenu" xml:space="preserve">
@@ -7960,7 +7960,7 @@
     <comment>Translates: Attachments</comment>
   </data>
   <data name="Compose_OpenAttachmentMenu" xml:space="preserve">
-    <value>Öff_nen</value>
+    <value>Ö_ffnen</value>
     <comment>Translates: _Open</comment>
   </data>
   <data name="Compose_RemoveAttachmentMenu" xml:space="preserve">
@@ -8808,7 +8808,7 @@
     <comment>Translates: Close Window</comment>
   </data>
   <data name="MessageWindow_Reply" xml:space="preserve">
-    <value>An_tworten</value>
+    <value>_Antworten</value>
     <comment>Translates: _Reply</comment>
   </data>
   <data name="MessageWindow_ReplyName" xml:space="preserve">
@@ -8816,7 +8816,7 @@
     <comment>Translates: Reply</comment>
   </data>
   <data name="MessageWindow_ReplyAll" xml:space="preserve">
-    <value>_Allen antworten</value>
+    <value>Allen an_tworten</value>
     <comment>Translates: Reply _All</comment>
   </data>
   <data name="MessageWindow_ReplyAllName" xml:space="preserve">
@@ -11736,7 +11736,7 @@
     <comment>Translates: Body</comment>
   </data>
   <data name="AdvancedSearch_AttachmentName" xml:space="preserve">
-    <value>Anla_genname:</value>
+    <value>A_nlagenname:</value>
     <comment>Translates: Attachment _name:</comment>
   </data>
   <data name="AdvancedSearch_AttachmentNameName" xml:space="preserve">
@@ -11764,7 +11764,7 @@
     <comment>Translates: Flag</comment>
   </data>
   <data name="AdvancedSearch_ReceivedFrom" xml:space="preserve">
-    <value>Empfa_ngen ab:</value>
+    <value>Empfan_gen ab:</value>
     <comment>Translates: Recei_ved from:</comment>
   </data>
   <data name="AdvancedSearch_ReceivedFromName" xml:space="preserve">
@@ -12016,7 +12016,7 @@
     <comment>Translates: Set as default</comment>
   </data>
   <data name="AccountManager_AddShared" xml:space="preserve">
-    <value>_Freigegebenes Postfach hinzufügen…</value>
+    <value>_Freigegebenes Postfach…</value>
     <comment>Translates: Add shared mail_box…</comment>
   </data>
   <data name="AccountManager_AddSharedName" xml:space="preserve">
@@ -12280,7 +12280,7 @@
     <comment>Translates: {0} set as default.</comment>
   </data>
   <data name="SharedMailbox_Title" xml:space="preserve">
-    <value>Freigegebenes Postfach hinzufügen</value>
+    <value>Freigegebenes Postfach</value>
     <comment>Translates: Add shared mailbox</comment>
   </data>
   <data name="SharedMailbox_AddressLabel" xml:space="preserve">
@@ -12640,7 +12640,7 @@
     <comment>Translates: Move down</comment>
   </data>
   <data name="FlagManager_SetDefault" xml:space="preserve">
-    <value>Als Standard für K festlegen</value>
+    <value>Standard für K</value>
     <comment>Translates: Set K Default</comment>
   </data>
   <data name="FlagManager_SetDefaultName" xml:space="preserve">
@@ -13444,7 +13444,7 @@
     <comment>Translates: Message List Fields</comment>
   </data>
   <data name="RowFields_MoveUp" xml:space="preserve">
-    <value>_Nach oben</value>
+    <value>Nach _oben</value>
     <comment>Translates: Move _Up</comment>
   </data>
   <data name="RowFields_MoveUpName" xml:space="preserve">
@@ -13452,7 +13452,7 @@
     <comment>Translates: Move up</comment>
   </data>
   <data name="RowFields_MoveDown" xml:space="preserve">
-    <value>Nach _unten</value>
+    <value>_Nach unten</value>
     <comment>Translates: Move _Down</comment>
   </data>
   <data name="RowFields_MoveDownName" xml:space="preserve">
@@ -13560,7 +13560,7 @@
     <comment>Translates: Applies to all row types. States and counts are never labelled — they already say what they are.</comment>
   </data>
   <data name="RowFields_BetweenFields" xml:space="preserve">
-    <value>Zwisc_hen Feldern</value>
+    <value>Zwis_chen Feldern</value>
     <comment>Translates: _Between fields</comment>
   </data>
   <data name="RowFields_BetweenFieldsName" xml:space="preserve">
@@ -15276,7 +15276,7 @@
     <comment>Translates: Save _View</comment>
   </data>
   <data name="ViewManager_Close" xml:space="preserve">
-    <value>Sc_hließen</value>
+    <value>Schließe_n</value>
     <comment>Translates: _Close</comment>
   </data>
   <data name="ViewManager_FolderChangedTitle" xml:space="preserve">
@@ -15528,7 +15528,7 @@
     <comment>Translates: _Shrink to {0} pixel wide (it is {1})</comment>
   </data>
   <data name="ImageDescription_Shrink_Other" xml:space="preserve">
-    <value>Auf {0} Pixel Breite verkleinern (_jetzt {1})</value>
+    <value>Auf {0} Pixel Breite _verkleinern (jetzt {1})</value>
     <comment>Translates: _Shrink to {0} pixels wide (it is {1})</comment>
   </data>
   <data name="ImageDescription_Remove" xml:space="preserve">
