@@ -2412,7 +2412,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private void OnWindowKeyDown(object sender, KeyEventArgs e)
     {
         // Before the lists' own keys, such as Delete, which ask what to act on directly.
-        // KeyPressedOutside is left out here for one test run.
+        if (!IsInMenuOrToolbar(Keyboard.FocusedElement)) _origin.KeyPressedOutside();
         var modifiers = e.KeyboardDevice.Modifiers;
         var key = e.Key == Key.System
             ? e.SystemKey
