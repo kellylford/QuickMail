@@ -94,22 +94,54 @@ public class CommandTargetInputTests
         Assert.Equal(app.Messages[1].MessageId, Assert.Single(app.Mail.Trashed));
     });
 
-    /// <summary>The conversation's own menu, opened while a tab loads, takes what the Delete key would.</summary>
-    [StaFact(Skip = InputTests.SkipReason,
-             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
-    public void AConversationsMenuWhileATabLoadsTakesTheTabsMessage() => MouseClickInputTests.Run(app =>
+    /// <summary>
+    /// A menu is about the row or conversation it opens on, by key as by mouse. The tab's message is still loading, and in
+    /// the flat list its own row is the selected one by then.
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void ARowsMenuWhileATabLoadsTakesThatRow(bool conversations, bool fromAnotherFolder) => MouseClickInputTests.Run(app =>
     {
-        StartOnARowBesideATab(app, conversations: true);
+        StartOnARowBesideATab(app, conversations, fromAnotherFolder);
         var loading = app.HoldTheLoadOf(app.Messages[1]);
         GoToTheTab(app, CtrlTab);
 
         OpenTheRowsMenu(app);
-        app.ChooseOpenMenuItemNamed("Delete Conversation");
+        app.ChooseOpenMenuItemNamed(conversations ? "Delete Conversation" : "Delete");
         app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "nothing was deleted; focus is on " + app.FocusedDescription);
         app.LetGo(loading);
         app.Settle();
 
-        Assert.Equal(app.Messages[1].MessageId, Assert.Single(app.Mail.Trashed));
+        Assert.Equal(app.Messages[3].MessageId, Assert.Single(app.Mail.Trashed));
+        Assert.True(app.HasTabOf(app.Messages[1]), "the message's tab closed: " + app.Tabs);
+    });
+
+    /// <summary>Opening a row's menu is being on that row, so after Escape the Delete key takes it too.</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DeleteAfterLeavingARowsMenuWhileATabLoadsTakesThatRow(bool conversations) => MouseClickInputTests.Run(app =>
+    {
+        StartOnARowBesideATab(app, conversations);
+        var loading = app.HoldTheLoadOf(app.Messages[1]);
+        GoToTheTab(app, CtrlTab);
+        OpenTheRowsMenu(app);
+        OsInput.PressKey(OsInput.VK_ESCAPE);
+        app.WaitUntil(() => app.FocusedMenuItem is null, "Escape did not close the menu");
+        app.Settle();
+        Assert.True(app.IsBusy, "setup: Escape dropped the tab's message.");
+
+        OsInput.PressKey(OsInput.VK_DELETE);
+        app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "Delete deleted nothing; focus is on " + app.FocusedDescription);
+        app.LetGo(loading);
+        app.Settle();
+
+        Assert.Equal(app.Messages[3].MessageId, Assert.Single(app.Mail.Trashed));
+        Assert.True(app.HasTabOf(app.Messages[1]), "the message's tab closed: " + app.Tabs);
     });
 
     /// <summary>A reply joins the conversation while its menu is open. The user has not heard of it, and Delete leaves it.</summary>
