@@ -172,14 +172,18 @@ public class CommandTargetInputTests
         app.SelectInTheList(rows[0]);
         app.FocusMessageRow(rows[0]);
         app.Settle();
-        OsInput.PressKey(OsInput.VK_DOWN, shift: true);
-        app.WaitUntil(() => app.SelectedMessageCount == 2, () => "setup: selected " + app.SelectedMessageCount + "; focus is on " + app.FocusedDescription);
+        app.AlsoSelect(rows[1]);
+        app.WaitUntil(() => app.SelectedMessageCount == 2, () => "setup: selected " + app.SelectedMessageCount);
         OpenTheRowsMenu(app);
+        Assert.Equal(2, app.SelectedMessageCount);
 
         app.WhileTheWindowIsBusy(() =>
         {
             OsInput.PressKey(OsInput.VK_ESCAPE);
-            OsInput.PressKey(OsInput.VK_DOWN, shift: true);
+            // Not Shift+Down, which drops the selection when it is this quick (#1492).
+            OsInput.PressCtrlKey(OsInput.VK_DOWN);
+            OsInput.PressCtrlKey(OsInput.VK_DOWN);
+            OsInput.PressCtrlKey(OsInput.VK_SPACE);
             OsInput.PressKey(OsInput.VK_DELETE);
         });
         app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "Delete deleted nothing; focus is on " + app.FocusedDescription);
