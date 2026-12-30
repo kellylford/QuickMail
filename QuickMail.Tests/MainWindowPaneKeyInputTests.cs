@@ -409,7 +409,7 @@ public class MainWindowPaneKeyInputTests
         using var speech = Listen(app);
 
         if (from == "Shift+Tab") OsInput.PressKey(OsInput.VK_TAB, shift: true);
-        else OsInput.PressAltKey(OsInput.VK_A);
+        else OsInput.PressAltKeyByHand(OsInput.VK_A);
 
         app.WaitUntil(() => app.FocusedAttachment == "notes.txt", () => $"from {from}, focus went to " + app.FocusedDescription);
         app.Settle();
@@ -419,7 +419,7 @@ public class MainWindowPaneKeyInputTests
         // Again, from the second attachment, which it stays on.
         OsInput.PressKey(OsInput.VK_DOWN);
         app.WaitUntil(() => app.FocusedAttachment == "plan.txt", () => "Down went to " + app.FocusedDescription);
-        OsInput.PressAltKey(OsInput.VK_A);
+        OsInput.PressAltKeyByHand(OsInput.VK_A);
         app.Settle();
         Assert.True(app.FocusedAttachment == "plan.txt", "a second Alt+A went to " + app.FocusedDescription);
         CheckNothingSaid(speech, "a second Alt+A");
@@ -427,40 +427,8 @@ public class MainWindowPaneKeyInputTests
         app.PressF6To("the message", () => app.BodyHasFocus && !app.IsOpeningMessageBody);
         CheckEndReachesThePage(app);
 
-        OsInput.PressAltKey(OsInput.VK_A);
+        OsInput.PressAltKeyByHand(OsInput.VK_A);
         app.WaitUntil(() => app.FocusedAttachment == "plan.txt", () => "Alt+A did not go back to the second attachment; focus is on " + app.FocusedDescription);
-    });
-
-    [StaTheory(Skip = InputTests.SkipReason,
-               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
-    [InlineData(MessageOpenMode.ReadingPane, 5)]
-    [InlineData(MessageOpenMode.ReadingPane, 10)]
-    [InlineData(MessageOpenMode.ReadingPane, 20)]
-    [InlineData(MessageOpenMode.ReadingPane, 40)]
-    public void DownAfterAltAManyTimes(MessageOpenMode mode, int after) => MouseClickInputTests.Run(app =>
-    {
-        app.AttachAFileToEveryMessage();
-        OpenOne(app, mode);
-        var bad = new System.Collections.Generic.List<string>();
-        for (var i = 0; i < 40; i++)
-        {
-            OsInput.PressAltKeySlowly(OsInput.VK_A, after);
-            app.WaitUntil(() => app.FocusedAttachment == "notes.txt", () => $"round {i}: Alt+A went to {app.FocusedDescription} {OsInput.ThreadState()}");
-            app.Settle();
-            var before = OsInput.ThreadState();
-            OsInput.PressKey(OsInput.VK_DOWN);
-            app.Settle();
-            if (app.FocusedAttachment != "plan.txt")
-            {
-                app.Settle(); app.Settle();
-                bad.Add($"round {i}: on {app.FocusedAttachment}; before Down: {before}; after: {OsInput.ThreadState()}");
-                OsInput.PressKey(OsInput.VK_ESCAPE); app.Settle(); app.PressF6To("the message", () => app.BodyHasFocus && !app.IsOpeningMessageBody); continue;
-            }
-            OsInput.PressKey(OsInput.VK_UP);
-            app.WaitUntil(() => app.FocusedAttachment == "notes.txt", () => $"round {i}: Up went to {app.FocusedAttachment} {OsInput.ThreadState()}");
-            app.PressF6To("the message", () => app.BodyHasFocus && !app.IsOpeningMessageBody);
-        }
-        Assert.True(bad.Count == 0, string.Join("\n", bad));
     });
 
     // ── Escape ──────────────────────────────────────────────────────────────

@@ -175,44 +175,31 @@ internal static class OsInput
     }
 
     /// <summary>Presses and releases <paramref name="vk"/> with Alt held around it.</summary>
-    public static void PressAltKey(ushort vk) =>
-        Send(Key(VK_MENU, false), Key(vk, false), Key(vk, true), Key(VK_MENU, true));
-
-    /// <summary>Alt let go of a moment after the key, as a hand does.</summary>
-    public static void PressAltKeySlowly(ushort vk, int after)
+    public static void PressAltKeyTimed(ushort vk, int lead, int after)
     {
-        Send(Key(VK_MENU, false));
-        System.Threading.Thread.Sleep(30);
-        Send(Key(vk, false), Key(vk, true));
+        if (lead == 0) Send(Key(VK_MENU, false), Key(vk, false), Key(vk, true));
+        else
+        {
+            Send(Key(VK_MENU, false));
+            System.Threading.Thread.Sleep(lead);
+            Send(Key(vk, false), Key(vk, true));
+        }
         System.Threading.Thread.Sleep(after);
         Send(Key(VK_MENU, true));
     }
 
-    [StructLayout(LayoutKind.Sequential)]
-    private struct GuiThreadInfo
+    public static void PressAltKey(ushort vk) =>
+        Send(Key(VK_MENU, false), Key(vk, false), Key(vk, true), Key(VK_MENU, true));
+
+    /// <summary>
+    /// As <see cref="PressAltKey"/>, with Alt let go a moment after the key, as a hand does. For a key that moves focus out
+    /// of a page: let go at the same instant, Alt can open the window's system menu, which takes the next key (#1577).
+    /// </summary>
+    public static void PressAltKeyByHand(ushort vk)
     {
-        public int Size, Flags;
-        public IntPtr Active, Focus, Capture, MenuOwner, MoveSize, Caret;
-        public int L, T, R, B;
-    }
-
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetGUIThreadInfo(uint thread, ref GuiThreadInfo info);
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern int GetClassNameW(IntPtr window, [Out] char[] name, int size);
-
-    [DllImport("user32.dll")]
-    private static extern short GetAsyncKeyState(int vk);
-
-    /// <summary>Whether Windows is in a menu, and what has its focus.</summary>
-    public static string ThreadState()
-    {
-        var info = new GuiThreadInfo { Size = Marshal.SizeOf<GuiThreadInfo>() };
-        if (!GetGUIThreadInfo(0, ref info)) return "unknown";
-        string Class(IntPtr w) { var b = new char[200]; return new string(b, 0, GetClassNameW(w, b, 200)); }
-        return $"flags 0x{info.Flags:X} (menu 4, system menu 8), focus {Class(info.Focus)}, active {Class(info.Active)}, menu owner {info.MenuOwner}, Alt {GetAsyncKeyState(VK_MENU):X}";
+        Send(Key(VK_MENU, false), Key(vk, false), Key(vk, true));
+        System.Threading.Thread.Sleep(40);
+        Send(Key(VK_MENU, true));
     }
 
     /// <summary>Presses and releases <paramref name="vk"/> with Ctrl and Alt held around it.</summary>
