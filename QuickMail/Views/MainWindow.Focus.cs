@@ -701,6 +701,22 @@ public partial class MainWindow : IFocusSurface
             isListToRow: IsInARow(newFocus) && ListOrTreeInFocus(landed) is { } list && ReferenceEquals(oldFocus, list),
             isSentThere: _focus.IsSendingFocusTo(landed));
 
+    /// <summary>
+    /// A context menu is about to open. On a row or a group it is about that one, by key as by mouse, so the user is on it
+    /// now, and no longer on the message of a tab they have changed to (#1555).
+    /// </summary>
+    private void NoteARowsMenu(object? openedOn)
+    {
+        // On a tree itself it is about the group or message selected in it.
+        if (_tabAskedFor is null || PaneOf(openedOn) != Pane.List
+            || !(IsInARow(openedOn) || ReferenceEquals(openedOn, ActiveGroupedTree))) return;
+        _tabAskedFor = null;
+        // The flat list selected the tab's message as it began to load, and a command takes what is selected.
+        if (ReferenceEquals(ListOnShow, MessageList) && openedOn is DependencyObject element
+            && System.Windows.Controls.ItemsControl.ContainerFromElement(MessageList, element) is System.Windows.Controls.ListViewItem { IsSelected: false } row)
+            MessageList.SelectedItem = row.Content;
+    }
+
     private object? ListOrTreeInFocus(Pane pane) => pane switch
     {
         Pane.List     => (object?)ActiveGroupedTree ?? ListOnShow,

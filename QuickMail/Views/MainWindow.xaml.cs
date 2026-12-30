@@ -2358,6 +2358,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         LogService.Debug($"[ATTLOG] OnWindowContextMenuOpening: Handled={e.Handled}, OrigSrc={srcType}, InAttachList={inAttach}");
 
         if (e.Handled) return;
+        NoteARowsMenu(e.OriginalSource);
 
         // Only act as the message-list fallback, and only for a gesture that has no menu of its own
         // to open.

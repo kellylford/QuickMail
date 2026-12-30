@@ -5,7 +5,7 @@ namespace QuickMail.Helpers;
 /// <summary>
 /// The message of the tab the user has changed to. That is the last thing they asked for, so it is what a message command
 /// acts on, whatever row focus is still on while the message loads or after it has failed to, until they move to a row or
-/// to another pane (#1555).
+/// to another pane, or open the context menu of a row or a group, which is about that one (#1555).
 /// </summary>
 /// <param name="message">The tab's message.</param>
 /// <param name="from">The pane they changed tab from. Nowhere when the page they were in closed with the change.</param>
