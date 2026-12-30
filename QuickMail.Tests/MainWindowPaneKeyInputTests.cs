@@ -470,9 +470,9 @@ public class MainWindowPaneKeyInputTests
         app.PostStrayAlt();
         app.Settle();
         Assert.True(app.IsAMenuOpen, "the leftover Alt closed the menu; focus is on " + app.FocusedDescription);
-        var before = app.FocusedDescription;
+        Assert.Equal("mail.reply", app.FocusedMenuItem?.Id);
         OsInput.PressKey(OsInput.VK_DOWN);
-        app.WaitUntil(() => app.IsAMenuOpen && app.FocusedDescription != before, () => "Down did not move in the menu; focus is on " + app.FocusedDescription);
+        app.WaitUntil(() => app.FocusedMenuItem?.Id == "mail.replyAll", () => $"Down did not move in the menu; it is on {app.FocusedMenuItem?.Id}, {app.FocusedDescription}");
     });
 
     // ── Escape ──────────────────────────────────────────────────────────────
