@@ -2767,10 +2767,11 @@ public class MouseClickInputTests
 
         private readonly bool _debugModeBefore = LogService.DebugMode;
 
-        /// <summary>What the window last logged about focus. The log is the test run's own (see <see cref="TestLogRedirect"/>).</summary>
+        /// <summary>What the window last logged about focus and the list's keys. The log is the test run's own (see <see cref="TestLogRedirect"/>).</summary>
         private static string FocusLog()
         {
-            try { return string.Join("\n", System.IO.File.ReadLines(LogService.LogFilePath).Where(l => l.Contains("[FOCUS]", StringComparison.Ordinal)).TakeLast(50)); }
+            try { return string.Join("\n", System.IO.File.ReadLines(LogService.LogFilePath).Where(l => l.Contains("[FOCUS]", StringComparison.Ordinal)
+                || l.Contains("MessageList_PreviewKeyDown", StringComparison.Ordinal) || l.Contains("ExtendMessageSelection", StringComparison.Ordinal)).TakeLast(50)); }
             catch (System.IO.IOException ex) { return "the log could not be read: " + ex.Message; }
         }
 

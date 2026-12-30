@@ -173,7 +173,7 @@ public class CommandTargetInputTests
         app.FocusMessageRow(rows[0]);
         app.Settle();
         OsInput.PressKey(OsInput.VK_DOWN, shift: true);
-        app.WaitUntil(() => app.SelectedMessageCount == 2, () => "setup: selected " + app.SelectedMessageCount);
+        app.WaitUntil(() => app.SelectedMessageCount == 2, () => "setup: selected " + app.SelectedMessageCount + "; focus is on " + app.FocusedDescription);
         OpenTheRowsMenu(app);
 
         app.WhileTheWindowIsBusy(() =>
