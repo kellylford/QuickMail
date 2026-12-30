@@ -21,9 +21,9 @@
 
     <DockPanel>
 
-        <!-- Bottom button row -->
-        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal"
-                    HorizontalAlignment="Right" Margin="8">
+        <!-- Bottom button row. Wraps: four buttons do not fit one line in the longer languages. -->
+        <WrapPanel DockPanel.Dock="Bottom" Orientation="Horizontal"
+                    HorizontalAlignment="Right" Margin="8,6">
             <!-- Message properties only. The full headers load when asked for, never on open, and are
                  listed in the properties list under a Full headers section; Copy raw headers copies
                  the header block exactly as the server holds it. -->
@@ -31,7 +31,7 @@
                     Content="{x:Static res:Strings.Properties_FullHeaders}"
                     TabIndex="88"
                     MinWidth="90"
-                    Margin="0,0,6,0"
+                    Margin="0,2,6,2"
                     Command="{Binding ShowFullHeadersCommand}"
                     Visibility="{Binding CanShowFullHeaders, Converter={StaticResource BoolToVisibility}}"
                     AutomationProperties.Name="{x:Static res:Strings.Properties_FullHeadersName}"/>
@@ -39,14 +39,14 @@
                     Content="{x:Static res:Strings.Properties_CopyRawHeaders}"
                     TabIndex="89"
                     MinWidth="90"
-                    Margin="0,0,6,0"
+                    Margin="0,2,6,2"
                     Command="{Binding CopyRawHeadersCommand}"
                     Visibility="{Binding CanShowFullHeaders, Converter={StaticResource BoolToVisibility}}"
                     AutomationProperties.Name="{x:Static res:Strings.Properties_CopyRawHeadersName}"/>
             <Button Content="{x:Static res:Strings.Properties_CopyAll}"
                     TabIndex="90"
                     MinWidth="90"
-                    Margin="0,0,6,0"
+                    Margin="0,2,6,2"
                     Command="{Binding CopyAllCommand}"
                     AutomationProperties.Name="{x:Static res:Strings.Properties_CopyAllName}"/>
             <!-- IsCancel closes the window on Escape or a press. That needs ShowDialog, which every
@@ -55,9 +55,10 @@
                     Content="{x:Static res:Strings.Properties_Close}"
                     TabIndex="91"
                     MinWidth="75"
+                    Margin="0,2"
                     IsCancel="True"
                     AutomationProperties.Name="{x:Static res:Strings.Properties_CloseName}"/>
-        </StackPanel>
+        </WrapPanel>
 
         <!-- Scrollable content -->
         <ScrollViewer VerticalScrollBarVisibility="Auto">

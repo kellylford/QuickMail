@@ -424,7 +424,7 @@
                                         <ComboBoxItem Tag="html" Content="{x:Static res:Strings.Settings_HTML}"/>
                                     </ComboBox>
                                     <TextBlock Text="{x:Static res:Strings.Settings_DraftsReopenInTheModeThey}"
-                                               Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,0"/>
+                                               Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                                 </StackPanel>
 
                                 <CheckBox x:Name="ReplyInOriginalFormatCheckBox"
@@ -454,7 +454,7 @@
                                           FontWeight="SemiBold"
                                           AutomationProperties.HelpText="{x:Static res:Strings.Settings_AllOfQuickMailSOwnScreenHelp}"/>
                                 <TextBlock Text="{x:Static res:Strings.Settings_WhenOffOnlyNativeControlAnnouncements}"
-                                           Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,2,0,8"/>
+                                           Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,2,0,8" TextWrapping="Wrap"/>
 
                                 <CheckBox Content="{x:Static res:Strings.Settings_AnnounceHintsAndInstructions}"
                                           IsChecked="{Binding AnnounceHints, Mode=TwoWay}"
@@ -475,7 +475,7 @@
                                           IsChecked="{Binding AnnounceMessageActions, Mode=TwoWay}"
                                           Margin="16,4,0,0"/>
                                 <TextBlock Text="{x:Static res:Strings.Settings_TurnOffToStopDeleteArchive}"
-                                           Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="16,0,0,8"/>
+                                           Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="16,0,0,8" TextWrapping="Wrap"/>
 
                                 <CheckBox Content="{x:Static res:Strings.Settings_AnnounceSpellingErrorsWhenTyping}"
                                           IsChecked="{Binding AnnounceSpellingWhileTyping, Mode=TwoWay}"
@@ -669,7 +669,7 @@
                                              AutomationProperties.HelpText="{x:Static res:Strings.Settings_MessageThenTimestampEasierToScanHelp}"/>
                                 <TextBlock Text="{x:Static res:Strings.Settings_ExampleSyncCompleted42Messages2024}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="16,2,0,8"
-                                           FontFamily="{DynamicResource Theme.FontFamilyMono}"/>
+                                           FontFamily="{DynamicResource Theme.FontFamilyMono}" TextWrapping="Wrap"/>
                                 <RadioButton Content="{x:Static res:Strings.Settings_TimeFirst}"
                                              IsChecked="{Binding IsLogFormatTimeFirst, Mode=TwoWay}"
                                              GroupName="LogFormat"
@@ -677,7 +677,7 @@
                                              AutomationProperties.HelpText="{x:Static res:Strings.Settings_TimestampThenMessageTheOriginalLogHelp}"/>
                                 <TextBlock Text="{x:Static res:Strings.Settings_Example202411151423}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="16,2,0,0"
-                                           FontFamily="{DynamicResource Theme.FontFamilyMono}"/>
+                                           FontFamily="{DynamicResource Theme.FontFamilyMono}" TextWrapping="Wrap"/>
                             </StackPanel>
                         </GroupBox>
 
