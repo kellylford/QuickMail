@@ -409,7 +409,7 @@ public class MainWindowPaneKeyInputTests
         using var speech = Listen(app);
 
         if (from == "Shift+Tab") OsInput.PressKey(OsInput.VK_TAB, shift: true);
-        else OsInput.PressAltKey(OsInput.VK_A);
+        else OsInput.PressAltKeyByHand(OsInput.VK_A);
 
         app.WaitUntil(() => app.FocusedAttachment == "notes.txt", () => $"from {from}, focus went to " + app.FocusedDescription);
         app.Settle();
@@ -419,7 +419,7 @@ public class MainWindowPaneKeyInputTests
         // Again, from the second attachment, which it stays on.
         OsInput.PressKey(OsInput.VK_DOWN);
         app.WaitUntil(() => app.FocusedAttachment == "plan.txt", () => "Down went to " + app.FocusedDescription);
-        OsInput.PressAltKey(OsInput.VK_A);
+        OsInput.PressAltKeyByHand(OsInput.VK_A);
         app.Settle();
         Assert.True(app.FocusedAttachment == "plan.txt", "a second Alt+A went to " + app.FocusedDescription);
         CheckNothingSaid(speech, "a second Alt+A");
@@ -427,7 +427,7 @@ public class MainWindowPaneKeyInputTests
         app.PressF6To("the message", () => app.BodyHasFocus && !app.IsOpeningMessageBody);
         CheckEndReachesThePage(app);
 
-        OsInput.PressAltKey(OsInput.VK_A);
+        OsInput.PressAltKeyByHand(OsInput.VK_A);
         app.WaitUntil(() => app.FocusedAttachment == "plan.txt", () => "Alt+A did not go back to the second attachment; focus is on " + app.FocusedDescription);
     });
 

@@ -690,7 +690,7 @@ public partial class MessageWindowFocusInputTests
             speech.TakeOnceQuiet();   // the palette's own
             OsInput.PressKey(OsInput.VK_RETURN);
         }
-        else OsInput.PressAltKey(OsInput.VK_A);
+        else OsInput.PressAltKeyByHand(OsInput.VK_A);
 
         app.WaitUntil(() => app.FocusedAttachment == "notes.txt", () => $"from {from}, focus went to {Where(app)} {FocusedName(app)}");
         app.Settle();
@@ -702,7 +702,7 @@ public partial class MessageWindowFocusInputTests
         PressF6To(app, "Body");
         CheckEndReachesThePage(app);
 
-        OsInput.PressAltKey(OsInput.VK_A);
+        OsInput.PressAltKeyByHand(OsInput.VK_A);
         app.WaitUntil(() => app.FocusedAttachment == "plan.txt", () => $"Alt+A did not go back to the second attachment; focus is in {Where(app)} {FocusedName(app)}");
     });
 

@@ -178,6 +178,17 @@ internal static class OsInput
     public static void PressAltKey(ushort vk) =>
         Send(Key(VK_MENU, false), Key(vk, false), Key(vk, true), Key(VK_MENU, true));
 
+    /// <summary>
+    /// As <see cref="PressAltKey"/>, with Alt let go a moment after the key, as a hand does. For a key that moves focus out
+    /// of a page: let go at the same instant, Alt can open the window's system menu, which takes the next key (#1577).
+    /// </summary>
+    public static void PressAltKeyByHand(ushort vk)
+    {
+        Send(Key(VK_MENU, false), Key(vk, false), Key(vk, true));
+        System.Threading.Thread.Sleep(40);
+        Send(Key(VK_MENU, true));
+    }
+
     /// <summary>Presses and releases <paramref name="vk"/> with Ctrl and Alt held around it.</summary>
     public static void PressCtrlAltKey(ushort vk) =>
         Send(Key(VK_CONTROL, false), Key(VK_MENU, false), Key(vk, false), Key(vk, true), Key(VK_MENU, true), Key(VK_CONTROL, true));
