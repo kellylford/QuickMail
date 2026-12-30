@@ -29,7 +29,7 @@ sealed class StubImapMailService : IMailService
     public Task<MailMessageDetail> GetMessageDetailAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
     {
         BodiesAsked.Enqueue(messageId);
-        return NoBodies ? Task.FromException<MailMessageDetail>(new InvalidOperationException("no body")) : Task.FromResult(new MailMessageDetail());
+        return NoBodies ? Task.FromException<MailMessageDetail>(new InvalidOperationException("no body")) : Task.FromResult(new MailMessageDetail { Attachments = [new AttachmentModel { FileName = "notes.txt", FileSize = 10 }, new AttachmentModel { FileName = "plan.txt", FileSize = 20 }] });
     }
     public Task<MailMessageDetail> PrefetchMessageDetailAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default) =>
         GetMessageDetailAsync(accountId, folderName, messageId, ct);
