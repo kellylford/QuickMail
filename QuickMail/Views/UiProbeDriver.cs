@@ -583,7 +583,7 @@ internal sealed class UiProbeDriver
         {
             var copy = new TextBlock
             {
-                Text = TextOf(t), FontFamily = t.FontFamily, FontSize = t.FontSize, FontWeight = t.FontWeight,
+                Text = VisualTreeHelper.GetParent(t) is AccessText ? TextOf(t).Replace("_", "") : TextOf(t), FontFamily = t.FontFamily, FontSize = t.FontSize, FontWeight = t.FontWeight,
                 FontStyle = t.FontStyle, FontStretch = t.FontStretch, TextWrapping = t.TextWrapping,
                 LineHeight = t.LineHeight, Padding = t.Padding,
             };
@@ -609,7 +609,11 @@ internal sealed class UiProbeDriver
                 if (v is ScrollContentPresenter scp)
                 {
                     // Below the fold is reachable by scrolling; sideways only when that scrolls too.
-                    if (!scp.CanHorizontallyScroll && w > 1) Add("CUT-SIDE", w, 0, t);
+                    DependencyObject? d = scp;
+                    while (d is not null and not ScrollViewer) d = VisualTreeHelper.GetParent(d);
+                    var side = Math.Max(0, full.Right - scp.ActualWidth) + Math.Max(0, -full.Left);
+                    if (d is ScrollViewer { HorizontalScrollBarVisibility: ScrollBarVisibility.Disabled or ScrollBarVisibility.Hidden } && side > 1)
+                        Add("CUT-SIDE", side, 0, t);
                     return;
                 }
                 if (w > 1 || h > 2) { Add("CUT", w, h, t); return; }
