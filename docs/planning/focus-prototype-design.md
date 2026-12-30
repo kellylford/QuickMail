@@ -8,7 +8,7 @@ This is a prototype, to be tried before anything is rebuilt. It isn't meant to b
 
 "Build 5" is the fifth test build of 0.8.86, which the prototype is compared with.
 
-**The first message opened with NVDA has no sound answer yet.** Every fix that worked depended on a delay or on entering the page twice, and both are ruled out. The prototype doesn't promise one. Pressing F6 around to the message remains the way to have it read.
+**The first message opened with NVDA** is gone into in two parts (`FirstEntry`, #1481): the page gets the keyboard, QuickMail waits for the browser to answer, and then the usual entry runs. Once for each browser process, in the main window and message windows alike. In the reading pane it was silent 1 time of 39, and 15 of 47 without it. In message windows it made no difference with NVDA. When a message is silent, pressing F6 around to it has it read.
 
 ## 1. The design
 
@@ -297,6 +297,7 @@ Nothing new is added.
 
 - The 50 ms step in `ReturnScript` stays. #1527 measured about half of returns silent without it, and found no signal to use instead.
 - The open loop's limits stay, as limits on failure.
+- `FirstEntry` waits for the browser's own answer, about 20 to 60 ms. It gives the browser's window and then its page a second each to answer, as a limit on failure. A key or a click that goes elsewhere meanwhile ends the entry, as at any other time. A key pressed in the message itself does not, and the entry then goes on to the first text.
 - The 600 ms second entry and the accessibility probe from #1413 are dropped. With the probe satisfied, NVDA still read nothing, 0 times of 5.
 
 ### The eight places where two mechanisms decide
@@ -491,7 +492,7 @@ Steps 4 to 9 all edit the same two windows, so they are done in order.
 
 **Risks**
 
-- **The first message will be quieter with NVDA.** Today "Message body" and "Message loaded." are at least heard. After rule 13 there may be nothing at all. This is the trade to judge first.
+- **The first message will be quieter with NVDA when it is not read.** Today "Message body" and "Message loaded." are at least heard. After rule 13 there may be nothing at all. `FirstEntry` makes that rare in the reading pane, and not in message windows. This is the trade to judge first.
 - **JAWS after a tab change:** one entry may help (*inferred*), but the cause isn't known, so there is no claim.
 - **Menu timing** is the most fragile part. An early return sends the menu's Escape to the page, which closes the message.
 - **The status bar line** was added for screen readers with slow updates. Step 10 must show that JAWS and NVDA read the bar without it.

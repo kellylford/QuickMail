@@ -217,6 +217,7 @@ public partial class MainWindow : IFocusSurface
                 Keyboard.Focus(MessageBody);
             }
             await Dispatcher.Yield(DispatcherPriority.Input);
+            if (GoesOn()) await FirstEntry.WaitForTheBrowserAsync(MessageBody);
             // Stops quietly if the user moves focus elsewhere while the page arrives.
             var result = await MessageBodyFocus.FocusUntilReadyAsync(Dispatcher, GoesOn,
                 () =>

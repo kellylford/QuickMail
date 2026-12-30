@@ -463,6 +463,7 @@ public abstract partial class FocusDirectedWindow
                 Keyboard.Focus(Body);
             }
             await Dispatcher.Yield(DispatcherPriority.Input);
+            if (GoesOn()) await FirstEntry.WaitForTheBrowserAsync(Body);
             // Stops quietly if the user moves focus elsewhere while the page arrives.
             var result = await MessageBodyFocus.FocusUntilReadyAsync(Dispatcher, GoesOn,
                 () =>

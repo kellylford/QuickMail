@@ -2509,6 +2509,7 @@ public class MouseClickInputTests
             // needed.
             try { _dispatcher.Invoke(() => _window.Close(), DispatcherPriority.Send, CancellationToken.None, Patience); }
             catch (Exception) { /* getting the loop shut down matters more than closing cleanly */ }
+            FirstEntry.Answered = null;
             _dispatcher.InvokeShutdown();
             _thread.Join(Patience);
             LogService.DebugMode = _debugModeBefore;
@@ -2983,6 +2984,27 @@ public class MouseClickInputTests
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
             open.Invoke(_window, [email, email, null]);
         });
+
+        /// <summary>
+        /// The next message gone into is the first in its browser, whatever ran before this test, and waits once the browser
+        /// has answered until the result is completed. So does the first in any later browser.
+        /// </summary>
+        public TaskCompletionSource HoldTheFirstEntry() => On(() =>
+        {
+            var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            FirstEntry.LastProcess = 0;
+            FirstEntry.Answered = () =>
+            {
+                _firstEntries++;
+                return release.Task;
+            };
+            return release;
+        });
+
+        private int _firstEntries;
+
+        /// <summary>How many first messages have waited for their browser since <see cref="HoldTheFirstEntry"/>.</summary>
+        public int FirstEntries => On(() => _firstEntries);
 
         private int _bodyEntries;
 

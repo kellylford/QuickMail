@@ -50,6 +50,49 @@ public partial class MessageWindowFocusInputTests
         CheckEndReachesThePage(app);
     });
 
+    /// <summary>
+    /// The first message in a browser is gone into once the browser has answered (#1481), and the next is not kept waiting.
+    /// Someone who has gone elsewhere by then stays there.
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OnlyTheFirstMessageInABrowserWaitsForIt(bool goesElsewhere) => MouseClickInputTests.Run(app =>
+    {
+        ListTheMessages(app);
+        var answer = app.HoldTheFirstEntry();
+        var message = app.ListedMessage(1);
+        app.SelectInTheList(message);
+        app.FocusMessageRow(message);
+        app.Settle();
+        OsInput.PressKey(OsInput.VK_RETURN);
+        app.WaitUntil(() => app.FirstEntries == 1, () => "the first message did not wait for the browser", seconds: 30);
+        app.Settle();
+        Assert.Equal("Body", Where(app));
+        Assert.True(In(app, w => w.IsOpeningMessageBody), "the entry did not wait.");
+        Assert.Equal("false", InThePage(app, FirstEntryInputTests.HasGoneToTheText));
+
+        if (goesElsewhere)
+        {
+            OsInput.PressKey(OsInput.VK_F6);
+            app.WaitUntil(() => Where(app) == "Toolbar", () => "F6 went to " + Where(app));
+        }
+        answer.SetResult();
+        app.WaitUntil(() => !In(app, w => w.IsOpeningMessageBody), "the entry did not end");
+        app.Settle();
+        Assert.Equal(goesElsewhere ? "Toolbar" : "Body", Where(app));
+        Assert.Equal(goesElsewhere ? "false" : "true", InThePage(app, FirstEntryInputTests.HasGoneToTheText));
+        if (goesElsewhere) PressF6To(app, "Body", back: true);
+        CheckEndReachesThePage(app);
+
+        var before = Detail(app);
+        OsInput.PressAltKey(OsInput.VK_RIGHT);
+        WaitForAnotherMessage(app, before);
+        CheckEndReachesThePage(app);
+        Assert.Equal(1, app.FirstEntries);
+    }, startsIn: MessageOpenMode.Window);
+
     [StaTheory(Skip = InputTests.SkipReason,
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
     [InlineData(OsInput.VK_RIGHT)]
