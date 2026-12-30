@@ -8,7 +8,7 @@
         xmlns:res="clr-namespace:QuickMail.Resources"
         mc:Ignorable="d"
         Title="{x:Static res:Strings.FlagManager_Title}"
-        Width="520" Height="440"
+        Width="580" Height="440"
         MinWidth="420" MinHeight="340"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
