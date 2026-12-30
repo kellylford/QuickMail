@@ -690,7 +690,7 @@ public partial class MessageWindowFocusInputTests
             speech.TakeOnceQuiet();   // the palette's own
             OsInput.PressKey(OsInput.VK_RETURN);
         }
-        else OsInput.PressAltKeyByHand(OsInput.VK_A);
+        else OsInput.PressAltKey(OsInput.VK_A);
 
         app.WaitUntil(() => app.FocusedAttachment == "notes.txt", () => $"from {from}, focus went to {Where(app)} {FocusedName(app)}");
         app.Settle();
@@ -702,8 +702,28 @@ public partial class MessageWindowFocusInputTests
         PressF6To(app, "Body");
         CheckEndReachesThePage(app);
 
-        OsInput.PressAltKeyByHand(OsInput.VK_A);
+        OsInput.PressAltKey(OsInput.VK_A);
         app.WaitUntil(() => app.FocusedAttachment == "plan.txt", () => $"Alt+A did not go back to the second attachment; focus is in {Where(app)} {FocusedName(app)}");
+    });
+
+    /// <summary>As in the main window: an Alt let go after focus left the text opened the system menu (#1577).</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void AnAltLeftOverFromTheTextDoesNotTakeTheNextKey() => MouseClickInputTests.Run(app =>
+    {
+        app.AttachAFileToEveryMessage();
+        Open(app, 1);
+        OsInput.PressAltKey(OsInput.VK_A);
+        app.WaitUntil(() => app.FocusedAttachment == "notes.txt", () => $"Alt+A went to {Where(app)} {FocusedName(app)}");
+        app.Settle();
+
+        OsInput.PostStrayAlt(In(app, w => new WindowInteropHelper(w).Handle));
+        app.Settle();
+        OsInput.PressKey(OsInput.VK_DOWN);
+        app.WaitUntil(() => app.FocusedAttachment == "plan.txt", () => $"Down did not reach the attachments; focus is in {Where(app)} {FocusedName(app)}");
+
+        OsInput.PressKey(OsInput.VK_MENU);
+        app.WaitUntil(() => IsInAMenu(app), () => $"Alt did not go to the menu bar; focus is in {Where(app)} {FocusedName(app)}");
     });
 
     // ── Helpers ─────────────────────────────────────────────────────────────

@@ -3406,6 +3406,9 @@ public class MouseClickInputTests
 
         private MenuItem TopMenu(string header) => Find<Menu>("MainMenuBar").Items.OfType<MenuItem>().Single(m => Equals(m.Header, header));
 
+        /// <summary>See <see cref="OsInput.PostStrayAlt"/>.</summary>
+        public void PostStrayAlt() => OsInput.PostStrayAlt(On(() => new WindowInteropHelper(_window).Handle));
+
         public bool IsMenuBarFocused => On(() => Find<Menu>("MainMenuBar").IsKeyboardFocusWithin);
 
         public bool IsButtonsMenuOpen(string button) => On(() => Find<Button>(button).ContextMenu is { IsOpen: true });

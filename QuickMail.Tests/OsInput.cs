@@ -178,15 +178,20 @@ internal static class OsInput
     public static void PressAltKey(ushort vk) =>
         Send(Key(VK_MENU, false), Key(vk, false), Key(vk, true), Key(VK_MENU, true));
 
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool PostMessageW(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+
     /// <summary>
-    /// As <see cref="PressAltKey"/>, with Alt let go a moment after the key, as a hand does. For a key that moves focus out
-    /// of a page: let go at the same instant, Alt can open the window's system menu, which takes the next key (#1577).
+    /// What Windows sends <paramref name="window"/> for an Alt that was pressed in a page and let go after focus left it.
+    /// With real keys it happens a few times in a hundred, when Alt and the letter go down together (#1577).
     /// </summary>
-    public static void PressAltKeyByHand(ushort vk)
+    public static void PostStrayAlt(IntPtr window)
     {
-        Send(Key(VK_MENU, false), Key(vk, false), Key(vk, true));
-        System.Threading.Thread.Sleep(40);
-        Send(Key(VK_MENU, true));
+        const uint WM_SYSCOMMAND = 0x0112;
+        const int SC_KEYMENU = 0xF100;
+        if (!PostMessageW(window, WM_SYSCOMMAND, SC_KEYMENU, IntPtr.Zero))
+            throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
     }
 
     /// <summary>Presses and releases <paramref name="vk"/> with Ctrl and Alt held around it.</summary>

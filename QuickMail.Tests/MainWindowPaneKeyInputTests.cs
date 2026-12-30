@@ -409,7 +409,7 @@ public class MainWindowPaneKeyInputTests
         using var speech = Listen(app);
 
         if (from == "Shift+Tab") OsInput.PressKey(OsInput.VK_TAB, shift: true);
-        else OsInput.PressAltKeyByHand(OsInput.VK_A);
+        else OsInput.PressAltKey(OsInput.VK_A);
 
         app.WaitUntil(() => app.FocusedAttachment == "notes.txt", () => $"from {from}, focus went to " + app.FocusedDescription);
         app.Settle();
@@ -419,7 +419,7 @@ public class MainWindowPaneKeyInputTests
         // Again, from the second attachment, which it stays on.
         OsInput.PressKey(OsInput.VK_DOWN);
         app.WaitUntil(() => app.FocusedAttachment == "plan.txt", () => "Down went to " + app.FocusedDescription);
-        OsInput.PressAltKeyByHand(OsInput.VK_A);
+        OsInput.PressAltKey(OsInput.VK_A);
         app.Settle();
         Assert.True(app.FocusedAttachment == "plan.txt", "a second Alt+A went to " + app.FocusedDescription);
         CheckNothingSaid(speech, "a second Alt+A");
@@ -427,8 +427,33 @@ public class MainWindowPaneKeyInputTests
         app.PressF6To("the message", () => app.BodyHasFocus && !app.IsOpeningMessageBody);
         CheckEndReachesThePage(app);
 
-        OsInput.PressAltKeyByHand(OsInput.VK_A);
+        OsInput.PressAltKey(OsInput.VK_A);
         app.WaitUntil(() => app.FocusedAttachment == "plan.txt", () => "Alt+A did not go back to the second attachment; focus is on " + app.FocusedDescription);
+    });
+
+    /// <summary>
+    /// An Alt pressed in the message and let go in the attachments opened the system menu, which took the next key (#1577).
+    /// Alt pressed there still goes to the menu bar.
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(MessageOpenMode.ReadingPane)]
+    [InlineData(MessageOpenMode.Tab)]
+    public void AnAltLeftOverFromTheMessageDoesNotTakeTheNextKey(MessageOpenMode mode) => MouseClickInputTests.Run(app =>
+    {
+        app.AttachAFileToEveryMessage();
+        OpenOne(app, mode);
+        OsInput.PressAltKey(OsInput.VK_A);
+        app.WaitUntil(() => app.FocusedAttachment == "notes.txt", () => "Alt+A went to " + app.FocusedDescription);
+        app.Settle();
+
+        app.PostStrayAlt();
+        app.Settle();
+        OsInput.PressKey(OsInput.VK_DOWN);
+        app.WaitUntil(() => app.FocusedAttachment == "plan.txt", () => "Down did not reach the attachments; focus is on " + app.FocusedDescription);
+
+        OsInput.PressKey(OsInput.VK_MENU);
+        app.WaitUntil(() => app.IsMenuBarFocused, () => "Alt did not go to the menu bar; focus is on " + app.FocusedDescription);
     });
 
     // ── Escape ──────────────────────────────────────────────────────────────
