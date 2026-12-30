@@ -660,7 +660,7 @@
     <comment>Translates: Collapse Group</comment>
   </data>
   <data name="MainWindow_ExpandAllGroups" xml:space="preserve">
-    <value>Ex_pandir todos los grupos</value>
+    <value>E_xpandir todos los grupos</value>
     <comment>Translates: _Expand All Groups</comment>
   </data>
   <data name="MainWindow_ExpandAllGroupsName" xml:space="preserve">
@@ -728,7 +728,7 @@
     <comment>Translates: Save Conversation As</comment>
   </data>
   <data name="MainWindow_DeleteConversation" xml:space="preserve">
-    <value>_Eliminar conversación</value>
+    <value>Eli_minar conversación</value>
     <comment>Translates: _Delete Conversation</comment>
   </data>
   <data name="MainWindow_DeleteConversationName" xml:space="preserve">
@@ -744,7 +744,7 @@
     <comment>Translates: Archive Conversation</comment>
   </data>
   <data name="MainWindow_ExpandConversation" xml:space="preserve">
-    <value>E_xpandir conversación</value>
+    <value>Ex_pandir conversación</value>
     <comment>Translates: E_xpand Conversation</comment>
   </data>
   <data name="MainWindow_ExpandConversationName" xml:space="preserve">
@@ -760,7 +760,7 @@
     <comment>Translates: Collapse Conversation</comment>
   </data>
   <data name="MainWindow_ExpandAllConversations" xml:space="preserve">
-    <value>Ex_pandir todas las conversaciones</value>
+    <value>_Expandir todas las conversaciones</value>
     <comment>Translates: _Expand All Conversations</comment>
   </data>
   <data name="MainWindow_ExpandAllConversationsName" xml:space="preserve">
@@ -872,7 +872,7 @@
     <comment>Translates: Move Folder</comment>
   </data>
   <data name="MainWindow_CopyFolder" xml:space="preserve">
-    <value>_Copiar carpeta…</value>
+    <value>Copiar carpe_ta…</value>
     <comment>Translates: _Copy Folder…</comment>
   </data>
   <data name="MainWindow_CopyFolderName" xml:space="preserve">
@@ -968,7 +968,7 @@
     <comment>Translates: Expand Folder</comment>
   </data>
   <data name="MainWindow_CollapseFolder" xml:space="preserve">
-    <value>Con_traer carpeta</value>
+    <value>_Contraer carpeta</value>
     <comment>Translates: Colla_pse Folder</comment>
   </data>
   <data name="MainWindow_CollapseFolderName" xml:space="preserve">
@@ -976,7 +976,7 @@
     <comment>Translates: Collapse Folder</comment>
   </data>
   <data name="MainWindow_ExpandAllFolders" xml:space="preserve">
-    <value>Expandir todas _las carpetas</value>
+    <value>Expandir toda_s las carpetas</value>
     <comment>Translates: _Expand All Folders</comment>
   </data>
   <data name="MainWindow_ExpandAllFoldersName" xml:space="preserve">
@@ -984,7 +984,7 @@
     <comment>Translates: Expand All Folders</comment>
   </data>
   <data name="MainWindow_CollapseAllFolders" xml:space="preserve">
-    <value>Contraer toda_s las carpetas</value>
+    <value>Contraer todas _las carpetas</value>
     <comment>Translates: Collapse A_ll Folders</comment>
   </data>
   <data name="MainWindow_CollapseAllFoldersName" xml:space="preserve">
@@ -1132,11 +1132,11 @@
     <comment>Translates: Edit a_s New Message</comment>
   </data>
   <data name="MainWindow_OpenInNewWindow" xml:space="preserve">
-    <value>Abrir en _una ventana nueva</value>
+    <value>_Abrir en una ventana nueva</value>
     <comment>Translates: Open _in New Window</comment>
   </data>
   <data name="MainWindow_OpenInNewTab" xml:space="preserve">
-    <value>_Abrir en una pestaña nueva</value>
+    <value>Abrir en _una pestaña nueva</value>
     <comment>Translates: Open in New Ta_b</comment>
   </data>
   <data name="MainWindow_EmptyTrash" xml:space="preserve">
@@ -1232,11 +1232,11 @@
     <comment>Translates: With _Attachments</comment>
   </data>
   <data name="MainWindow_Replied" xml:space="preserve">
-    <value>Respon_didos</value>
+    <value>_Respondidos</value>
     <comment>Translates: Re_plied</comment>
   </data>
   <data name="MainWindow_Forwarded" xml:space="preserve">
-    <value>_Reenviados</value>
+    <value>Reen_viados</value>
     <comment>Translates: _Forwarded</comment>
   </data>
   <data name="MainWindow_ToMe" xml:space="preserve">
@@ -1348,11 +1348,11 @@
     <comment>Translates: Manage Themes</comment>
   </data>
   <data name="MainWindow_GoToStartupFolder" xml:space="preserve">
-    <value>_Ir a la carpeta de inicio</value>
+    <value>I_r a la carpeta de inicio</value>
     <comment>Translates: Go to Start_up Folder</comment>
   </data>
   <data name="MainWindow_GoToFolder" xml:space="preserve">
-    <value>I_r a carpeta…</value>
+    <value>_Ir a carpeta…</value>
     <comment>Translates: Go to _Folder…</comment>
   </data>
   <data name="MainWindow_SearchFolders" xml:space="preserve">
@@ -1672,7 +1672,7 @@
     <comment>Translates: _Save…</comment>
   </data>
   <data name="MainWindow_SaveAll" xml:space="preserve">
-    <value>Gua_rdar todo…</value>
+    <value>Guar_dar todo…</value>
     <comment>Translates: Save _All…</comment>
   </data>
   <data name="MainWindow_Open" xml:space="preserve">
@@ -6328,7 +6328,7 @@
     <comment>Translates: Instructional hints, such as how to use the search box</comment>
   </data>
   <data name="Settings_AnnounceLoadingAndSyncStatus" xml:space="preserve">
-    <value>Anunciar el estado _de carga y sincronización</value>
+    <value>Anunciar el estado de carga _y sincronización</value>
     <comment>Translates: Announce l_oading and sync status</comment>
   </data>
   <data name="Settings_BackgroundLoadingAndSyncProgressHelp" xml:space="preserve">
@@ -6344,7 +6344,7 @@
     <comment>Translates: Outcomes such as search result counts, copy confirmations, and reaching the top or bottom of the message list</comment>
   </data>
   <data name="Settings_AnnounceDeleteArchiveAndMoveActions" xml:space="preserve">
-    <value>Anunciar las acciones de eliminar, archivar _y mover</value>
+    <value>Anunciar las acciones _de eliminar, archivar y mover</value>
     <comment>Translates: Announce _delete, archive and move actions</comment>
   </data>
   <data name="Settings_TurnOffToStopDeleteArchive" xml:space="preserve">
@@ -6356,7 +6356,7 @@
     <comment>Translates: Announce spelling errors _when typing</comment>
   </data>
   <data name="Settings_AnnounceSpellingErrorsWhileNavigating" xml:space="preserve">
-    <value>Anunciar los errores or_tográficos al navegar</value>
+    <value>Anunciar los errores ortográ_ficos al navegar</value>
     <comment>Translates: Announce spelling errors while na_vigating</comment>
   </data>
   <data name="Settings_WhenTheCaretMovesIntoAHelp" xml:space="preserve">
@@ -6964,7 +6964,7 @@
     <comment>Translates: Volume</comment>
   </data>
   <data name="Settings_SoundScheme" xml:space="preserve">
-    <value>Com_binación de sonidos:</value>
+    <value>Combinación _de sonidos:</value>
     <comment>Translates: S_ound scheme:</comment>
   </data>
   <data name="Settings_SoundSchemeName" xml:space="preserve">
@@ -6996,7 +6996,7 @@
     <comment>Translates: Rename scheme</comment>
   </data>
   <data name="Settings_DeleteScheme" xml:space="preserve">
-    <value>_Eliminar combinación…</value>
+    <value>Eli_minar combinación…</value>
     <comment>Translates: Dele_te scheme…</comment>
   </data>
   <data name="Settings_DeleteSchemeName" xml:space="preserve">
@@ -7012,7 +7012,7 @@
     <comment>Translates: Reset scheme</comment>
   </data>
   <data name="Settings_ExportScheme" xml:space="preserve">
-    <value>Exportar co_mbinación…</value>
+    <value>E_xportar combinación…</value>
     <comment>Translates: E_xport scheme…</comment>
   </data>
   <data name="Settings_ExportSchemeName" xml:space="preserve">
@@ -7028,7 +7028,7 @@
     <comment>Translates: Import scheme</comment>
   </data>
   <data name="Settings_BrowseSchemes" xml:space="preserve">
-    <value>E_xplorar combinaciones…</value>
+    <value>Explorar com_binaciones…</value>
     <comment>Translates: _Browse schemes…</comment>
   </data>
   <data name="Settings_BrowseSchemesName" xml:space="preserve">
@@ -7044,7 +7044,7 @@
     <comment>Translates: Check for updates to sound schemes from the gallery</comment>
   </data>
   <data name="Settings_SoundEvents" xml:space="preserve">
-    <value>Eventos _de sonido:</value>
+    <value>_Eventos de sonido:</value>
     <comment>Translates: Sound _events:</comment>
   </data>
   <data name="Settings_SoundEventsName" xml:space="preserve">
@@ -7088,7 +7088,7 @@
     <comment>Translates: Windows High Contrast is active; theme colors are supplied by Windows. Your theme choice below is saved and returns when High Contrast is turned off.</comment>
   </data>
   <data name="Settings_Theme" xml:space="preserve">
-    <value>Te_ma</value>
+    <value>T_ema</value>
     <comment>Translates: _Theme</comment>
   </data>
   <data name="Settings_ThemeSettingsName" xml:space="preserve">
@@ -7096,7 +7096,7 @@
     <comment>Translates: Theme settings</comment>
   </data>
   <data name="Settings_Theme2" xml:space="preserve">
-    <value>_Tema:</value>
+    <value>Te_ma:</value>
     <comment>Translates: The_me:</comment>
   </data>
   <data name="Settings_SystemFollowsTheWindowsLightOr" xml:space="preserve">
@@ -7104,7 +7104,7 @@
     <comment>Translates: System follows the Windows light or dark setting. Themes can be managed, shared, and imported from the Theme Manager (Command Palette: Manage Themes).</comment>
   </data>
   <data name="Settings_Text" xml:space="preserve">
-    <value>Text_o</value>
+    <value>_Texto</value>
     <comment>Translates: Te_xt</comment>
   </data>
   <data name="Settings_TextSettingsName" xml:space="preserve">
@@ -8808,7 +8808,7 @@
     <comment>Translates: Close Window</comment>
   </data>
   <data name="MessageWindow_Reply" xml:space="preserve">
-    <value>Res_ponder</value>
+    <value>Re_sponder</value>
     <comment>Translates: _Reply</comment>
   </data>
   <data name="MessageWindow_ReplyName" xml:space="preserve">
@@ -14356,7 +14356,7 @@
     <comment>Translates: Accounts to sign in</comment>
   </data>
   <data name="SettingsImported_Password" xml:space="preserve">
-    <value>Con_traseña:</value>
+    <value>Cont_raseña:</value>
     <comment>Translates: _Password:</comment>
   </data>
   <data name="SettingsImported_PasswordName" xml:space="preserve">
@@ -14548,7 +14548,7 @@
     <comment>Translates: Rename</comment>
   </data>
   <data name="ThemeManager_Delete" xml:space="preserve">
-    <value>Eli_minar</value>
+    <value>_Eliminar</value>
     <comment>Translates: _Delete</comment>
   </data>
   <data name="ThemeManager_DeleteName" xml:space="preserve">
@@ -14556,7 +14556,7 @@
     <comment>Translates: Delete</comment>
   </data>
   <data name="ThemeManager_Export" xml:space="preserve">
-    <value>_Exportar…</value>
+    <value>E_xportar…</value>
     <comment>Translates: _Export…</comment>
   </data>
   <data name="ThemeManager_ExportName" xml:space="preserve">
@@ -15660,7 +15660,7 @@
     <comment>Translates: Close Gallery</comment>
   </data>
   <data name="SoundGalleryVm_Add" xml:space="preserve">
-    <value>Ag_regar</value>
+    <value>_Agregar</value>
     <comment>Translates: _Add</comment>
   </data>
   <data name="SoundGalleryVm_AddName" xml:space="preserve">
@@ -15668,7 +15668,7 @@
     <comment>Translates: Add</comment>
   </data>
   <data name="SoundGalleryVm_Update" xml:space="preserve">
-    <value>_Actualizar</value>
+    <value>Ac_tualizar</value>
     <comment>Translates: _Update</comment>
   </data>
   <data name="SoundGalleryVm_UpdateName" xml:space="preserve">
