@@ -17,14 +17,24 @@ internal static class QuotedOriginalText
 {
     private const string Dashes = "----------";
 
+    private static CultureInfo Language => LanguageFor(UiLanguage.ContentCulture, UiLanguage.Available);
+
+    /// <summary>
+    /// The language to word the lines in: the content language, or English when no offered translation covers it.
+    /// On a Windows language QuickMail doesn't offer, the content language is still that one (it's the <c>lang</c>
+    /// of sent HTML), and a translation built in but not yet offered must not go out in mail.
+    /// </summary>
+    internal static CultureInfo LanguageFor(CultureInfo content, IReadOnlyList<string> available) =>
+        UiLanguage.FollowingWindows(content, available) ?? content;
+
     /// <summary>"On (date), (sender) wrote:".</summary>
     public static string Attribution(MailMessageDetail detail) =>
-        Fill(In(UiLanguage.ContentCulture, nameof(Strings.QuotedOriginal_Attribution)), Date(detail), detail.From);
+        Fill(In(Language, nameof(Strings.QuotedOriginal_Attribution)), Date(detail), detail.From);
 
     /// <summary>The heading and the From, Date, Subject and To lines above a forwarded message.</summary>
     public static IReadOnlyList<string> ForwardHeader(MailMessageDetail detail)
     {
-        var language = UiLanguage.ContentCulture;
+        var language = Language;
         return
         [
             $"{Dashes} {In(language, nameof(Strings.QuotedOriginal_ForwardedMessage))} {Dashes}",
@@ -54,8 +64,12 @@ internal static class QuotedOriginalText
     internal static Regex PlainMarkerFor((string Attribution, string Forwarded) patterns) => new(
         $@"(?m)(^(?:{patterns.Attribution})\r?\n>)|(^-{{3,}}\s*(?:{patterns.Forwarded})\s*-{{3,}}\s*$)", RegexOptions.Compiled);
 
+    /// <summary>
+    /// The attribution must be all there is on its line: a translation can start with the date or the sender, and
+    /// would otherwise match a sentence of the user's own. Spell check also looks for the quote below it.
+    /// </summary>
     internal static Regex HtmlMarkerFor((string Attribution, string Forwarded) patterns) => new(
-        $@"^(?:{patterns.Attribution}|-{{3,}}\s*(?:{patterns.Forwarded})\s*-{{3,}})", RegexOptions.Compiled);
+        $@"^(?:(?<attribution>(?:{patterns.Attribution})[^\S\r\n]*(?:$|[\r\n]))|-{{3,}}\s*(?:{patterns.Forwarded})\s*-{{3,}})", RegexOptions.Compiled);
 
     /// <summary>One pattern for all the languages' attributions, and one for their forward headings.</summary>
     internal static (string Attribution, string Forwarded) PatternsFor(
@@ -63,9 +77,13 @@ internal static class QuotedOriginalText
         string.Join('|', texts.Select(t => AnyValues(t.Attribution)).Distinct()),
         string.Join('|', texts.Select(t => Regex.Escape(t.Forwarded)).Distinct()));
 
-    /// <summary><paramref name="template"/> as a pattern, with any text where its placeholders are.</summary>
-    private static string AnyValues(string template) =>
-        string.Join(".+", Regex.Split(template, @"\{\d\}").Select(Regex.Escape));
+    /// <summary>
+    /// An attribution as a pattern. The date, {0}, always has a digit in it, which a sentence of the user's own often
+    /// doesn't. The sender, {1}, can be empty.
+    /// </summary>
+    private static string AnyValues(string template) => string.Concat(
+        Regex.Split(template, @"\{(\d)\}").Select((part, i) =>
+            i % 2 == 0 ? Regex.Escape(part) : part == "0" ? @"[^\d\n]*\d.*" : ".*"));
 
     private static string In(CultureInfo language, string key) => Strings.ResourceManager.GetString(key, language)!;
 

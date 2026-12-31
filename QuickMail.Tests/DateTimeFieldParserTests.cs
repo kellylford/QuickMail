@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using QuickMail.Helpers;
+using QuickMail.Resources;
 using Xunit;
 
 namespace QuickMail.Tests;
@@ -385,6 +386,41 @@ public class DateTimeFieldParserTests
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
         try { Assert.False(DateTimeFieldParser.TryParseDate(text, Current, Today, out _, Inv)); }
         finally { CultureInfo.CurrentUICulture = before; }
+    }
+
+    // The pseudo-language has a value for every string, unlike any word the parser knows by itself.
+    [Fact]
+    public void EveryTranslatedWordMeansWhatItsEnglishDoes()
+    {
+        var before = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(UiLanguage.PseudoLocale);
+        try
+        {
+            Assert.Equal(Today.Date, DateOf(Strings.DateWords_Today));
+            Assert.Equal(Today.Date.AddDays(1), DateOf(Strings.DateWords_Tomorrow));
+            Assert.Equal(Today.Date.AddDays(-1), DateOf(Strings.DateWords_Yesterday));
+            Assert.Equal(Today.Date.AddDays(7), DateOf(Strings.DateWords_Next, " thursday"));
+            Assert.Equal(TimeSpan.FromHours(12), TimeOf(Strings.DateWords_Noon));
+            Assert.Equal(TimeSpan.Zero, TimeOf(Strings.DateWords_Midnight));
+        }
+        finally { CultureInfo.CurrentUICulture = before; }
+
+        static string First(string words)
+        {
+            var word = words.Split(',')[0].Trim();
+            Assert.Contains(UiLanguage.PseudoOpen, word);
+            return word;
+        }
+        static DateTime DateOf(string words, string after = "")
+        {
+            Assert.True(DateTimeFieldParser.TryParseDate(First(words) + after, Current, Today, out var result, Inv));
+            return result.Date;
+        }
+        static TimeSpan TimeOf(string words)
+        {
+            Assert.True(DateTimeFieldParser.TryParseTime(First(words), Current, out var result, Inv));
+            return result.TimeOfDay;
+        }
     }
 
     [Theory]

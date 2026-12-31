@@ -50,13 +50,13 @@
   - Context: Not shown: the word people can type in a date field for today. You can give more than one, separated by commas; put the most common first. Lower case. The English words keep working too.
 
 - tomorrow, tom →   `DateWords_Tomorrow`
-  - Context: Not shown: the words people can type in a date field for tomorrow. You can give more than one, separated by commas; put the most common first. Lower case. The English words keep working too.
+  - Context: Not shown: the words people can type in a date field for tomorrow. The shorter word is an abbreviation; leave it out if people don't use one in your language. You can give more than one, separated by commas; put the most common first. Lower case. The English words keep working too.
 
 - yesterday, yest →   `DateWords_Yesterday`
-  - Context: Not shown: the words people can type in a date field for yesterday. You can give more than one, separated by commas; put the most common first. Lower case. The English words keep working too.
+  - Context: Not shown: the words people can type in a date field for yesterday. The shorter word is an abbreviation; leave it out if people don't use one in your language. You can give more than one, separated by commas; put the most common first. Lower case. The English words keep working too.
 
 - next →   `DateWords_Next`
-  - Context: Not shown: the word people can type in a date field before the name of a day, as in next tuesday. One word each, without the name of the day; the names of the days come from Windows. You can give more than one, separated by commas; put the most common first. Lower case. The English words keep working too.
+  - Context: Not shown: the word people can type in a date field before the name of a day, as in next tuesday. It always means a day after today: typed on a Tuesday, next tuesday is a week later. One word each, without the name of the day; the program already knows the names of the days in your language. You can give more than one, separated by commas; put the most common first. Lower case. The English words keep working too.
 
 - noon, midday →   `DateWords_Noon`
   - Context: Not shown: the words people can type in a time field for 12:00. You can give more than one, separated by commas; put the most common first. Lower case. The English words keep working too.

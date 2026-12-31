@@ -64,10 +64,6 @@ internal static class SpellScan
     // ("---------- Forwarded message ----------"). Spell check stops here so it doesn't walk into the
     // original message (issue #228). See ComposeViewModel.CreateReply / CreateForward for the seeds.
     // They are in the language the draft was started in; QuotedOriginalText writes them and finds them.
-    //
-    // HTML: PlainTextToHtml collapses the attribution and its quoted lines into one paragraph, so we
-    // match the marker at the START of a paragraph's text. There is deliberately no "any blockquote"
-    // rule — a blockquote the user inserts themselves must not be treated as the boundary.
 
     /// <summary>
     /// Character index at which the quoted/forwarded original begins in a plain-text body, or -1 if
@@ -85,6 +81,8 @@ internal static class SpellScan
     /// <summary>
     /// TextPointer at the start of the quoted/forwarded original in a rich (HTML) body — the first
     /// paragraph whose text begins with the reply/forward marker — or null if none is present.
+    /// A reply's attribution counts only with a quote somewhere below it. There is deliberately no "any
+    /// blockquote" rule: a blockquote the user inserts themselves must not be treated as the boundary.
     /// Same signature caveat as <see cref="QuoteBoundaryIndex"/>.
     /// </summary>
     internal static TextPointer? QuoteBoundaryPointer(FlowDocument doc)
@@ -94,10 +92,24 @@ internal static class SpellScan
             if (block is Paragraph p)
             {
                 var line = new TextRange(p.ContentStart, p.ContentEnd).Text.TrimStart();
-                if (Helpers.QuotedOriginalText.HtmlMarker.IsMatch(line)) return block.ContentStart;
+                var marker = Helpers.QuotedOriginalText.HtmlMarker.Match(line);
+                if (marker.Success && (!marker.Groups["attribution"].Success || HasQuoteBelow(p, line)))
+                    return block.ContentStart;
             }
         }
         return null;
+    }
+
+    /// <summary>
+    /// Whether a quote follows the attribution: a quote block further down, or quoted lines ("> ") in the same
+    /// paragraph. Not only the next block, so a paragraph typed between the two doesn't hide the original.
+    /// </summary>
+    private static bool HasQuoteBelow(Paragraph attribution, string text)
+    {
+        if (text.Contains("\n>", StringComparison.Ordinal)) return true;
+        for (var next = attribution.NextBlock; next != null; next = next.NextBlock)
+            if (Helpers.RichTextDocumentConverter.IsQuote(next)) return true;
+        return false;
     }
 
     /// <summary>Expands <paramref name="index"/> to the whitespace-delimited word around it.</summary>

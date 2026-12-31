@@ -47,11 +47,11 @@ public class SpellCheckBoundaryTests
     public void QuoteBoundaryIndex_TakesEarliestMarker_OnNestedQuotes()
     {
         // A nested/original quote further down must not win over the outer attribution.
-        var body = "My note.\n\nOn Tue, Alice wrote:\n> On Mon, Bob wrote:\n> > deeper";
+        var body = "My note.\n\nOn Tue, June 2, 2026, Alice wrote:\n> On Mon, June 1, 2026, Bob wrote:\n> > deeper";
 
         var idx = SpellScan.QuoteBoundaryIndex(body);
 
-        Assert.StartsWith("On Tue, Alice wrote:", body[idx..]);
+        Assert.StartsWith("On Tue, June 2, 2026, Alice wrote:", body[idx..]);
     }
 
     [StaFact]
@@ -89,13 +89,54 @@ public class SpellCheckBoundaryTests
     {
         var doc = new FlowDocument();
         doc.Blocks.Add(new Paragraph(new Run("My reply.")));
-        var attribution = new Paragraph(new Run("On Monday, Bob wrote:"));
+        var attribution = new Paragraph(new Run("On Monday, June 1, 2026, Bob wrote:"));
         doc.Blocks.Add(attribution);
+        doc.Blocks.Add(Quote("Original"));
 
         var ptr = SpellScan.QuoteBoundaryPointer(doc);
 
         Assert.NotNull(ptr);
         Assert.Equal(0, ptr!.CompareTo(attribution.ContentStart));
+    }
+
+    private static Section Quote(string text) =>
+        new(new Paragraph(new Run(text))) { Tag = RichTextDocumentConverter.TagBlockquote };
+
+    [StaFact]
+    public void TextTypedBetweenTheAttributionAndTheQuoteKeepsTheBoundary()
+    {
+        var doc = new FlowDocument();
+        var attribution = new Paragraph(new Run("On Monday, June 1, 2026, Bob wrote:"));
+        doc.Blocks.Add(attribution);
+        doc.Blocks.Add(new Paragraph(new Run("Typed here.")));
+        doc.Blocks.Add(Quote("Original"));
+
+        Assert.Equal(0, SpellScan.QuoteBoundaryPointer(doc)!.CompareTo(attribution.ContentStart));
+    }
+
+    [StaFact]
+    public void AnAttributionWithNoQuoteBelowItIsTheUsersOwnText()
+    {
+        var doc = new FlowDocument();
+        doc.Blocks.Add(Quote("A quote higher up"));
+        doc.Blocks.Add(new Paragraph(new Run("On June 1, Bob wrote:")));
+        doc.Blocks.Add(new Paragraph(new Run("More of my text.")));
+
+        Assert.Null(SpellScan.QuoteBoundaryPointer(doc));
+    }
+
+    [StaFact]
+    public void AnHtmlReplyWithNoSenderStillHasABoundary()
+    {
+        var detail = new QuickMail.Models.MailMessageDetail
+        {
+            From = "", HtmlBody = "<p>Original</p>", Date = new System.DateTimeOffset(2026, 7, 16, 9, 15, 0, System.TimeSpan.Zero),
+        };
+        var doc = new FlowDocument();
+        doc.Blocks.Add(new Paragraph(new Run(QuotedOriginalText.Attribution(detail))));
+        doc.Blocks.Add(Quote("Original"));
+
+        Assert.NotNull(SpellScan.QuoteBoundaryPointer(doc));
     }
 
     [StaFact]

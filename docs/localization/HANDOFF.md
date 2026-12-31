@@ -36,8 +36,8 @@ this file and the code win.
   - Every Dutch string comes from the translator.
 - **Names are labels only**: no hints or content in AutomationProperties.Name. Never detect a
   screen reader.
-- **Nothing localized is stored or sent**, except the reply and forward lines (below). These stay English: config.ini, the cache, outgoing
-  mail, ICS invitations, theme and sound-scheme exports, and file names written to disk. Text is
+- **Nothing localized is stored or sent**, except the reply and forward lines (below). These stay English: config.ini, the cache, the
+  rest of what QuickMail adds to outgoing mail, ICS invitations, theme and sound-scheme exports, and file names written to disk. Text is
   worded when shown, from stored data.
 - **Logs:** the app's own log lines stay English. Exception messages in logs follow the UI
   language; that trade-off is accepted.
@@ -168,15 +168,16 @@ this file and the code win.
    `UiLanguage.ContentCulture`. This is the one exception to "nothing localized is sent".
    - The date in them keeps the Windows regional format.
    - Re: and Fwd: stay as they are in every language: other mail programs recognize them.
+   - A translation built in but not offered is never sent: those lines are English then.
    - Spell check finds the lines in every offered language (`QuotedOriginalText`), so a draft
      started in one language still works in another.
 2. **Date and time fields accept words in both languages.** English always works. The app's
    language adds the words in the `DateWords_*` strings, and .NET's names for the days. The unit
    letters in offsets such as "+1y" stay English.
 3. **Text without a translation shows in English** until it has one. Releases don't wait. CI
-   lists what is missing.
-4. **Message-box buttons, and day and month names, follow Windows**, not the app's language. The
-   release notes say so.
+   is to list what is missing (to do: "Next steps", item 1).
+4. **Message-box buttons, and the day and month names QuickMail shows, follow Windows**, not the
+   app's language. The 0.8.87 release notes are to say so (to do).
 
 ## State on 2026-12-31
 
