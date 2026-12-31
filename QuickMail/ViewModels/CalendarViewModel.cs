@@ -438,8 +438,8 @@ public partial class CalendarViewModel : ObservableObject
         AnnouncePeriod();
         // Move keyboard focus to the control the new view shows (the Month grid, or the event list).
         // Switching views swaps which control is visible; without this, focus is stranded on the
-        // now-hidden control and arrow keys do nothing until the user tabs away and back. The View's
-        // FocusCalendarList routes focus to the grid in Month view and the list otherwise.
+        // now-hidden control and arrow keys do nothing until the user tabs away and back. The View
+        // puts focus on the grid in Month view and in the list otherwise.
         ListFocusRequested?.Invoke();
     }
 

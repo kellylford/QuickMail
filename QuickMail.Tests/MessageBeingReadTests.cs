@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using QuickMail.Helpers;
 using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.ViewModels;
@@ -290,7 +291,7 @@ public class MessageBeingReadTests
         await f.ShowTabAsync("last");
         await f.ShowTabAsync("read");
         f.Reading = true;
-        f.Focused.Clear();
+        f.Window.Moves.Clear();
         var said = new List<string>();
         f.Vm.AnnouncementRequested += (_, a) => said.Add(a.Text);
 
@@ -326,15 +327,15 @@ public class MessageBeingReadTests
 
     /// <summary>A message window deletes its own message, not the one in the tab on show.</summary>
     [Fact]
-    public async Task DeletingAnotherMessageThatClosesThePageLeavesItsTabOpenButNotActive()
+    public async Task DeletingAnotherMessageLeavesTheOneOnShowOpen()
     {
         var f = await Fixture.ReadingAsync(inATab: true);
 
         await f.Vm.DeleteMessagesAsync([f.Row("last")]);
 
         Assert.Equal(["read"], f.TabIds);
-        Assert.False(f.Vm.IsMessageOpen);
-        Assert.IsType<MessageListTabViewModel>(f.Vm.ActiveTab);
+        Assert.True(f.Vm.IsMessageOpen);
+        Assert.IsType<MessageTabViewModel>(f.Vm.ActiveTab);
     }
 
     [Theory]
@@ -376,6 +377,7 @@ public class MessageBeingReadTests
         var landed = f.Server.Hold = new TaskCompletionSource();
         var move = f.RunAsync("move");
         await f.ShowTabAsync("next");
+        f.Reading = true;
         TabSessionViewModel? next = f.Vm.ActiveTab;
 
         landed.SetResult();
@@ -436,8 +438,6 @@ public class MessageBeingReadTests
     {
         var f = await Fixture.ReadingAsync(inATab: true);
         f.Vm.ViewMode = ViewMode.Conversations;
-        var asked = 0;
-        f.Vm.MessagePanelFocusRequested += afterMove => { asked++; Assert.Equal(command == "move", afterMove); };
         MailMessageSummary row = f.Row("read");
         f.Vm.Messages.Remove(row);
         Assert.True(f.Vm.IsMessageOpen);
@@ -448,7 +448,7 @@ public class MessageBeingReadTests
         else await f.Vm.MoveSelectedMessagesToFolderAsync([row], Server.Folder("Projects"));
 
         Assert.Empty(f.TabIds);
-        Assert.Equal(1, asked);
+        Assert.Single(f.Focused);
     }
 
     /// <summary>With no row left to land on, focus goes to the list itself, once, not into the page that closed.</summary>
@@ -464,32 +464,11 @@ public class MessageBeingReadTests
         var f = await Fixture.ReadingAsync(inATab);
         foreach (var other in f.Vm.Messages.Where(m => m.MessageId != "read").ToList()) f.Vm.Messages.Remove(other);
         f.Vm.SelectedMessage = f.Row("read");
-        var asked = 0;
-        f.Vm.MessagePanelFocusRequested += _ => asked++;
 
         await f.RunAsync(command);
 
         Assert.Empty(f.Vm.Messages);
-        Assert.Equal(1, asked + f.Focused.Count);
-    }
-
-    /// <summary>A grouped view's rebuild gives focus to its empty tree. Asked for as well, it would go to the row that is leaving first.</summary>
-    [Theory]
-    [InlineData("delete")]
-    [InlineData("archive")]
-    public async Task TheOnlyMessageLeavingAGroupedViewAsksForNoFocus(string command)
-    {
-        var f = await Fixture.ReadingAsync(inATab: true);
-        foreach (var other in f.Vm.Messages.Where(m => m.MessageId != "read").ToList()) f.Vm.Messages.Remove(other);
-        f.Vm.ViewMode = ViewMode.Conversations;
-        f.Vm.SelectedMessage = f.Row("read");
-        var asked = 0;
-        f.Vm.MessagePanelFocusRequested += _ => asked++;
-
-        await f.RunAsync(command);
-
-        Assert.Empty(f.Vm.Messages);
-        Assert.Equal(0, asked);
+        Assert.Equal([null], f.Focused);
     }
 
     /// <summary>The same for a tab's message moved from another folder, with the folder that is open empty.</summary>
@@ -500,14 +479,11 @@ public class MessageBeingReadTests
         MailMessageSummary row = f.Row("read");
         f.Vm.SelectedMessage = null;
         f.Vm.Messages.Clear();
-        var asked = new List<bool>();
-        f.Vm.MessagePanelFocusRequested += asked.Add;
 
         await f.Vm.MoveSelectedMessagesToFolderAsync([row], Server.Folder("Projects"));
 
         Assert.Empty(f.TabIds);
-        Assert.Equal([true], asked);
-        Assert.Empty(f.Focused);
+        Assert.Equal([null], f.Focused);
     }
 
     /// <summary>Opened again from the list, the message is there after all, and its tab stays when it is left.</summary>
@@ -638,7 +614,8 @@ public class MessageBeingReadTests
         public IReadOnlyList<MailMessageSummary>? Group { get; set; }
         public IReadOnlyList<MailMessageSummary>? Several { get; set; }
         /// <summary>The row selected each time focus was asked for.</summary>
-        public List<string?> Focused { get; } = [];
+        public IEnumerable<string?> Focused => Window.WentTo;
+        public required WindowBesideTheList Window { get; init; }
 
         public MailMessageSummary Row(string id) => Vm.Messages.Single(m => m.MessageId == id);
         public IEnumerable<string> Ids => Vm.Messages.Select(m => m.MessageId);
@@ -666,7 +643,7 @@ public class MessageBeingReadTests
             await vm.SelectFolderCommand.ExecuteAsync(Server.Folder("INBOX", SpecialFolderKind.Inbox));
             for (var i = 0; i < 200 && (vm.IsBusy || vm.Messages.Count == 0); i++)
                 await Task.Delay(10, TestContext.Current.CancellationToken);
-            var f = new Fixture { Vm = vm, Server = server, Sync = sync };
+            var f = new Fixture { Vm = vm, Server = server, Sync = sync, Window = new WindowBesideTheList(vm) };
             Assert.Equal(["first", "read", "next", "chosen", "last"], f.Ids);
 
             if (inATab)
@@ -683,10 +660,8 @@ public class MessageBeingReadTests
 
             vm.SelectedMessage = f.Row("chosen");
             vm.MessageTargetResolver = f.Target;
-            vm.ReadingPaneHasFocusQuery += () => f.Reading;
-            vm.SidePaneHasFocusQuery += () => f.InSidePane;
-            vm.MessageListFocusNowRequested += () => { f.Focused.Add(vm.SelectedMessage?.MessageId); return true; };
-            vm.MessageListFocusRequested += () => f.Focused.Add("later: " + vm.SelectedMessage?.MessageId);
+            // With a tab's message on show and focus in none of these, the row it had is covered.
+            f.Window.FocusIsIn = () => f.Reading ? Pane.Body : f.InSidePane || !inATab ? Pane.Folders : Pane.Nowhere;
             return f;
         }
 

@@ -89,6 +89,12 @@ public sealed class ClipboardService : IClipboardService
         return read;
     }
 
+    public bool HasMarker()
+    {
+        try { return IsMarkerOffered(); }
+        catch (System.ComponentModel.Win32Exception) { return true; }
+    }
+
     private static bool IsMarkerOffered()
     {
         if (IsClipboardFormatAvailable((uint)DataFormats.GetDataFormat(MarkerFormat).Id)) return true;

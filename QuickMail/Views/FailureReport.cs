@@ -107,6 +107,12 @@ internal static class FailureReport
     /// over the application's windows.
     /// </summary>
     public static Window? ChooseOwner(Window? preferred, Window? fallback, Window? exclude = null) =>
-        ChooseOwner(preferred, Application.Current?.Windows.OfType<Window>() ?? [], fallback,
-            w => w.IsVisible, w => w.IsActive, exclude);
+        ChooseOwner(preferred, ApplicationWindows(), fallback, w => w.IsVisible, w => w.IsActive, exclude);
+
+    // Looked up only if they are needed: the Application lets only its own thread see them, and the tests run a
+    // window on another one.
+    private static IEnumerable<Window> ApplicationWindows()
+    {
+        foreach (var window in Application.Current?.Windows.OfType<Window>() ?? []) yield return window;
+    }
 }

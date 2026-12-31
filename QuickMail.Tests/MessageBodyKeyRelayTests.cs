@@ -19,7 +19,7 @@ public class MessageBodyKeyRelayTests
     // Gestures both message bodies must relay. Each surface may relay more of its own (the reading pane
     // also jumps to the folder tree).
     private static readonly string[] Shared =
-        ["escape", "f6", "shift-f6", "shift-tab", "focus-attachments", "ctrl-w", "ctrl-shift-w", "ctrl-shift-p",
+        ["escape", "f6", "shift-f6", "shift-tab", "focus-attachments", "ctrl-w", "ctrl-f4", "ctrl-shift-w", "ctrl-shift-p",
          // Save, Print and Save As (#728): focus is in the body while reading, where the window never sees them.
          "ctrl-s", "ctrl-p", "f12",
          // Mark as Unread (#1416): Ctrl+U is View Source to the browser.
@@ -67,7 +67,9 @@ public class MessageBodyKeyRelayTests
         Assert.Contains("if (!(fromMessageBody && _vm.IsMessageOpen))", body, StringComparison.Ordinal);
         var closed = body.IndexOf("palette.Closed +=", StringComparison.Ordinal);
         Assert.True(closed >= 0 && closed < shown, "The return must be wired to the palette closing, before it is shown.");
-        Assert.Contains("if (_vm.IsMessageOpen) FocusMessageBodyHost();", body[closed..shown], StringComparison.Ordinal);
+        var reported = body.IndexOf("var overlay = _focus.OverlayOpened(Pane.Body,", StringComparison.Ordinal);
+        Assert.True(reported >= 0 && reported < closed, "The palette must be reported open, to go back to the message, before it is shown.");
+        Assert.Contains("_focus.OverlayClosed(overlay)", body[closed..shown], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -100,7 +102,7 @@ public class MessageBodyKeyRelayTests
     {
         // The palette queues the chosen command at Input priority. Putting focus into the WebView2 before it
         // runs would open a dialog with a text box over a focused message body. So with a command chosen, the
-        // return is queued behind it, and only taken while this window is active with the message still open.
+        // return is queued behind it. Whether it is still wanted is the director's to say, and not worked out here.
         var code = Source("MainWindow.xaml.cs");
         var start = code.IndexOf("private void OpenCommandPalette(", StringComparison.Ordinal);
         Assert.True(start >= 0, "OpenCommandPalette is gone.");
@@ -109,12 +111,10 @@ public class MessageBodyKeyRelayTests
         var closed = body.IndexOf("palette.Closed +=", StringComparison.Ordinal);
         Assert.True(closed >= 0, "The return to the message must be wired to the palette closing.");
         var handler = body[closed..];
-        Assert.Contains("Dispatcher.InvokeAsync(", handler, StringComparison.Ordinal);
-        Assert.Contains("DispatcherPriority.Input", handler, StringComparison.Ordinal);
-        Assert.Contains("if (!IsActive) return;", handler, StringComparison.Ordinal);
-        Assert.Contains("if (!untouched) return;", handler, StringComparison.Ordinal);
-        // A command that closed the message without placing focus still ends on the list.
-        Assert.Contains("else ReturnFocusToMessageList();", handler, StringComparison.Ordinal);
+        // Every way it closes is reported, or the director would hold the next move.
+        Assert.Contains("Dispatcher.InvokeAsync(() => _focus.OverlayClosed(overlay), DispatcherPriority.Input);", handler, StringComparison.Ordinal);
+        Assert.Contains("_focus.Cancel(overlay);", handler, StringComparison.Ordinal);
+        Assert.DoesNotContain("UserMoved", handler, StringComparison.Ordinal);
 
         // The palette queues the command before it closes, so the return queued on close runs after it.
         var palette = Source("CommandPaletteWindow.xaml.cs");
@@ -128,27 +128,17 @@ public class MessageBodyKeyRelayTests
     }
 
     [Fact]
-    public void ReactivatingAfterThePalette_LeavesTheReturnToTheMessageAlone()
+    public void WhatAPaletteCommandSaysWaitsForFocusToGoBackToTheMessage()
     {
-        // Closing the palette reactivates the main window, and OnActivated queues a focus return of its own.
-        // Unless it stands aside while the palette puts focus back, the two race, and OnActivated's could undo
-        // where a chosen command put focus.
         var code = Source("MainWindow.xaml.cs");
         var start = code.IndexOf("private void OpenCommandPalette(", StringComparison.Ordinal);
         Assert.True(start >= 0, "OpenCommandPalette is gone.");
         var palette = code[start..code.IndexOf("\n    }", start, StringComparison.Ordinal)];
         var set = palette.IndexOf("_paletteRestoresFocus = true;", StringComparison.Ordinal);
         var shown = palette.IndexOf("palette.ShowModeless();", StringComparison.Ordinal);
-        Assert.True(set >= 0 && shown > set, "The flag must be set before the palette opens: the activation comes while it closes.");
+        Assert.True(set >= 0 && shown > set, "The flag must be set before the palette opens: a command can speak as it closes.");
         Assert.Contains("Dispatcher.InvokeAsync(() => _paletteRestoresFocus = false, DispatcherPriority.Input);",
                         palette, StringComparison.Ordinal);
-
-        var activated = code.IndexOf("private void OnActivated(", StringComparison.Ordinal);
-        Assert.True(activated >= 0, "OnActivated is gone.");
-        var body = code[activated..code.IndexOf("\n    }", activated, StringComparison.Ordinal)];
-        var skip = body.IndexOf("if (_paletteRestoresFocus) return;", StringComparison.Ordinal);
-        var restore = body.IndexOf("ReturnFocusToMessageList()", StringComparison.Ordinal);
-        Assert.True(skip >= 0 && restore > skip, "OnActivated must check the flag before sending focus to the list.");
     }
 
     [Theory]

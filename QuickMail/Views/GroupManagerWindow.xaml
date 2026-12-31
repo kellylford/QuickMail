@@ -11,6 +11,7 @@
         ShowInTaskbar="False"
         AutomationProperties.Name="Group Manager"
         PreviewKeyDown="Window_PreviewKeyDown"
+        GotKeyboardFocus="Window_GotKeyboardFocus"
         Background="{DynamicResource Theme.WindowBackground}"
         Foreground="{DynamicResource Theme.TextPrimary}"
         FontFamily="{DynamicResource Theme.FontFamily}"
@@ -40,6 +41,7 @@
             <DockPanel Grid.Column="0">
                 <TextBlock DockPanel.Dock="Top" Style="{StaticResource SectionLabel}" Text="Groups"/>
                 <Button DockPanel.Dock="Bottom"
+                        x:Name="NewGroupButton"
                         Content="_New group"
                         Command="{Binding CreateGroupCommand}"
                         AutomationProperties.Name="New group"
@@ -133,12 +135,14 @@
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
             <Button x:Name="RenameButton"
                     Content="_Rename"
-                    Command="{Binding RenameSelectedCommand}"
+                    Click="GroupButton_Click"
+                    Command="{Binding RenameCommand}"
                     IsEnabled="{Binding HasSelectedGroup}"
                     AutomationProperties.Name="Rename group"
                     MinWidth="80" Margin="0,0,6,0" TabIndex="21"/>
             <Button x:Name="DeleteButton"
                     Content="_Delete"
+                    Click="GroupButton_Click"
                     Command="{Binding DeleteSelectedCommand}"
                     IsEnabled="{Binding HasSelectedGroup}"
                     AutomationProperties.Name="Delete group"

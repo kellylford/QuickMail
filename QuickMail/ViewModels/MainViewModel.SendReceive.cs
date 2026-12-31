@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Models;
 using QuickMail.Services;
@@ -16,23 +17,25 @@ namespace QuickMail.ViewModels;
 /// </summary>
 public partial class MainViewModel
 {
-    private bool _sendReceiveRunning;
+    /// <summary>Whether Send and Receive is under way.</summary>
+    [ObservableProperty]
+    private bool _isSendReceiveRunning;
 
     /// <summary>How long one Inbox check may take before it is reported as not reached.</summary>
     private static readonly TimeSpan SendReceiveInboxTimeout = TimeSpan.FromSeconds(60);
 
-    // Concurrent executions allowed so the menu item stays enabled while one runs (the app's convention:
-    // dimmed, never disabled), and a second press is answered rather than ignored.
+    // Concurrent executions allowed so that a second F9 while one runs is answered rather than ignored. The
+    // menu item is unavailable meanwhile, and goes by IsSendReceiveRunning (#1478).
     [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task SendAndReceiveAsync()
     {
         // EvenIfUnchanged: pressing F9 again must be answered again, even with the same words.
-        if (_sendReceiveRunning)
+        if (IsSendReceiveRunning)
         {
             SetStatusEvenIfUnchanged("Send and Receive is already running.", AnnouncementCategory.Result);
             return;
         }
-        _sendReceiveRunning = true;
+        IsSendReceiveRunning = true;
         try
         {
             if (Accounts.Count == 0)
@@ -59,7 +62,7 @@ public partial class MainViewModel
         }
         finally
         {
-            _sendReceiveRunning = false;
+            IsSendReceiveRunning = false;
         }
     }
 

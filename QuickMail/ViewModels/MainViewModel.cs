@@ -235,6 +235,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     // Version stamp for message body loads; latest selection wins.
     private int _messageLoadVersion;
+    private bool _isLoadingTab;   // the latest of those loads is a tab's, and is not done
+
+    /// <summary>Tells one load of a message from another, even of the same message.</summary>
+    internal int MessageLoadVersion => _messageLoadVersion;
+
+    /// <summary>The latest message asked for has not loaded yet.</summary>
+    internal bool IsLoadingMessage => _loadingMessage is not null;
+    private MailMessageSummary? _loadingMessage;
 
     private bool _announceFlagStatus;
 
@@ -294,7 +302,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _cachedFolders.TryGetValue(accountId, out var live);
         var (merged, structural) = MergeFolderList(live, folders);
         folders = merged;
-        _cachedFolders[accountId] = folders;
+        HoldFolderList(accountId, folders);
         _searchFolderNames = null;   // folder: looks names up here (#717); a new list may rename or add some
         // Whether the account is connected is not decided here (#1137): a list from the local store
         // (POP3) proves nothing about the server. Callers report what their result says through
@@ -307,6 +315,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         PersistCachedFolders(accountId, folders);
         return structural;
+    }
+
+    // An account's folders arriving, from the server or, as the app starts, from the store. An open Message menu
+    // hears of it: Move to Folder and Archive are unavailable without them (#1478).
+    private void HoldFolderList(Guid accountId, List<MailFolderModel> folders)
+    {
+        _cachedFolders[accountId] = folders;
+        _messageMenuChanged?.Invoke();
     }
 
     private void PersistCachedFolders(Guid accountId, List<MailFolderModel> folders)
@@ -1359,8 +1375,37 @@ public partial class MainViewModel : ObservableObject, IDisposable
             DrainCts(ref _searchIndexCts);
             return;
         }
-        if (!StartSearchIndexQuery()) ApplyFiltersAndSearch();
+        if (StartSearchIndexQuery()) return;
+        if (string.IsNullOrWhiteSpace(value)) ShowTheListWithoutTheSearch();
+        else ApplyFiltersAndSearch();
     }
+
+    /// <summary>
+    /// The search is over, by Escape, Clear search or an emptied box. While a message is being read its row is the
+    /// selected one, so that closing it goes there. The list used to start again at its first row (#1555).
+    /// </summary>
+    private void ShowTheListWithoutTheSearch()
+    {
+        var next = ComputeVisibleMessages();
+        var row = IsMessageOpen && OpenMessage is { } open ? next.FirstOrDefault(m => IsSameMessage(m, open)) : null;
+
+        RowKeptByReplacement = row;
+        Messages = new BatchObservableCollection<MailMessageSummary>(next);   // clears the selection, as in ReplaceMessagesKeepingPosition
+        RowKeptByReplacement = null;
+
+        if (row is not null)
+        {
+            SelectedMessage = row;
+            OpenMessagesRowSelected?.Invoke(row);
+        }
+        ReportVisibleCount();
+    }
+
+    /// <summary>
+    /// Raised when a cleared search has selected the open message's row. The flat list follows
+    /// <see cref="SelectedMessage"/>; a grouped view keeps its own selection, and has to be told.
+    /// </summary>
+    internal event Action<MailMessageSummary>? OpenMessagesRowSelected;
 
     [ObservableProperty]
     private ObservableCollection<ConversationGroup> _conversations = [];
@@ -1610,6 +1655,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
+    /// As <see cref="SetStatusEvenIfUnchanged"/>, but spoken by <paramref name="report"/> when the View gave one: it
+    /// does when the user is in a message, where an announcement from the window can be dropped (#329, #1518). Said
+    /// each time either way: copying one message and then another has the same words for both (#1526).
+    /// </summary>
+    private void SetStatusAndReport(string text, AnnouncementCategory category, Action<string, AnnouncementCategory>? report)
+    {
+        if (report == null) { SetStatusEvenIfUnchanged(text, category); return; }
+        SetStatusSilently(text);
+        report(text, category);
+    }
+
+    /// <summary>
     /// Status-bar text for an outcome the View has already spoken through its own channel — the
     /// link menu writes into a live region inside the message document, because a host-window
     /// announcement is dropped while focus is in the WebView2 (issue #329). Speaking it here as
@@ -1750,6 +1807,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(IsMessageListAreaVisible))]
     private TabSessionViewModel? _activeTab;
 
+    // The list takes a message tab's place, by whatever way.
+    partial void OnActiveTabChanged(TabSessionViewModel? value)
+    {
+        if (value is not MessageTabViewModel) DropTabLoad();
+    }
+
     /// <summary>
     /// True when the message-list area (flat list plus conversation and sender/recipient trees)
     /// should occupy the content region. False only when a message tab is active in Tab mode and
@@ -1838,57 +1901,104 @@ public partial class MainViewModel : ObservableObject, IDisposable
         OpenTabs.Add(tab);
         ActiveTab = tab;
         OnPropertyChanged(nameof(ShowTabStrip));
-        var msgTabCount = OpenTabs.OfType<MessageTabViewModel>().Count();
-        Announce($"Opened tab: {tab.Title}. {msgTabCount} tab{(msgTabCount == 1 ? "" : "s")} open.");
         return false;
     }
 
-    public void CloseTab(TabSessionViewModel tab) => CloseTab(tab, messageGone: false);
+    /// <param name="say">How to say that it closed, when focus is in the message. Null for the ordinary announcement.</param>
+    public void CloseTab(TabSessionViewModel tab, Action<string>? say = null) => CloseTab(tab, messageGone: false, say);
 
     /// <param name="messageGone">The message left its folder, so the tab closes with it: silently, as the command
     /// says its own outcome, and back to the list, where the command puts focus, not on to the next tab.</param>
-    private void CloseTab(TabSessionViewModel tab, bool messageGone)
+    private void CloseTab(TabSessionViewModel tab, bool messageGone, Action<string>? say = null)
     {
         if (tab is MessageListTabViewModel) return; // permanent tab, never closed by user
 
         var idx = OpenTabs.IndexOf(tab);
         if (idx < 0) return;
 
-        // Before the tab goes: the strip's selection is bound to ActiveTab, and removing the selected item clears it.
-        if (messageGone && ActiveTab == tab) ShowListInPlaceOfTab();
+        if (!messageGone)
+        {
+            var remaining = OpenTabs.OfType<MessageTabViewModel>().Count() - 1;
+            var closed = $"Closed tab: {tab.Title}. {remaining} tab{(remaining == 1 ? "" : "s")} remaining.";
+            if (say is null) Announce(closed);
+            else say(closed);
+        }
+
+        // What shows next is chosen before the tab goes. Chosen afterwards, no tab was active any more, nothing was
+        // shown, and focus stayed in the page that had closed (#1489, #1515).
+        if (ActiveTab == tab)
+        {
+            // The tab that takes this one's place, or the last one.
+            var next = idx + 1 < OpenTabs.Count ? OpenTabs[idx + 1] : idx > 0 ? OpenTabs[idx - 1] : null;
+            if (!messageGone && next is MessageTabViewModel) ActiveTab = next;
+            else
+            {
+                if (!messageGone) SelectRowOf(tab);
+                ShowListInPlaceOfTab();
+            }
+        }
 
         OpenTabs.Remove(tab);
         OnPropertyChanged(nameof(ShowTabStrip));
-        if (messageGone) return;
-
-        var remaining = OpenTabs.OfType<MessageTabViewModel>().Count();
-        Announce($"Closed tab: {tab.Title}. {remaining} tab{(remaining == 1 ? "" : "s")} remaining.");
-
-        if (ActiveTab == tab)
-        {
-            var msgListTab = OpenTabs.OfType<MessageListTabViewModel>().FirstOrDefault();
-            if (OpenTabs.Count == 0 || (msgListTab != null && OpenTabs.Count == 1))
-            {
-                // Only the message list tab (or nothing) remains.
-                ActiveTab     = msgListTab;
-                IsMessageOpen = false;
-                MessageDetail = null;
-            }
-            else
-            {
-                // Activate the tab at the same position, or the last one.
-                ActiveTab = OpenTabs[Math.Min(idx, OpenTabs.Count - 1)];
-            }
-        }
     }
 
-    /// <summary>Raised to put focus on the list, grouped view or calendar that is showing. True after a move, which
-    /// can finish long after it was asked for, when the user may be in a menu or the toolbar.</summary>
-    public event Action<bool>? MessagePanelFocusRequested;
+    /// <summary>
+    /// Closes a tab whose message is moving to a window of its own. The list shows behind it, not the next tab,
+    /// and focus is left for the window.
+    /// </summary>
+    public void CloseTabMovingToWindow(MessageTabViewModel tab)
+    {
+        IsLeavingTabWithoutFocus = true;
+        try
+        {
+            if (ActiveTab == tab) ShowListInPlaceOfTab();
+            CloseTab(tab);
+        }
+        finally { IsLeavingTabWithoutFocus = false; }
+    }
 
-    /// <summary>True while a tab is being left because its message was taken away. The command that took it puts
-    /// focus where it belongs, so the window's own focus move for a change of tab would be a second one.</summary>
+    /// <summary>Selects a closing tab's message in the list, if it is there, for focus to land on. In reading-pane
+    /// mode another row can be selected while the tab is open.</summary>
+    private void SelectRowOf(TabSessionViewModel tab)
+    {
+        if (IsCalendarView || tab is not MessageTabViewModel { Summary: var closed }) return;
+        if (Messages.FirstOrDefault(m => IsSameMessage(m, closed)) is not { } row) return;
+        SelectedMessage = row;
+        ClosedTabsRow   = row;
+    }
+
+    /// <summary>The row of the tab that has just closed, until the window has gone to it. The flat list follows
+    /// <see cref="SelectedMessage"/>; a grouped view keeps its own selection and has to be told.</summary>
+    internal MailMessageSummary? ClosedTabsRow { get; set; }
+
+    /// <summary>True while a tab is being left because its message was taken away, or moved to a window. The command
+    /// that took it puts focus where it belongs, so the window's own focus move for a change of tab would be a
+    /// second one.</summary>
     internal bool IsLeavingTabWithoutFocus { get; private set; }
+
+    /// <summary>True while the active tab becomes inactive but stays open, so the change of tab shows nothing and
+    /// moves nothing: what takes its place is already on its way.</summary>
+    internal bool IsLeavingTabOpen { get; private set; }
+
+    /// <summary>
+    /// In reading-pane mode a message opened from the list shows where a tab's does. That tab stays open but is no
+    /// longer the active one, so Ctrl+W closes the message being read, closing the tab leaves that message alone,
+    /// and choosing the tab shows its message again.
+    /// </summary>
+    private void LeaveTabForMessageFromList(MailMessageSummary message)
+    {
+        if (ActiveTab is MessageTabViewModel tab && !IsSameMessage(tab.Summary, message)) LeaveTabOpen();
+    }
+
+    /// <summary>In reading-pane mode the active tab is the one whose message is on show, so none is once that message
+    /// has given way to another or been closed. Left active, the tab could not be chosen again.</summary>
+    internal void LeaveTabOpen()
+    {
+        if (MessageOpenMode != MessageOpenMode.ReadingPane || ActiveTab is not MessageTabViewModel) return;
+        IsLeavingTabOpen = true;
+        try { ActiveTab = null; }
+        finally { IsLeavingTabOpen = false; }
+    }
 
     /// <summary>No tab is active, or the message-list tab in Tab mode, and no message is on show.</summary>
     private void ShowListInPlaceOfTab()
@@ -1939,19 +2049,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
         OpenTabs.OfType<MessageTabViewModel>().Where(t => messages.Any(m => IsSameMessage(m, t.Summary))).ToList();
 
     /// <summary>
-    /// True when taking <paramref name="leaving"/> away changes nothing in a grouped view or the calendar, as with
-    /// a tab's message from another folder. A grouped view takes focus only when its groups change, so focus would
-    /// be left in the page that closed. The command then asks for it with <see cref="MessagePanelFocusRequested"/>.
-    /// </summary>
-    private bool LeavesTheListAsItIs(IReadOnlyList<MailMessageSummary> leaving) =>
-        (ViewMode != ViewMode.Messages || IsCalendarView) && !leaving.Any(Messages.Contains);
-
-    /// <summary>True when the flat list has no row left to land on. A grouped view's rebuild puts focus on its empty
-    /// tree; asking as well would first focus the row that is going.</summary>
-    private bool LeavesNoRow(IReadOnlyList<MailMessageSummary> leaving) =>
-        ViewMode == ViewMode.Messages && Messages.All(leaving.Contains);
-
-    /// <summary>
     /// Activates the permanent message-list tab (Tab mode), revealing the message list while
     /// leaving any open message tabs in the strip. Returns false when there is no message-list
     /// tab (i.e. not in Tab mode).
@@ -1985,22 +2082,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         Announce($"Tab {idx + 1} of {messageTabs.Count}: {ActiveTab.Title}.");
     }
 
-    public void ActivateTabByIndex(int oneBasedIndex)
+    /// <param name="tab">The tab the user is on in the strip, when that isn't the active one.</param>
+    public void MoveTabLeft(TabSessionViewModel? tab = null)
     {
-        if (oneBasedIndex < 1 || oneBasedIndex > OpenTabs.Count) return;
-        ActiveTab = OpenTabs[oneBasedIndex - 1];
-    }
-
-    public void ActivateLastTab()
-    {
-        if (OpenTabs.Count == 0) return;
-        ActiveTab = OpenTabs[^1];
-    }
-
-    public void MoveTabLeft()
-    {
-        if (ActiveTab is not MessageTabViewModel) return;
-        var idx = OpenTabs.IndexOf(ActiveTab);
+        tab ??= ActiveTab;
+        if (tab is not MessageTabViewModel) return;
+        var idx = OpenTabs.IndexOf(tab);
         // Don't move before the message list tab (always index 0 in Tab mode).
         var minIdx = OpenTabs.OfType<MessageListTabViewModel>().Any() ? 1 : 0;
         if (idx <= minIdx) return;
@@ -2008,10 +2095,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         Announce($"Tab moved to position {idx}.");
     }
 
-    public void MoveTabRight()
+    /// <inheritdoc cref="MoveTabLeft"/>
+    public void MoveTabRight(TabSessionViewModel? tab = null)
     {
-        if (ActiveTab is not MessageTabViewModel) return;
-        var idx = OpenTabs.IndexOf(ActiveTab);
+        tab ??= ActiveTab;
+        if (tab is not MessageTabViewModel) return;
+        var idx = OpenTabs.IndexOf(tab);
         if (idx < 0 || idx >= OpenTabs.Count - 1) return;
         OpenTabs.Move(idx, idx + 1);
         Announce($"Tab moved to position {idx + 2}.");
@@ -2880,9 +2969,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // preferences — see NoteListStateChanged.
         ApplyListState(state);
 
+        // Before the search is cleared, which would select the row of a message still open. The view opens on its own first.
+        MessageDetail  = null;
         SearchText     = string.Empty;
         IsSearchActive = false;
-        MessageDetail  = null;
         IsMessageOpen  = false;
     }
 
@@ -3058,8 +3148,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         finally
         {
-            if (loadVersion == _folderLoadVersion)
-                IsBusy = false;
+            EndFolderLoad(loadVersion);
         }
     }
 
@@ -3133,8 +3222,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             // Clear all tabs — both message tabs and the sentinel — so the strip
             // is not visible in the new mode with blank, unrenderable tabs.
-            OpenTabs.Clear();
-            ActiveTab = null;
+            // Focus is left alone: the window puts it back once every setting is applied, if it was in the page.
+            IsLeavingTabWithoutFocus = true;
+            try
+            {
+                OpenTabs.Clear();
+                ActiveTab = null;
+            }
+            finally { IsLeavingTabWithoutFocus = false; }
             OnPropertyChanged(nameof(ShowTabStrip));
         }
         else
@@ -3237,7 +3332,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Not HasWatchableSubject either: a message whose subject is blank or only "Re:" is a
             // target, and Ctrl+Shift+W on it has to reach ToggleWatchConversationFor to be told why
             // nothing was watched. An unavailable command's key is dropped without a word. The menu
-            // item still dims for it (HasWatchTarget).
+            // item is still unavailable for it (HasWatchTarget).
             // Deliberately reads the target without storing it: availability is asked on every key
             // press that matches, and must not mutate VM state or raise change notifications.
             isAvailable: () => _watchService != null && ResolveWatchTarget() is not null));
@@ -3675,7 +3770,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             await _localStore.PurgeFoldersForUnknownAccountsAsync(knownAccountIds);
             foreach (var (accountId, folders) in await _localStore.LoadFoldersAsync())
                 if (folders.Count > 0)
-                    _cachedFolders[accountId] = folders;   // NOT SetCachedFolders — nothing has connected yet
+                    HoldFolderList(accountId, folders);   // NOT SetCachedFolders — nothing has connected yet
         }
         catch (Exception ex)
         {
@@ -4050,14 +4145,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
             LastSyncText = $"Synced {DateTime.Now:t}";
     }
 
-    private async Task AnnounceLoadingProgressAsync(CancellationToken ct)
+    /// <summary>The wait before each look at how many messages have loaded. Settable so tests do not wait.</summary>
+    internal Func<CancellationToken, Task> NextLoadingProgress { get; set; } = static ct => Task.Delay(10_000, ct);
+
+    internal async Task AnnounceLoadingProgressAsync(CancellationToken ct)
     {
         try
         {
+            int? said = null;
             while (true)
             {
-                await Task.Delay(10_000, ct);
+                await NextLoadingProgress(ct);
                 var count = Messages.Count;
+                if (count == said) continue;   // nothing new to say
+                said = count;
                 Announce($"{count} {(count == 1 ? "message" : "messages")} loaded so far.", AnnouncementCategory.Status);
             }
         }
@@ -4801,7 +4902,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (byKey.Remove(key, out var existing)) leaving.Add(existing);
         }
 
-        LandBeforeBackgroundRemoval(leaving, closeOpenMessage: true);
+        MakeWayForBackgroundRemoval(leaving, gone: true);
         foreach (var row in leaving) Messages.Remove(row);
         CloseTabsAfterBackgroundRemoval(removed);
 
@@ -4927,18 +5028,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// the same folder, with nobody having asked to go there, keeps the user's place.</summary>
     private (Guid AccountId, string FullName)? _messagesShownFor;
 
-    /// <summary>Whether focus, in the active window, is on the message list. A background removal may
-    /// only move focus when it is, or in the message being closed: otherwise the user is somewhere else
-    /// and stays there.</summary>
-    public event Func<bool>? MessageListHasFocusQuery;
-
-    /// <summary>Whether focus, in the active window, is in the reading pane.</summary>
-    public event Func<bool>? ReadingPaneHasFocusQuery;
-
-    /// <summary>Whether focus is in a pane beside the messages: the folder tree, the account list, the tab strip or
-    /// the status bar.</summary>
-    public event Func<bool>? SidePaneHasFocusQuery;
-
     /// <summary>An empty list has no place to keep, and the rows arriving in it have to replace it:
     /// the replacement is what moves focus into a folder that had nothing cached.</summary>
     private bool IsReloadOfShownFolder() =>
@@ -4994,7 +5083,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (ListMerge.CanApplyInPlace(Messages, target, MaxInPlaceListEdits))
         {
             var staying = new HashSet<MailMessageSummary>(target);
-            LandBeforeBackgroundRemoval(Messages.Where(m => !staying.Contains(m)).ToList());
+            MakeWayForBackgroundRemoval(Messages.Where(m => !staying.Contains(m)).ToList());
             ListMerge.ApplyInPlace(Messages, target);
             // Regardless of whether a row moved: a kept row's new subject can regroup it, and the rebuild
             // changes nothing on screen if the groups come out the same.
@@ -5018,7 +5107,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         IReadOnlyList<MailMessageSummary> leaving, int edits, Action<IList<MailMessageSummary>> edit)
     {
         if (edits == 0) return;
-        LandBeforeBackgroundRemoval(leaving);
+        MakeWayForBackgroundRemoval(leaving);
         if (edits <= MaxInPlaceListEdits)
         {
             edit(Messages);
@@ -5034,66 +5123,32 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// out, selects whichever row sits at the old focused index, overriding the selection made here.</summary>
     internal MailMessageSummary? RowKeptByReplacement { get; private set; }
 
-    /// <summary>True while <see cref="Messages"/> is being replaced with nobody having asked to go
-    /// anywhere. Unlike a navigation, that does not bring focus into the list from somewhere else.</summary>
-    internal bool IsReplacingInBackground { get; private set; }
-
     private void ReplaceMessagesKeepingPosition(BatchObservableCollection<MailMessageSummary> next)
     {
         var previous = SelectedMessage;
         var previousIndex = previous == null ? -1 : Messages.IndexOf(previous);
-        // With a message open, its neighbour is never the answer: see LandBeforeBackgroundRemoval.
+        // With a message open, its neighbor is never the answer: see SelectAwayFrom.
         var keep = previous == null || next.Count == 0 ? null
             : next.Contains(previous) ? previous
             : IsMessageOpen ? null
             : next[Math.Clamp(previousIndex, 0, next.Count - 1)];
 
         RowKeptByReplacement = keep;
-        IsReplacingInBackground = true;
         Messages = next;   // the ListView's two-way SelectedItem binding clears SelectedMessage here
-        IsReplacingInBackground = false;
         RowKeptByReplacement = null;
 
         if (previous != null) SelectedMessage = keep;
     }
 
     /// <summary>
-    /// A row the user did not touch is about to leave, and it may be the selected one. Selection moves
-    /// to its neighbour first, and focus goes with it if focus was on the list (#667 explains why the
-    /// focus move has to come before the removal). Focus anywhere else stays where it is.
+    /// Rows the user did not touch are about to leave, and the selected one is among them: see <see cref="MakeWayFor"/>.
     /// </summary>
-    /// <param name="closeOpenMessage">The message is gone from the server, so an open copy closes.
-    /// False when it has only left this view, say by being read in the Unread filter.</param>
-    private void LandBeforeBackgroundRemoval(IReadOnlyList<MailMessageSummary> leaving, bool closeOpenMessage = false)
+    /// <param name="gone">The messages are gone from the server, so an open one closes. False when they have only left
+    /// this view, say by being read in the Unread filter.</param>
+    private void MakeWayForBackgroundRemoval(IReadOnlyList<MailMessageSummary> leaving, bool gone = false)
     {
-        if (leaving.Count == 0 || SelectedMessage is not { } selected || !leaving.Contains(selected)) return;
-
-        // The reading pane is still showing this message. Selecting its neighbour would point Delete and
-        // Archive at a message the user cannot see, so nothing is selected until the pane closes.
-        // Asked first: closing the pane is what takes focus out of the message, and leaves it on an
-        // empty page if nothing moves it.
-        var focusOnList = MessageListHasFocusQuery?.Invoke() == true;
-        if (IsMessageOpen && !closeOpenMessage)
-        {
-            SelectedMessage = null;
-            // F6 back to the list with the message still open: the focused row is the one going. With
-            // nothing selected the view puts focus on the list itself (#670).
-            if (focusOnList && ViewMode == ViewMode.Messages) MessageListFocusNowRequested?.Invoke();
-            return;
-        }
-
-        var focusIsHere = focusOnList || (IsMessageOpen && ReadingPaneHasFocusQuery?.Invoke() == true);
-        if (closeOpenMessage && IsMessageOpen)
-        {
-            MessageDetail = null;
-            IsMessageOpen = false;
-        }
-
-        SelectedMessage = FindSurvivorOf(leaving);
-        // With no survivor this still asks: the row holding focus is about to go, and the view then
-        // puts focus on the list itself (#670).
-        if (focusIsHere && ViewMode == ViewMode.Messages)
-            MessageListFocusNowRequested?.Invoke();
+        if (SelectedMessage is { } selected && leaving.Contains(selected))
+            MakeWayFor(leaving, closesPage: gone && IsOpenMessageAmong(leaving), closesTabs: false);
     }
 
     private bool ShouldShowInList(MailMessageSummary m) =>
@@ -5459,7 +5514,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             vanished.Select(m => (m.MessageId, m.AccountId, m.FolderName)));
         _rawMessages.RemoveAll(m => vanishedKeys.Contains((m.MessageId, m.AccountId, m.FolderName)));
 
-        LandBeforeBackgroundRemoval(vanished, closeOpenMessage: true);
+        MakeWayForBackgroundRemoval(vanished, gone: true);
         foreach (var m in vanished)
             Messages.Remove(m);
         CloseTabsAfterBackgroundRemoval(vanished);
@@ -6564,7 +6619,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                         : CertificateRevocation.AddReason(text, cached.Count == 0 && RevocationNotChecked(accountId));
                     if (cached.Count > 0 && IsConversationsView)
                         ScheduleConversationRebuild();
-                    IsBusy = false;
+                    EndFolderLoad(loadVersion);
                     return;
                 }
 
@@ -6600,7 +6655,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (loadVersion == _folderLoadVersion)
             {
                 StatusText = "Message list load cancelled.";
-                IsBusy = false;
+                EndFolderLoad(loadVersion);
             }
         }
         catch (Exception ex)
@@ -6608,7 +6663,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (loadVersion == _folderLoadVersion)
             {
                 StatusText = $"Failed to load messages: {ex.Message}";
-                IsBusy = false;
+                EndFolderLoad(loadVersion);
             }
             LogService.Log("SelectFolder", ex);
         }
@@ -6765,8 +6820,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         finally
         {
-            if (version == _folderLoadVersion)
-                IsBusy = false;
+            EndFolderLoad(version);
         }
     }
 
@@ -6780,6 +6834,32 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// last on show (<see cref="MessageTabViewModel.IsOpening"/>); switching back to a tab does not (#1416).
     /// </summary>
     public Task ShowTabMessageAsync(MessageTabViewModel tab) => LoadMessageAsync(tab.Summary, tab);
+
+    /// <summary>
+    /// Drops the message a tab is still loading, or it would open over the list: empty, as only a tab shows it, and
+    /// marked read. A message being opened from the list is no tab's, and goes on.
+    /// </summary>
+    private void DropTabLoad()
+    {
+        if (_isLoadingTab) DropMessageLoad();
+    }
+
+    /// <summary>Drops the message that is loading, if any: it does not open.</summary>
+    internal void DropMessageLoad()
+    {
+        if (!IsLoadingMessage) return;
+        _loadingMessage = null;
+        _isLoadingTab = false;
+        Interlocked.Increment(ref _messageLoadVersion);
+        _messageLoadCts?.Cancel();
+        IsBusy = false;
+        // Deleting the message closes its tab too, and has said so here by now.
+        if (StatusText == LoadingMessageStatus) StatusText = string.Empty;
+    }
+
+    private const string LoadingMessageStatus = "Loading message…";
+    internal const string MessageLoadedStatus = "Message loaded.";
+    internal const string MessageLeftTheList = "The message can't be shown. It is no longer in the list.";
 
     private async Task LoadMessageAsync(MailMessageSummary summary, MessageTabViewModel? tab)
     {
@@ -6796,17 +6876,24 @@ public partial class MainViewModel : ObservableObject, IDisposable
             SelectedAccount = Accounts.FirstOrDefault(a => a.Id == summary.AccountId) ?? SelectedAccount;
         if (SelectedAccount == null) return;
 
+        if (tab is null) LeaveTabForMessageFromList(summary);
         var opening = tab is null or { IsOpening: true };
 
         var loadVersion = Interlocked.Increment(ref _messageLoadVersion);
+        _isLoadingTab = tab != null;
+        _loadingMessage = summary;
         SelectedMessage = summary;
         MessageDetail   = null;
         IsMessageOpen   = false;
-        StatusText = "Loading message…";
+        StatusText = LoadingMessageStatus;
         IsBusy = true;
+        // A tab's message, or one from a notification or the calendar, can be from another folder than the list's.
+        var wasListed = Messages.Contains(summary);
+        var folder = SelectedFolder;
+        CancellationToken token = default;
         try
         {
-            ReplaceCts(ref _messageLoadCts, out var token);
+            ReplaceCts(ref _messageLoadCts, out token);
 
             MailMessageDetail detail;
             if (tab?.Detail is { } inTab && IsDetailOf(inTab, summary))
@@ -6859,8 +6946,22 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 ? _imap.GetMessageDetailAsync(summary.AccountId, summary.FolderName, summary.MessageId, token)
                 : _imap.PrefetchMessageDetailAsync(summary.AccountId, summary.FolderName, summary.MessageId, token);
 
-            if (loadVersion != _messageLoadVersion || SelectedMessage != summary)
+            if (loadVersion != _messageLoadVersion) return;
+            if (HasGoneFromTheList())
+            {
+                DropMessageLoad();
+                // Someone who has opened another folder has left it. Otherwise nothing they did says why it isn't there.
+                if (SelectedFolder == folder)
+                {
+                    SetStatusSilently(MessageLeftTheList);
+                    MessageLoadFailed?.Invoke(MessageLeftTheList);
+                }
                 return;
+            }
+
+            // The user can have gone to another row by now. The message still opens, and that row stays the selected one.
+            bool HasGoneFromTheList() => SelectedMessage != summary
+                && (wasListed ? !Messages.Contains(summary) : SelectedMessage is null || SelectedFolder != folder);
 
             OpenMessage   = summary;
             MessageDetail = detail;
@@ -6889,12 +6990,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 }
             }
 
-            StatusText = "Message loaded.";
+            // The window says it when focus does not go into the message, which a screen reader otherwise reads.
+            SetStatusSilently(MessageLoadedStatus);
 
             if (!OnlineMode)
                 StartPrefetchAroundOpen(summary);
         }
-        catch (OperationCanceledException)
+        // A server that took too long throws the same exception. That is a failure, below.
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             if (loadVersion == _messageLoadVersion)
                 StatusText = "Message load cancelled.";
@@ -6903,15 +7006,23 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             NoteFetchOutcome(summary.AccountId, null, ex, "message-load-failed");
             if (loadVersion == _messageLoadVersion)
-                StatusText = OfflineOrErrorStatus(summary.AccountId, ex,
+            {
+                var why = OfflineOrErrorStatus(summary.AccountId, ex,
                     () => "This message is not available offline.",
                     () => $"Failed to load message: {ex.Message}", asked: true, CancellationToken.None);
+                SetStatusSilently(why);
+                MessageLoadFailed?.Invoke(why);
+            }
             LogService.Log("SelectMessage", ex);
         }
         finally
         {
             if (loadVersion == _messageLoadVersion)
+            {
+                _isLoadingTab = false;
+                _loadingMessage = null;
                 IsBusy = false;
+            }
         }
     }
 
@@ -7279,8 +7390,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         finally
         {
-            if (loadVersion == _folderLoadVersion)
-                IsBusy = false;
+            EndFolderLoad(loadVersion);
         }
     }
 
@@ -7469,8 +7579,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         finally
         {
-            if (loadVersion == _folderLoadVersion)
-                IsBusy = false;
+            EndFolderLoad(loadVersion);
         }
     }
 
@@ -7541,8 +7650,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         finally
         {
-            if (loadVersion == _folderLoadVersion)
-                IsBusy = false;
+            EndFolderLoad(loadVersion);
         }
     }
 
@@ -7655,8 +7763,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         finally
         {
-            if (loadVersion == _folderLoadVersion)
-                IsBusy = false;
+            EndFolderLoad(loadVersion);
         }
     }
 
@@ -7705,37 +7812,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public bool CanActOnSelection() => CurrentMessageTarget().Messages.Count > 0;
 
     /// <summary>
-    /// Backs the Message menu's dimming — a property, because the menu binds to it. Recomputed as
-    /// the menu opens (<see cref="RefreshMessageTarget"/>), because a header selection changes it
+    /// Backs the File menu's dimming — a property, because the menu binds to it. (The Message menu has
+    /// <see cref="MessageMenu"/>.) Recomputed as the menu opens (<see cref="RefreshMessageTarget"/>), because a header selection changes it
     /// without changing <see cref="SelectedMessage"/>.
     /// </summary>
     [ObservableProperty]
     private bool _hasMessageTarget;
 
-    /// <summary>
-    /// Backs the dimming of the Message menu's Mark as Unread, which acts on the message being read even when
-    /// nothing is selected in the list (#1416). Recomputed as the menu opens.
-    /// </summary>
-    [ObservableProperty]
-    private bool _hasMarkUnreadTarget;
-
-    /// <summary>As <see cref="HasMarkUnreadTarget"/>, for Mark as Read, which from the folder tree can also mark
-    /// the whole folder.</summary>
-    [ObservableProperty]
-    private bool _hasMarkReadTarget;
-
-    private void RefreshReadStateTargets(MessageTarget target)
-    {
-        HasMarkUnreadTarget = target.Messages.Count > 0;
-        HasMarkReadTarget   = target.ForMarkAsRead(LoadedMessages).Count > 0;
-    }
-
-    /// <summary>Recomputes what the menus dim: <see cref="HasMessageTarget"/> and the two marks'.</summary>
+    /// <summary>Recomputes what the File menu and the message context menu dim.</summary>
     public void RefreshMessageTarget()
     {
         var target = CurrentMessageTarget();
         HasMessageTarget = target.Messages.Count > 0;
-        RefreshReadStateTargets(target);
         // A header selection changes the target without changing SelectedMessage, and with it the
         // account a new rule would be for (#678).
         CreateRuleFromMessageCommand.NotifyCanExecuteChanged();
@@ -7815,21 +7903,22 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// keeps every other view control (mode, sort, fields) behaving exactly as it does when the
     /// user navigates there themselves.
     /// </summary>
-    public async Task ShowWatchedConversationAsync(string normalizedSubject)
+    /// <returns>Whether the conversation has a message there.</returns>
+    public async Task<bool> ShowWatchedConversationAsync(string normalizedSubject)
     {
         await SelectFolderCommand.ExecuteAsync(AllWatchedFolder);
 
         var key = ConversationBuilder.NormalizeSubject(normalizedSubject ?? string.Empty);
-        if (key.Length == 0) return;
+        if (key.Length == 0) return false;
 
         // Messages is already date-descending, so the first match is the newest.
         var target = Messages.FirstOrDefault(m =>
             string.Equals(ConversationBuilder.NormalizeSubject(m.Subject), key,
                           StringComparison.OrdinalIgnoreCase));
-        if (target == null) return;
+        if (target == null) return false;
 
         SelectedMessage = target;
-        MessageListFocusRequested?.Invoke();
+        return true;
     }
 
     /// <summary>True when the current watch target's conversation is watched — drives the menu check.</summary>
@@ -7876,8 +7965,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             {
                 // The only way Watch fails for a conversation that is not already watched: the
                 // subject normalizes to empty. An empty key would match every blank-subject message
-                // in every account, so it is refused rather than silently stored. The menu item dims
-                // here (HasWatchTarget); the key, the palette and a message window's key reach this
+                // in every account, so it is refused rather than silently stored. The menu item is
+                // unavailable here (HasWatchTarget); the key, the palette and a message window's key reach this
                 // line and are told why, once, as a result.
                 SetStatusAndAnnounce("Cannot watch a conversation with no subject.");
                 return;
@@ -7944,27 +8033,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var leaving = Messages.Where(SameConversation).ToList();
         if (leaving.Count == 0) return;
 
-        var firstIndex = Messages.IndexOf(leaving[0]);
-
-        // The open message may be one of the rows leaving. Clear the reading pane before removing
-        // them, exactly as delete, archive, RemoveVanishedMessages and OnMessagesRemoved all do —
-        // otherwise the pane keeps rendering a message that is no longer in the list, and every
-        // command gated on IsMessageOpen stays live against it.
-        var keep = SelectionToKeep(leaving);
-        var leavingTheMessage = keep != null && IsReadingHere();
-        if (keep != null || leaving.Any(m => ReferenceEquals(m, SelectedMessage)) || SelectedMessage == null)
-        {
-            MessageDetail = null;
-            IsMessageOpen = false;
-        }
-
-        // Land focus on the surviving row before the conversation's rows leave, as delete does, so the row
-        // holding keyboard focus is never the one removed (#670; see LandFocusBeforeRemoval). Only when the
-        // selection is among them, or there is none: unwatching from the manager can remove a conversation the
-        // user is not on, and their place in the list should stay where it is. Unwatching from a message window
-        // usually does count as leaving, since the list's selection stays on the message the window came from.
-        var selectionLeaving = SelectedMessage == null || leaving.Contains(SelectedMessage);
-        var landed = selectionLeaving || leavingTheMessage ? LandFocusBeforeRemoval(leaving, parkOnEmptyList: true, keep) : null;
+        // The messages still exist, so their tabs stay open.
+        var next = MakeWayFor(leaving, closesPage: IsOpenMessageAmong(leaving), closesTabs: false);
 
         _rawMessages.RemoveAll(SameConversation);
         foreach (var m in leaving)
@@ -7984,34 +8054,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         var n = Messages.Count;
         var watchedCount = $"{n} watched {(n == 1 ? "message" : "messages")}.";
-        if (landed != null)
-            SetStatusSilently(watchedCount);   // the row just landed on is being read; don't talk over it (#667)
+        if (next is NextRow.Read or NextRow.Selected)
+            SetStatusSilently(watchedCount);   // don't talk over it (#667)
         else
             StatusText = watchedCount;
-
-        if (ViewMode == ViewMode.Messages)
-        {
-            // Only when LandFocusBeforeRemoval could not land. When it did, focus is on that row already,
-            // and asking again would queue a second focus move that reads the row out twice (see there).
-            if (selectionLeaving && (landed == null || !Messages.Contains(landed)))
-            {
-                SelectedMessage = Messages[Math.Min(firstIndex, Messages.Count - 1)];
-                MessageListFocusRequested?.Invoke();
-            }
-            else if (leavingTheMessage && landed == null)
-            {
-                MessageListFocusRequested?.Invoke();
-            }
-        }
-        else if (selectionLeaving)
-        {
-            // In the group trees, focus is the tree's business after RebuildActiveGroupView replaces
-            // its items. Clearing SelectedMessage keeps HasSelectedMessage false so the global
-            // per-message hotkeys don't act on a row the user never selected. (Same rationale as
-            // archive and delete.) Only when it is among the rows leaving: unwatching another
-            // conversation from the manager leaves the user's selection, and their shortcuts, alone.
-            SelectedMessage = null;
-        }
     }
 
     public async Task ToggleSingleFlagAsync(MailMessageSummary message)
@@ -8285,8 +8331,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         finally
         {
-            if (loadVersion == _folderLoadVersion)
-                IsBusy = false;
+            EndFolderLoad(loadVersion);
         }
     }
 
@@ -8437,9 +8482,25 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         finally
         {
-            if (loadVersion == _folderLoadVersion)
-                IsBusy = false;
+            EndFolderLoad(loadVersion);
         }
+    }
+
+    /// <summary>
+    /// The open folder's messages have loaded, or could not be. <see cref="IsBusy"/> doesn't say so: a delete or a message
+    /// that has loaded clears it while the folder's messages are still coming.
+    /// </summary>
+    public event Action? FolderLoadEnded;
+
+    /// <summary>For tests: the open folder's load ends, whatever it brought.</summary>
+    internal void EndTheFolderLoad() => EndFolderLoad(_folderLoadVersion);
+
+    /// <summary>Ends the load that has this version, unless another has taken its place.</summary>
+    private void EndFolderLoad(int loadVersion)
+    {
+        if (loadVersion != _folderLoadVersion) return;
+        IsBusy = false;
+        FolderLoadEnded?.Invoke();
     }
 
     private bool IsCurrentFolderLoad(int loadVersion, MailFolderModel? expectedFolder) =>
@@ -8504,7 +8565,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void SetReadState(IReadOnlyList<MailMessageSummary> messages, bool isRead, Action<string>? report)
     {
         var state = isRead ? "read" : "unread";
-        var targets = messages.Where(m => !IsOutboxRow(m) && !OpenedMessageService.IsOpenedMessage(m)).ToList();
+        var targets = ReadStateTargets(messages);
         if (targets.Count == 0)
         {
             Say(messages.Count == 0 ? "No message is selected."
@@ -8547,20 +8608,39 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private (List<MailMessageSummary> Rows, List<MailMessageSummary> Changing) ApplyReadState(
         IReadOnlyList<MailMessageSummary> targets, bool isRead)
     {
-        var asked = targets.Select(MessageDeduplicator.PerFolderKeyFor).ToHashSet(StringComparer.Ordinal);
-        // Messages as well: a server pass of All Mail or a saved view adds its rows to that alone.
-        var rows = _rawMessages.Union(Messages, ReferenceEqualityComparer.Instance).Cast<MailMessageSummary>()
-            .Where(m => asked.Contains(MessageDeduplicator.PerFolderKeyFor(m))).ToList();
-
-        var changing = rows.Concat(targets)
-            .DistinctBy(MessageDeduplicator.PerFolderKeyFor)
-            .Where(m => m.IsRead != isRead
-                        || (_marksNotSent.TryGetValue(MessageDeduplicator.PerFolderKeyFor(m), out var failed) && failed == isRead))
-            .ToList();
+        var rows = ReadStateRows(targets).ToList();
+        var changing = ReadStateChanges(rows, targets, isRead).ToList();
         foreach (var m in rows.Concat(targets))
             m.IsRead = isRead;
         return (rows, changing);
     }
+
+    /// <summary>Whether marking these would change anything: a message that has the state already, one in the
+    /// Outbox and an opened email file are left alone (see <see cref="SetReadState"/>).</summary>
+    private bool WouldChangeReadState(IReadOnlyList<MailMessageSummary> messages, bool isRead) =>
+        ReadStateTargets(messages) is { Count: > 0 } targets
+        && ReadStateChanges(ReadStateRows(targets), targets, isRead).Any();
+
+    private static List<MailMessageSummary> ReadStateTargets(IReadOnlyList<MailMessageSummary> messages) =>
+        messages.Where(m => !IsOutboxRow(m) && !OpenedMessageService.IsOpenedMessage(m)).ToList();
+
+    // The rows ApplyReadState returns. Worked out as they are asked for, as the changes below are: the Message
+    // menu only wants to know whether there is one, and a list can be long.
+    private IEnumerable<MailMessageSummary> ReadStateRows(IReadOnlyList<MailMessageSummary> targets)
+    {
+        var asked = targets.Select(MessageDeduplicator.PerFolderKeyFor).ToHashSet(StringComparer.Ordinal);
+        // Messages as well: a server pass of All Mail or a saved view adds its rows to that alone.
+        return _rawMessages.Union(Messages, ReferenceEqualityComparer.Instance).Cast<MailMessageSummary>()
+            .Where(m => asked.Contains(MessageDeduplicator.PerFolderKeyFor(m)));
+    }
+
+    // The messages ApplyReadState returns, before anything is set.
+    private IEnumerable<MailMessageSummary> ReadStateChanges(
+        IEnumerable<MailMessageSummary> rows, IReadOnlyList<MailMessageSummary> targets, bool isRead) =>
+        rows.Concat(targets)
+            .DistinctBy(MessageDeduplicator.PerFolderKeyFor)
+            .Where(m => m.IsRead != isRead
+                        || (_marksNotSent.TryGetValue(MessageDeduplicator.PerFolderKeyFor(m), out var failed) && failed == isRead));
 
     /// <summary>Marks a message read because it has just been opened, here or in its own window. Says nothing.</summary>
     internal void MarkOpened(MailMessageSummary summary)
@@ -8592,18 +8672,23 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     /// <param name="reading">The user is in the reading pane, or was when they opened the menu, toolbar or
     /// palette. A message tab covers the list, so there it is the open message without this.</param>
+    /// <param name="coversTheUsersRow">The tab's message has only just covered the row the user went to while it loaded,
+    /// and focus is not in it yet. That row is the last thing they heard, so it is still what they act on.</param>
     internal MessageTarget MessageTargetFor(
         bool reading, (object Header, IReadOnlyList<MailMessageSummary> Messages)? selectedGroup,
-        Func<IReadOnlyList<MailMessageSummary>> selectedMessages, bool folderTreeFocused)
+        Func<IReadOnlyList<MailMessageSummary>> selectedMessages, bool folderTreeFocused, bool isListCovered = false, bool isNowhere = false)
     {
         // The calendar hides the mail selection, and a command must not act on what can't be seen (#1014).
         if (IsCalendarView && !IsMessageOpen)
             return new MessageTarget([], FolderTreeFocused: false)
                 { HiddenByCalendar = selectedGroup != null || selectedMessages().Count > 0 };
 
-        if (IsMessageOpen && (reading || !IsMessageListAreaVisible))
+        if (IsMessageOpen && (reading || (!IsMessageListAreaVisible && !isListCovered)))
             // Its row now, if it has one: a background reload replaces rows, and a delete takes them out by reference.
             return new MessageTarget(OpenMessage is { } open ? CurrentRowsFor([open]) : [], FolderTreeFocused: false, IsOpenMessage: true);
+        // The user has gone to a message that is on its way. What a grouped tree has selected is what they left behind.
+        if (isNowhere && _loadingMessage is { } coming)
+            return new MessageTarget(CurrentRowsFor([coming]), FolderTreeFocused: false);
         if (selectedGroup is { } group)
             return new MessageTarget(group.Messages, folderTreeFocused) { Group = group.Header };
         var selected = selectedMessages();
@@ -8611,26 +8696,30 @@ public partial class MainViewModel : ObservableObject, IDisposable
             { One = SelectedMessage is { } current && selected.Contains(current) ? current : null };
     }
 
-    /// <summary>True while the user is in the open message: focus is there, or it covers the list and focus is not
-    /// in a pane beside it.</summary>
-    private bool IsReadingHere() =>
-        IsMessageOpen && (ReadingPaneHasFocusQuery?.Invoke() == true
-                          || (!IsMessageListAreaVisible && SidePaneHasFocusQuery?.Invoke() != true));
-
     /// <summary>
-    /// The list's selection, when the open message is among those leaving and the selection is another
-    /// message that isn't (#1469): it stays, rather than moving to a neighbor of a row the user was not on.
-    /// Null otherwise, and in the grouped views, whose trees keep their own place when they are rebuilt.
+    /// What a command acts on that was asked for from <paramref name="before"/>, by a menu or the palette opened a while
+    /// ago (#1555): the same messages, as the rows they are now. Those that have gone since are left out, and when all have,
+    /// it acts on nothing, not on whatever took their place.
     /// </summary>
-    private MailMessageSummary? SelectionToKeep(IReadOnlyList<MailMessageSummary> leaving)
+    internal MessageTarget StillThere(MessageTarget before)
     {
-        if (ViewMode != ViewMode.Messages || !IsOpenMessageAmong(leaving)) return null;
-        return SelectedMessage is { } selected && !leaving.Any(m => IsSameMessage(m, selected)) && Messages.Contains(selected)
-            ? selected : null;
+        if (before.Messages.Count == 0) return before;
+        var here = _rawMessages.Concat(Messages).Concat(OpenTabs.OfType<MessageTabViewModel>().Select(tab => tab.Summary))
+            .Select(MessageClipboard.KeyOf).ToHashSet();
+        var messages = CurrentRowsFor(before.Messages)
+            .Where(m => here.Contains(MessageClipboard.KeyOf(m)) || IsOpenMessageAmong([m])
+                        || (_loadingMessage is { } coming && IsSameMessage(m, coming))).ToList();
+        // Not in the folder tree either: with no message, Mark as Read would mark the whole folder.
+        if (messages.Count == 0) return new MessageTarget([], FolderTreeFocused: false);
+        return new MessageTarget(messages, before.FolderTreeFocused, before.IsOpenMessage && IsOpenMessageAmong(messages))
+        {
+            Group = before.Group,
+            One = before.One is { } one ? messages.FirstOrDefault(m => IsSameMessage(m, one)) : null,
+        };
     }
 
     private bool IsOpenMessageAmong(IReadOnlyList<MailMessageSummary> messages) =>
-        IsMessageOpen && OpenMessage is { } open && messages.Any(m => IsSameMessage(m, open));
+        IsMessageOpen && (OpenMessage ?? SelectedMessage) is { } open && messages.Any(m => IsSameMessage(m, open));
 
     private static bool IsSameMessage(MailMessageSummary a, MailMessageSummary b) =>
         MessageClipboard.KeyOf(a) == MessageClipboard.KeyOf(b);
@@ -8700,63 +8789,59 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Moves selection and keyboard focus onto the row that will survive <paramref name="leaving"/>,
-    /// <em>before</em> those rows are taken out of <see cref="Messages"/>. Returns the row it landed
-    /// on, or null when there was nowhere to land (a group view, or every row is leaving).
+    /// Raised as messages are about to leave the list, whoever took them, while everything is still as the user knows it.
+    /// It says what is leaving, and nothing about focus: that is the window's focus director's to decide (#1555). What the
+    /// window returns runs once the page has closed and the selection has moved, with the rows still there, and says what
+    /// the user hears of the next row.
+    /// </summary>
+    public event Func<LeavingMessages, Func<NextRow>>? MessagesLeaving;
+
+    /// <summary>
+    /// Everything that has to happen before messages leave the list: the page closes if its message is one of them, and
+    /// only then; the selection moves off their rows; and focus does, if the window says so.
     ///
     /// <para>Removing the row that owns keyboard focus leaves focus sitting on a container whose
     /// item is gone. WPF exposes a row through an <c>ItemAutomationPeer</c> that throws
     /// <c>ElementNotAvailableException</c> from <c>IsEnabledCore()</c> once its container has gone,
     /// and UI Automation turns a throwing provider into the property's default — <c>false</c> for
     /// <c>IsEnabled</c>. A screen reader reading that peer therefore finds a disabled element and
-    /// says so, and the user hears "unavailable" before the next message (issue #667). Nothing in
-    /// QuickMail was ever disabled.</para>
-    ///
-    /// <para>Landing first is what fixes it, and only landing first: deferring the focus move,
-    /// making it synchronous, or turning virtualization off were each measured against a screen
-    /// reader and each still spoke. The focus move must therefore be synchronous, which is why
-    /// this raises <see cref="MessageListFocusNowRequested"/> rather than
-    /// <see cref="MessageListFocusRequested"/>.</para>
-    ///
-    /// <para>The landing row is the first survivor after the block being removed, falling back to
-    /// the last survivor before it — the same row the caller's post-removal index arithmetic picks,
-    /// so what the user lands on does not change.</para>
+    /// says so, and the user hears "unavailable" before the next message (issue #667). Moving first is what
+    /// fixes it, and only that: a later focus move, and turning virtualization off, were each measured and still spoke.</para>
     /// </summary>
-    /// <param name="parkOnEmptyList">When every row is leaving, clear the selection and ask for focus on the list
-    /// itself, before the rows go (#670, move and unwatch). Delete leaves it false.</param>
-    /// <param name="keep">From <see cref="SelectionToKeep"/>: land here rather than on a neighbor.</param>
-    private MailMessageSummary? LandFocusBeforeRemoval(IReadOnlyList<MailMessageSummary> leaving, bool parkOnEmptyList = false,
-        MailMessageSummary? keep = null)
+    /// <returns>What the user hears of the next row, which decides whether one message's leaving has to be said.</returns>
+    private NextRow MakeWayFor(IReadOnlyList<MailMessageSummary> leaving, bool closesPage, bool closesTabs = true)
     {
-        // The group trees own their own focus after RebuildActiveGroupView replaces their items;
-        // this is the flat list's business only.
-        if (ViewMode != ViewMode.Messages) return null;
+        var moveOn = MessagesLeaving?.Invoke(new LeavingMessages(leaving, closesPage));
+        if (closesPage || (!IsMessageOpen && SelectedMessage is { } selected && leaving.Contains(selected))) MessageDetail = null;
+        if (closesPage) IsMessageOpen = false;
+        if (closesTabs) CloseTabsOf(leaving, closesPage);
+        SelectAwayFrom(leaving);
+        return moveOn?.Invoke() ?? NextRow.ReadSoon;
+    }
 
-        if (keep == null && !leaving.Any(Messages.Contains)) return null;   // none of them are in the flat list
+    /// <summary>
+    /// What became of one message: once, in the status bar only when the next row makes it clear, which saying it would
+    /// interrupt (#667). It doesn't for someone who is not taken to that row, as when a move ends after they have gone on.
+    /// </summary>
+    private void SetOneMessageStatus(string text, NextRow next) =>
+        SetStatus(text, next is NextRow.Read or NextRow.ReadSoon ? AnnouncementCategory.Silent : AnnouncementCategory.MessageAction);
 
-        var landing = keep ?? FindSurvivorOf(leaving);
-        if (landing == null)
+    /// <summary>Moves the selection off rows that are about to leave. One that stays is left alone (#1469).</summary>
+    private void SelectAwayFrom(IReadOnlyList<MailMessageSummary> leaving)
+    {
+        // With a message open, nothing selected is as it should be.
+        if (SelectedMessage is { } selected ? !leaving.Contains(selected) : IsMessageOpen) return;
+        // A grouped tree has a selection of its own, and the calendar shows none of the mail (#1014). With its message
+        // still on show, the row has only left this view, and its neighbor is one the user can't see: Delete would act on it.
+        if (ViewMode != ViewMode.Messages || IsCalendarView || IsOpenMessageAmong(leaving))
         {
-            // The whole list is leaving, so there is no survivor to land on. Move and unwatch put focus on the list
-            // itself (#670): otherwise it stays on a row that is about to go, or inside a message the reading pane
-            // has just cleared, which left a screen reader user in a blank page with no way back but Alt+Tab.
-            // Delete does not ask, by the choice DeletingEveryRowAsksForNoFocusMoveAtAll pins.
-            if (parkOnEmptyList)
-            {
-                SelectedMessage = null;
-                MessageListFocusNowRequested?.Invoke();
-            }
-            return null;
+            SelectedMessage = null;
+            return;
         }
-
-        SelectedMessage = landing;
-
-        // Null unless focus genuinely reached the row. A non-null return is the caller's licence to
-        // skip the queued MessageListFocusRequested afterwards, and skipping it is the point: that
-        // request lands on a later dispatcher pass, by which time the removal may have regenerated
-        // the container, and focusing a fresh container raises a second focus event that reads the
-        // row out again. The sequence measured as silent does not re-focus after the removal.
-        return MessageListFocusNowRequested?.Invoke() == true ? landing : null;
+        var next = FindSurvivorOf(leaving);
+        // A tab's message from another folder has no neighbor here.
+        if (next is null && SelectedMessage is not null) next = Messages.FirstOrDefault(m => !leaving.Contains(m));
+        SelectedMessage = next;
     }
 
     /// <summary>
@@ -8822,7 +8907,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return false;
         beforeRemoval?.Invoke();
 
-        var minIdx = toDelete.Min(m => Messages.IndexOf(m));
         var label  = toDelete.Count == 1 ? "message" : $"{toDelete.Count} messages";
         // Delete/archive progress + outcome go through the MessageAction category (issue #317) so users
         // can silence this frequent chatter — it can interrupt the screen reader reading the next message.
@@ -8830,12 +8914,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
         SetStatus($"Deleting {label}…",
             toDelete.Count == 1 ? AnnouncementCategory.Silent : AnnouncementCategory.MessageAction);
         IsBusy        = true;
-        var keep = SelectionToKeep(toDelete);
-        var pageCloses = IsMessageOpen;
-        var focusList = pageCloses && IsReadingHere() && (LeavesTheListAsItIs(toDelete) || LeavesNoRow(toDelete));
-        MessageDetail = null;
-        IsMessageOpen = false;
-        CloseTabsOf(toDelete, pageCloses);
 
         // ── Step 1: Remove from UI immediately (before IMAP call) ─────────────
         // Matches the "mark as deleted" pattern used by clients like Outlook:
@@ -8843,9 +8921,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // move-to-trash runs afterwards. If it fails the messages will reappear
         // on the next background sync.
         //
-        // Focus lands on the surviving row FIRST, so that none of the rows about to be removed is
-        // the one holding keyboard focus — see LandFocusBeforeRemoval (issue #667).
-        var landed = LandFocusBeforeRemoval(toDelete, keep: keep);
+        // First everything moves off the rows: see MakeWayFor (issue #667).
+        var next = MakeWayFor(toDelete, closesPage: IsOpenMessageAmong(toDelete));
 
         int removed = 0;
         foreach (var msg in toDelete)
@@ -8864,32 +8941,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         RebuildActiveGroupView();
 
-        if (ViewMode == ViewMode.Messages && Messages.Count > 0)
-        {
-            // In flat Messages view: advance selection to the next item so the
-            // global Delete hotkey (HasSelectedMessage guard) stays coherent.
-            //
-            // Only when LandFocusBeforeRemoval did not already do it. When it did, focus is on that
-            // row now and asking again would queue a second focus move — see the comment there.
-            if (landed == null || !Messages.Contains(landed))
-            {
-                var landIdx = Math.Max(0, Math.Min(minIdx, Messages.Count - 1));
-                SelectedMessage = keep ?? Messages[landIdx];
-                MessageListFocusRequested?.Invoke();
-            }
-        }
-        else
-        {
-            // In From/To/Conversations views focus is managed by LandOnSenderGroupAfterRebuild /
-            // LandOnToGroupAfterRebuild / LandOnConversationAfterRebuild.  Clearing SelectedMessage
-            // here is essential:
-            // leaving it set makes HasSelectedMessage=true, which causes the global Delete
-            // hotkey in OnWindowKeyDown to steal the next keypress and delete just that one
-            // message instead of the whole selected group.
-            SelectedMessage = null;
-        }
-
-        if (focusList) MessagePanelFocusRequested?.Invoke(false);
+        // A selected group's messages are not SelectedMessage, which can be one the user left long ago. The window
+        // selects the next group or message once the groups are made again.
+        if (ViewMode != ViewMode.Messages) SelectedMessage = null;
 
         // ── Step 2: IMAP delete + local store cleanup ────────────────────────────
         var batches = BatchesOf(toDelete);
@@ -8976,9 +9030,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 SetStatus($"{count} {(count == 1 ? "message" : "messages")} deleted. Folder is now empty.",
                     AnnouncementCategory.MessageAction);
             else if (count == 1)
-                // Self-evident: the row is gone and the next one has just been read. Saying so as
-                // well only interrupts that reading. Status bar only (issue #667).
-                SetStatusSilently("1 message deleted.");
+                SetOneMessageStatus("1 message deleted.", next);
             else
                 // The count is information the user cannot get by looking at what is left.
                 SetStatus($"{count} messages deleted.", AnnouncementCategory.MessageAction);
@@ -9140,7 +9192,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (ViewMode == ViewMode.Messages && Messages.FirstOrDefault(m => Key(m) == firstKey) is { } first)
         {
             SelectedMessage = first;
-            MessageListFocusRequested?.Invoke();
         }
     }
 
@@ -9285,22 +9336,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
 
         var actionable = plan.SelectMany(p => p.Group).ToList();
-        var minIdx = actionable.Min(m => Messages.IndexOf(m));
         var label  = actionable.Count == 1 ? "message" : $"{actionable.Count} messages";
         SetStatus($"Archiving {label}…",
             actionable.Count == 1 ? AnnouncementCategory.Silent : AnnouncementCategory.MessageAction);
         IsBusy        = true;
-        var keep = SelectionToKeep(actionable);
-        var pageCloses = IsMessageOpen;
-        var focusList = pageCloses && IsReadingHere() && (LeavesTheListAsItIs(actionable) || LeavesNoRow(actionable));
-        MessageDetail = null;
-        IsMessageOpen = false;
-        CloseTabsOf(actionable, pageCloses);
 
         // ── Step 1: Remove from UI immediately (same optimistic pattern as delete) ──
-        // Focus lands on the surviving row before anything leaves the list, for the reason set out
-        // in LandFocusBeforeRemoval (issue #667).
-        var landed = LandFocusBeforeRemoval(actionable, keep: keep);
+        var next = MakeWayFor(actionable, closesPage: IsOpenMessageAmong(actionable));
 
         foreach (var msg in actionable)
             Messages.Remove(msg);
@@ -9313,26 +9355,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         RebuildActiveGroupView();
 
-        if (ViewMode == ViewMode.Messages && Messages.Count > 0)
-        {
-            // Fallback for when LandFocusBeforeRemoval could not land, exactly as in delete —
-            // including not re-asking for focus when it did land.
-            if (landed == null || !Messages.Contains(landed))
-            {
-                var landIdx = Math.Max(0, Math.Min(minIdx, Messages.Count - 1));
-                SelectedMessage = keep ?? Messages[landIdx];
-                MessageListFocusRequested?.Invoke();
-            }
-        }
-        else
-        {
-            // From/To/Conversations focus is handled by the caller's LandOn*AfterRebuild. Clearing
-            // SelectedMessage keeps HasSelectedMessage=false so the global Archive/Delete hotkeys
-            // don't steal the next keypress and act on a single message. (Same rationale as delete.)
-            SelectedMessage = null;
-        }
-
-        if (focusList) MessagePanelFocusRequested?.Invoke(false);
+        if (ViewMode != ViewMode.Messages) SelectedMessage = null;   // as delete does
 
         // ── Step 2: IMAP move + local store cleanup ──
         var affectedFolders = new List<(Guid AccountId, MailFolderModel Folder)>();
@@ -9370,9 +9393,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _sounds?.Play(SoundEvent.MessageArchived);
             var count = actionable.Count;
             if (count == 1 && Messages.Count > 0)
-                // Self-evident, same as a single delete (issue #667): the row has gone and the next
-                // one has just been read. Status bar only.
-                SetStatusSilently("1 message archived.");
+                SetOneMessageStatus("1 message archived.", next);
             else
                 SetStatus($"{count} {(count == 1 ? "message" : "messages")} archived.",
                     AnnouncementCategory.MessageAction);
@@ -9427,22 +9448,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     public event Func<IReadOnlyList<AttachmentModel>, Task<IReadOnlyList<AttachmentModel>?>>? SelectAttachmentsForForwardRequested;
     public event Action? ManageAccountsRequested;
-    public event Action? MessageListFocusRequested;
 
-    /// <summary>
-    /// Asks the View to put keyboard focus on the selected message row <em>synchronously</em>,
-    /// before this method returns — unlike <see cref="MessageListFocusRequested"/>, which queues
-    /// the focus move and lands it on a later dispatcher pass.
-    ///
-    /// <para>Raised only by <see cref="LandFocusBeforeRemoval"/>, and only for that purpose: the
-    /// focused row must stop being a row that is about to be removed, and "later" is too late for
-    /// that. See <see cref="LandFocusBeforeRemoval"/> for why (issue #667).</para>
-    ///
-    /// <para>Returns whether focus actually reached the row, so the caller knows whether it still
-    /// needs the queued request as a fallback — and, just as importantly, knows when it must not
-    /// ask again. (One subscriber, so the multicast return value is that subscriber's.)</para>
-    /// </summary>
-    public event Func<bool>? MessageListFocusNowRequested;
+    /// <summary>A message asked for could not be loaded, and why. The View says it, as it knows where focus is.</summary>
+    public event Action<string>? MessageLoadFailed;
+
     public event EventHandler<(string Text, AnnouncementCategory Category)>? AnnouncementRequested;
 
     /// <summary>
@@ -9681,8 +9690,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>
     /// Reply or Reply All from a message window: to the window's own message, <paramref name="summary"/>.
     /// <paramref name="detail"/> is used if it is that message's; otherwise the detail is fetched now. A
-    /// window keeps showing the previous message's detail until Next or Previous has loaded the new one,
-    /// and for good if that load fails, so a detail that is not the summary's is the wrong message.
+    /// detail that is not the summary's is the wrong message.
     /// <para>Neither <see cref="SelectedMessage"/> nor <see cref="MessageDetail"/> is touched. The window
     /// used to write its message into both and run <see cref="ReplyCommand"/>, which left that message in
     /// <see cref="MessageDetail"/> for every later message window to open showing (#1016), and let a
@@ -10585,9 +10593,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     public Func<(bool InTree, FolderTreeNode? Selected)>? FolderTreePlaceRequested { get; set; }
 
-    /// <summary>Set by the View: whether focus is in the folder tree now, and so must be left there.</summary>
-    public Func<bool>? FolderTreeHoldsFocusRequested { get; set; }
-
     [RelayCommand]
     private async Task EmptyTrashAsync()
     {
@@ -10707,21 +10712,27 @@ public partial class MainViewModel : ObservableObject, IDisposable
             ? null : EmptyTrashAsksForAnotherAccount;
     }
 
+    /// <summary>Whose Trash Empty Trash would empty from where the user is, and whether that is the folder tree.
+    /// None when it can't be told. A search is refused before this is asked.</summary>
+    private (List<AccountModel> Accounts, bool InTree) AccountsToEmpty()
+    {
+        var (inTree, treeNode) = FolderTreePlaceRequested?.Invoke() ?? default;
+        // In the tree with nothing selected there is no account to act on. Never the open folder's:
+        // that is not where the user is.
+        var scope = inTree ? (treeNode is null ? null : EmptyTrashScopeForNode(treeNode, SavedViews, Accounts))
+            : EmptyTrashScope(SelectedFolder, SelectedAccount?.Id, SavedViews, Accounts);
+        return (scope is null ? [] : Accounts.Where(a => scope.Contains(a.Id)).ToList(), inTree);
+    }
+
     private async Task EmptyTrashOnceAsync()
     {
         // Read once, before anything is waited for: this is where the user was when they asked.
-        var (inTree, treeNode) = FolderTreePlaceRequested?.Invoke() ?? default;
         // Search results never empty anything, whatever the search covered: a search within All Inboxes
         // shows a few messages, and emptying every account's Trash from them was a surprise (#1289).
         var searching = IsSearchFiltering;
-        var scope = searching ? null
-            // In the tree with nothing selected there is no account to act on. Never the open folder's:
-            // that is not where the user is.
-            : inTree ? (treeNode is null ? null : EmptyTrashScopeForNode(treeNode, SavedViews, Accounts))
-            : EmptyTrashScope(SelectedFolder, SelectedAccount?.Id, SavedViews, Accounts);
-        var accountsToEmpty = scope is null ? [] : Accounts.Where(a => scope.Contains(a.Id)).ToList();
+        var (accountsToEmpty, inTree) = AccountsToEmpty();
         // A scope whose accounts are all gone (a saved view of a removed account) is refused the same way.
-        if (accountsToEmpty.Count == 0)
+        if (searching || accountsToEmpty.Count == 0)
         {
             // Search results, a contact's mail, the Outbox: none of them is an account's mail or all
             // of it, so which Trash is meant can't be told. Said in a box, as Delete Folder's refusals
@@ -10982,22 +10993,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         // What's open and what's selected can differ, since arrowing doesn't change what's open, so
         // what's open decides. An account that wasn't emptied still has its messages.
-        if (MessageDetail is { } open ? IsGone(open) : IsGone(SelectedMessage))
-        {
-            MessageDetail = null;
-            IsMessageOpen = false;
-        }
-
-        // Land first, as delete and move do: see LandFocusBeforeRemoval (#667, #670). Only when the
-        // selection is among the rows leaving, or there is none: otherwise the user's place stays where it is.
         var leaving = Messages.Where(IsGone).ToList();
-        var selectionLeaving = leaving.Count > 0 && (SelectedMessage is null || IsGone(SelectedMessage));
-        // In the folder tree, the selection moves on but focus stays where the user is (#1278).
-        var inTree = FolderTreeHoldsFocusRequested?.Invoke() == true;
-        if (selectionLeaving && inTree && ViewMode == ViewMode.Messages) SelectedMessage = FindSurvivorOf(leaving);
-        var landed = selectionLeaving && !inTree ? LandFocusBeforeRemoval(leaving, parkOnEmptyList: true) : null;
+        if (SelectedMessage is { } selected && IsGone(selected) && !leaving.Contains(selected)) leaving.Add(selected);
+        MakeWayFor(leaving, closesPage: IsMessageOpen && (MessageDetail is { } open ? IsGone(open) : IsGone(SelectedMessage)), closesTabs: false);
 
-        if (leaving.Count == Messages.Count)
+        if (Messages.All(IsGone))
         {
             Messages.Clear();
         }
@@ -11015,16 +11015,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // trash folders, so _rawMessages is never cleaned up automatically.)
         _rawMessages.RemoveAll(IsGone);
 
-        if (IsGone(SelectedMessage))
-        {
-            // In the group views, clearing it keeps the per-message hotkeys off a row nobody chose. See delete.
-            SelectedMessage = ViewMode == ViewMode.Messages ? Messages.FirstOrDefault() : null;
-        }
-
         RebuildActiveGroupView();
-
-        if (ViewMode == ViewMode.Messages && selectionLeaving && !inTree && landed == null && Messages.Count > 0)
-            MessageListFocusRequested?.Invoke();
     }
 
     /// <summary>
@@ -12031,21 +12022,24 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// account are copied across and their originals put in their own account's Trash (#929). If the
     /// move stops partway, the messages that did move still leave the list, and the user is told how
     /// many went.
+    /// <paramref name="fromAnotherList"/> says that none of them is in the list on screen (a paste), so the
+    /// outcome is always spoken, by <paramref name="report"/> if there is one.
     /// </summary>
     public async Task<bool> MoveSelectedMessagesToFolderAsync(
-        IReadOnlyList<MailMessageSummary> messages, MailFolderModel destination, bool moveFocus = true,
-        List<MailMessageSummary>? movedOut = null)
+        IReadOnlyList<MailMessageSummary> messages, MailFolderModel destination, bool fromFolderTree = false,
+        List<MailMessageSummary>? movedOut = null, bool fromAnotherList = false,
+        Action<string, AnnouncementCategory>? report = null)
     {
         if (messages.Count == 0) return false;
 
         if (AlreadyIn(messages, destination))
         {
-            SetStatusAndAnnounce(messages.Count == 1
+            SetStatusAndReport(messages.Count == 1
                 ? $"That message is already in {destination.DisplayName}."
-                : $"Those messages are already in {destination.DisplayName}.");
+                : $"Those messages are already in {destination.DisplayName}.", AnnouncementCategory.Result, report ?? Announce);
             return false;
         }
-        if (!CanTakeMessagesInto(messages, destination, move: true)) return false;
+        if (!CanTakeMessagesInto(messages, destination, move: true, report)) return false;
 
         var label  = messages.Count == 1 ? "message" : $"{messages.Count} messages";
         // A single move is silent, as a single delete is (#667): it would talk over the message being read.
@@ -12063,21 +12057,23 @@ public partial class MainViewModel : ObservableObject, IDisposable
             using var actionCts = CancellationTokenSource.CreateLinkedTokenSource(_messageActionShutdownCts.Token);
             await TransferAsync(messages, destination, move: true, moved, notRemoved, actionCts.Token);
             RefreshDestinationCounts(messages, destination);
-            RemoveFiledRows(moved, moveFocus, () =>
+            RemoveFiledRows(moved, next =>
             {
                 RememberMessageDestination(destination, copy: false);
                 _sounds?.Play(SoundEvent.MessageMoved);
                 var text = $"{moved.Count} {(moved.Count == 1 ? "message" : "messages")} moved to {DestinationLabel(messages, destination)}.";
-                if (Messages.Count == 0)
+                if (fromAnotherList)
+                    // A paste of messages cut in another folder: no row leaves this list and no next one is read
+                    // (#1518). Said at once, because the paste's own sync writes its count to the status bar next.
+                    SetStatusAndReport(text, AnnouncementCategory.MessageAction, report ?? Announce);
+                else if (Messages.Count == 0)
                     // As delete says it: no next row is being read, so there is nothing to interrupt, and "empty"
                     // is a state the user cannot otherwise get from a list that shows nothing.
                     SetStatus($"{text} Folder is now empty.", AnnouncementCategory.MessageAction);
-                else if (moved.Count == 1 && moveFocus)
-                    // Self-evident, as a single delete is (#667): the row has gone and the next one has just
-                    // been read, and the destination was the user's own choice a moment ago. Status bar only.
-                    // Not so from the folder tree (a paste, #929): the user is on a folder, not the list, and
-                    // would hear nothing at all.
-                    SetStatusSilently(text);
+                else if (moved.Count == 1 && !fromFolderTree)
+                    // The destination was the user's own choice a moment ago. Said from the folder tree (a paste,
+                    // #929): the user is on a folder, not the list, and would hear nothing at all.
+                    SetOneMessageStatus(text, next);
                 else
                     SetStatus(text, AnnouncementCategory.MessageAction);
             });
@@ -12096,7 +12092,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (moved.Count > 0 || notRemoved.Count > 0) RefreshDestinationCounts(messages, destination);
             if (moved.Count == 0 && notRemoved.Count == 0)
             {
-                SetStatus($"Failed to move: {ex.Message}", AnnouncementCategory.Result);
+                SetStatusAndReport($"Failed to move: {ex.Message}", AnnouncementCategory.Result, report);
             }
             else
             {
@@ -12107,8 +12103,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     ? $" {notRemoved.Count} more {(notRemoved.Count == 1 ? "was" : "were")} copied there, but " +
                       $"{(notRemoved.Count == 1 ? "its original" : "their originals")} could not be removed: {ex.Message}"
                     : $" The rest could not be moved: {ex.Message}";
-                RemoveFiledRows(moved, moveFocus, () => SetStatus(
-                    $"Moved {moved.Count} of {messages.Count} messages to {where}.{rest}", AnnouncementCategory.Result));
+                RemoveFiledRows(moved, _ => SetStatusAndReport(
+                    $"Moved {moved.Count} of {messages.Count} messages to {where}.{rest}", AnnouncementCategory.Result, report));
             }
         }
         finally
@@ -12125,18 +12121,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// Within one account this is the server's COPY; from another account each original is copied
     /// across (#929).
     /// </summary>
-    public async Task<bool> CopySelectedMessagesToFolderAsync(IReadOnlyList<MailMessageSummary> messages, MailFolderModel destination)
+    public async Task<bool> CopySelectedMessagesToFolderAsync(
+        IReadOnlyList<MailMessageSummary> messages, MailFolderModel destination,
+        Action<string, AnnouncementCategory>? report = null)
     {
         if (messages.Count == 0) return false;
 
         if (AlreadyIn(messages, destination))
         {
-            SetStatusAndAnnounce(messages.Count == 1
+            SetStatusAndReport(messages.Count == 1
                 ? $"That message is already in {destination.DisplayName}."
-                : $"Those messages are already in {destination.DisplayName}.");
+                : $"Those messages are already in {destination.DisplayName}.", AnnouncementCategory.Result, report ?? Announce);
             return false;
         }
-        if (!CanTakeMessagesInto(messages, destination, move: false)) return false;
+        if (!CanTakeMessagesInto(messages, destination, move: false, report)) return false;
 
         var label  = messages.Count == 1 ? "message" : $"{messages.Count} messages";
         StatusText = $"Copying {label}…";
@@ -12154,7 +12152,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
             RememberMessageDestination(destination, copy: true);
 
-            SetStatusAndAnnounce($"{messages.Count} {(messages.Count == 1 ? "message" : "messages")} copied to {DestinationLabel(messages, destination)}.");
+            SetStatusAndReport($"{messages.Count} {(messages.Count == 1 ? "message" : "messages")} copied to {DestinationLabel(messages, destination)}.",
+                AnnouncementCategory.Result, report ?? Announce);
             return true;
         }
         catch (Exception ex)
@@ -12163,11 +12162,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _sounds?.Play(SoundEvent.ActionFailed);
             // A Result, as a failed move is, so the failure is heard: setting the status text alone
             // spoke it only to someone with background status announcements on.
-            SetStatus(copied.Count == 0
+            SetStatusAndReport(copied.Count == 0
                 ? $"Failed to copy: {ex.Message}"
                 : $"Copied {copied.Count} of {messages.Count} messages to {DestinationLabel(messages, destination)}. " +
                   $"The rest could not be copied: {ex.Message}",
-                AnnouncementCategory.Result);
+                AnnouncementCategory.Result, report);
         }
         finally { IsBusy = false; }
         return false;
@@ -12187,12 +12186,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// destination's account cannot take messages from elsewhere (Microsoft 365 for now: Graph files a
     /// message created from its original as a draft).
     /// </summary>
-    private bool CanTakeMessagesInto(IReadOnlyList<MailMessageSummary> messages, MailFolderModel destination, bool move)
+    private bool CanTakeMessagesInto(IReadOnlyList<MailMessageSummary> messages, MailFolderModel destination, bool move,
+        Action<string, AnnouncementCategory>? report)
     {
         if (messages.All(m => m.AccountId == destination.AccountId) || _imap.CanAppendMessages(destination.AccountId))
             return true;
-        SetStatus($"Messages from another account cannot be {(move ? "moved" : "copied")} into " +
-                  $"{DestinationLabel(messages, destination)} yet.", AnnouncementCategory.Result);
+        SetStatusAndReport($"Messages from another account cannot be {(move ? "moved" : "copied")} into " +
+                           $"{DestinationLabel(messages, destination)} yet.", AnnouncementCategory.Result, report);
         _sounds?.Play(SoundEvent.ActionFailed);
         return false;
     }
@@ -12319,13 +12319,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private bool IsTrashFolder(Guid accountId, string folderName) =>
         CachedFolder(accountId, folderName)?.Kind == SpecialFolderKind.Trash;
     /// <summary>
-    /// After messages have moved away: takes their rows out of the list, landing focus first as delete
-    /// does (#670), and refreshes the folder counts. <paramref name="reportOutcome"/> runs after the rows
-    /// have gone and before any queued focus move, which is where the outcome is spoken.
+    /// After messages have moved away: takes their rows out of the list, as delete does (#670), and refreshes the folder
+    /// counts. This runs after the server's move, so the user can be anywhere by now. <paramref name="reportOutcome"/>
+    /// runs after the rows have gone and before any queued focus move, which is where the outcome is spoken.
     /// </summary>
-    private void RemoveFiledRows(List<MailMessageSummary> leaving, bool moveFocus, Action reportOutcome)
+    private void RemoveFiledRows(List<MailMessageSummary> leaving, Action<NextRow> reportOutcome)
     {
-        if (leaving.Count == 0) { reportOutcome(); return; }
+        if (leaving.Count == 0) { reportOutcome(NextRow.NotRead); return; }
 
         // Moving an unread message changes both the source and destination folder counts; refresh
         // after the server move lands (only when an unread message actually moved) (#227 follow-up).
@@ -12333,60 +12333,21 @@ public partial class MainViewModel : ObservableObject, IDisposable
             foreach (var acctId in leaving.Select(m => m.AccountId).Distinct())
                 ScheduleFolderCountRefresh(acctId);
 
-        // The open message may be one of those leaving: clear the reading pane first, as delete, archive
-        // and unwatch do, or it keeps showing a message that is no longer in the list.
-        var selectionLeaving = SelectedMessage != null && leaving.Contains(SelectedMessage);
-        // It can go without the selection, which then stays, or with nothing selected. Focus follows only if
-        // the user is still in it.
-        var openLeaving = IsOpenMessageAmong(leaving);
-        var keep = SelectionToKeep(leaving);
-        var leavingTheMessage = openLeaving && !selectionLeaving && IsReadingHere();
-        // In a tab the user was in the message, not on its row, so they have moved on once they are in another pane.
-        var besideTheMessage = openLeaving && !IsMessageListAreaVisible && SidePaneHasFocusQuery?.Invoke() == true;
-        var pageCloses = IsMessageOpen && (selectionLeaving || openLeaving);
-        // An empty list has no row to land on. One this empties is given focus below, before its rows go.
-        var focusList = pageCloses && moveFocus && IsReadingHere() && (LeavesTheListAsItIs(leaving) || Messages.Count == 0);
-        if (selectionLeaving || openLeaving)
-        {
-            MessageDetail = null;
-            IsMessageOpen = false;
-        }
-        CloseTabsOf(leaving, pageCloses);
-        var landFocus = (selectionLeaving || leavingTheMessage) && moveFocus && !besideTheMessage;
-
-        // Land focus on the surviving row before the moved rows leave, as delete does (#670): removing the
-        // row that holds keyboard focus is what a screen reader describes as "unavailable". Only when the
-        // selection is among them: this runs after the server move, and the user may have moved on.
-        // With moveFocus false (a paste from the folder tree, #929), or the user in another pane, focus stays
-        // where they are, and only the selection moves off the rows that are leaving.
-        var landed = landFocus ? LandFocusBeforeRemoval(leaving, parkOnEmptyList: true, keep) : null;
-        if (selectionLeaving && !landFocus && ViewMode == ViewMode.Messages)
-            SelectedMessage = FindSurvivorOf(leaving);
+        var next = MakeWayFor(leaving, closesPage: IsOpenMessageAmong(leaving));
         foreach (var msg in leaving)
             Messages.Remove(msg);
+
+        // As delete and archive do: a change of filter must not bring one back, and a menu opened on one before it went
+        // must not find it still there (#1555).
+        var filed = leaving.Select(m => (m.MessageId, m.AccountId, m.FolderName)).ToHashSet();
+        _rawMessages.RemoveAll(m => filed.Contains((m.MessageId, m.AccountId, m.FolderName)));
 
         // Was missing the To-view branch before §2.1; helper covers all three.
         RebuildActiveGroupView();
 
-        reportOutcome();
-
-        if (ViewMode == ViewMode.Messages)
-        {
-            // Only when the user was on a moved row or in a moved message, and LandFocusBeforeRemoval could
-            // not land (a second focus move reads the row out twice). Otherwise the user has moved on while
-            // the server move ran, and focus stays where they put it.
-            if (landFocus && Messages.Count > 0 && (landed == null || !Messages.Contains(landed)))
-                MessageListFocusRequested?.Invoke();
-        }
-        else if (selectionLeaving)
-        {
-            // Conversations/From/To: LandOnX in the view handles focus after the rebuild. Clear the moved
-            // selection, as delete, archive and unwatch do, so the per-message hotkeys don't act on a
-            // message that has gone.
-            SelectedMessage = null;
-        }
-        if (focusList && !besideTheMessage) MessagePanelFocusRequested?.Invoke(true);
+        reportOutcome(next);
     }
+
     // ── Copy, cut and paste messages (#929) ──────────────────────────────────
 
     /// <summary>The messages waiting to be pasted. See <see cref="ViewModels.MessageClipboard"/>.</summary>
@@ -12518,7 +12479,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private int _clipboardGeneration;
 
     /// <summary>True while a paste runs, so a held or repeated Ctrl+V cannot start a second one.</summary>
-    private bool _pasteInProgress;
+    [ObservableProperty]
+    private bool _isPasteInProgress;
 
     /// <summary>Cancels a copy's download of originals when a newer copy replaces it.</summary>
     private CancellationTokenSource? _messageStagingCts;
@@ -12534,23 +12496,28 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// clipboard as .eml files, so they paste into Explorer (saving them) or into a message being
     /// written (attaching them), as Outlook does.
     /// </summary>
-    public Task CopyMessagesToClipboardAsync(IReadOnlyList<MailMessageSummary> messages)
-        => PutMessagesOnClipboardAsync(messages, cut: false);
+    /// <param name="messages">What the command acts on.</param>
+    /// <param name="report">Speaks the outcome when the user is in a message; see <see cref="SetStatusAndReport"/>.</param>
+    public Task CopyMessagesToClipboardAsync(IReadOnlyList<MailMessageSummary> messages, Action<string, AnnouncementCategory>? report = null)
+        => PutMessagesOnClipboardAsync(messages, cut: false, report);
 
     /// <summary>
     /// Cuts messages: nothing moves yet. They move when pasted into a folder, as files do in
     /// Explorer, so a cut that is never pasted leaves everything where it was. Like a copy, they go on
     /// the Windows clipboard as .eml files; pasting those elsewhere never removes anything.
     /// </summary>
-    public Task CutMessagesToClipboardAsync(IReadOnlyList<MailMessageSummary> messages)
-        => PutMessagesOnClipboardAsync(messages, cut: true);
+    /// <inheritdoc cref="CopyMessagesToClipboardAsync"/>
+    public Task CutMessagesToClipboardAsync(IReadOnlyList<MailMessageSummary> messages, Action<string, AnnouncementCategory>? report = null)
+        => PutMessagesOnClipboardAsync(messages, cut: true, report);
 
-    private async Task PutMessagesOnClipboardAsync(IReadOnlyList<MailMessageSummary> messages, bool cut)
+    private async Task PutMessagesOnClipboardAsync(
+        IReadOnlyList<MailMessageSummary> messages, bool cut, Action<string, AnnouncementCategory>? report)
     {
         if (messages.Count == 0)
         {
-            // Reached from the Message menu with nothing selected; the keys are not available then.
-            SetStatus(cut ? "Select messages to cut first." : "Select messages to copy first.", AnnouncementCategory.Result);
+            // Reached from a list's context menu with nothing selected. The keys are not available then, nor is
+            // the Message menu's item.
+            SetStatusAndReport(cut ? "Select messages to cut first." : "Select messages to copy first.", AnnouncementCategory.Result, report);
             return;
         }
 
@@ -12564,7 +12531,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         if (_clipboard == null)
         {
-            SetStatus(done, AnnouncementCategory.Result);
+            SetStatusAndReport(done, AnnouncementCategory.Result, report);
             return;
         }
 
@@ -12576,20 +12543,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             MessageClipboard.Clear();
             _messageClipboardToken = null;
-            SetStatus($"Could not {(cut ? "cut" : "copy")} the {(messages.Count == 1 ? "message" : "messages")}: " +
-                      "the clipboard is in use by another program. Try again.", AnnouncementCategory.Result);
+            SetStatusAndReport($"Could not {(cut ? "cut" : "copy")} the {(messages.Count == 1 ? "message" : "messages")}: " +
+                               "the clipboard is in use by another program. Try again.", AnnouncementCategory.Result, report);
             return;
         }
         _messageClipboardToken = token;
 
         if (_clipboardStaging == null)
         {
-            SetStatus(done, AnnouncementCategory.Result);
+            SetStatusAndReport(done, AnnouncementCategory.Result, report);
             return;
         }
         if (messages.Count > MaxMessagesCopiedAsFiles)
         {
-            SetStatus($"{done} Too many to copy as files too; you can paste them into a folder.", AnnouncementCategory.Result);
+            SetStatusAndReport($"{done} Too many to copy as files too; you can paste them into a folder.", AnnouncementCategory.Result, report);
             return;
         }
 
@@ -12605,10 +12572,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (cts.IsCancellationRequested || generation != _clipboardGeneration) return;
             var read = _clipboard.TryGetMarker(out var marker);
             if (read && marker != token) return;
-            SetStatus(read && _clipboard.SetFiles(paths, token)
+            SetStatusAndReport(read && _clipboard.SetFiles(paths, token)
                 ? done
                 : $"{done} They can be pasted into a folder, but not as files: the clipboard is in use by another program.",
-                AnnouncementCategory.Result);
+                AnnouncementCategory.Result, report);
         }
         catch (OperationCanceledException) { /* replaced by a newer copy, or shutting down */ }
         catch (Exception) when (generation != _clipboardGeneration)
@@ -12621,7 +12588,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // The copy still pastes into folders; only the files for other programs are missing.
             LogService.Log("CopyMessages/Stage", ex);
             var reason = ex is MessageOriginalUnavailableException ? ex.Message : "the original could not be downloaded.";
-            SetStatus($"{done} They can be pasted into a folder, but not as files: {reason}", AnnouncementCategory.Result);
+            SetStatusAndReport($"{done} They can be pasted into a folder, but not as files: {reason}", AnnouncementCategory.Result, report);
         }
         finally
         {
@@ -12732,29 +12699,33 @@ public partial class MainViewModel : ObservableObject, IDisposable
             MessageClipboard.Clear();
         return true;
     }
+
     /// <summary>
     /// Pastes the copied or cut messages into <paramref name="destination"/>: a copy runs Copy to
     /// Folder, a cut runs Move to Folder and is then cleared, so a second paste does not try to move
     /// messages that have already gone. A copy stays and can be pasted again elsewhere.
-    /// <paramref name="moveFocus"/> is false for a paste into the folder tree: focus stays on the folder the
-    /// user pasted into rather than jumping back to the message list.
+    /// <paramref name="fromFolderTree"/> is true for a paste into the folder tree, where no next message is read.
     /// </summary>
-    public async Task PasteMessagesAsync(MailFolderModel? destination, bool moveFocus = true)
+    /// <param name="report">Speaks the outcome when the user is in a message; see <see cref="SetStatusAndReport"/>.</param>
+    public async Task PasteMessagesAsync(
+        MailFolderModel? destination, bool fromFolderTree = false, Action<string, AnnouncementCategory>? report = null)
     {
         // A held or doubled Ctrl+V: the first paste is still downloading and adding messages one at a
         // time, and the cut is cleared only when it finishes, so a second would copy them all again.
-        if (_pasteInProgress) return;
-        _pasteInProgress = true;
-        try { await PasteMessagesCoreAsync(destination, moveFocus); }
-        finally { _pasteInProgress = false; }
+        if (IsPasteInProgress) return;
+        IsPasteInProgress = true;
+        try { await PasteMessagesCoreAsync(destination, fromFolderTree, report); }
+        finally { IsPasteInProgress = false; }
     }
 
-    private async Task PasteMessagesCoreAsync(MailFolderModel? destination, bool moveFocus)
+    private async Task PasteMessagesCoreAsync(
+        MailFolderModel? destination, bool fromFolderTree, Action<string, AnnouncementCategory>? report)
     {
         if (!ForgetCopyIfReplaced())
         {
             // It asks for a second try, which may meet the same thing.
-            SetStatusEvenIfUnchanged("Another program is using the clipboard. Try pasting again.", AnnouncementCategory.Result);
+            const string busy = "Another program is using the clipboard. Try pasting again.";
+            SetStatusAndReport(busy, AnnouncementCategory.Result, report);
             return;
         }
         var clip = MessageClipboard;
@@ -12762,18 +12733,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
         switch (plan)
         {
             case MessagePasteKind.Nothing:
-                SetStatus("Nothing to paste. Copy or cut messages first.", AnnouncementCategory.Result);
+                SetStatusAndReport("Nothing to paste. Copy or cut messages first.", AnnouncementCategory.Result, report);
                 return;
             case MessagePasteKind.NoDestination:
                 // All Inboxes, a saved view, a header in the folder tree: none of them is one folder
                 // the messages could go into.
-                SetStatus("Choose a folder to paste into.", AnnouncementCategory.Result);
+                SetStatusAndReport("Choose a folder to paste into.", AnnouncementCategory.Result, report);
                 return;
             case MessagePasteKind.SameFolder:
-                SetStatus(clip.Messages.Count == 1
+                SetStatusAndReport(clip.Messages.Count == 1
                     ? $"That message is already in {destination!.DisplayName}."
                     : $"Those messages are already in {destination!.DisplayName}.",
-                    AnnouncementCategory.Result);
+                    AnnouncementCategory.Result, report);
                 return;
         }
 
@@ -12790,12 +12761,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // racing the move would fail and report a failure nobody caused.
             CancelMessageStaging();
             _clipboardGeneration++;            var moved = new List<MailMessageSummary>();
-            var ok = await MoveSelectedMessagesToFolderAsync(toPaste, target, moveFocus, moved);
+            var ok = await MoveSelectedMessagesToFolderAsync(toPaste, target, fromFolderTree, moved,
+                fromAnotherList: !toPaste.Any(Messages.Contains), report);
             clip.Remove(moved);
             if (!ok) return;
             clip.Clear();
         }
-        else if (!await CopySelectedMessagesToFolderAsync(toPaste, target))
+        else if (!await CopySelectedMessagesToFolderAsync(toPaste, target, report))
         {
             return;
         }
@@ -12874,64 +12846,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         foreach (var g in Conversations) g.IsExpanded = false;
     }
 
-    [RelayCommand]
-    private async Task ReplyConversationAsync(ConversationGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        SelectedMessage = group.Messages[0]; // newest first
-        var detail = await EnsureDetailAsync(group.Messages[0]);
-        if (detail == null) return;
-        ComposeRequested?.Invoke(ComposeViewModel.CreateReply(detail, detail.AccountId));
-    }
-
-    [RelayCommand]
-    private async Task ReplyAllConversationAsync(ConversationGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        SelectedMessage = group.Messages[0];
-        var detail = await EnsureDetailAsync(group.Messages[0]);
-        if (detail == null) return;
-        var ownAddress = Accounts.FirstOrDefault(a => a.Id == detail.AccountId)?.Username ?? string.Empty;
-        ComposeRequested?.Invoke(ComposeViewModel.CreateReplyAll(detail, detail.AccountId, ownAddress));
-    }
-
-    [RelayCommand]
-    private async Task ForwardConversationAsync(ConversationGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        SelectedMessage = group.Messages[0];
-        if (await EnsureDetailAsync(group.Messages[0]) is { } detail) await ForwardMessageAsync(detail);
-    }
-
-    [RelayCommand]
-    private async Task DeleteConversationAsync(ConversationGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        await DeleteMessagesAsync(group.Messages);
-    }
-
-    [RelayCommand]
-    private async Task ArchiveConversationAsync(ConversationGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        await ArchiveMessagesAsync(group.Messages);
-    }
-
     // ── ToGroup commands ──────────────────────────────────────────────────────
-
-    [RelayCommand]
-    private async Task DeleteToGroupAsync(SenderGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        await DeleteMessagesAsync(group.Messages);
-    }
-
-    [RelayCommand]
-    private async Task ArchiveToGroupAsync(SenderGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        await ArchiveMessagesAsync(group.Messages);
-    }
 
 #pragma warning disable CA1822 // [RelayCommand] target must be an instance method for the MVVM Toolkit source generator
     [RelayCommand]
@@ -12957,35 +12872,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void CollapseAllToGroups()
     {
         foreach (var g in ToGroups) g.IsExpanded = false;
-    }
-
-    [RelayCommand]
-    private async Task ReplyToGroupAsync(SenderGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        SelectedMessage = group.Messages[0];
-        var detail = await EnsureDetailAsync(group.Messages[0]);
-        if (detail == null) return;
-        ComposeRequested?.Invoke(ComposeViewModel.CreateReply(detail, detail.AccountId));
-    }
-
-    [RelayCommand]
-    private async Task ReplyAllToGroupAsync(SenderGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        SelectedMessage = group.Messages[0];
-        var detail = await EnsureDetailAsync(group.Messages[0]);
-        if (detail == null) return;
-        var ownAddress = Accounts.FirstOrDefault(a => a.Id == detail.AccountId)?.Username ?? string.Empty;
-        ComposeRequested?.Invoke(ComposeViewModel.CreateReplyAll(detail, detail.AccountId, ownAddress));
-    }
-
-    [RelayCommand]
-    private async Task ForwardToGroupAsync(SenderGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        SelectedMessage = group.Messages[0];
-        if (await EnsureDetailAsync(group.Messages[0]) is { } detail) await ForwardMessageAsync(detail);
     }
 
     // ── SenderGroup context menu commands ─────────────────────────────────────
@@ -13014,49 +12900,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void CollapseAllSenderGroups()
     {
         foreach (var g in SenderGroups) g.IsExpanded = false;
-    }
-
-    [RelayCommand]
-    private async Task ReplySenderGroupAsync(SenderGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        SelectedMessage = group.Messages[0];
-        var detail = await EnsureDetailAsync(group.Messages[0]);
-        if (detail == null) return;
-        ComposeRequested?.Invoke(ComposeViewModel.CreateReply(detail, detail.AccountId));
-    }
-
-    [RelayCommand]
-    private async Task ReplyAllSenderGroupAsync(SenderGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        SelectedMessage = group.Messages[0];
-        var detail = await EnsureDetailAsync(group.Messages[0]);
-        if (detail == null) return;
-        var ownAddress = Accounts.FirstOrDefault(a => a.Id == detail.AccountId)?.Username ?? string.Empty;
-        ComposeRequested?.Invoke(ComposeViewModel.CreateReplyAll(detail, detail.AccountId, ownAddress));
-    }
-
-    [RelayCommand]
-    private async Task ForwardSenderGroupAsync(SenderGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        SelectedMessage = group.Messages[0];
-        if (await EnsureDetailAsync(group.Messages[0]) is { } detail) await ForwardMessageAsync(detail);
-    }
-
-    [RelayCommand]
-    private async Task DeleteSenderGroupAsync(SenderGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        await DeleteMessagesAsync(group.Messages);
-    }
-
-    [RelayCommand]
-    private async Task ArchiveSenderGroupAsync(SenderGroup? group)
-    {
-        if (group == null || group.Messages.Count == 0) return;
-        await ArchiveMessagesAsync(group.Messages);
     }
 
     // ── View mode menu ────────────────────────────────────────────────────────
@@ -13972,27 +13815,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (CalendarVm == null) return;
         await SelectFolderCommand.ExecuteAsync(CalendarFolder);
-    }
-
-    /// <summary>
-    /// Opens the source invite message for a calendar event. Constructs a minimal
-    /// <see cref="MailMessageSummary"/> stub and routes through <see cref="SelectMessageCommand"/>
-    /// so the user's MessageOpenMode (ReadingPane/Tab/Window) is honored and SelectedAccount is
-    /// resolved by the existing SelectMessageAsync logic (no duplicate account lookup needed here).
-    /// Called by the View in response to <see cref="CalendarViewModel.OpenSourceMessageRequested"/>.
-    /// </summary>
-    internal void OpenCalendarSourceMessage(Guid accountId, string folder, string messageId)
-    {
-        LogService.Debug($"[CALENDAR] OpenCalendarSourceMessage accountId={accountId} folder={folder} messageId={messageId}");
-
-        var summary = new MailMessageSummary
-        {
-            MessageId   = messageId,
-            AccountId   = accountId,
-            FolderName  = folder,
-            Subject     = "Calendar invitation", // fallback; replaced when detail loads
-        };
-        SelectMessageCommand.Execute(summary);
     }
 
     /// <summary>

@@ -7,7 +7,7 @@
 //    is gone; its ItemAutomationPeer then reports IsEnabled = false, and a screen reader says
 //    "unavailable" before it reads the next message. Every end-state assertion passes either way —
 //    the selection and the list are identical once the dust settles — so these tests capture the
-//    state at the moment MessageListFocusNowRequested fires and assert on that.
+//    state at the moment the window is told and assert on that.
 //
 // 2. WHAT IS SPOKEN. Deleting one message says nothing: the row has gone and the next one has just
 //    been read, so a spoken "1 message deleted" repeats what the user was told a moment ago and
@@ -20,6 +20,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using QuickMail.Helpers;
 using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.ViewModels;
@@ -90,25 +91,13 @@ public class MessageRemovalFocusTests
         public MainViewModel Vm { get; }
         public StatusAnnouncementRecorder Announced { get; }
 
-        /// <summary>What Messages held each time the ViewModel asked for a synchronous focus move.</summary>
-        public List<(MailMessageSummary? Selected, List<MailMessageSummary> Rows)> FocusNowCalls { get; } = new();
-
-        /// <summary>How many times the ViewModel asked for the queued (post-removal) focus move.</summary>
-        public int QueuedFocusCalls { get; private set; }
-
-        /// <summary>What the stand-in View reports back: did focus reach the row?</summary>
-        public bool FocusNowSucceeds { get; set; } = true;
+        public WindowBesideTheList Window { get; }
 
         private Fixture(MainViewModel vm)
         {
             Vm        = vm;
             Announced = StatusAnnouncementRecorder.Watch(vm);
-            vm.MessageListFocusNowRequested += () =>
-            {
-                FocusNowCalls.Add((vm.SelectedMessage, vm.Messages.ToList()));
-                return FocusNowSucceeds;
-            };
-            vm.MessageListFocusRequested += () => QueuedFocusCalls++;
+            Window    = new WindowBesideTheList(vm);
         }
 
         public static async Task<Fixture> CreateAsync(int messageCount = 5)
@@ -153,11 +142,11 @@ public class MessageRemovalFocusTests
 
         await f.Vm.DeleteMessagesAsync([doomed]);
 
-        var call = Assert.Single(f.FocusNowCalls);
+        var call = Assert.Single(f.Window.Moves);
         // The whole point: at the moment focus was asked for, the row being deleted had not left.
         Assert.Contains(doomed, call.Rows);
         // …and the selection had already moved off it, onto the row that survives.
-        Assert.Equal("c", call.Selected?.MessageId);
+        Assert.Equal("c", call.To?.MessageId);
     }
 
     [Fact]
@@ -169,26 +158,29 @@ public class MessageRemovalFocusTests
 
         await f.Vm.MoveSelectedMessagesToFolderAsync([moving], Folder("Archive", SpecialFolderKind.Archive));
 
-        var call = Assert.Single(f.FocusNowCalls);
+        var call = Assert.Single(f.Window.Moves);
         Assert.Contains(moving, call.Rows);                  // asked for while the row was still there …
-        Assert.Equal("c", call.Selected?.MessageId);         // … with the selection already on the survivor
-        Assert.Equal(0, f.QueuedFocusCalls);                 // landed, so no second focus move afterwards
+        Assert.Equal("c", call.To?.MessageId);         // … with the selection already on the survivor
         Assert.DoesNotContain(moving, f.Vm.Messages);
     }
 
-    [Fact]
-    public async Task MoveFallsBackToTheQueuedFocusWhenLandingFails() // #670
+    /// <summary>
+    /// A place to land, noted for groups that are never made again, pulls the user back at the next sync. So the window
+    /// hears of nothing leaving when nothing has (review of #1233).
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OnlyAMoveThatTookRowsSaysThatMessagesAreLeaving(bool moves)
     {
         var f = await Fixture.CreateAsync();
-        f.FocusNowSucceeds = false;
         f.Vm.SelectedMessage = f.Row("b");
 
-        await f.Vm.MoveSelectedMessagesToFolderAsync([f.Row("b")], Folder("Archive", SpecialFolderKind.Archive));
+        await f.Vm.MoveSelectedMessagesToFolderAsync([f.Row("b")],
+            moves ? Folder("Archive", SpecialFolderKind.Archive) : Folder("INBOX", SpecialFolderKind.Inbox));
 
-        Assert.Equal(1, f.QueuedFocusCalls);
-        Assert.Equal("c", f.Vm.SelectedMessage?.MessageId);
-        // Still a single move: not spoken, as a single delete is not, whether or not landing worked.
-        Assert.DoesNotContain(f.Announced.Announced, a => a.Category != AnnouncementCategory.Silent);
+        Assert.Equal(moves ? 1 : 0, f.Window.Told.Count);
+        Assert.Equal(moves ? 1 : 0, f.Window.Moves.Count);
     }
 
     [Fact]
@@ -202,8 +194,7 @@ public class MessageRemovalFocusTests
 
         await f.Vm.MoveSelectedMessagesToFolderAsync([f.Row("b")], Folder("Archive", SpecialFolderKind.Archive));
 
-        Assert.Empty(f.FocusNowCalls);
-        Assert.Equal(0, f.QueuedFocusCalls);
+        Assert.Empty(f.Window.Moves);
         Assert.Equal("e", f.Vm.SelectedMessage?.MessageId);
         Assert.True(f.Vm.IsMessageOpen);
     }
@@ -220,7 +211,6 @@ public class MessageRemovalFocusTests
         await f.Vm.MoveSelectedMessagesToFolderAsync([f.Row("b")], Folder("Archive", SpecialFolderKind.Archive));
 
         Assert.Null(f.Vm.SelectedMessage);
-        Assert.Equal(0, f.QueuedFocusCalls);
     }
 
     [Fact]
@@ -236,10 +226,9 @@ public class MessageRemovalFocusTests
 
         await f.Vm.MoveSelectedMessagesToFolderAsync([only], Folder("Archive", SpecialFolderKind.Archive));
 
-        var call = Assert.Single(f.FocusNowCalls);
-        Assert.Null(call.Selected);            // nothing left to select: the list itself takes focus
+        var call = Assert.Single(f.Window.Moves);
+        Assert.Null(call.To);            // nothing left to select: the list itself takes focus
         Assert.Contains(only, call.Rows);      // asked for while the row was still listed
-        Assert.Equal(0, f.QueuedFocusCalls);
         Assert.Empty(f.Vm.Messages);
     }
 
@@ -299,7 +288,7 @@ public class MessageRemovalFocusTests
 
         await f.Vm.DeleteMessagesAsync([f.Row("b"), f.Row("c")]);
 
-        Assert.Equal("d", Assert.Single(f.FocusNowCalls).Selected?.MessageId);
+        Assert.Equal("d", Assert.Single(f.Window.Moves).To?.MessageId);
         Assert.Equal("d", f.Vm.SelectedMessage?.MessageId);
     }
 
@@ -310,49 +299,89 @@ public class MessageRemovalFocusTests
 
         await f.Vm.DeleteMessagesAsync([f.Row("e")]);
 
-        Assert.Equal("d", Assert.Single(f.FocusNowCalls).Selected?.MessageId);
+        Assert.Equal("d", Assert.Single(f.Window.Moves).To?.MessageId);
         Assert.Equal("d", f.Vm.SelectedMessage?.MessageId);
     }
 
-    [Fact]
-    public async Task DeletingEveryRowAsksForNoFocusMoveAtAll()
+    [Theory]
+    [InlineData("delete")]
+    [InlineData("archive")]
+    public async Task WithEveryRowLeavingFocusGoesToTheListItselfFirst(string command)
     {
         var f = await Fixture.CreateAsync();
+        var all = f.Vm.Messages.ToList();
 
-        await f.Vm.DeleteMessagesAsync([.. f.Vm.Messages]);
+        if (command == "delete") await f.Vm.DeleteMessagesAsync(all);
+        else await f.Vm.ArchiveMessagesAsync(all);
 
-        // Nowhere to land, so nothing is asked for — rather than focusing a row about to vanish.
-        Assert.Empty(f.FocusNowCalls);
+        var call = Assert.Single(f.Window.Moves);
+        Assert.Null(call.To);
+        Assert.Equal(all, call.Rows);
         Assert.Empty(f.Vm.Messages);
     }
 
-    [Fact]
-    public async Task FocusIsNotAskedForTwiceWhenItAlreadyLanded()
+    // ── Who the page and the selection belong to (#1555) ────────────────────────
+
+    /// <summary>With one message open and another row selected, taking the row away leaves the open one alone.</summary>
+    [Theory]
+    [InlineData("delete")]
+    [InlineData("archive")]
+    [InlineData("move")]
+    public async Task ThePageClosesOnlyWhenItsMessageIsLeaving(string command)
     {
         var f = await Fixture.CreateAsync();
+        await f.Vm.SelectMessageCommand.ExecuteAsync(f.Row("a"));
+        Assert.True(f.Vm.IsMessageOpen);
+        var other = f.Row("c");
+        f.Vm.SelectedMessage = other;
 
-        await f.Vm.DeleteMessagesAsync([f.Row("b")]);
+        await (command switch
+        {
+            "delete"  => f.Vm.DeleteMessagesAsync([other]),
+            "archive" => f.Vm.ArchiveMessagesAsync([other]),
+            _         => f.Vm.MoveSelectedMessagesToFolderAsync([other], Folder("Archive", SpecialFolderKind.Archive)),
+        });
 
-        // The queued request lands on a later dispatcher pass, by which time the removal may have
-        // regenerated the container — focusing a fresh one reads the row out a second time. Once
-        // focus has landed there is nothing left to ask for.
-        Assert.Single(f.FocusNowCalls);
-        Assert.Equal(0, f.QueuedFocusCalls);
+        Assert.False(Assert.Single(f.Window.Told).ClosesPage);
+        Assert.True(f.Vm.IsMessageOpen);
+        Assert.Equal("a", f.Vm.OpenMessage?.MessageId);
+        Assert.NotNull(f.Vm.MessageDetail);
+        Assert.Equal("d", f.Vm.SelectedMessage?.MessageId);
     }
 
-    [Fact]
-    public async Task TheQueuedRequestStillRunsWhenFocusCouldNotLand()
+    [Theory]
+    [InlineData(Pane.Folders, 0)]
+    [InlineData(Pane.Accounts, 0)]
+    [InlineData(Pane.Search, 0)]
+    [InlineData(Pane.StatusBar, 0)]
+    [InlineData(Pane.Body, 0)]   // of another message
+    [InlineData(Pane.List, 1)]
+    [InlineData(Pane.Nowhere, 1)]
+    public async Task AMoveThatEndsLateMovesOnlySomeoneWhoWasOnWhatLeft(Pane place, int moves)
     {
         var f = await Fixture.CreateAsync();
-        f.FocusNowSucceeds = false;   // e.g. the container was never realized
+        await f.Vm.SelectMessageCommand.ExecuteAsync(f.Row("a"));
+        f.Vm.SelectedMessage = f.Row("b");
+        f.Window.FocusIsIn = () => place;
+
+        await f.Vm.MoveSelectedMessagesToFolderAsync([f.Row("b")], Folder("Archive", SpecialFolderKind.Archive));
+
+        Assert.Equal(moves, f.Window.Moves.Count);
+        Assert.Equal("c", f.Vm.SelectedMessage?.MessageId);   // never one that has gone
+        Assert.True(f.Vm.IsMessageOpen);
+    }
+
+    /// <summary>A message window can delete a message the list is not on.</summary>
+    [Fact]
+    public async Task ARowThatStaysKeepsTheSelectionWhateverElseIsDeleted()
+    {
+        var f = await Fixture.CreateAsync();
+        f.Vm.SelectedMessage = f.Row("e");
 
         await f.Vm.DeleteMessagesAsync([f.Row("b")]);
 
-        // Skipping the fallback is only safe when focus actually arrived. It did not, so the user
-        // must not be left with focus nowhere.
-        Assert.Single(f.FocusNowCalls);
-        Assert.Equal(1, f.QueuedFocusCalls);
-        Assert.Equal("c", f.Vm.SelectedMessage?.MessageId);
+        Assert.Equal("e", f.Vm.SelectedMessage?.MessageId);
+        Assert.Empty(f.Window.Moves);
     }
 
     [Fact]
@@ -363,9 +392,9 @@ public class MessageRemovalFocusTests
 
         await f.Vm.ArchiveMessagesAsync([doomed]);
 
-        var call = Assert.Single(f.FocusNowCalls);
+        var call = Assert.Single(f.Window.Moves);
         Assert.Contains(doomed, call.Rows);
-        Assert.Equal("c", call.Selected?.MessageId);
+        Assert.Equal("c", call.To?.MessageId);
     }
 
     // ── What is spoken ──────────────────────────────────────────────────────────
@@ -380,6 +409,51 @@ public class MessageRemovalFocusTests
         Assert.DoesNotContain(f.Announced.Announced, a => a.Category != AnnouncementCategory.Silent);
         // The status bar still says it — this is about speech, not about hiding the outcome.
         Assert.Equal("1 message deleted.", f.Vm.StatusText);
+    }
+
+    /// <summary>A menu opened on a message while its move waited for the server finds nothing there once it has gone (#1555).</summary>
+    [Fact]
+    public async Task AMessageThatHasMovedIsNoLongerThereForACommand()
+    {
+        var f = await Fixture.CreateAsync();
+        var before = new MessageTarget([f.Row("b")], FolderTreeFocused: false);
+        Assert.Single(f.Vm.StillThere(before).Messages);
+
+        await f.Vm.MoveSelectedMessagesToFolderAsync([f.Row("b")], Folder("Archive", SpecialFolderKind.Archive));
+
+        Assert.Empty(f.Vm.StillThere(before).Messages);
+        Assert.DoesNotContain(f.Vm.LoadedMessages, m => m.MessageId == "b");
+    }
+
+    /// <summary>
+    /// What became of one message is said once when the next row is not read, as for someone who has gone to the folders
+    /// while a move waited for the server (#1555). Nothing else would tell them.
+    /// </summary>
+    [Theory]
+    [InlineData("delete", NextRow.NotRead, true)]
+    [InlineData("delete", NextRow.Selected, true)]
+    [InlineData("delete", NextRow.Read, false)]
+    [InlineData("delete", NextRow.ReadSoon, false)]
+    [InlineData("archive", NextRow.Selected, true)]
+    [InlineData("archive", NextRow.Read, false)]
+    [InlineData("move", NextRow.NotRead, true)]
+    [InlineData("move", NextRow.Selected, true)]
+    [InlineData("move", NextRow.Read, false)]
+    [InlineData("move", NextRow.ReadSoon, false)]
+    public async Task OneMessageLeavingIsSaidOnlyWhenTheNextRowIsNotRead(string how, NextRow next, bool said)
+    {
+        var f = await Fixture.CreateAsync();
+        f.Vm.MessagesLeaving += _ => () => next;   // the last one added answers
+
+        if (how == "delete") await f.Vm.DeleteMessagesAsync([f.Row("b")]);
+        else if (how == "archive") await f.Vm.ArchiveMessagesAsync([f.Row("b")]);
+        else await f.Vm.MoveSelectedMessagesToFolderAsync([f.Row("b")], Folder("Archive", SpecialFolderKind.Archive));
+
+        var text = how switch { "delete" => "1 message deleted.", "archive" => "1 message archived.", _ => "1 message moved to Archive." };
+        var spoken = f.Announced.Announced.Where(a => a.Category != AnnouncementCategory.Silent).ToList();
+        if (said) Assert.Equal((text, AnnouncementCategory.MessageAction), Assert.Single(spoken));
+        else Assert.Empty(spoken);
+        Assert.Equal(text, f.Vm.StatusText);
     }
 
     [Fact]

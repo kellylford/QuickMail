@@ -2,8 +2,6 @@ using System.IO;
 using QuickMail.Helpers;
 using Xunit;
 
-using Target = QuickMail.Helpers.ActivationFocusPolicy.Target;
-
 namespace QuickMail.Tests;
 
 /// <summary>
@@ -21,7 +19,6 @@ namespace QuickMail.Tests;
 public class MessageBodyFocusReturnTests
 {
     private static readonly object Body = new();
-    private static readonly object Window = new();
     private static readonly object OtherControl = new();
 
     // ── The body-focus flag (#1244) ──────────────────────────────────────────
@@ -85,100 +82,63 @@ public class MessageBodyFocusReturnTests
 
     // ── Activation (#1237) ───────────────────────────────────────────────────
 
-    [Fact]
-    public void FocusThatWasInTheBodyStaysInTheBody() =>
-        Assert.Equal(Target.MessageBody,
-            ActivationFocusPolicy.Decide(ActivationFocusPolicy.MessageBodyPane, isMessageOpen: true, sameMessage: true));
+    // What coming back does is in ComingBackInputTests, and for a message window in MessageWindowFocusInputTests.
 
+    /// <summary>Only the director's entry goes back into the page, so a return is made once.</summary>
     [Theory]
-    [InlineData(false, false)]   // the message closed while the window was away
-    [InlineData(true, false)]    // another message is open now (the one read was moved or deleted)
-    [InlineData(false, true)]
-    public void FocusThatWasInTheBodyGoesToTheListWhenThatMessageIsNoLongerOpen(bool open, bool same) =>
-        Assert.Equal(Target.MessagePanel,
-            ActivationFocusPolicy.Decide(ActivationFocusPolicy.MessageBodyPane, open, same));
-
-    [Theory]
-    [InlineData(true, true)]
-    [InlineData(false, false)]
-    public void FocusThatWasInTheListGoesBackToTheList(bool open, bool same) =>
-        Assert.Equal(Target.MessagePanel,
-            ActivationFocusPolicy.Decide(ActivationFocusPolicy.MessagePanelPane, open, same));
-
-    /// <summary>The toolbar, accounts, folders, status bar, search, tab strip, or never deactivated: WPF restores those.</summary>
-    [Theory]
-    [InlineData(-1)]
-    [InlineData(0)]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(5)]
-    [InlineData(6)]
-    [InlineData(7)]
-    public void EveryOtherPaneIsLeftToWpf(int pane) =>
-        Assert.Equal(Target.LeaveAlone, ActivationFocusPolicy.Decide(pane, isMessageOpen: true, sameMessage: true));
-
-    /// <summary>WPF has already put focus back in the page: moving it again would only add a focus change.</summary>
-    [Fact]
-    public void TheBodyIsNotFocusedAgainWhenWpfHasPutFocusBack()
+    [InlineData("MainWindow.xaml.cs", "MainWindow.Focus.cs")]
+    [InlineData("MessageWindow.xaml.cs", "FocusDirectedWindow.Page.cs")]
+    [InlineData("FocusDirectedWindow.cs", "FocusDirectedWindow.Page.cs")]
+    public void OnlyTheDirectorsEntryReturnsFocusToThePage(string window, string entries)
     {
-        Assert.False(ActivationFocusPolicy.BodyNeedsFocus(null, win32FocusInBody: true, Window, Body));
-        Assert.False(ActivationFocusPolicy.BodyNeedsFocus(Body, win32FocusInBody: false, Window, Body));
-    }
-
-    [Fact]
-    public void TheBodyIsFocusedWhenFocusIsNowhereOrOnTheWindow()
-    {
-        Assert.True(ActivationFocusPolicy.BodyNeedsFocus(null, win32FocusInBody: false, Window, Body));
-        Assert.True(ActivationFocusPolicy.BodyNeedsFocus(Window, win32FocusInBody: false, Window, Body));
-    }
-
-    /// <summary>A click on a list row that activated the window put focus there on purpose.</summary>
-    [Fact]
-    public void FocusOnAnotherControlIsLeftThere() =>
-        Assert.False(ActivationFocusPolicy.BodyNeedsFocus(OtherControl, win32FocusInBody: false, Window, Body));
-
-    [Fact]
-    public void OnActivatedAsksThePolicyAndKeepsItsGuards()
-    {
-        var body = Method(View("MainWindow.xaml.cs"), "private void OnActivated(");
-        var palette = body.IndexOf("if (_paletteRestoresFocus) return;", StringComparison.Ordinal);
-        var menu = body.IndexOf("if (_menuEnteredFromBody)", StringComparison.Ordinal);
-        var decide = body.IndexOf("ActivationFocusPolicy.Decide(_paneIndexBeforeDeactivation", StringComparison.Ordinal);
-        Assert.True(palette >= 0 && menu > palette && decide > menu, "The palette and menu returns must still come first.");
-        // #333: neither queued move pulls focus into this window once another one is active.
-        Assert.Contains("() => { if (IsActive) ReturnFocusToMessageList(); }", body, StringComparison.Ordinal);
-        Assert.Contains("if (!IsActive || !_vm.IsMessageOpen)", body, StringComparison.Ordinal);
-        Assert.Contains("HostedWindowFocus.IsWithin(MessageBody)", body, StringComparison.Ordinal);
-        Assert.Contains("ReturnFocusToMessageBody();", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("Body.ReturnFocus(", View(window), StringComparison.Ordinal);
+        var code = View(entries);
+        Assert.Contains("Body.ReturnFocus(", Method(code, "private FocusEntry EnterMessageBody("), StringComparison.Ordinal);
+        Assert.Equal(2, code.Split("Body.ReturnFocus(").Length);
     }
 
     /// <summary>
-    /// Back into the page without moving the page's own focus: no TabInto (it moves to the first link) and
-    /// no focus script (it moves a page focused on its body to the first text).
+    /// Every way back into the page keeps the page's own focus: no TabInto (it moves to the first link), and the
+    /// GotKeyboardFocus script stands aside (#1237, #1408).
     /// </summary>
     [Fact]
     public void ReturningFocusToTheBodyKeepsThePagesFocusedElement()
     {
-        var code = View("MainWindow.xaml.cs");
-        var restore = Method(code, "private void ReturnFocusToMessageBody(");
-        Assert.Contains("MessageBody.Focus();", restore, StringComparison.Ordinal);
+        var restore = Method(View("MessageBodyWebView.cs"), "public async void ReturnFocus(");
+        Assert.Contains("IsReturningFocus = true;", restore, StringComparison.Ordinal);
+        Assert.Contains("finally { IsReturningFocus = false; }", restore, StringComparison.Ordinal);
+        Assert.Contains("MessageBodyFocus.ReturnScript", restore, StringComparison.Ordinal);
         Assert.DoesNotContain("TabInto", restore, StringComparison.Ordinal);
-        Assert.DoesNotContain("FocusMessageBodyHost", restore, StringComparison.Ordinal);
-        Assert.Contains("_returningFocusToBody = true;", restore, StringComparison.Ordinal);
-        Assert.Contains("finally", restore, StringComparison.Ordinal);
 
-        var handler = Method(code, "private async void MessageBody_GotKeyboardFocus(");
-        var guard = handler.IndexOf("if (_returningFocusToBody) return;", StringComparison.Ordinal);
-        Assert.True(guard >= 0 && guard < handler.IndexOf("FocusScriptFor(", StringComparison.Ordinal),
-            "The focus script must stand aside while focus goes back to where the user was.");
+        foreach (var window in new[] { "MainWindow.xaml.cs", "FocusDirectedWindow.Page.cs" })
+        {
+            var code = View(window);
+            var handler = Method(code, "void MessageBody_GotKeyboardFocus(");
+            var guard = handler.IndexOf("Body.IsReturningFocus) return;", StringComparison.Ordinal);
+            var script = handler.IndexOf("FocusScriptFor(", StringComparison.Ordinal);
+            Assert.True(guard >= 0 && guard < script,
+                $"{window}: the focus script must stand aside while focus goes back to where the user was.");
+        }
     }
 
+    /// <summary>The tab on show, chosen again in the tab list, is asked for as the list closes. Asked for after it has
+    /// closed, the message would be gone back to first and then gone into again.</summary>
     [Fact]
-    public void DeactivationRecordsWhichMessageWasOpen()
+    public void ATabChosenAgainInTheTabListIsAskedForBeforeTheListHasClosed()
     {
-        var body = Method(View("MainWindow.xaml.cs"), "private void OnDeactivated(");
-        Assert.Contains("_paneIndexBeforeDeactivation = GetFocusedPaneIndex();", body, StringComparison.Ordinal);
-        Assert.Contains("_messageBeforeDeactivation =", body, StringComparison.Ordinal);
+        var list = Method(View("MainWindow.Focus.cs"), "private void OpenTabList(");
+        var closing = list.IndexOf("tabs.Closing +=", StringComparison.Ordinal);
+        var shown = list.IndexOf("OnActiveTabChangedAsync()", StringComparison.Ordinal);
+        Assert.True(closing >= 0 && shown > closing && shown < list.IndexOf("SafeModal.ShowDialog(tabs)", StringComparison.Ordinal));
+    }
+
+    /// <summary>Closing the tab the arrow keys went to puts focus in the message first, where NVDA ignores the
+    /// window's announcement (#329).</summary>
+    [Fact]
+    public void ATabThatFocusLeavesBeforeItClosesIsReportedWhereFocusIs()
+    {
+        var close = Method(View("MainWindow.Focus.cs"), "private void CloseTabAndKeepFocus(");
+        Assert.Contains("_vm.CloseTab(tab, wasActive || IsMessageStillToOpen ? null : SayWhereFocusIs);", close, StringComparison.Ordinal);
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────

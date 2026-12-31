@@ -77,7 +77,7 @@ public static class MessageBodyFocus
         "const outline=el.style.outline;" +
         "if(added){el.setAttribute('tabindex','-1');el.style.outline='none';}" +
         "el.focus({preventScroll:true});" +
-        "if(document.activeElement===el)return document.hasFocus();" +
+        "if(document.activeElement===el){if(added)el.__qmStep=1;return document.hasFocus();}" +
         "if(added){el.removeAttribute('tabindex');el.style.outline=outline;}" +
         "if(wrapped){el.parentNode.insertBefore(el.firstChild,el);el.remove();break;}" +
         "}" +
@@ -85,6 +85,61 @@ public static class MessageBodyFocus
         "body.focus({preventScroll:true});" +
         "return document.hasFocus()&&document.activeElement===body;" +
         "})()";
+
+    /// <summary>
+    /// Run when focus goes back to a page the user was reading; see <see cref="MessageBodyWebView.ReturnFocus"/>.
+    /// With focus on the body, as it is after a message opens, it goes to the first text and back to the body, the
+    /// two steps that start reading on open. A link or other element that has focus keeps it, and Tab goes on from
+    /// there: the browser reports that one itself.
+    ///
+    /// <para>Measured in a VM with NVDA and JAWS (#1408). Focus that only comes back to the body is silent with
+    /// both, whichever way the host is given it. The two steps need the pause: without one, about half the returns
+    /// were still silent. Taking focus off the body and putting it back, in place of the step to the first text,
+    /// is heard too, but JAWS then went to the top of the message from a line of text.</para>
+    ///
+    /// <para>With no text to go to (a message of pictures only), focus is taken off the body and put back: there is
+    /// no line of text to lose. Text that <see cref="FocusScript"/> made focusable itself, and left focus on, is only a
+    /// step on the way, so focus goes on from it to the body, where Ctrl+A takes the whole message.</para>
+    ///
+    /// <para>If focus has gone to something else in the page during the pause, it stays there. A second return in
+    /// that time does nothing, so the message is not reported twice.</para>
+    ///
+    /// <para>When it is done it posts the entry <see cref="ReturnScriptFor"/> gave it, if any. A second return joins the
+    /// first, whose end posts the second's entry.</para>
+    /// </summary>
+    public const string ReturnScript =
+        "(()=>{" +
+        "const done=()=>{const e=window.__qmEntry;window.__qmEntry=null;" +
+        "if(e)window.chrome.webview.postMessage('" + ReturnedPrefix + "'+e);};" +
+        "const b=document.body,a=document.activeElement;" +
+        "const step=a&&a!==b&&a.__qmStep===1;" +
+        "if(b&&b.__qmReturning)return;" +
+        "if(!b||(a&&a!==b&&!step)){done();return;}" +
+        "b.__qmReturning=1;" +
+        "if(!step){" + FocusScript + ";if(document.activeElement===b)b.blur();}" +
+        "const first=document.activeElement;" +
+        "setTimeout(()=>{b.__qmReturning=0;if(document.activeElement===first)b.focus({preventScroll:true});done();},50);" +
+        "})()";
+
+    /// <summary>What the page posts when a return has finished, before the entry.</summary>
+    private const string ReturnedPrefix = "returned:";
+
+    /// <summary>Names one entry of a request: the same request can be entered again after an interruption (#1555).</summary>
+    internal static string EntryToken(int id, int attempt) => FormattableString.Invariant($"{id}.{attempt}");
+
+    /// <summary><see cref="ReturnScript"/>, which posts <paramref name="entry"/> when it is done. The script's own result
+    /// comes back before its last step has run.</summary>
+    internal static string ReturnScriptFor(string? entry) =>
+        entry is null ? ReturnScript
+            : "window.__qmEntry=" + System.Text.Json.JsonSerializer.Serialize(entry) + ";" + ReturnScript;
+
+    /// <summary>Reads the entry from what the page posted when a return finished.</summary>
+    internal static bool TryReadReturned(string? message, out string entry)
+    {
+        var isReturned = message?.StartsWith(ReturnedPrefix, StringComparison.Ordinal) == true;
+        entry = isReturned ? message![ReturnedPrefix.Length..] : "";
+        return isReturned;
+    }
 
     /// <summary>
     /// A function expression, true when Shift+Tab should leave the message for the window's last header

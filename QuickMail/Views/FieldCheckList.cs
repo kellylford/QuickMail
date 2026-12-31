@@ -125,8 +125,13 @@ public sealed class FieldCheckList : ItemsControl
         if (Keyboard.Modifiers is not (ModifierKeys.None or ModifierKeys.Shift)) return;
 
         // Space arrives here as " ", which the tracker rejects as whitespace — so Space keeps
-        // falling through to the focused check box and toggles it.
-        if (TryTypeAhead(e.Text)) e.Handled = true;
+        // falling through to the focused check box and toggles it. Enter arrives as a control character.
+        if (string.IsNullOrWhiteSpace(e.Text) || char.IsControl(e.Text[0])) return;
+
+        // Handled even when no row matches. WPF gives a letter nobody handled to the window's access
+        // keys, so typing "s" with no such row would press _Save (#1516, as #418).
+        TryTypeAhead(e.Text);
+        e.Handled = true;
     }
 
     /// <summary>

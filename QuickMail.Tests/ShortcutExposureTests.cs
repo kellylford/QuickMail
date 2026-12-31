@@ -316,7 +316,7 @@ public class ShortcutExposureTests
     {
         var titles = RegisteredTitles(Windows[xamlFile]);
         var problems = new List<string>();
-        var items = Elements(xamlFile).Where(e => e.Name.LocalName == "MenuItem").ToList();
+        var items = Elements(xamlFile).Where(e => e.Name.LocalName is "MenuItem" or "AvailabilityMenuItem").ToList();
 
         // What an item runs, as far as the XAML says: its Click handler, or its bound command and
         // parameter. Items that run the same thing must name the same command.
@@ -374,12 +374,6 @@ public class ShortcutExposureTests
         ["SetSortCommand|countAsc"] = "view.sortCountAsc",
         ["PlacementTarget.DataContext.ReconnectAccountCommand|"] = "account.reconnect",
         ["click:MenuImportCalendarFile_Click"] = "calendar.importIcs",
-        ["click:SenderGroupContextMenu_MoveToFolder_Click"] = "mail.moveToFolder",
-        ["click:ToGroupContextMenu_MoveToFolder_Click"] = "mail.moveToFolder",
-        ["click:ConversationContextMenu_MoveToFolder_Click"] = "mail.moveToFolder",
-        ["click:SenderGroupContextMenu_CopyToFolder_Click"] = "mail.copyToFolder",
-        ["click:ToGroupContextMenu_CopyToFolder_Click"] = "mail.copyToFolder",
-        ["click:ConversationContextMenu_CopyToFolder_Click"] = "mail.copyToFolder",
     };
 
     private static string? NamedId(XElement e) => e.Attribute(XName.Get("CommandShortcut.Id", HelpersNs))?.Value;

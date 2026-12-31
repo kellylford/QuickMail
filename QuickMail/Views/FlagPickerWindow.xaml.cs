@@ -36,7 +36,7 @@ public partial class FlagPickerWindow : Window
             {
                 await _vm.LoadAsync();
                 if (!_loadCts.IsCancellationRequested)
-                    FlagList.Focus();
+                    Helpers.ListRowFocus.OpenOnRow(FlagList);
             }
             catch (OperationCanceledException) { }
         };

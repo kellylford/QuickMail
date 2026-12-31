@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
@@ -9,8 +10,8 @@ using Xunit;
 namespace QuickMail.Tests;
 
 /// <summary>
-/// The real clipboard, asked which copied messages it holds (#1511). With the input tests, so that it never
-/// replaces what a person has copied on the machine they work on.
+/// The real clipboard, asked which copied messages it holds (#1511) and whether it holds any (#1478). With the
+/// input tests, so that it never replaces what a person has copied on the machine they work on.
 /// </summary>
 [Collection("WpfTests")]
 public class ClipboardMarkerTests
@@ -48,6 +49,35 @@ public class ClipboardMarkerTests
 
         Assert.True(clipboard.TryGetMarker(out var marker));
         Assert.Equal("one", marker);
+    }
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void ItSaysWhetherCopiedMessagesAreStillThere()
+    {
+        var clipboard = new ClipboardService();
+        Assert.True(clipboard.SetMarker("one"), "setup: the clipboard could not be set");
+        Assert.True(clipboard.HasMarker());
+
+        Assert.True(clipboard.SetText("something else"), "setup: the clipboard could not be set");
+        Assert.False(clipboard.HasMarker());
+        Clipboard.Clear();
+        Assert.False(clipboard.HasMarker());
+    }
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void ItAnswersAtOnceWhileAnotherProgramHasTheClipboardOpen()
+    {
+        var clipboard = new ClipboardService();
+        Assert.True(clipboard.SetMarker("one"), "setup: the clipboard could not be set");
+
+        WhileAnotherProgramHasTheClipboard(() =>
+        {
+            var asked = Stopwatch.StartNew();
+            Assert.True(clipboard.HasMarker());
+            Assert.True(asked.ElapsedMilliseconds < 150, $"it took {asked.ElapsedMilliseconds} ms");
+        });
     }
 
     private static void WhileAnotherProgramHasTheClipboard(Action action)

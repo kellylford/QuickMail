@@ -116,7 +116,20 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // Window that VM announcements should be raised on instead of this one, set only for the
     // duration of a synchronous call made on another window's behalf. See AnnouncementRequested.
     private UIElement? _announceTarget;
-    private bool _webViewReady;
+
+    /// <summary>The one start of the reading pane's browser that everything needing it waits for (#1554, #1556). Its
+    /// result says whether there is one. Null until it is first needed.</summary>
+    private Task<bool>? _readingPaneStart;
+
+    /// <summary>The reading pane's browser has started and every handler its pages need is attached.</summary>
+    private bool _webViewReady => _readingPaneStart is { IsCompletedSuccessfully: true, Result: true };
+
+    /// <summary>For tests: runs as the browser starts. One that throws is a start that fails.</summary>
+    internal Func<Task>? ReadingPaneStarting { get; set; }
+
+    /// <summary>For tests: runs once the browser has started, with false just before this window begins to watch for its
+    /// end, and with true just after.</summary>
+    internal Func<bool, Task>? ReadingPaneConnected { get; set; }
 
     // The last link-menu failure this window put in the status bar, so a later success clears
     // only that and not whatever else has since been reported there.
@@ -135,19 +148,21 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private readonly CommandOrigin _origin = new();
     private CoreWebView2Environment? _webViewEnvironment;
 
+    // Keeps message windows in one browser process while the reading pane has none (#1481).
+    private KeptBrowser? _keptBrowser;
+
+    // True while the reading pane's WebView2 holds that process open. Not _webViewReady, which stays
+    // true after the process has crashed and the WebView2 with it.
+    private bool _readingPaneHoldsBrowser;
+
     /// <summary>Pairs the reading pane's navigations with the links the user activated (#728 review).</summary>
     private readonly LinkActivationGate _linkGate = new();
 
     private readonly TypeAheadPrefixTracker _typeAhead = new();
     private int _messageBodyRenderVersion;
 
-    // Tracks which pane (GetFocusedPaneIndex) was active when the window last deactivated
-    // so we can restore focus on re-activation.  -1 = not yet deactivated / unknown.
-    private int _paneIndexBeforeDeactivation = -1;
-
-    // Set while OpenCommandPalette puts focus back into the message body itself, so that OnActivated stands
-    // aside (#676): the palette's return runs after a chosen command, which may have moved focus or closed the
-    // message, and OnActivated's own queued return would race it and could undo where the command put focus.
+    // Set while a palette opened from the message gives focus back to it. What the chosen command says waits for that
+    // (see SayWhereFocusIs). It does not decide where focus goes.
     private bool _paletteRestoresFocus;
 
     // Debounces StatusText announcements so rapid per-folder sync updates ("5 messages",
@@ -294,7 +309,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         _xamlLoaded = true;
         DataContext = vm;
         CommandShortcut.SetRegistry(this, _registry);
-        PreviewGotKeyboardFocus += (_, _) => _focusChanges++;
+        _focus = new FocusDirector("main window", this);
+        WatchForUserMoves();
         // The region's own Visibility, not IsVisible: IsVisible also changes when the window hides to the tray, and
         // does not change at all when the region empties while the window is hidden (review of #806).
         SenderAddressRegionVisibility.AddValueChanged(SenderAddressStatusItem, SenderAddressStatusItem_VisibilityChanged);
@@ -317,7 +333,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Windows can say whether the browser has it.
         AddHandler(UIElement.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((_, e) =>
         {
+            _lostFocus = e.NewFocus is null ? e.OldFocus : null;
             if (e.NewFocus is null) Dispatcher.InvokeAsync(NoteFocusLeftForTheMessageBody, DispatcherPriority.Send);
+            else NoteFocusLeftForAContextMenu(e.OldFocus, e.NewFocus);
         }), handledEventsToo: true);
 
         if (_themeService != null)
@@ -344,50 +362,43 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // always created on the UI thread, so this is true.
         var app = Application.Current;
         if (app != null && app.CheckAccess())
+        {
+            app.Deactivated += OnLeftProgram;
+            app.Activated += OnCameBackToProgram;
             app.SessionEnding += (_, e) =>
             {
                 _explicitExit = true;
                 // A message with nothing unsaved closes without asking while the session ends (#1349).
                 if (!e.Cancel) ComposeWindow.SessionEnding = true;
             };
+        }
         vm.ComposeRequested += OpenComposeWindow;
         vm.SelectAttachmentsForForwardRequested += attachments => ShowForwardAttachmentDialogAsync(attachments, this);
         // With no accounts yet, Manage Accounts would only be an empty list and a disabled form; every
         // way in (toolbar, File menu, palette) goes to Add Account instead, as first run does (#834).
         vm.ManageAccountsRequested += () => { if (_vm.Accounts.Count == 0) OpenFirstAccountSetup(); else OpenAccountManager(); };
         vm.OpenAccountSettingsRequested += OpenAccountManagerForAccount;
-        // It can come late, after a question answered over another window, so it never pulls focus into a message.
-        vm.MessageListFocusRequested += () => { if (_vm.IsMessageListAreaVisible) ReturnFocusToMessageList(); };
-        // Never out of another window, such as a reply being written, nor after a move out of a menu or the toolbar.
-        vm.MessagePanelFocusRequested += afterMove => Dispatcher.InvokeAsync(() =>
-        {
-            if (!IsActive || (afterMove && (InputManager.Current.IsInMenuMode || IsMenuOrToolbarFocused()))) return;
-            FocusActiveMessagePanel();
-        }, DispatcherPriority.Input);
-        // A tab that closes because its message has gone leaves focus on the bare strip, where the arrow keys do
-        // nothing, unless it has gone to the list by then: put it on the active tab, or on the list if there is none.
+        vm.MessagesLeaving += OnMessagesLeaving;
+        vm.FolderLoadEnded += OnFolderLoadEnded;
+        vm.MessageLoadFailed += SayWhyNoMessage;
+        // In Tab mode the list's tab is active before this window exists to hear of it.
+        TabStrip.Loaded += (_, _) => SelectActiveTabInStrip();
         vm.OpenTabs.CollectionChanged += (_, e) =>
         {
-            if (e.Action != System.Collections.Specialized.NotifyCollectionChangedAction.Remove || !_vm.IsLeavingTabWithoutFocus || !TabStrip.IsKeyboardFocusWithin) return;
-            Dispatcher.InvokeAsync(() =>
-            {
-                if (!IsActive || !(TabStrip.IsKeyboardFocused || Keyboard.FocusedElement is null or Window)) return;
-                if (TabStrip.SelectedIndex >= 0) FocusActiveTabStripItem();
-                else FocusActiveMessagePanel();
-            }, DispatcherPriority.Background);
+            if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Remove) OnTabRemoved();
         };
         // An opened .eml file or attached email (#939) gets its own message window.
         vm.OpenedMessageRequested += detail => OpenMessageInNewWindow(detail, detail);
-        vm.MessageListFocusNowRequested += FocusSelectedMessageRowNow;
-        vm.MessageListHasFocusQuery += () => IsActive && MessageList.IsKeyboardFocusWithin;
-        vm.ReadingPaneHasFocusQuery += () => IsActive && IsReadingPaneFocused;
-        vm.SidePaneHasFocusQuery += IsFocusInSidePane;
         // Normally the main window is where a VM announcement belongs. _announceTarget redirects it
         // for the duration of a call made on behalf of another window — a UIA notification raised on
         // a background window's peer is not what the user is looking at.
         vm.AnnouncementRequested += (_, args) =>
-            AccessibilityHelper.Announce(_announceTarget ?? this, args.Text,
-                                         interrupt: true, category: args.Category);
+        {
+            // In a message window, focus is mostly in the message, where one raised on the window is lost.
+            if (_announceTarget is MessageWindow window && args.Category == AnnouncementCategory.Result) window.SayWhereFocusIs(args.Text);
+            else AccessibilityHelper.Announce(_announceTarget ?? this, args.Text,
+                                              interrupt: true, category: args.Category);
+        };
         vm.QueuedAnnouncementRequested += (_, args) =>
             AccessibilityHelper.Announce(_announceTarget ?? this, args.Text,
                                          interrupt: false, category: args.Category);
@@ -453,8 +464,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // (FolderList_GotKeyboardFocus, #1273).
         // Empty Trash goes by the folder tree's selection from the key, the menu, the toolbar and the
         // palette alike, when the tree is where the user was (#1278).
-        vm.FolderTreePlaceRequested = () => (_origin.Current == FocusPlace.FolderTree, FolderList.SelectedItem as FolderTreeNode);
-        vm.FolderTreeHoldsFocusRequested = IsFolderTreeLogicallyFocused;
+        vm.FolderTreePlaceRequested = () => (_origin.Current?.Pane == Pane.Folders, FolderList.SelectedItem as FolderTreeNode);
         vm.InformationRequested = (message, title) =>
             SafeModal.MessageBox(SafeModal.OwnerFor(this), message, title, MessageBoxButton.OK, MessageBoxImage.Warning);
         // Win32 file dialogs are View-layer (CLAUDE.md MVVM rules); the VM requests a
@@ -484,9 +494,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 Owner = this,
             };
             SafeModal.ShowDialog(dialog);
-            // Only reached when the dialog was dismissed (restart exits the process).
-            // WPF's return-to-owner focus is unreliable; land in the message list explicitly.
-            FocusActiveMessagePanel();
         };
         vm.UpdateInstalledDialogRequested += (_, info) =>
         {
@@ -495,7 +502,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 Owner = this,
             };
             SafeModal.ShowDialog(dialog);
-            FocusActiveMessagePanel();
         };
         vm.DesktopShortcutOfferRequested += (_, _) =>
         {
@@ -505,8 +511,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 "QuickMail",
                 MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
             vm.ApplyDesktopShortcutChoice(choice == MessageBoxResult.Yes);
-            // Same unreliable return-to-owner focus as the update dialogs below.
-            FocusActiveMessagePanel();
         };
         vm.AboutRequested += (_, _) => ShowAboutDialog();
         vm.ReportBugRequested += (_, _) => ShowReportBugWindow();
@@ -521,227 +525,69 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         vm.TabPromoteToWindowRequested += PromoteTabToWindow;
 
         // Calendar list subscriptions
-        vm.CalendarPaneFocusRequested += () => Dispatcher.InvokeAsync(
-            () => FocusCalendarList(), System.Windows.Threading.DispatcherPriority.Input);
+        vm.CalendarPaneFocusRequested += () => ReturnToTheList("the calendar is open");
         if (vm.CalendarVm != null)
         {
             vm.CalendarVm.AnnouncementRequested += (text, category) =>
                 AccessibilityHelper.Announce(this, text, interrupt: true, category: category);
             vm.CalendarVm.OpenSourceMessageRequested += (accountId, folder, messageId) =>
-                vm.OpenCalendarSourceMessage(accountId, folder, messageId);
+                _ = ReportOpenFailureAsync(OpenMessageByIdentityAsync(accountId, folder, messageId, "Calendar invitation"), "message");
             vm.CalendarVm.EditorRequested += OpenEventEditor;
             vm.CalendarVm.GoToDateRequested += OpenGoToDateDialog;
             vm.CalendarVm.DeleteConfirmRequested += ConfirmDeleteAppointment;
             vm.CalendarVm.RecurringDeleteConfirmRequested += ConfirmDeleteRecurring;
-            vm.CalendarVm.ListFocusRequested += () =>
-                Dispatcher.InvokeAsync(FocusCalendarList, DispatcherPriority.Input);
+            vm.CalendarVm.ListFocusRequested += () => ReturnToTheList("the calendar shows other days");
             vm.CalendarVm.ExportRequested += SaveAppointmentIcs;
             vm.CalendarVm.ImportRequested += ImportCalendarFiles;
         }
 
         vm.PropertyChanged += async (_, e) =>
         {
-            if (e.PropertyName == nameof(MainViewModel.ActiveTab) && !_tabStripArrowNavInProgress)
+            if (e.PropertyName == nameof(MainViewModel.ActiveTab))
+            {
+                SelectActiveTabInStrip();
                 await OnActiveTabChangedAsync();
+            }
 
-            if (e.PropertyName == nameof(MainViewModel.IsMessageOpen) && !_vm.IsMessageOpen) _origin.MessageClosed();
+            if (e.PropertyName == nameof(MainViewModel.IsMessageOpen) && !_vm.IsMessageOpen)
+            {
+                _origin.MessageClosed();
+                _covered = null;
+                _tabAskedFor = null;
+                _focus.PageClosed();
+            }
             if (e.PropertyName == nameof(MainViewModel.IsMessageOpen) && !_vm.IsMessageOpen && _webViewReady)
-                MessageBody.CoreWebView2.NavigateToString("<html><body></body></html>");
-
-            // Lazy-initialize the reading pane WebView2 the first time the user switches
-            // away from Window mode (the HWND was intentionally skipped at startup).
-            if (e.PropertyName == nameof(MainViewModel.MessageOpenMode)
-                && _vm.MessageOpenMode != MessageOpenMode.Window
-                && !_webViewReady
-                && _webViewEnvironment != null)
-                _ = InitReadingPaneWebViewAsync();
+            {
+                // Throws when the browser has exited and that has not been reported here yet.
+                try { MessageBody.CoreWebView2.NavigateToString("<html><body></body></html>"); }
+                catch (Exception ex) { LogService.Log("Clearing the reading pane", ex); }
+            }
         };
+
+        vm.OpenMessagesRowSelected += OnOpenMessagesRowSelected;
 
         // Where the user is in a grouped tree, read while the tree still holds the old groups. By the
         // time PropertyChanged runs the binding has already replaced them, so the old index was -1.
         vm.PropertyChanging += (_, e) =>
         {
-            var tree = e.PropertyName switch
-            {
-                nameof(MainViewModel.Conversations) => ConversationTree,
-                nameof(MainViewModel.SenderGroups)  => SenderGroupTree,
-                nameof(MainViewModel.ToGroups)      => ToGroupTree,
-                _ => null,
-            };
-            // No selection means the previous rebuild's restore has not run yet (mail arriving quickly):
-            // the place it is restoring is still the user's place, so keep it.
-            if (tree?.SelectedItem != null)
-                _placeBeforeRebuild = new GroupedTreePlace(tree, _vm.SelectedFolder, tree.SelectedItem,
-                    GroupedPlace.IndexOf(tree.Items.Cast<object>().ToList(), tree.SelectedItem));
+            if (TreeShowing(e.PropertyName) is { } tree) NotePlaceInGroups(tree);
         };
 
-        // Re-focus the active message panel whenever the message collections are replaced
-        // (happens after Refresh, Load More, folder changes, and view-mode switches).
-        //
-        // Conversations/SenderGroups use FocusTreeSelectedOrFirst rather than the old
-        // FocusActiveMessagePanel so they enqueue exactly one dispatcher item (Y1').
-        // LandOnX registers its own item (Y2) after this handler fires, so Y2 always
-        // runs last and wins — the correct post-delete focus position is preserved.
         vm.PropertyChanged += (_, e) =>
         {
-            // #719: a rebuild that finds focus in the folder tree, the account list or the status
-            // bar, with the same folder still open, is background work — a sync, a removal the
-            // server reported, F5 — and keeps focus where the user is. A different folder means the
-            // user went somewhere (Enter or a click on a folder, a saved-view hotkey), and focus
-            // follows it into the list as it always has.
-            var sameFolderRebuild = e.PropertyName is nameof(MainViewModel.Messages) or nameof(MainViewModel.Conversations)
-                                 or nameof(MainViewModel.SenderGroups) or nameof(MainViewModel.ToGroups)
-                             && IsSameFolderAsLastRebuild();
-            var stayInSidePane = sameFolderRebuild && IsFocusInSidePane() && _keyboardNavigationsPending == 0;
-
-            // A replacement that is keeping the user's row. Once the new rows are laid out, WPF focuses
-            // whichever row sits at the old focused index, and focusing a row selects it, so the row the
-            // view model kept loses to its neighbour. That happens after an Input-priority operation
-            // queued here would run (measured), so this runs at Background, after every focus move
-            // queued below, and has the last word.
-            if (e.PropertyName == nameof(MainViewModel.Messages) && vm.RowKeptByReplacement is { } kept)
+            if (e.PropertyName == nameof(MainViewModel.Messages)) OnMessagesReplaced();
+            else if (TreeShowing(e.PropertyName) is { } tree)
             {
-                var keysBefore = _messageListKeyPresses;
-                Dispatcher.InvokeAsync(() =>
-                {
-                    if (keysBefore != _messageListKeyPresses) return;   // the user has moved on themselves
-                    if (ReferenceEquals(MessageList.SelectedItem, kept) || !MessageList.Items.Contains(kept)) return;
-                    LogService.Debug("[FOCUS] Replacement moved the selection; putting it back on the kept row");
-                    MessageList.SelectedItem = kept;
-                    if (IsActive && MessageList.IsKeyboardFocusWithin) FocusSelectedMessageRowNow();
-                }, DispatcherPriority.Background);
-            }
-
-            if (e.PropertyName == nameof(MainViewModel.Messages) && IsActive)
-            {
-                LogService.Debug($"[FOCUS] PropChanged:Messages viewMode={_vm.ViewMode} {FocusInfo()}");
-                if (IsMenuOrToolbarFocused())
-                {
-                    LogService.Debug("[FOCUS]   → skipped (menu/toolbar has focus)");
-                }
-                else if (vm.IsReplacingInBackground && vm.IsMessagesView && !MessageList.IsKeyboardFocusWithin)
-                {
-                    // Mail arrived in bulk, or a server search answered, while the user is elsewhere.
-                    LogService.Debug("[FOCUS]   → skipped (background replacement, focus not in the list)");
-                }
-                else if (_vm.IsMessageOpen || _vm.IsMessageOpenInWindow)
-                {
-                    // Reading pane is open (or a message window is open) — the message
-                    // collection changed but focus must not move.
-                    LogService.Debug("[FOCUS]   → skipped (reading pane open)");
-                }
-                else if (stayInSidePane)
-                {
-                    LogService.Debug("[FOCUS]   → background rebuild, focus in a side pane; stays there");
-                }
-                else if (sameFolderRebuild && !vm.IsMessagesView)
-                {
-                    // The grouped tree is about to be rebuilt too, and its own branch below puts the
-                    // user back on the group they were on rather than the top one.
-                    LogService.Debug("[FOCUS]   → reload of a grouped view; its rebuild keeps the place");
-                }
-                else if (vm.IsConversationsView)
-                {
-                    LogService.Debug("[FOCUS]   → LandOnConversationAfterRebuild(0)");
-                    LandOnConversationAfterRebuild(0);
-                }
-                else if (vm.IsFromView)
-                {
-                    LogService.Debug("[FOCUS]   → LandOnSenderGroupAfterRebuild(0)");
-                    LandOnSenderGroupAfterRebuild(0);
-                }
-                else if (vm.IsToView)
-                {
-                    LogService.Debug("[FOCUS]   → LandOnToGroupAfterRebuild(0)");
-                    LandOnToGroupAfterRebuild(0);
-                }
-                else
-                {
-                    LogService.Debug("[FOCUS]   → FocusActiveMessagePanel (dispatched)");
-                    // Park focus on the ListView so the rebuild can't null out Keyboard.FocusedElement and cause Shift+F10 to fall through to the Win32 system menu.
-                    if (MessageList.IsKeyboardFocusWithin)
-                        MessageList.Focus();
-                    Dispatcher.InvokeAsync(FocusActiveMessagePanel, DispatcherPriority.Input);
-                }
-            }
-            else if (e.PropertyName == nameof(MainViewModel.Conversations) && vm.IsConversationsView)
-            {
-                if (IsMenuOrToolbarFocused())
-                {
-                    LogService.Debug("[FOCUS] PropChanged:Conversations skipped (menu/toolbar has focus)");
-                    RestoreGroupedPlace(ConversationTree, takeFocus: false);
-                }
-                else if (_vm.IsMessageOpen)
-                {
-                    // Reading pane is open — a background sync rebuilt the Conversations
-                    // collection but focus must stay in the reading pane.
-                    LogService.Debug("[FOCUS] PropChanged:Conversations skipped (reading pane open)");
-                    RestoreGroupedPlace(ConversationTree, takeFocus: false);
-                }
-                else
-                {
-                    // With focus in another pane (#719) or another window, the tree keeps its place
-                    // but focus stays with the user.
-                    var takeFocus = IsActive && !stayInSidePane;
-                    LogService.Debug($"[FOCUS] PropChanged:Conversations convCount={vm.Conversations.Count} takeFocus={takeFocus} {FocusInfo()}");
-                    RestoreGroupedPlace(ConversationTree, takeFocus);
-                }
-            }
-            else if (e.PropertyName == nameof(MainViewModel.SenderGroups) && vm.IsFromView)
-            {
-                if (IsMenuOrToolbarFocused())
-                {
-                    LogService.Debug("[FOCUS] PropChanged:SenderGroups skipped (menu/toolbar has focus)");
-                    RestoreGroupedPlace(SenderGroupTree, takeFocus: false);
-                }
-                else if (_vm.IsMessageOpen)
-                {
-                    // Reading pane is open — a background sync rebuilt the SenderGroups
-                    // collection but focus must stay in the reading pane.
-                    LogService.Debug("[FOCUS] PropChanged:SenderGroups skipped (reading pane open)");
-                    RestoreGroupedPlace(SenderGroupTree, takeFocus: false);
-                }
-                else
-                {
-                    // With focus in another pane (#719) or another window, the tree keeps its place
-                    // but focus stays with the user.
-                    var takeFocus = IsActive && !stayInSidePane;
-                    LogService.Debug($"[FOCUS] PropChanged:SenderGroups grpCount={vm.SenderGroups.Count} takeFocus={takeFocus} {FocusInfo()}");
-                    RestoreGroupedPlace(SenderGroupTree, takeFocus);
-                }
-            }
-            else if (e.PropertyName == nameof(MainViewModel.ToGroups) && vm.IsToView)
-            {
-                if (IsMenuOrToolbarFocused())
-                {
-                    LogService.Debug("[FOCUS] PropChanged:ToGroups skipped (menu/toolbar has focus)");
-                    RestoreGroupedPlace(ToGroupTree, takeFocus: false);
-                }
-                else if (_vm.IsMessageOpen)
-                {
-                    // Reading pane is open — a background sync rebuilt the ToGroups
-                    // collection but focus must stay in the reading pane.
-                    LogService.Debug("[FOCUS] PropChanged:ToGroups skipped (reading pane open)");
-                    RestoreGroupedPlace(ToGroupTree, takeFocus: false);
-                }
-                else
-                {
-                    // With focus in another pane (#719) or another window, the tree keeps its place
-                    // but focus stays with the user.
-                    var takeFocus = IsActive && !stayInSidePane;
-                    LogService.Debug($"[FOCUS] PropChanged:ToGroups grpCount={vm.ToGroups.Count} takeFocus={takeFocus} {FocusInfo()}");
-                    RestoreGroupedPlace(ToGroupTree, takeFocus);
-                }
+                if (tree == ActiveGroupedTree) OnGroupsReplaced(tree);
             }
             else if (e.PropertyName == nameof(MainViewModel.ViewMode))
             {
                 LogService.Debug($"[FOCUS] ViewMode → {vm.ViewMode} {FocusInfo()}");
                 _placeBeforeRebuild = null;   // a different view of the mail starts at its top
-                if (!IsMenuOrToolbarFocused() && ShouldRestoreMessagePanelFocusAfterViewModeChange())
-                {
-                    LogService.Debug("[FOCUS]   → FocusActiveMessagePanel (view mode change)");
-                    Dispatcher.InvokeAsync(FocusActiveMessagePanel, DispatcherPriority.Input);
-                }
+                _landing = null;
+                _openMessagesRow = null;
+                // The list or tree the user was in is no longer the one on show.
+                if (FocusedPane is Pane.List or Pane.Body or Pane.Nowhere) ReturnToTheList("the view of the mail changed");
             }
             else if (e.PropertyName == nameof(MainViewModel.SelectedFolder) ||
                      e.PropertyName == nameof(MainViewModel.FolderTree))
@@ -753,6 +599,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 var sameFolder = e.PropertyName == nameof(MainViewModel.SelectedFolder)
                                  && IsSameFolder(_treeSyncedFolder, vm.SelectedFolder);
                 _treeSyncedFolder = vm.SelectedFolder;
+                if (e.PropertyName == nameof(MainViewModel.SelectedFolder) && !sameFolder && vm.SelectedFolder is not null)
+                    OnAnotherFolderOpened();
                 Dispatcher.InvokeAsync(() =>
                 {
                     // Not for a refresh while the user is in the tree (#719). Selecting a
@@ -1065,10 +913,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <summary>
     /// Opens a message identified by (account, folder, id) in the user's configured MessageOpenMode.
     /// Mirrors <see cref="OpenMessageFromListAsync"/>'s mode routing but without its drafts check —
-    /// a notification always targets an inbox message. <see cref="MainViewModel.SelectMessageAsync"/>
+    /// a notification always targets an inbox message, and a calendar event an invitation that was received.
+    /// <see cref="MainViewModel.SelectMessageAsync"/>
     /// fetches the detail by id (cache or IMAP), so the message need not be in the loaded list.
     /// </summary>
-    private async Task OpenMessageByIdentityAsync(Guid accountId, string folder, string messageId)
+    /// <param name="subject">What to call a message that is not in the loaded list.</param>
+    private async Task OpenMessageByIdentityAsync(Guid accountId, string folder, string messageId, string subject = "")
     {
         // Prefer the real row from the loaded list when it's there: opening it then propagates
         // read-state to the visible row (clears the unread styling) and gives Window-mode Prev/Next
@@ -1083,6 +933,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                           AccountId  = accountId,
                           FolderName = folder,
                           MessageId  = messageId,
+                          Subject    = subject,
                       };
 
         switch (_vm.MessageOpenMode)
@@ -1096,9 +947,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 break;
 
             default: // ReadingPane
-                await _vm.SelectMessageCommand.ExecuteAsync(summary);
-                if (_vm.IsMessageOpen && _vm.MessageDetail != null)
-                    await ShowMessageBodyAsync(_vm.MessageDetail);
+                await OpenInReadingPaneAsync(summary);
                 break;
         }
     }
@@ -1121,14 +970,23 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // them explicitly on a real main-window close, the same way compose windows are handled.
         foreach (var w in _openMessageWindows.ToList())
             w.Close();
+        _keptBrowser?.Dispose();
         _rulesWindow?.Close(); // unowned (#347), so not auto-closed with the main window
         _renameFolderWindow?.Close(); // unowned too (#1083)
         _viewManagerWindow?.Close(); // unowned too (#1307)
         ComponentDispatcher.LeaveThreadModal -= OnLeaveThreadModal;   // a static event would hold this window
+        StopWatchingForUserMoves();
+        // The application outlives the window, and can be used only on its own thread.
+        if (Application.Current is { } app && app.CheckAccess())
+        {
+            app.Deactivated -= OnLeftProgram;
+            app.Activated -= OnCameBackToProgram;
+        }
         // A DependencyPropertyDescriptor holds its handlers strongly, so the window would never be collected.
         SenderAddressRegionVisibility.RemoveValueChanged(SenderAddressStatusItem, SenderAddressStatusItem_VisibilityChanged);
         UnwireCalendarColumnFit(); // #547: the same, for the calendar list's font descriptors
         _trayIcon?.Dispose(); // remove the tray icon so it doesn't linger after exit
+        _vm.StopWatchingMessageMenu(); // the window can close with the menu open, and no SubmenuClosed
         // Cancels all in-flight VM operations (sync, prefetch, loads) and releases
         // their CTS handles. OnClosed, not OnClosing — the close cannot be cancelled here.
         _vm.Dispose();
@@ -1193,32 +1051,22 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             OpenCalendarSearch();
             return;
         }
+        // A message that fills a tab covers the box and what it filters.
+        if (_vm.ActiveTab is MessageTabViewModel) _vm.ActivateMessageListTab();
         _vm.IsSearchActive = true;
-        Dispatcher.InvokeAsync(() =>
-        {
-            SearchBox.Focus();
-            AccessibilityHelper.Announce(this, "Search box. Type to filter messages.", interrupt: true, category: AnnouncementCategory.Hint);
-        }, DispatcherPriority.Input);
+        GoToPane(Pane.Search, "search");
+        Dispatcher.InvokeAsync(
+            () => AccessibilityHelper.Announce(this, "Search box. Type to filter messages.", interrupt: true, category: AnnouncementCategory.Hint),
+            DispatcherPriority.Input);
     }
 
     private void SearchBox_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape)
-        {
-            var cleared = _vm.ClearSearchAndDescribe();
-            // "Search cleared. N messages." is the whole result: drop the status bar's count the
-            // reload just queued, and any "N messages found" still waiting out the typing debounce,
-            // which is for the search being cleared (#1326). After the clear, as Search Server and
-            // Advanced Search do, so the reload's own count is caught too.
-            CancelPendingListAnnouncements();
-            ReturnFocusToMessageList();
-            AccessibilityHelper.Announce(this, cleared, interrupt: true, category: AnnouncementCategory.Result);
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Down)
+        // Escape never gets here: the window's handler runs first, and clears the search (LeaveMessage).
+        if (e.Key == Key.Down)
         {
             // Into the results; the search stays open, so Escape can clear it later.
-            ReturnFocusToMessageList();
+            GoToPane(Pane.List, "Down from the search box");
             e.Handled = true;
         }
         // Tab and Shift+Tab are both left to WPF, so they stay each other's reverse. Tab goes on to the
@@ -1240,101 +1088,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var moved = ((UIElement)sender).MoveFocus(new TraversalRequest(FocusNavigationDirection.Previous));
         if (!moved || AccountList.IsKeyboardFocusWithin || FolderList.IsKeyboardFocusWithin
             || IsFocusInMessagePanel())
-            FocusActiveMessagePanel();
+            GoToPane(Pane.List, "Shift+Tab from Clear search");
     }
-
-    // Returns true when the main menu bar or toolbar currently holds keyboard focus,
-    // meaning sync-triggered focus restoration should be suppressed so the user's
-    // deliberate navigation is not interrupted.
-    private bool IsMenuOrToolbarFocused() =>
-        MainMenuBar.IsKeyboardFocusWithin || MainToolbar.IsKeyboardFocusWithin || SearchBox.IsKeyboardFocusWithin;
-
-    // A pane beside the message list that the user moves around in on their own (#719). A rebuild
-    // of the message list — a background sync, a removal the server reported — must not pull focus
-    // out of one of these: the user did nothing to the list.
-    private bool IsFocusInSidePane() =>
-        FolderList.IsKeyboardFocusWithin || AccountList.IsKeyboardFocusWithin || MainStatusBar.IsKeyboardFocusWithin
-        || TabStrip.IsKeyboardFocusWithin;
-
-    private sealed record GroupedTreePlace(TreeView Tree, MailFolderModel? Folder, object Item, int Index);
-
-    // Where the user was in a grouped tree. Only good for that tree, in that folder.
-    private GroupedTreePlace? _placeBeforeRebuild;
-
-    // How many LandOn…AfterRebuild listeners are waiting for a grouped tree to be replaced.
-    private int _landingsPending;
-
-    /// <summary>
-    /// Puts a rebuilt grouped tree back where the user was: on the same message if they were inside
-    /// a group, otherwise on the same group, and failing that on whatever now sits at that position.
-    /// Deferred so the binding has finished replacing the items.
-    /// </summary>
-    private void RestoreGroupedPlace(TreeView tree, bool takeFocus)
-    {
-        // A folder change or a delete has said where the user lands; putting them back first would be a
-        // second focus move, on a row in a list they have left.
-        if (_landingsPending > 0) return;
-
-        var place = _placeBeforeRebuild;
-        if (place != null && (place.Tree != tree || !IsSameFolder(place.Folder, _vm.SelectedFolder)))
-            place = null;
-        var item = place?.Item;
-        var index = place?.Index ?? 0;
-        var messageOpen = _vm.IsMessageOpen;
-
-        Dispatcher.InvokeAsync(() =>
-        {
-            if (tree.Items.Count == 0)
-            {
-                if (takeFocus) tree.Focus();
-                return;
-            }
-
-            var groups = tree.Items.Cast<object>().ToList();
-            var (group, message) = GroupedPlace.Find(groups, item, index, messageOpen, m => GroupKeyFor(tree, m));
-            if (group == null) return;
-
-            if (message != null)
-            {
-                var where = TreeViewItemRealizer.FocusMessage(tree, tree.Items.IndexOf(group), group, message,
-                    GroupedPlace.MessagesOf(group)!.ToList().IndexOf(message), takeFocus);
-                if (where != GroupedMessageFocus.None) return;
-            }
-
-            if (!TreeViewItemRealizer.SelectGroup(tree, tree.Items.IndexOf(group), group, takeFocus) && takeFocus)
-                tree.Focus();
-        }, DispatcherPriority.Input);
-    }
-
-    private string? GroupKeyFor(TreeView tree, MailMessageSummary message)
-    {
-        if (tree == ConversationTree) return ConversationBuilder.NormalizeSubject(message.Subject);
-        return tree == ToGroupTree ? SenderGroupBuilder.ToKey(message) : SenderGroupBuilder.FromKey(message);
-    }
-
-    // Registered after a server call, a landing can outlive the rebuild it was waiting for, and the next
-    // rebuild, perhaps long after, would take focus from wherever the user has gone since.
-    private static bool IsStaleLanding(long registeredAtTicks) =>
-        Environment.TickCount64 - registeredAtTicks > 60_000;
-
-    // The open folder when a message collection was last rebuilt, and when the folder tree last
-    // followed it (#719). Compared by account and name, not by object: a folder refresh raises
-    // SelectedFolder for the very same mailbox, and an aggregate or a reconnect can hand it a new
-    // object for it. One record for all four collections, not one each: a
-    // collection seen for the first time (Conversations after a switch out of Messages view) would
-    // otherwise count as a folder change once and then never again.
-    private MailFolderModel? _folderAtLastRebuild;
-    private MailFolderModel? _treeSyncedFolder;
-
-    private bool IsSameFolderAsLastRebuild()
-    {
-        var before = _folderAtLastRebuild;
-        _folderAtLastRebuild = _vm.SelectedFolder;
-        return IsSameFolder(before, _vm.SelectedFolder);
-    }
-
-    private static bool IsSameFolder(MailFolderModel? a, MailFolderModel? b) =>
-        a != null && b != null && TreeViewFocusHelper.FoldersMatch(a, b);
 
     // On startup: initialise WebView2, connect to first account, open INBOX, focus message list
     private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -1377,6 +1132,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             id: "view.focusStatusBar", category: "View", title: "Focus Status Bar",
             execute: FocusStatusBar,
             defaultKey: Key.D9, defaultModifiers: ModifierKeys.Control));
+
+        // Always available, so that with no message open the key says so rather than doing nothing.
+        _registry.Register(new CommandDefinition(
+            id: "view.focusMessage", category: "View", title: "Focus Message",
+            execute: FocusMessage,
+            defaultKey: Key.D4, defaultModifiers: ModifierKeys.Control));
 
         _registry.Register(new CommandDefinition(
             id: "view.showProperties", category: "View", title: "View Properties",
@@ -1577,7 +1338,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // When the message list has focus with multiple items selected, bypass the registry entirely
         // so MessageList_PreviewKeyDown handles it instead — that handler deletes them all.
         // Also bypass when a group tree has focus: those trees have their own PreviewKeyDown
-        // handlers that call LandOn* before deleting so focus lands on the next item correctly.
+        // handlers.
         // And never in the calendar (#1014): this is registered before calendar.deleteEvent, so
         // whenever it is available it takes Delete from the appointment list.
         _registry.Register(new CommandDefinition(
@@ -1682,26 +1443,20 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             isAvailable: IsFolderTreeLogicallyFocused,
             description: "Give the selected folder a new name"));
 
-        // ── Pane navigation (Ctrl+Alt+1/2/3 — always work regardless of tab mode) ──
+        // ── Pane navigation (Ctrl+Alt+1/2/3, the same as Ctrl+1/2/3) ──
         _registry.Register(new CommandDefinition(
             id: "view.focusAccounts", category: "View", title: "Focus Account List",
-            execute: () => ListRowFocus.FocusSelectedRow(AccountList),
+            execute: FocusAccountList,
             defaultKey: Key.D1, defaultModifiers: ModifierKeys.Control | ModifierKeys.Alt));
 
         _registry.Register(new CommandDefinition(
             id: "view.focusMessages", category: "View", title: "Focus Message List",
-            execute: () =>
-            {
-                if (_vm.IsConversationsView)      ConversationTree.Focus();
-                else if (_vm.IsFromView)           SenderGroupTree.Focus();
-                else if (_vm.IsToView)             ToGroupTree.Focus();
-                else                               ListRowFocus.FocusSelectedRow(MessageList);
-            },
+            execute: () => GoToMessageList("go to the list"),
             defaultKey: Key.D3, defaultModifiers: ModifierKeys.Control | ModifierKeys.Alt));
 
         _registry.Register(new CommandDefinition(
             id: "view.focusTabs", category: "View", title: "Focus Tab Strip",
-            execute: () => { if (_vm.ShowTabStrip) TabStrip.Focus(); },
+            execute: () => GoToPane(Pane.TabStrip, "go to the tabs"),
             defaultKey: Key.T, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: () => _vm.ShowTabStrip));
 
@@ -1720,9 +1475,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // from, the way Escape leaves any other search. Registered rather than hardcoded so it
         // reaches the palette and can be rebound. It is unavailable while the search box has
         // focus, so Escape there still clears the text search first; and the Escape cases
-        // earlier in OnWindowKeyDown (open message, calendar) run before the registry, so
-        // Escape keeps its existing meanings and only falls through to this one when nothing
-        // else claims it.
+        // earlier in OnWindowKeyDown (the calendar, LeaveMessage from the message or the search, and the
+        // toolbar's own) run before the registry. From the list, the folders and the other panes Escape
+        // comes here, with a message open or not (#1555).
         _registry.Register(new CommandDefinition(
             id: "view.closeContactMail", category: "View", title: "Close Contact Mail Results",
             execute: () => CloseContactMailResultsAsync().LogFaults("close contact mail results"),
@@ -1770,9 +1525,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         _registry.Register(new CommandDefinition(
             id: "tabs.close", category: "View", title: "Close Tab",
-            execute: () => { if (_vm.ActiveTab != null) _vm.CloseTab(_vm.ActiveTab); },
+            execute: () => { if (TabForCommands() is { } tab) CloseTabAndKeepFocus(tab); },
             defaultKey: Key.W, defaultModifiers: ModifierKeys.Control,
-            isAvailable: () => _vm.ActiveTab is MessageTabViewModel));
+            isAvailable: () => TabForCommands() is MessageTabViewModel));
 
         _registry.Register(new CommandDefinition(
             id: "mail.closeMessage", category: "Mail", title: "Close Message",
@@ -1782,8 +1537,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         _registry.Register(new CommandDefinition(
             id: "tabs.closeOthers", category: "View", title: "Close Other Tabs",
-            execute: () => _vm.CloseAllOtherTabs(),
-            isAvailable: () => _vm.OpenTabs.Count > 1));
+            execute: () =>
+            {
+                ChooseFocusedStripTab();
+                _vm.CloseAllOtherTabs();
+                RepairOnceSettled("the other tabs have closed");   // the strip can have gone with them
+            },
+            isAvailable: () => TabForCommands() != null && _vm.OpenTabs.Count > 1));
 
         _registry.Register(new CommandDefinition(
             id: "tabs.list", category: "View", title: "Tab List…",
@@ -1793,18 +1553,23 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         _registry.Register(new CommandDefinition(
             id: "tabs.moveLeft", category: "View", title: "Move Tab Left",
-            execute: () => _vm.MoveTabLeft(),
-            isAvailable: () => _vm.ActiveTab != null && _vm.OpenTabs.Count > 1));
+            execute: () => MoveTab(_vm.MoveTabLeft),
+            isAvailable: () => TabForCommands() != null && _vm.OpenTabs.Count > 1));
 
         _registry.Register(new CommandDefinition(
             id: "tabs.moveRight", category: "View", title: "Move Tab Right",
-            execute: () => _vm.MoveTabRight(),
-            isAvailable: () => _vm.ActiveTab != null && _vm.OpenTabs.Count > 1));
+            execute: () => MoveTab(_vm.MoveTabRight),
+            isAvailable: () => TabForCommands() != null && _vm.OpenTabs.Count > 1));
 
         _registry.Register(new CommandDefinition(
             id: "tabs.promote", category: "View", title: "Move Tab to New Window",
-            execute: () => _vm.PromoteActiveTabToWindow(),
-            isAvailable: () => _vm.ActiveTab != null));
+            execute: () =>
+            {
+                if (TabForCommands() is not MessageTabViewModel) return;
+                ChooseFocusedStripTab();
+                _vm.PromoteActiveTabToWindow();
+            },
+            isAvailable: () => TabForCommands() is MessageTabViewModel));
 
         // On a group header these open its newest message, the one Reply answers — opening the
         // message the user happened to select before arrowing onto the header is never what they
@@ -1848,14 +1613,14 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         _registry.Register(new CommandDefinition(
             id: "mail.copyMessages", category: "Mail", title: "Copy Messages",
             description: "Copy the selected messages, to paste into another folder",
-            execute: async () => await _vm.CopyMessagesToClipboardAsync(CurrentMessageTarget().Messages),
+            execute: async () => await _vm.CopyMessagesToClipboardAsync(CurrentMessageTarget().Messages, ReportIfReading()),
             defaultKey: Key.C, defaultModifiers: ModifierKeys.Control,
             isAvailable: () => IsMessageAreaFocused() && !IsTextEntryFocused() && _vm.CanActOnSelection()));
 
         _registry.Register(new CommandDefinition(
             id: "mail.cutMessages", category: "Mail", title: "Cut Messages",
             description: "Cut the selected messages; they move when you paste them into another folder",
-            execute: async () => await _vm.CutMessagesToClipboardAsync(CurrentMessageTarget().Messages),
+            execute: async () => await _vm.CutMessagesToClipboardAsync(CurrentMessageTarget().Messages, ReportIfReading()),
             defaultKey: Key.X, defaultModifiers: ModifierKeys.Control,
             isAvailable: () => IsMessageAreaFocused() && !IsTextEntryFocused() && _vm.CanActOnSelection()));
 
@@ -2116,7 +1881,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Install the WM_CONTEXTMENU hook before WebView2 init. WebView2 initialization
         // creates an out-of-process HWND that grabs Win32 focus without WPF tracking it,
         // leaving Keyboard.FocusedElement null. If the user presses Shift+F10 before the
-        // Input-priority FocusActiveMessagePanel dispatches land, WPF routes WM_CONTEXTMENU
+        // Input-priority ReturnToTheList dispatches land, WPF routes WM_CONTEXTMENU
         // to DefWindowProc and the Win32 system menu appears instead of our context menu.
         // The hook intercepts WM_CONTEXTMENU first and synchronously parks WPF focus on the
         // active panel, giving WPF a non-null FocusedElement to route ContextMenuOpening from.
@@ -2126,30 +1891,15 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         MainMenuBar.IsKeyboardFocusWithinChanged += OnMenuBarFocusWithinChanged;
 
         // Create the WebView2 environment — always needed, shared with MessageWindow instances.
-        try
-        {
-            // ui-probe (#180): an isolated, throwaway user-data folder under the
-            // capture dir — the probe must never write outside its own dirs, and
-            // must not contend with a live QuickMail's shared browser instance.
-            var userDataFolder = (Application.Current as App)?.UiProbe is { } probeOptions
-                ? Path.Combine(probeOptions.CaptureDir, "webview2-data")
-                : Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "QuickMail", "WebView2");
-            _webViewEnvironment = await CoreWebView2Environment.CreateAsync(null, userDataFolder);
-        }
-        catch (Exception ex)
-        {
-            LogService.Log("WebView2 environment creation failed", ex);
-        }
+        await CreateBrowserEnvironmentAsync();
 
         // Initialize the reading pane WebView2 only when it will actually be used.
-        // In Window mode the reading pane is never shown, and creating the browser
+        // In Window mode the reading pane is seldom shown, and creating the browser
         // HWND in the main window lets screen readers enter browse mode for it —
         // causing Down arrow to read message content instead of navigating the list.
-        // Lazy initialization fires when the user switches away from Window mode.
+        // The first message shown here starts it then (RenderMessageAsync).
         if (_vm.MessageOpenMode != MessageOpenMode.Window)
-            await InitReadingPaneWebViewAsync();
+            await HasReadingPaneStartedAsync();
 
         // ui-probe (#180): no update check, no background sync, no startup dialogs —
         // the probe boots offline against the fixture cache, drives to its surface,
@@ -2194,7 +1944,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // A quiet start (#770) was shown minimized without activation; focusing into it now risks
         // activating it over whatever the user is doing, so focus waits with the startup dialogs.
         if (!IsQuietStart)
-            FocusActiveMessagePanel();
+            ReturnToTheList("QuickMail has started");
 
         // Populate the Views menu from saved views loaded at startup.
         RebuildViewsMenu();
@@ -2217,7 +1967,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         {
             CompleteQuietStartLoad(() =>
             {
-                FocusActiveMessagePanel();
+                ReturnToTheList("QuickMail is shown after a quiet start");
                 RunStartupNotices();
             });
             return;
@@ -2331,7 +2081,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }
         // Back to a message, as after the startup notices: focus the startup work queued may have run while
         // the box had this window disabled, and the box closing does not reliably put it back.
-        if (ownedByThis && IsActive) FocusActiveMessagePanel();
+        if (ownedByThis && IsActive) ReturnToTheList("an email file did not open");
     }
 
     /// <summary>
@@ -2429,7 +2179,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // because WebView2 init steals Win32 focus without WPF tracking it (issue #148).
     // ── Alt from inside the message body ──────────────────────────────────────
 
-    /// <summary>Set when the menu bar was entered by an Alt pressed in the message body, so leaving it goes back there.</summary>
+    /// <summary>
+    /// Set while the menu bar is open after an Alt pressed in the message body. What the chosen command says waits until
+    /// focus is back there. It does not decide where focus goes.
+    /// </summary>
     private bool _menuEnteredFromBody;
 
     /// <summary>
@@ -2440,13 +2193,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private IntPtr OnWmKeyMenu(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         if (!MenuBarAccess.IsKeyboardMenuKey(msg, wParam, lParam, out var letter)) return IntPtr.Zero;
-        // Already in the menus (Alt+F just opened File, say): this is the Alt being released, not a new press.
-        if (MainMenuBar.IsKeyboardFocusWithin) return IntPtr.Zero;
-        // Only where WPF could not see the key itself: focus in the message body, or nowhere WPF knows of.
-        if (!IsMessageBodyFocused && Keyboard.FocusedElement is not null) return IntPtr.Zero;
+        var answer = MenuBarAccess.Answer(letter, inTheMenus: MainMenuBar.IsKeyboardFocusWithin, inThePage: IsFocusInThePage,
+                                          isFocusNowhere: Keyboard.FocusedElement is null);
+        handled = answer != MenuBarAccess.MenuKeyAnswer.LeaveToWindows;
+        if (answer != MenuBarAccess.MenuKeyAnswer.OpenMenuBar) return IntPtr.Zero;
 
-        handled = true;
-        var fromBody = _vm.IsMessageOpen && IsMessageBodyFocused;
+        var fromBody = _vm.IsMessageOpen && IsFocusInThePage;
         Dispatcher.InvokeAsync(() =>
         {
             _menuEnteredFromBody = fromBody;
@@ -2466,7 +2218,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (Enum.TryParse<Key>(char.IsDigit(letter) ? "D" + letter : letter.ToString().ToUpperInvariant(), out var key)
             && _registry.FindByGesture(key, ModifierKeys.Alt) is { } command)
         {
-            _origin.Run(FocusPlace.MessageBody, command.Execute);
+            _origin.Run(new UsersPlace(Pane.Body), command.Execute);
             return;
         }
         _menuEnteredFromBody = _vm.IsMessageOpen;
@@ -2474,24 +2226,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     }
 
     /// <summary>
-    /// Leaving a menu bar that was entered from the message body — Escape, or a command that did not
-    /// put focus anywhere itself — goes back to the message, where WPF's own "restore focus" cannot
-    /// reach: it only knows WPF elements, and the body is not one.
+    /// The menu bar has given focus back, which the director sends on to the message. Cleared a turn later, as what the
+    /// chosen command says waits for that (see <see cref="SayWhereFocusIs(string, AnnouncementCategory)"/>).
     /// </summary>
     private void OnMenuBarFocusWithinChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if ((bool)e.NewValue || !_menuEnteredFromBody) return;
-        Dispatcher.InvokeAsync(ReturnToBodyAfterMenu, DispatcherPriority.Input);
-    }
-
-    private void ReturnToBodyAfterMenu()
-    {
-        if (!_menuEnteredFromBody) return;
-        if (!IsActive) return;              // a dialog opened from the menu; OnActivated finishes this
-        _menuEnteredFromBody = false;
-        var focused = Keyboard.FocusedElement;
-        if (_vm.IsMessageOpen && (focused is null || ReferenceEquals(focused, this)))
-            FocusMessageBodyHost();
+        Dispatcher.InvokeAsync(() => _menuEnteredFromBody = false, DispatcherPriority.Input);
     }
 
     private IntPtr OnWmContextMenu(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -2616,6 +2357,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         LogService.Debug($"[ATTLOG] OnWindowContextMenuOpening: Handled={e.Handled}, OrigSrc={srcType}, InAttachList={inAttach}");
 
         if (e.Handled) return;
+        NoteARowsMenu(e.OriginalSource);
 
         // Only act as the message-list fallback, and only for a gesture that has no menu of its own
         // to open.
@@ -2666,8 +2408,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     }
 
     // Global key handler (PreviewKeyDown so it fires before any child can swallow the event).
-    private async void OnWindowKeyDown(object sender, KeyEventArgs e)
+    private void OnWindowKeyDown(object sender, KeyEventArgs e)
     {
+        // Before the lists' own keys, such as Delete, which ask what to act on directly.
+        if (!IsInMenuOrToolbar(Keyboard.FocusedElement)) _origin.KeyPressedOutside();
         var modifiers = e.KeyboardDevice.Modifiers;
         var key = e.Key == Key.System
             ? e.SystemKey
@@ -2765,52 +2509,23 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         {
             switch (key)
             {
-                case Key.D0: ToolbarFirstButton.Focus(); e.Handled = true; return;
-
-                case Key.D1:
-                    if (_vm.ShowTabStrip) { _vm.ActivateTabByIndex(1); e.Handled = true; return; }
-                    ListRowFocus.FocusSelectedRow(AccountList); e.Handled = true; return;
-
+                // The same pane in every open mode, tabs or not (#1555, rule 8). Ctrl+4 (view.focusMessage) and Ctrl+9
+                // (view.focusStatusBar) are in the registry.
+                case Key.D0: GoToPane(Pane.Toolbar, "go to the toolbar"); e.Handled = true; return;
+                case Key.D1: FocusAccountList(); e.Handled = true; return;
                 case Key.D2:
-                    if (_vm.ShowTabStrip) { _vm.ActivateTabByIndex(2); e.Handled = true; return; }
-                    FocusFolderTree(); e.Handled = true; return;
-
                 case Key.NumPad2:
-                case Key.Y:
-                    FocusFolderTree(); e.Handled = true; return;
-
-                case Key.D3:
-                    if (_vm.ShowTabStrip) { _vm.ActivateTabByIndex(3); e.Handled = true; return; }
-                    if (_vm.IsConversationsView) ConversationTree.Focus();
-                    else if (_vm.IsFromView)      SenderGroupTree.Focus();
-                    else if (_vm.IsToView)         ToGroupTree.Focus();
-                    else                           ListRowFocus.FocusSelectedRow(MessageList);
-                    e.Handled = true; return;
-
-                case Key.D4: if (_vm.ShowTabStrip) { _vm.ActivateTabByIndex(4); e.Handled = true; return; } break;
-                case Key.D5: if (_vm.ShowTabStrip) { _vm.ActivateTabByIndex(5); e.Handled = true; return; } break;
-                case Key.D6: if (_vm.ShowTabStrip) { _vm.ActivateTabByIndex(6); e.Handled = true; return; } break;
-                case Key.D7: if (_vm.ShowTabStrip) { _vm.ActivateTabByIndex(7); e.Handled = true; return; } break;
-                case Key.D8: if (_vm.ShowTabStrip) { _vm.ActivateTabByIndex(8); e.Handled = true; return; } break;
-
-                case Key.D9:
-                    if (_vm.ShowTabStrip) { _vm.ActivateLastTab(); e.Handled = true; return; }
-                    break; // falls through to registry (view.focusStatusBar)
+                case Key.Y: FocusFolderTree(); e.Handled = true; return;
+                case Key.D3: GoToMessageList("go to the list"); e.Handled = true; return;
             }
         }
         else if (modifiers == (ModifierKeys.Control | ModifierKeys.Alt))
         {
-            // Pane navigation via Ctrl+Alt+1/2/3 — always available regardless of tab mode.
             switch (key)
             {
-                case Key.D1: ListRowFocus.FocusSelectedRow(AccountList); e.Handled = true; return;
-                case Key.D2: FocusFolderTree();   e.Handled = true; return;
-                case Key.D3:
-                    if (_vm.IsConversationsView) ConversationTree.Focus();
-                    else if (_vm.IsFromView)      SenderGroupTree.Focus();
-                    else if (_vm.IsToView)         ToGroupTree.Focus();
-                    else                           ListRowFocus.FocusSelectedRow(MessageList);
-                    e.Handled = true; return;
+                case Key.D1: FocusAccountList(); e.Handled = true; return;
+                case Key.D2: FocusFolderTree(); e.Handled = true; return;
+                case Key.D3: GoToMessageList("go to the list"); e.Handled = true; return;
             }
         }
         else if (modifiers == ModifierKeys.None)
@@ -2819,7 +2534,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             {
                 case Key.F6:
                     e.Handled = true;
-                    await CycleFocusAsync(true);
+                    GoToNextPane(forward: true);
                     return;
                 case Key.Escape when _vm.IsCalendarView && CalendarPaneFocused
                                      && _vm.CalendarVm?.IsSearchActive == true:
@@ -2830,11 +2545,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                         interrupt: true, category: AnnouncementCategory.Result);
                     e.Handled = true;
                     return;
-                case Key.Escape when _vm.IsCalendarView
+                case Key.Escape when _vm.IsCalendarView && !_vm.IsLoadingMessage
                                      && CalendarHasFocus && !CalendarSearchBox.IsKeyboardFocusWithin:
                     // Escape from anywhere in the calendar (the list, grid, Details pane, view radio
                     // group or buttons) returns focus to the folder tree, matching the behaviour of
-                    // Escape from the message list. The search box's own Escape clears the search.
+                    // Escape from the message list. The search box's own Escape clears the search. While an
+                    // event's invitation loads, Escape drops that instead, below.
                     FocusFolderTree();
                     e.Handled = true;
                     return;
@@ -2857,24 +2573,21 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     // alone is what lets it reach Chromium to dismiss the menu.
                     return;
 
-                case Key.Escape when _vm.MessageOpenMode == MessageOpenMode.Tab
-                                     && _vm.ActiveTab is MessageTabViewModel:
-                    // In Tab mode the open message fills the pane. Escape returns to the
-                    // message-list tab (revealing the list) while leaving the message tab
-                    // open in the strip — it does not close the tab (that is Ctrl+W).
-                    _vm.ActivateMessageListTab();
+                // Not an Escape that cancels what an input method is composing, which the search box still needs.
+                case Key.Escape when e.Key != Key.ImeProcessed && LeaveMessage():
                     e.Handled = true;
                     return;
-                case Key.Escape when _vm.IsMessageOpen:
-                    CloseReadingPane();
-                    e.Handled = true;
+
+                // The toolbar's own: it gives focus back to where the user was. Before the commands on Escape, which
+                // closed search or contact mail results from here.
+                case Key.Escape when FocusedPane == Pane.Toolbar:
                     return;
             }
         }
         else if (modifiers == ModifierKeys.Shift && key == Key.F6)
         {
             e.Handled = true;
-            await CycleFocusAsync(false);
+            GoToNextPane(forward: false);
             return;
         }
         else if (modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && key == Key.P)
@@ -2891,30 +2604,59 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (e.OriginalSource is TextBoxBase { IsReadOnly: false } && TextBoxKeys.Uses(key, modifiers)) return;
 
         // ── Registry-based action commands ───────────────────────────────────────
-        var cmd = _registry.FindByGesture(key, modifiers);
-        if (cmd != null)
+        var place = ReferenceEquals(e.OriginalSource, MessageBody) ? new UsersPlace(Pane.Body) : PlaceNow();
+        // Which command it is, whether it is available and what it acts on are all answered from the same place.
+        _origin.Run(place, () =>
         {
-            var place = ReferenceEquals(e.OriginalSource, MessageBody) ? FocusPlace.MessageBody : PlaceNow();
-            // Whether the command is available and what it acts on are both answered from the same place.
-            _origin.Run(place, () =>
+            if (CommandForKey(key, modifiers) is not { } cmd) return;
+            var available = cmd.IsAvailable?.Invoke() ?? true;
+            LogService.Debug($"OnWindowKeyDown registry: id='{cmd.Id}' key={key} mod={modifiers} focused={Keyboard.FocusedElement?.GetType().Name} isAvailable={available}");
+            if ((_covered is not null || _tabAskedFor is not null) && ActsOnAMessage.Contains(cmd.Id) && CurrentMessageTarget().Messages.Count == 0)
             {
-                var available = cmd.IsAvailable?.Invoke() ?? true;
-                LogService.Debug($"OnWindowKeyDown registry: id='{cmd.Id}' key={key} mod={modifiers} focused={Keyboard.FocusedElement?.GetType().Name} isAvailable={available}");
-                if (!available) return;
-                // A key from the message body arrives inside WebView2's AcceleratorKeyPressed callback. It
-                // runs after that returns: see MessageWindow.DispatchRegistryGesture.
-                if (ReferenceEquals(e.OriginalSource, MessageBody))
-                    RelayCommandFromBody(() => { if (cmd.IsAvailable?.Invoke() ?? true) cmd.Execute(); });
-                else cmd.Execute();
+                // What the user was on has gone, and the message covering the list has not come.
+                SayWhereFocusIs(IsMessageStillToOpen ? MessageTarget.StillLoading : "No message is selected.");
                 e.Handled = true;
-            });
-        }
+                return;
+            }
+            if (!available) return;
+            // A key from the message body arrives inside WebView2's AcceleratorKeyPressed callback. It
+            // runs after that returns: see MessageWindow.DispatchRegistryGesture.
+            if (ReferenceEquals(e.OriginalSource, MessageBody))
+                RelayCommandFromBody(() => { if (cmd.IsAvailable?.Invoke() ?? true) cmd.Execute(); });
+            else cmd.Execute();
+            e.Handled = true;
+        });
+    }
+
+    /// <summary>The commands whose key says why when there is no message for them.</summary>
+    private static readonly HashSet<string> ActsOnAMessage = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "mail.reply", "mail.replyAll", "mail.forward", "mail.editAsNew", "mail.delete", "mail.archive", "mail.markRead",
+        "mail.markUnread", "mail.createRuleFromMessage", "mail.toggleWatch", "mail.toggleFlag", "mail.pickFlag",
+        "mail.moveToFolder", "mail.copyToFolder", "mail.openInNewTab", "mail.openInWindow", "mail.save", "mail.saveAs",
+        "mail.saveAttachments", "mail.print",
+    };
+
+    /// <summary>
+    /// The command a key runs. Ctrl+F4, Windows' Close Document key, closes what Ctrl+W closes. It is a second
+    /// key for those commands, so the palette and Settings have one entry for each, and a command the user gives
+    /// Ctrl+F4 comes first.
+    /// </summary>
+    private CommandDefinition? CommandForKey(Key key, ModifierKeys modifiers)
+    {
+        if (_registry.FindByGesture(key, modifiers) is { } command) return command;
+        return MessageWindow.IsCloseDocumentGesture(key, modifiers) ? IfAvailable("tabs.close") ?? IfAvailable("mail.closeMessage") : null;
+
+        CommandDefinition? IfAvailable(string id) =>
+            _registry.FindById(id) is { } close && close.IsAvailable?.Invoke() == true ? close : null;
     }
 
     /// <param name="from">Where the user was, when that isn't where focus is now: chosen from a menu.</param>
-    private void OpenCommandPalette(FocusPlace? from = null)
+    private void OpenCommandPalette(UsersPlace? from = null)
     {
         var place = from ?? PlaceNow();
+        // What is there now, as a message can arrive while the palette is open.
+        place = place with { Target = place.Target ?? TargetFrom(place.Pane) };
         // Remember what had focus so it can be restored. Inside the message body WPF reports nothing focused
         // (#672), so note that separately: otherwise closing a palette opened while reading (#676) dropped
         // the user on the message list.
@@ -2925,10 +2667,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         if (!(fromMessageBody && _vm.IsMessageOpen))
         {
-            // Restore what had focus, falling back to the message list. A chosen command runs after this, so
-            // one that moves focus still ends where it put it.
-            SafeModal.ShowDialog(palette);
-            (previousFocus ?? MessageList).Focus();
+            // Back to what had focus, or to its pane, or the message list. A chosen command runs after this, so one that
+            // moves focus still ends where it put it.
+            var pane = PaneOf(previousFocus);
+            var dialog = _focus.OverlayOpened(pane == Pane.Nowhere ? Pane.List : pane, "the palette",
+                at: () => previousFocus is UIElement { IsVisible: true } and not Window && previousFocus.Focus());
+            try { SafeModal.ShowDialog(palette); }
+            finally { _focus.OverlayClosed(dialog); }
             return;
         }
 
@@ -2936,36 +2681,30 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // reader, where opened from the message list it did not (#676, found by ear): the modal loop + WebView2 +
         // assistive technology combination CLAUDE.md describes for GrabAddresses, with the same fix.
         //
-        // Closing it reactivates this window, and OnActivated would then queue a focus return of its own, racing
-        // the one below, which has to wait for a chosen command and respect where that command put focus (or the
-        // list, if it closed the message). The flag makes it stand aside until that return has run.
+        // Closing it reactivates this window, which asks to go back to the message as well. That is the same Return, held
+        // until the palette is reported closed below: behind a chosen command, which can have put focus somewhere.
         _paletteRestoresFocus = true;
+        _menuEnteredFromBody = false;   // chosen from a menu: what is said waits for the palette now
+        var overlay = _focus.OverlayOpened(Pane.Body, "the palette");
         palette.Closed += (_, _) =>
         {
             // Queued at Input priority, behind a chosen command, which the palette queues before it closes. Going
             // back into the WebView2 first would open a dialog with a text box (Go to Folder, New Folder, Save
             // View) straight over a focused message body. While a dialog the command opened is up this window is
-            // not active, so this does nothing; and after a command it leaves focus alone if the command put focus
-            // somewhere of its own. A message the command closed without placing focus gets the message list, as
-            // OnActivated would have given it.
-            Dispatcher.InvokeAsync(() =>
-            {
-                if (!IsActive) return;
-                if (palette.CommandChosen)
-                {
-                    var focused = Keyboard.FocusedElement;
-                    var untouched = focused is null || ReferenceEquals(focused, this)
-                                    || ReferenceEquals(focused, previousFocus) || IsMessageBodyFocused;
-                    if (!untouched) return;
-                }
-                if (_vm.IsMessageOpen) FocusMessageBodyHost();
-                else ReturnFocusToMessageList();
-            }, DispatcherPriority.Input);
+            // not active, and the return waits until it is. A pane the command asked for has been held until now, and
+            // comes first; and when the command closed the message, the list stands in for it.
+            Dispatcher.InvokeAsync(() => _focus.OverlayClosed(overlay), DispatcherPriority.Input);
 
             // Cleared behind that return, so an activation that arrives late is covered too.
             Dispatcher.InvokeAsync(() => _paletteRestoresFocus = false, DispatcherPriority.Input);
         };
-        palette.ShowModeless();
+        try { palette.ShowModeless(); }
+        catch
+        {
+            _paletteRestoresFocus = false;
+            _focus.Cancel(overlay);
+            throw;
+        }
     }
 
     private void ViewModeButton_Click(object sender, RoutedEventArgs e) => OpenViewMenu();
@@ -2986,32 +2725,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         cm.PlacementTarget = ViewModeButton;
         cm.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
         cm.IsOpen = true;
-    }
-
-    private void FocusFolderTree()
-    {
-        if (FolderList.Items.Count == 0)
-        {
-            Report("Folders are still loading.");
-            return;
-        }
-
-        FolderList.Focus();
-        Dispatcher.InvokeAsync(() =>
-        {
-            if (FolderList.SelectedItem is FolderTreeNode selected &&
-                SelectTreeViewNode(FolderList, selected))
-                return;
-
-            if (FolderList.ItemContainerGenerator.ContainerFromIndex(0) is TreeViewItem first)
-            {
-                first.IsSelected = true;
-                first.Focus();
-                return;
-            }
-
-            FolderList.Focus();
-        }, DispatcherPriority.Input);
     }
 
     private async void OpenFolderPicker()
@@ -3051,11 +2764,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     }
 
     /// <summary>
-    /// Runs a navigation the user started from the keyboard, then puts focus in the message panel —
-    /// unless they went somewhere else while it loaded. Focus already follows the cached list into
-    /// the message area the moment it is shown (the Messages handler); the navigation itself goes on
-    /// to wait for the server, which for All Mail is every account. Refocusing unconditionally at
-    /// the end dragged back a user who had moved to another pane or opened a message meanwhile.
+    /// Runs a navigation the user started from the keyboard, and goes to the list. Focus is asked for now, so whatever
+    /// they do while it loads has the last word. It goes in when the list first fills (the Messages handler), or at the
+    /// end if it never did: the navigation itself goes on to wait for the server, which for All Mail is every account.
     /// </summary>
     private Task NavigateThenFocusAsync(Func<Task> navigate) =>
         NavigateThenFocusAsync(async () => { await navigate(); return true; });
@@ -3063,24 +2774,17 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <param name="navigate">Returns false when it went nowhere, and focus is left alone.</param>
     private async Task NavigateThenFocusAsync(Func<Task<bool>> navigate)
     {
-        var focusChangesBefore = _focusChanges;
-        _keyboardNavigationsPending++;
-        bool navigated;
+        // Opening a folder shows the list's tab as well. That asks for the list too, which this covers.
+        var go = _focus.Request(Pane.List, FocusRequestKind.Move, "a folder or a list of results was opened", FocusWait.List);
+        var navigated = false;
         try { navigated = await navigate(); }
-        finally { _keyboardNavigationsPending--; }
-
-        if (NavigationFocusPolicy.ShouldFocusMessagePanel(
-                navigated, IsActive, _focusChanges != focusChangesBefore, IsMessageAreaFocused()))
-            FocusActiveMessagePanel();
+        finally
+        {
+            if (!navigated) _focus.Cancel(go);
+        }
+        // Queued, so that the list has made its rows, and what the caller says next is said before a row is read.
+        if (navigated && _focus.IsStillWanted(go)) _ = Dispatcher.InvokeAsync(() => _focus.ListReady(go), DispatcherPriority.Input);
     }
-
-    /// <summary>Every keyboard focus change inside this window, for <see cref="NavigateThenFocusAsync"/>:
-    /// "did focus move while it ran" has to count a trip away and back to the same element.</summary>
-    private int _focusChanges;
-
-    /// <summary>Keyboard navigations in flight. While one is, a list rebuild for the open folder is
-    /// the user's own Enter, not background work, so focus follows it in (see stayInSidePane).</summary>
-    private int _keyboardNavigationsPending;
 
     // Deferred like every other command that can arrive from the reading pane: there the key is
     // delivered inside WebView2's AcceleratorKeyPressed callback, and leaving the message calls
@@ -3154,13 +2858,20 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     private void TrackWhereFocusIs(object sender, KeyboardFocusChangedEventArgs e)
     {
+        _lostFocus = null;
         // Before the body flag below moves on: it says whether the body is where focus is coming from. Leaving is
         // noted as well as landing: the browser can take focus with no report of it here, and WPF can lose track.
         NoteWhereTheUserIs(e.OldFocus);
-        if (IsInMenuOrToolbar(e.NewFocus)) _origin.EnteredBar(IsInListContextMenu(e.NewFocus) ? FocusPlace.Elsewhere : ComingFrom(e.OldFocus));
-        else LeaveBar();
+        if (!IsInMenuOrToolbar(e.NewFocus)) LeaveBar();
+        var giveFocusBack = NoteMenusAndTheToolbar(e.OldFocus, e.NewFocus);
         _messageBodyHasFocus = MessageBodyFocusFlag.AfterWpfFocus(e.NewFocus, MessageBody);
         NoteWhereTheUserIs(e.NewFocus);
+        var pane = FocusedPane;
+        if (pane is not (Pane.Nowhere or Pane.Toolbar or Pane.StatusBar)) _covered = null;
+        if (HasLeftTheTabAskedFor(e.OldFocus, e.NewFocus, pane)) LeaveTheTabAskedFor(e.OldFocus, e.NewFocus);
+        _focus.FocusChanged(pane);
+        // Last: giving the message focus comes back through here.
+        giveFocusBack?.Invoke();
     }
 
     // The status bar, the toolbar and the menus are only passed through: they leave the note as it is.
@@ -3168,7 +2879,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (!IsMessageBodyFocused
             && (focused is null || ReferenceEquals(focused, this) || IsInMenuOrToolbar(focused) || IsInStatusBar(focused))) return;
-        _origin.WasIn(PlaceOf(focused));
+        _origin.WasIn(IsMessageBodyFocused ? Pane.Body : PaneOf(focused));
     }
 
     private bool IsInStatusBar(object? focused) =>
@@ -3182,20 +2893,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             Dispatcher.InvokeAsync(() => _origin.Forget(visit), DispatcherPriority.Background);
     }
 
-    // Null when focus was already in a menu or the toolbar, or nowhere: the window was activated again.
-    private FocusPlace? ComingFrom(object? oldFocus) =>
-        IsInMenuOrToolbar(oldFocus) || (oldFocus is null && !IsMessageBodyFocused) ? null : PlaceOf(oldFocus);
-
-    // The body is asked about first: while it has focus, nothing WPF reports can be where the user is.
-    private FocusPlace PlaceOf(object? focused) =>
-        IsMessageBodyFocused ? FocusPlace.MessageBody
-        : focused is not DependencyObject element ? FocusPlace.Elsewhere
-        : IsInStatusBar(element) ? _origin.LastIn
-        : IsDescendantOf(FolderList, element) ? FocusPlace.FolderTree
-        // The attachments are in the same panel as the fields.
-        : DateField.Parent is { } fields && IsDescendantOf(fields, element) ? FocusPlace.MessageFields
-        : FocusPlace.Elsewhere;
-
     // The message list's context menu, or a grouped tree's, is about the rows, wherever focus was before it.
     private bool IsInListContextMenu(object? focused) =>
         focused is DependencyObject element
@@ -3203,11 +2900,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         && (IsDescendantOf(MessageList, on) || IsDescendantOf(ConversationTree, on)
             || IsDescendantOf(SenderGroupTree, on) || IsDescendantOf(ToGroupTree, on));
 
-    // Where the user is as they press a key. In a menu or the toolbar, where they went in from.
-    private FocusPlace PlaceNow() =>
-        IsInMenuOrToolbar(Keyboard.FocusedElement)
-            ? _origin.Current ?? FocusPlace.Elsewhere
-            : PlaceOf(Keyboard.FocusedElement);
+    // Where the user is as they press a key. In a menu, what they were on as it opened. On the toolbar, where they went in
+    // from: it stays open while its keys act on one row after another.
+    private UsersPlace PlaceNow() =>
+        !IsInMenuOrToolbar(Keyboard.FocusedElement) ? new UsersPlace(FocusedPane)
+        : IsFocusInAMenu && _origin.Current is { } place ? place
+        : new UsersPlace(_origin.Current?.Pane ?? Pane.Nowhere);
 
     private void FolderList_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
@@ -3235,29 +2933,24 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // another folder. Only arriving from another pane of this window goes to the open folder.
         // The toolbar gives focus back the same way, and before its button's click is raised, so
         // following the open folder there changed which folder the button acted on (#1278).
+        // A request for one folder, such as the one just renamed, has gone to that folder.
         if (e.NewFocus is TreeViewItem &&
-            (IsFocusReturning(e.OldFocus) || _origin is { InBar: true, Current: FocusPlace.FolderTree }))
+            (IsFocusReturning(e.OldFocus) || _origin is { InBar: true, Current.Pane: Pane.Folders }
+             || _focus.IsEnteringAPlaceIn(Pane.Folders)))
         {
-            LogService.Debug("[FOCUS] folder tree: focus returned from a menu, the toolbar or another window; the item keeps it");
+            LogService.Debug("[FOCUS] folder tree: focus returned from a menu, the toolbar or another window, or was sent to this item; the item keeps it");
             return;
         }
 
         if (SyncFolderTreeSelection(true))
             return;
 
+        // With no folder to go to, the first one, if the user is still in the tree.
         Dispatcher.InvokeAsync(() =>
         {
-            if (FolderList.Items.Count == 0)
-            {
-                FolderList.Focus();
-                return;
-            }
-
+            if (!FolderList.IsKeyboardFocusWithin) return;
             FolderList.UpdateLayout();
-            if (FolderList.ItemContainerGenerator.ContainerFromIndex(0) is TreeViewItem first)
-                first.Focus();
-            else
-                FolderList.Focus();
+            (FolderList.ItemContainerGenerator.ContainerFromIndex(0) as TreeViewItem)?.Focus();
         }, DispatcherPriority.Input);
     }
 
@@ -3353,15 +3046,17 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// </summary>
     internal static bool IsInMenu(DependencyObject element)
     {
-        for (DependencyObject? current = element; current != null;
-             current = LogicalTreeHelper.GetParent(current)
-                       ?? (current is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
-                              ? System.Windows.Media.VisualTreeHelper.GetParent(current) : null))
+        for (DependencyObject? current = element; current != null; current = ParentOf(current))
         {
             if (current is MenuItem or System.Windows.Controls.Primitives.MenuBase) return true;
         }
         return false;
     }
+
+    private static DependencyObject? ParentOf(DependencyObject element) =>
+        LogicalTreeHelper.GetParent(element)
+        ?? (element is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
+               ? System.Windows.Media.VisualTreeHelper.GetParent(element) : null);
 
     private static bool IsDescendantOf(DependencyObject ancestor, DependencyObject descendant)
     {
@@ -3400,7 +3095,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         MessageList.SelectedItem = candidate;
         MessageList.ScrollIntoView(candidate);
         var targetIndex = MessageList.Items.IndexOf(candidate);
-        Dispatcher.InvokeAsync(() => ListRowFocus.FocusRow(MessageList, targetIndex), DispatcherPriority.Input);
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (MessageList.IsKeyboardFocusWithin) ListRowFocus.FocusRow(MessageList, targetIndex);
+        }, DispatcherPriority.Input);
         return true;
     }
 
@@ -3444,19 +3142,23 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private static System.Collections.Generic.IEnumerable<object> GetVisibleSenderItems(System.Collections.Generic.IEnumerable<SenderGroup> groups)
         => ListEdgePosition.VisibleRows(groups);
 
-    private static void FocusTreeItem(TreeView tree, object item)
+    /// <summary>
+    /// Goes to another row of the tree focus is in, on a later turn, when it has been made. Nothing happens if focus has
+    /// left the tree by then. To go to a row from anywhere else, ask the director: see <see cref="ReturnToTheFolder"/>.
+    /// </summary>
+    private static void MoveWithinTree(TreeView tree, object item) => tree.Dispatcher.InvokeAsync(() =>
     {
-        tree.Dispatcher.InvokeAsync(() =>
-        {
-            tree.UpdateLayout();
+        if (tree.IsKeyboardFocusWithin) FocusTreeItem(tree, item);
+    }, DispatcherPriority.Input);
 
-            if (FindTreeViewItem(tree, item) is TreeViewItem tvi)
-            {
-                tvi.IsSelected = true;
-                tvi.BringIntoView();
-                tvi.Focus();
-            }
-        }, DispatcherPriority.Input);
+    /// <summary>Selects a row of the tree and puts focus on it now. False when it has no row, or did not take focus.</summary>
+    private static bool FocusTreeItem(TreeView tree, object item)
+    {
+        tree.UpdateLayout();
+        if (FindTreeViewItem(tree, item) is not { } row) return false;
+        row.IsSelected = true;
+        row.BringIntoView();
+        return row.Focus();
     }
 
     private static TreeViewItem? FindTreeViewItem(ItemsControl parent, object target)
@@ -3496,58 +3198,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (idx < 0)
             return false;
 
-        FocusTreeItem(tree, visibleItems[idx]);
+        MoveWithinTree(tree, visibleItems[idx]);
         return true;
-    }
-
-    // Focuses the first (or currently selected) ListViewItem so Up/Down arrow work
-    // immediately after loading a folder.
-    //
-    // Why the two-step approach:
-    //   After an async data load, WPF has queued DataBind (8), Render (7), and
-    //   Loaded (6) dispatcher items to update the ListView.  Calling this method
-    //   synchronously would run before those items, so ContainerFromIndex returns
-    //   null and the fallback MessageList.Focus() gives the *control* focus — not
-    //   any row — causing Down arrow to exit to the next tab stop (the toolbar).
-    //
-    //   Queuing at DispatcherPriority.Input (5) defers execution until all of those
-    //   higher-priority items have been processed.  If the VirtualizingStackPanel
-    //   still hasn't generated the container (rare first-load scenario), the
-    //   ItemContainerGenerator.StatusChanged event covers the remaining gap.
-    private void FocusMessageListFirstItem()
-    {
-        if (MessageList.Items.Count == 0) { MessageList.Focus(); return; }
-        if (MessageList.SelectedIndex < 0) MessageList.SelectedIndex = 0;
-
-        var idx = MessageList.SelectedIndex;
-        MessageList.ScrollIntoView(MessageList.Items[idx]);
-
-        Dispatcher.InvokeAsync(() => ListRowFocus.FocusRow(MessageList, idx), DispatcherPriority.Input);
-    }
-
-    // Focuses the calendar event list, selecting the first event if none is selected.
-    // Called by FocusActiveMessagePanel when the calendar virtual folder is active,
-    // and by the CalendarPaneFocusRequested event after SelectCalendarAsync loads events.
-    private void FocusCalendarList()
-    {
-        // Month view focuses the grid; the ListBox routes focus to the selected cell.
-        if (_vm.CalendarVm?.IsMonthView == true)
-        {
-            if (MonthGrid.SelectedItem != null
-                && MonthGrid.ItemContainerGenerator.ContainerFromItem(MonthGrid.SelectedItem) is ListBoxItem cell)
-                cell.Focus();
-            else
-                MonthGrid.Focus();
-            return;
-        }
-
-        if (CalendarList.Items.Count == 0) { CalendarList.Focus(); return; }
-        if (CalendarList.SelectedIndex < 0) CalendarList.SelectedIndex = 0;
-
-        var idx = CalendarList.SelectedIndex;
-        CalendarList.ScrollIntoView(CalendarList.Items[idx]);
-
-        Dispatcher.InvokeAsync(() => ListRowFocus.FocusRow(CalendarList, idx), DispatcherPriority.Input);
     }
 
     // Enter/T are dispatched through the CommandRegistry (calendar.openSourceMessage,
@@ -3574,8 +3226,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (e.Key != Key.Tab || Keyboard.Modifiers != ModifierKeys.Shift) return false;
         e.Handled = true;
-        if (!SyncFolderTreeSelection(true))
-            FolderList.Focus();
+        GoToPane(Pane.Folders, "Shift+Tab to the folders", at: () => SyncFolderTreeSelection(true));
         return true;
     }
 
@@ -3595,7 +3246,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // then, as nothing after it is showing.
         if (!moved || AccountList.IsKeyboardFocusWithin || FolderList.IsKeyboardFocusWithin
             || IsFocusInMessagePanel())
-            FocusActiveMessagePanel();
+            GoToPane(Pane.List, "Shift+Tab from the accounts");
     }
 
     /// <summary>
@@ -3619,7 +3270,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (_vm.CalendarVm?.SelectedMonthCell == null) return;
         _vm.CalendarVm.DrillIntoDayCommand.Execute(null);
-        Dispatcher.InvokeAsync(FocusCalendarList, DispatcherPriority.Input);
     }
     private void CalendarPrev_Click(object sender, RoutedEventArgs e)
         => _vm.CalendarVm?.PreviousPeriodCommand.Execute(null);
@@ -3721,17 +3371,17 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         menu.Items.Add(Item("Accept", "calendar.acceptInvite", async (_, _) =>
         {
             await _vm.RespondToCalendarInviteAsync(evt, "ACCEPTED", "accepted");
-            FocusCalendarList();
+            KeepTheListsRow("an invitation was answered");
         }));
         menu.Items.Add(Item("Tentative", "calendar.tentativeInvite", async (_, _) =>
         {
             await _vm.RespondToCalendarInviteAsync(evt, "TENTATIVE", "tentatively accepted");
-            FocusCalendarList();
+            KeepTheListsRow("an invitation was answered");
         }));
         menu.Items.Add(Item("Decline", "calendar.declineInvite", async (_, _) =>
         {
             await _vm.RespondToCalendarInviteAsync(evt, "DECLINED", "declined");
-            FocusCalendarList();
+            KeepTheListsRow("an invitation was answered");
         }));
         menu.Items.Add(new Separator());
         menu.Items.Add(Item("Open full appointment", null, (_, _) =>
@@ -3745,7 +3395,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         menu.PlacementTarget = target;
         menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
-        menu.Closed += (_, _) => Dispatcher.InvokeAsync(FocusCalendarList, DispatcherPriority.Input);
+        menu.Closed += (_, _) => KeepTheListsRow("the invitation menu has closed");
 
         // Opened from the keyboard (Enter on the row), ContextMenuInitialFocus has already put focus on
         // "Accept" as the menu opened, and this finds it there and does nothing (#693). It remains for
@@ -3764,15 +3414,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         menu.IsOpen = true;
     }
 
-    /// <summary>Opens the modeless appointment editor and restores focus to the list on close.</summary>
+    /// <summary>Opens the modeless appointment editor.</summary>
     private void OpenEventEditor(EventEditorViewModel editorVm)
     {
         var editor = new EventEditorWindow(editorVm, _contactService, _configService, _recipientHistory, _vm.Sounds) { Owner = this };
-        editor.Closed += (_, _) =>
-        {
-            // Return focus to the calendar list (virtualised — re-focus the selected row).
-            Dispatcher.InvokeAsync(FocusCalendarList, DispatcherPriority.Input);
-        };
+        ReturnWhenClosed(editor);
         editor.Show();
     }
 
@@ -3783,7 +3429,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     /// <summary>
     /// Opens the modeless Go To Date picker seeded with <paramref name="initial"/>. On confirm it
-    /// jumps the calendar; either way focus returns to the calendar list on close. Modeless per the
+    /// goes to that date in the calendar; Escape goes back to where the user was. Modeless per the
     /// CLAUDE.md modal rules (editable DatePicker over the live WebView2 reading pane). Only one
     /// picker is shown at a time — a second request activates the existing one.
     /// </summary>
@@ -3796,14 +3442,17 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }
 
         var pickerVm = new GoToDateViewModel(initial);
-        pickerVm.Saved += date => _vm.CalendarVm?.GoToDate(date);
+        pickerVm.Saved += date =>
+        {
+            if (_vm.CalendarVm is not { } calendar) return;
+            calendar.GoToDate(date);
+            // Held until the picker has closed, and ahead of the way back to where it was opened from.
+            GoToMessageList("Go To Date");
+        };
         var picker = new GoToDateWindow(pickerVm) { Owner = this };
         _goToDateWindow = picker;
-        picker.Closed += (_, _) =>
-        {
-            _goToDateWindow = null;
-            Dispatcher.InvokeAsync(FocusCalendarList, DispatcherPriority.Input);
-        };
+        ReturnWhenClosed(picker);
+        picker.Closed += (_, _) => _goToDateWindow = null;
         picker.Show();
     }
 
@@ -3841,12 +3490,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             };
         }
 
-        Dispatcher.InvokeAsync(() =>
-        {
-            CalendarSearchBox.Focus();
-            AccessibilityHelper.Announce(this, "Search appointments. Type to filter.",
-                interrupt: true, category: AnnouncementCategory.Hint);
-        }, DispatcherPriority.Input);
+        GoToPane(Pane.List, "search the calendar", at: CalendarSearchBox.Focus);
+        Dispatcher.InvokeAsync(
+            () => AccessibilityHelper.Announce(this, "Search appointments. Type to filter.",
+                interrupt: true, category: AnnouncementCategory.Hint),
+            DispatcherPriority.Input);
     }
 
     private void CalendarSearchBox_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -3857,9 +3505,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             _calSearchAnnounceTimer?.Stop();
             _vm.CalendarVm.ClearSearch();
             var n = _vm.CalendarVm.VisibleEvents.Count;
-            FocusCalendarList();
             AccessibilityHelper.Announce(this, $"Search cleared. {n} appointment{(n == 1 ? "" : "s")}.",
                 interrupt: true, category: AnnouncementCategory.Result);
+            GoToPane(Pane.List, "the appointment search was cleared");
             e.Handled = true;
         }
         else if (e.Key == Key.Down && Keyboard.Modifiers == ModifierKeys.None)
@@ -3867,7 +3515,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // Into the (filtered) list; search stays active so Escape there can clear it later.
             // Tab is not routed here: it goes on to New, as the box sits before New in the Tab order,
             // so Tab and Shift+Tab stay each other's reverse with a search open.
-            FocusCalendarList();
+            GoToPane(Pane.List, "Down from the appointment search");
             e.Handled = true;
         }
     }
@@ -4150,23 +3798,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         else if (e.Key == Key.Delete && MessageList.SelectedItems.Count > 0)
         {
             e.Handled = true;
-            var toDelete = MessageList.SelectedItems
-                .OfType<MailMessageSummary>()
-                .ToList();
-            LogService.Debug($"Delete key: SelectedItems.Count={MessageList.SelectedItems.Count} toDelete={toDelete.Count}");
-            // A No to the Delete-from-Trash question (#1282) leaves focus on the row it was on.
-            if (await _vm.DeleteMessagesAsync(toDelete))
-                FocusMessageListFirstItem();
+            await _vm.DeleteMessageCommand.ExecuteAsync(null);
         }
         else if (IsArchiveGesture(e) && MessageList.SelectedItems.Count > 0)
         {
-            // Archive the whole selection (issue #318), mirroring the Delete branch above.
+            // The whole selection (issue #318), as for Delete above.
             e.Handled = true;
-            var toArchive = MessageList.SelectedItems
-                .OfType<MailMessageSummary>()
-                .ToList();
-            await _vm.ArchiveMessagesAsync(toArchive);
-            FocusMessageListFirstItem();
+            await _vm.ArchiveMessageCommand.ExecuteAsync(null);
         }
         else if ((e.Key == Key.Up || e.Key == Key.Down) && Keyboard.Modifiers == ModifierKeys.Shift)
         {
@@ -4204,7 +3842,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         {
             // Found by item, not by the index at the key press: a sync can insert above it first.
             var at = MessageList.Items.IndexOf(item);
-            if (at < 0) return;
+            if (at < 0 || !MessageList.IsKeyboardFocusWithin) return;
             ListRowFocus.FocusRow(MessageList, at);
             ListKeyboardSelection.SetAnchor(MessageList, item);
         }, DispatcherPriority.Input);
@@ -4227,7 +3865,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             if (e.Key == Key.Home) scroller.ScrollToTop();
             else scroller.ScrollToBottom();
         }
-        FocusTreeItem(tree, e.Key == Key.Home ? rows[0] : rows[^1]);
+        MoveWithinTree(tree, e.Key == Key.Home ? rows[0] : rows[^1]);
         return true;
     }
 
@@ -4350,20 +3988,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     }
 
     /// <summary>
-    /// Where a group sits in its view's collection, so focus can land on the row that replaces it
-    /// once it is filed away. Kept apart from <see cref="SelectedGroupTarget"/> because only the
-    /// move path needs it and the scan is wasted work everywhere else. Falls back to 0 when the
-    /// collection was rebuilt out from under the selection.
-    /// </summary>
-    private int SelectedGroupIndex(object group) => group switch
-    {
-        ConversationGroup cg          => Math.Max(0, _vm.Conversations.IndexOf(cg)),
-        SenderGroup sg when _vm.IsFromView => Math.Max(0, _vm.SenderGroups.IndexOf(sg)),
-        SenderGroup sg                => Math.Max(0, _vm.ToGroups.IndexOf(sg)),
-        _                             => 0,
-    };
-
-    /// <summary>
     /// What a message command acts on now, for the VM and this window alike. It goes by where the user is,
     /// or was when they opened the menu, toolbar or palette the command came from, so all of them agree.
     /// Ask before any dialog, await or later dispatcher turn: <see cref="_origin"/> holds only until then.
@@ -4371,25 +3995,67 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private MessageTarget CurrentMessageTarget()
     {
         var place = _origin.Current ?? PlaceNow();
-        return _vm.MessageTargetFor(
-            reading: place is FocusPlace.MessageBody or FocusPlace.MessageFields,
-            SelectedGroupTarget(),
-            GetSelectedMessages,
-            folderTreeFocused: place == FocusPlace.FolderTree);
+        return place.Target is { } target ? _vm.StillThere(target) : TargetFrom(place.Pane);
     }
 
-    // Keeps the Message menu's Watch Conversation check state, and the Move/Copy to Folder dimming,
-    // honest: both targets can change without SelectedMessage changing (a group header selection),
-    // so they are recomputed as the menu opens.
+    /// <summary>What a message command acts on for someone in <paramref name="pane"/> now.</summary>
+    private MessageTarget TargetFrom(Pane pane)
+    {
+        var reading = pane is Pane.Body or Pane.Header || (pane == Pane.StatusBar && _origin.WasLastInTheMessage);
+        if (_tabAskedFor is { } tab && !(reading && _vm.IsMessageOpen))
+            return _vm.StillThere(new MessageTarget([tab.Message], FolderTreeFocused: false, IsOpenMessage: true));
+        if (!reading && _covered is { } covered) return _vm.StillThere(covered);
+        return _vm.MessageTargetFor(reading, SelectedGroupTarget(), GetSelectedMessages,
+            folderTreeFocused: pane == Pane.Folders, isNowhere: pane == Pane.Nowhere);
+    }
+
+    private MessageTarget TargetInTheCoveredList() => _vm.MessageTargetFor(
+        reading: false, SelectedGroupTarget(), GetSelectedMessages, folderTreeFocused: false, isListCovered: true);
+
+    /// <summary>
+    /// What the user was on in the list, when they went on there while a tab's message loaded and it has come and covered
+    /// it. It is the last thing they heard, so it is what a command acts on until focus goes into the message or a pane.
+    /// </summary>
+    private MessageTarget? _covered;
+
+    /// <summary>The tab the user has changed to and not moved on from.</summary>
+    private TabAskedFor? _tabAskedFor;
+
+    // Keeps the Message menu's Watch Conversation check state, and which items are unavailable, honest: what
+    // the commands act on can change without SelectedMessage changing (a group header selection), so it is
+    // all recomputed as the menu opens.
     private void MessageMenu_SubmenuOpened(object sender, RoutedEventArgs e)
     {
-        _vm.RefreshWatchTarget();
-        _vm.RefreshMessageTarget();
-
         // SubmenuOpened bubbles: opening the Move to Folder submenu itself raises it here too, and
         // refilling that submenu as it opens would replace the items being shown.
-        if (ReferenceEquals(e.OriginalSource, sender))
-            FillMessageRecentFolderMenus((ItemsControl)sender);
+        if (!ReferenceEquals(e.OriginalSource, sender)) return;
+        FillMessageRecentFolderMenus((ItemsControl)sender);
+        // The menu can open before it has taken focus and recorded where the user came from: see RefreshMessageMenu.
+        RefreshMessageMenu();
+        _vm.WatchMessageMenu(QueueMessageMenuRefresh);
+    }
+
+    private void MessageMenu_SubmenuClosed(object sender, RoutedEventArgs e)
+    {
+        if (ReferenceEquals(e.OriginalSource, sender)) _vm.StopWatchingMessageMenu();
+    }
+
+    private void RefreshMessageMenu() =>
+        _origin.Run(_origin.Current ?? PlaceNow(), () => _vm.RefreshMessageMenu(PasteDestination().Folder));
+
+    private bool _messageMenuRefreshQueued;
+
+    // Something finished or arrived while the menu is open, such as a delete or the message being loaded.
+    // Queued: several of these change together, and in between they don't agree with each other.
+    private void QueueMessageMenuRefresh()
+    {
+        if (_messageMenuRefreshQueued) return;
+        _messageMenuRefreshQueued = true;
+        Dispatcher.InvokeAsync(() =>
+        {
+            _messageMenuRefreshQueued = false;
+            if (_vm.IsMessageMenuWatched) RefreshMessageMenu();
+        });
     }
 
     /// <summary>
@@ -4445,12 +4111,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             return;
         }
 
-        var prev = Keyboard.FocusedElement as IInputElement;
         var vmWc = new WatchedConversationsViewModel(_watchService, _localStore, _vm.OnlineMode);
         vmWc.GoToRequested += subject =>
         {
             _watchedConversationsWindow?.Close();
-            _ = _vm.ShowWatchedConversationAsync(subject);
+            GoToWatchedConversationAsync(subject).LogFaults("go to a watched conversation");
         };
         // Stopping a watch from the manager must reach the VM, or the main window keeps showing
         // that conversation's rows as watched — and keeps them in the watched folder, which is
@@ -4458,14 +4123,14 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         vmWc.WatchesChanged += subject => _vm.RefreshWatchStateFor(subject);
 
         _watchedConversationsWindow = new WatchedConversationsWindow(vmWc) { Owner = this };
-        _watchedConversationsWindow.Closed += (_, _) =>
-        {
-            _watchedConversationsWindow = null;
-            // Modeless windows do not restore focus for us, and WPF's return-to-owner is not
-            // reliable for virtualized list items.
-            (prev ?? MessageList).Focus();
-        };
+        ReturnWhenClosed(_watchedConversationsWindow);
+        _watchedConversationsWindow.Closed += (_, _) => _watchedConversationsWindow = null;
         _watchedConversationsWindow.Show();
+    }
+
+    private async Task GoToWatchedConversationAsync(string subject)
+    {
+        if (await _vm.ShowWatchedConversationAsync(subject) && _vm.IsMessageListAreaVisible) ReturnToTheList("go to a watched conversation");
     }
 
     private async Task ToggleFlagCommandAsync()
@@ -4485,10 +4150,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var target = CurrentMessageTarget();
         if (target.One is not { } msg) return;
 
-        var prev = Keyboard.FocusedElement as IInputElement;
         var picker = new FlagPickerWindow(_flagService, msg.IsFlagged) { Owner = this };
         SafeModal.ShowDialog(picker);
-        (prev ?? MessageList).Focus();
 
         if (picker.DialogResult != true) return;
 
@@ -4515,19 +4178,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             return;
         }
 
-        var prev = Keyboard.FocusedElement as IInputElement;
         // Preview the row the user is actually standing on, so the window shows what THIS message
         // says rather than a synthetic sample that is always flagged and always has an attachment.
         var sampleRow = CurrentTreeSelection() ?? (object?)_vm.SelectedMessage;
         var vmRf = new RowFieldsViewModel(_rowLayoutService, _configService, sampleRow);
         _rowFieldsWindow = new RowFieldsWindow(vmRf) { Owner = this };
-        _rowFieldsWindow.Closed += (_, _) =>
-        {
-            _rowFieldsWindow = null;
-            // Modeless windows do not restore focus for us, and WPF's return-to-owner is not
-            // reliable for virtualized list items.
-            (prev ?? MessageList).Focus();
-        };
+        ReturnWhenClosed(_rowFieldsWindow);
+        _rowFieldsWindow.Closed += (_, _) => _rowFieldsWindow = null;
         _rowFieldsWindow.Show();
     }
 
@@ -4546,7 +4203,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private void OpenFlagManager()
     {
         if (_flagService == null) return;
-        var prev = Keyboard.FocusedElement as IInputElement;
         var vmFm = new FlagManagerViewModel(_flagService);
         var win  = new FlagManagerWindow(vmFm) { Owner = this };
         // The Flag Manager saves on every change, arrow presses in its colors included; refresh
@@ -4554,7 +4210,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         _vm.DeferFlagDefinitionRefresh();
         try { SafeModal.ShowDialog(win); }
         finally { _ = _vm.ResumeFlagDefinitionRefresh(); }
-        (prev ?? MessageList).Focus();
     }
 
     private void ExtendSelectionToTop()
@@ -4656,15 +4311,149 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             category: AnnouncementCategory.Result);
     }
 
-    // One-time setup of the reading pane WebView2. Skipped at startup in Window mode;
-    // called lazily the first time the user switches to ReadingPane or Tab mode.
-    private async Task InitReadingPaneWebViewAsync()
+    /// <summary>Creates the browser environment, unless there is one. Without it nothing here or in a message window has a
+    /// browser; the next message to need one tries again.</summary>
+    private async Task CreateBrowserEnvironmentAsync()
     {
-        if (_webViewReady || _webViewEnvironment == null) return;
+        if (_webViewEnvironment is not null) return;
         try
         {
-            await MessageBody.EnsureCoreWebView2Async(_webViewEnvironment);
-            _webViewReady = true;
+            // ui-probe (#180): an isolated, throwaway user-data folder under the
+            // capture dir — the probe must never write outside its own dirs, and
+            // must not contend with a live QuickMail's shared browser instance.
+            var userDataFolder = (Application.Current as App)?.UiProbe is { } probeOptions
+                ? Path.Combine(probeOptions.CaptureDir, "webview2-data")
+                : Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "QuickMail", "WebView2");
+            var created = await CoreWebView2Environment.CreateAsync(null, userDataFolder);
+            _webViewEnvironment ??= created;   // a message opened during start-up can have made one as well
+        }
+        catch (Exception ex)
+        {
+            LogService.Log("WebView2 environment creation failed", ex);
+        }
+    }
+
+    /// <summary>
+    /// Starts the reading pane's browser, or joins the start under way. False when it could not start, which the next call
+    /// tries again. Never throws.
+    /// </summary>
+    private Task<bool> StartReadingPaneAsync()
+    {
+        if (_readingPaneStart is { } start)
+        {
+            if (!start.IsCompleted || _webViewReady) return start;
+            try
+            {
+                // One that started and then failed is not tried again: its handlers would be attached twice.
+                if (MessageBody.CoreWebView2 is not null) return start;
+            }
+            catch (Exception ex)
+            {
+                // Reading it throws once the browser has exited, here before anything was watching for that.
+                LogService.Log("The reading pane's browser ended as it started", ex);
+                PutANewMessageBodyInPlaceOf(MessageBody);
+            }
+        }
+        _readingPaneStarted.Restart();
+        return _readingPaneStart = InitReadingPaneWebViewAsync();
+    }
+
+    private readonly System.Diagnostics.Stopwatch _readingPaneStarted = new();
+
+    /// <summary>How long the browser has to start before that counts as a failure. Settable for tests.</summary>
+    internal TimeSpan ReadingPaneStartLimit { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// Waits for the reading pane's browser, starting it if need be. False when it could not start or has not by
+    /// <see cref="ReadingPaneStartLimit"/>. One that is only late can still be used by a later message. Never throws.
+    /// </summary>
+    private async Task<bool> HasReadingPaneStartedAsync()
+    {
+        var start = StartReadingPaneAsync();
+        var left = ReadingPaneStartLimit - _readingPaneStarted.Elapsed;
+        if (!start.IsCompleted && (left <= TimeSpan.Zero || await Task.WhenAny(start, Task.Delay(left)) != start))
+        {
+            LogService.Log($"The reading pane's browser has not started within {ReadingPaneStartLimit.TotalSeconds:0} seconds.");
+            return false;
+        }
+        return await start;
+    }
+
+    /// <summary>
+    /// The browser behind <paramref name="ended"/> has exited, or the process of its page. A new control takes its place,
+    /// and the next message starts a browser in it. A message on show has lost its page.
+    /// </summary>
+    private void ReplaceMessageBody(MessageBodyWebView ended)
+    {
+        var wasRunning = _webViewReady;
+        if (!PutANewMessageBodyInPlaceOf(ended)) return;
+        if (!_vm.IsMessageOpen || _vm.MessageDetail is not { } detail || IsOpenMessageNotShown) return;
+        if (wasRunning) ReportLost(detail, _messageBodyRenderVersion);
+        else ReportNotShown(detail, _messageBodyRenderVersion);
+        Interlocked.Increment(ref _messageBodyRenderVersion);   // a page being built ends quietly
+    }
+
+    /// <returns>False when that is not the control in use, or the window has closed.</returns>
+    private bool PutANewMessageBodyInPlaceOf(MessageBodyWebView ended)
+    {
+        if (_closedForGood || !ReferenceEquals(ended, MessageBody) || ended.Parent is not DockPanel panel) return false;
+
+        _readingPaneStart = null;
+        _returning = null;
+        _messageBodyHasFocus = false;
+        ReleaseLinkMenuClaim();
+        _linkMenu = null;
+        _pictureHost?.End();
+        _pictureHost = null;
+
+        var place = panel.Children.IndexOf(ended);
+        panel.Children.RemoveAt(place);
+        ended.GotFocus -= MessageBody_GotFocus;
+        ended.GotKeyboardFocus -= MessageBody_GotKeyboardFocus;
+        // As in the XAML.
+        var fresh = new MessageBodyWebView { Name = ended.Name, MinHeight = ended.MinHeight };
+        System.Windows.Automation.AutomationProperties.SetName(fresh, System.Windows.Automation.AutomationProperties.GetName(ended));
+        KeyboardNavigation.SetIsTabStop(fresh, true);
+        fresh.GotFocus += MessageBody_GotFocus;
+        fresh.GotKeyboardFocus += MessageBody_GotKeyboardFocus;
+        UnregisterName(ended.Name);
+        RegisterName(fresh.Name, fresh);
+        MessageBody = fresh;
+        panel.Children.Insert(place, fresh);
+        try { ended.Dispose(); }
+        catch (Exception ex) { LogService.Log("Disposing of the reading pane's ended browser", ex); }
+        return true;
+    }
+
+    // One-time setup of the reading pane WebView2, for StartReadingPaneAsync only.
+    private async Task<bool> InitReadingPaneWebViewAsync()
+    {
+        var started = false;
+        try
+        {
+            if (ReadingPaneStarting is { } starting) await starting();
+            await CreateBrowserEnvironmentAsync();
+            if (_webViewEnvironment == null) return false;
+            var body = MessageBody;
+            await body.EnsureCoreWebView2Async(_webViewEnvironment);
+            // First, so that a browser that ends during the rest of this is replaced too.
+            if (ReadingPaneConnected is { } connecting) await connecting(false);
+            body.CoreWebView2.ProcessFailed += (_, args) =>
+            {
+                LogService.Log($"[ERROR] WebView2 ProcessFailed kind={args.ProcessFailedKind} exit={args.ExitCode} reason={args.Reason}");
+                if (args.ProcessFailedKind is CoreWebView2ProcessFailedKind.BrowserProcessExited or CoreWebView2ProcessFailedKind.RenderProcessExited)
+                {
+                    _readingPaneHoldsBrowser = false;
+                    // Not from inside the control's own event. Ahead of any key, which would use the control again.
+                    Dispatcher.InvokeAsync(() => ReplaceMessageBody(body), DispatcherPriority.Send);
+                }
+                // A page that has only stopped answering can start again by itself, so it is left as it is.
+                else Dispatcher.InvokeAsync(() => FinishReturnToThePage(null), DispatcherPriority.Input);
+            };
+            if (ReadingPaneConnected is { } connected) await connected(true);
+            if (!ReferenceEquals(body, MessageBody)) return false;
             // Pictures sent inside a message are served from the message itself (#729).
             _pictureHost = EmbeddedPictureHost.Attach(MessageBody.CoreWebView2, _webViewEnvironment);
 
@@ -4708,6 +4497,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 // Not with Shift held: this branch runs before Ctrl+Shift+W's, and with Caps Lock on that key
                 // arrives as a lowercase w, so it closed the message instead of watching the conversation.
                 +"else if(e.ctrlKey&&!e.shiftKey&&(e.key==='w'||e.key==='W')){window.chrome.webview.postMessage('ctrl-w');e.preventDefault();}"
+                +"else if(e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.key==='F4'){window.chrome.webview.postMessage('ctrl-f4');e.preventDefault();}"
                 // Watching a thread while reading it is the most natural moment to do so, and focus
                 // is inside this WebView2 then. Either case is accepted: Caps Lock makes it lowercase with Shift held.
                 +"else if(e.ctrlKey&&e.shiftKey&&(e.key==='w'||e.key==='W')){window.chrome.webview.postMessage('ctrl-shift-w');e.preventDefault();}"
@@ -4730,10 +4520,18 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 + LinkActivationGate.ReportActivationsScript
                 // Alt+letter opens that menu, as it does outside the message.
                 + MenuBarAccess.AltKeyRelayScript);
+            if (!ReferenceEquals(body, MessageBody)) return false;   // it ended meanwhile, and another has taken its place
 
             MessageBody.CoreWebView2.WebMessageReceived += (_, args) =>
             {
                 var msg = args.TryGetWebMessageAsString();
+                if (MessageBodyFocus.TryReadReturned(msg, out var returned))
+                {
+                    FinishReturnToThePage(returned);
+                    return;
+                }
+                // Every other message is a key pressed in the page or a link activated there. Counted before what it runs.
+                _focus.UserPressedKey();
                 // The relays that run a command or open a window catch a synchronous failure and report
                 // it (#1123), which InvokeAsync alone would keep where nothing sees it. Async work a
                 // command starts reports through App's handler. Either box goes through SafeModal, which
@@ -4748,12 +4546,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 if (msg == "escape")
                 {
                     if (_linkMenu?.TryCancelPending() != true)
-                        Dispatcher.InvokeAsync(CloseReadingPane, DispatcherPriority.Input);
+                        Dispatcher.InvokeAsync(() => LeaveMessage(PaneOfARelayedKey), DispatcherPriority.Input);
                 }
                 else if (msg == "f6")
-                    Dispatcher.InvokeAsync(() => _ = CycleFocusAsync(true), DispatcherPriority.Input);
+                    Dispatcher.InvokeAsync(() => GoToNextPane(forward: true, PaneOfARelayedKey), DispatcherPriority.Input);
                 else if (msg == "shift-f6")
-                    Dispatcher.InvokeAsync(() => _ = CycleFocusAsync(false), DispatcherPriority.Input);
+                    Dispatcher.InvokeAsync(() => GoToNextPane(forward: false, PaneOfARelayedKey), DispatcherPriority.Input);
                 else if (msg == "focus-folders")
                     Dispatcher.InvokeAsync(FocusFolderTree, DispatcherPriority.Input);
                 else if (msg == "shift-tab")
@@ -4762,6 +4560,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     Dispatcher.InvokeAsync(FocusAttachmentList, DispatcherPriority.Input);
                 else if (msg == "ctrl-w")
                     RelayCommandFromBody(() => _registry.FindByGesture(Key.W, ModifierKeys.Control)?.Execute());
+                else if (msg == "ctrl-f4")
+                    RelayCommandFromBody(() => CommandForKey(Key.F4, ModifierKeys.Control)?.Execute());
                 else if (msg == "ctrl-shift-w")
                     RelayCommandFromBody(
                         () => _registry.FindByGesture(Key.W, ModifierKeys.Control | ModifierKeys.Shift)?.Execute());
@@ -4807,7 +4607,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     LogService.Debug("Reading pane: cancelled a navigation the document started on its own.");
                     return;
                 }
-                _linkGate.Request(uri, token => ActivatedLink.Open(uri, token, HandleQuickMailUri, OpenLink));
+                _linkGate.Request(uri, token => ActivatedLink.Open(uri, token, link => HandleQuickMailUri(link, token), OpenLink));
             };
             MessageBody.CoreWebView2.NewWindowRequested += (_, args) =>
             {
@@ -4816,7 +4616,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 if (!args.IsUserInitiated) return;
                 var target = args.Uri;
                 // As NavigationStarting, so Ctrl+click on an invitation's Accept or Decline runs it.
-                _linkGate.Request(target, token => ActivatedLink.Open(target, token, HandleQuickMailUri, OpenLink));
+                _linkGate.Request(target, token => ActivatedLink.Open(target, token, link => HandleQuickMailUri(link, token), OpenLink));
             };
             // A link carrying a download attribute raises DownloadStarting and nothing else — no
             // NavigationStarting, so none of the checks above — and WebView2's default is to save the
@@ -4828,13 +4628,37 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 args.Handled = true;
                 LogService.Debug("Message body: refused a download started from the message.");
             };
-            MessageBody.CoreWebView2.ProcessFailed += (_, args) =>
-                LogService.Log($"[ERROR] WebView2 ProcessFailed kind={args.ProcessFailedKind} exit={args.ExitCode} reason={args.Reason}");
+            _readingPaneHoldsBrowser = true;
+            started = true;
         }
         catch (Exception ex)
         {
             LogService.Log("WebView2 reading pane init failed", ex);
         }
+        if (_readingPaneHoldsBrowser)
+        {
+            // The reading pane's own WebView2 keeps the browser process running from here on.
+            _keptBrowser?.Dispose();
+            _keptBrowser = null;
+        }
+        return started;
+    }
+
+    /// <summary>
+    /// Keeps the browser process message windows share running between them, unless the reading pane's
+    /// WebView2 already does; see <see cref="KeptBrowser"/> (#1481). Not awaited: a message window
+    /// opens the same way whether or not it has started.
+    ///
+    /// Called as a message window closes, while its own WebView2 still holds the process, and not before.
+    /// Measured with NVDA: when the kept browser had been running since start-up, the first message was
+    /// silent 10 times of 10, against 3 of 19 without it. This way the first message opens in a process
+    /// that nothing else is using, as it always has. A window closed before focus reached its message, or
+    /// after its browser crashed, keeps nothing: that process would be another one focus had never been in.
+    /// </summary>
+    private void KeepBrowserForMessageWindows()
+    {
+        if (_readingPaneHoldsBrowser || _closedForGood || _webViewEnvironment is not { } environment) return;
+        _ = (_keptBrowser ??= new KeptBrowser()).StartAsync(environment);
     }
 
     /// <summary>The theme's --qm-* CSS block for reading-pane documents, or null without a theme service.</summary>
@@ -4860,16 +4684,17 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         AccessibilityHelper.Announce(this, text, category: AnnouncementCategory.Status);
 
         ApplyWebViewColorScheme();
-        _ = RerenderReadingPaneAsync();
+        RerenderReadingPane();
     }
 
     /// <summary>Points WebView2's prefers-color-scheme at the resolved theme's base.</summary>
     private void ApplyWebViewColorScheme()
     {
-        if (!_webViewReady || _themeService is null) return;
+        if (_themeService is null) return;
         try
         {
-            MessageBody.CoreWebView2.Profile.PreferredColorScheme = _themeService.IsHighContrastActive
+            if (MessageBody.CoreWebView2 is not { } core) return;   // reading it throws once the browser has exited
+            core.Profile.PreferredColorScheme = _themeService.IsHighContrastActive
                 ? CoreWebView2PreferredColorScheme.Auto
                 : _themeService.ResolvedTheme.Base == "dark"
                     ? CoreWebView2PreferredColorScheme.Dark
@@ -4882,27 +4707,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     }
 
     /// <summary>
-    /// Re-renders the currently open message with fresh theme CSS, without the
-    /// focus handoff that ShowMessageBodyAsync performs (theme switching must
-    /// never move focus). Scroll position resets — accepted; theme changes are rare.
+    /// Re-renders the currently open message with fresh theme CSS. Focus stays where it is, and goes back to the
+    /// message if it was there. Scroll position resets — accepted; theme changes are rare.
     /// </summary>
-    private async Task RerenderReadingPaneAsync()
+    private void RerenderReadingPane()
     {
-        ReleaseLinkMenuClaim();
-        if (!_webViewReady || !_vm.IsMessageOpen || _vm.MessageDetail is null) return;
-
-        // Invalidate any in-flight render so its deferred focus logic bails out.
-        var renderVersion = Interlocked.Increment(ref _messageBodyRenderVersion);
-        var detail   = _vm.MessageDetail;
-        var themeCss = BuildReadingPaneThemeCss();
-        var plainText = _vm.ReadAsPlainText;
-        var html = await BuildMessageDocumentAsync(detail, themeCss, plainText, renderVersion);
-        if (renderVersion != _messageBodyRenderVersion) return;
-
-        // Through the helper like every body, so the page's token names the message it shows (the
-        // navigation stops the old page first, as the Stop here used to). Nothing waits for it.
-        using var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "RerenderReadingPane",
-                                                              _rendered, detail);
+        if (_vm.IsMessageOpen && _vm.MessageDetail is { } detail)
+            RenderMessageAsync(detail, sameMessage: true).LogFaults("render the open message again");
     }
 
     /// <summary>The token a reading-pane document of render <paramref name="renderVersion"/> carries (#959).</summary>
@@ -4957,116 +4768,26 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         else
         {
             _webPictures.Allow(detail);
-            _ = RerenderReadingPaneAsync();
+            RerenderReadingPane();
             text = "Loading pictures.";
         }
         AccessibilityHelper.Announce(this, text, interrupt: true, category: AnnouncementCategory.Result);
     }
 
-    // Render the message body in the browser and move focus into it
-    private async Task ShowMessageBodyAsync(MailMessageDetail detail)
-    {
-        ReleaseLinkMenuClaim();
-        if (!_webViewReady) return;
-
-        var renderVersion = Interlocked.Increment(ref _messageBodyRenderVersion);
-        var opened = System.Diagnostics.Stopwatch.StartNew();
-        var themeCss = BuildReadingPaneThemeCss();
-        var plainText = _vm.ReadAsPlainText;
-        // A newly opened message starts with its pictures from the web blocked again.
-        _webPictures.OnShowing(detail);
-        // The builder prepends the calendar invite event card when this message is an invitation.
-        var html = await BuildMessageDocumentAsync(detail, themeCss, plainText, renderVersion);
-        if (renderVersion != _messageBodyRenderVersion)
-            return;
-
-        // Wait for this render's own navigation to finish before focusing, so the screen reader gets
-        // a document that has finished loading — but never past the grace period: the pictures no
-        // longer hold the load (they are lazy, and their wait is bounded), and focus then retries
-        // until the page on show carries this render's token (#959).
-        LogService.Debug($"[FOCUS] Reading pane: UID {detail.MessageId}, render {renderVersion}, document built in {opened.ElapsedMilliseconds} ms.");
-        using var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "ShowMessageBody",
-                                                              _rendered, detail);
-        var completed = await navigation.WaitAsync(MessageOpenFocusPolicy.LoadGrace);
-        if (!completed)
-            LogService.Log($"ShowMessageBody: WebView navigation timed out for UID {detail.MessageId}");
-
-        if (renderVersion != _messageBodyRenderVersion)
-            return;
-
-        // Debug screenshot capture (#175): the rendered reading pane is the surface
-        // PrintWindow exists for. Deferred to ApplicationIdle because WebView2
-        // presents its frame after NavigationCompleted — a synchronous capture can
-        // still show the previous document. Skipped on timeout: the page may never
-        // have rendered. No-op unless /debug and the session toggle are on.
-        if (completed)
-            _ = Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
-            {
-                // A newer render may have started before idle — skip rather than
-                // save the next message's pixels under this message's label.
-                if (renderVersion != _messageBodyRenderVersion) return;
-                (Application.Current as App)?.ScreenshotCapture?.Capture(this, $"ReadingPane-{detail.Subject}");
-                MessageBodyRendered?.Invoke();
-            });
-
-        await FocusMessageBodyAsync(renderVersion, detail.Subject);
-    }
-
-    private async Task FocusMessageBodyAsync(int renderVersion, string? subject)
-    {
-        if (renderVersion != _messageBodyRenderVersion || !_webViewReady || !_vm.IsMessageOpen)
-            return;
-
-        // F6 back into the body while this render is still opening: the loop already running brings
-        // focus in and announces; a second loop would announce twice (#959 review).
-        if (!_openFocus.TryBegin(renderVersion))
+    /// <summary>
+    /// Debug screenshot capture (#175): the rendered reading pane is the surface PrintWindow exists for. Deferred to
+    /// ApplicationIdle because WebView2 presents its frame after NavigationCompleted — a synchronous capture can still
+    /// show the previous document. No-op unless /debug and the session toggle are on.
+    /// </summary>
+    private void QueueScreenshot(MailMessageDetail detail, int renderVersion) =>
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
         {
-            FocusMessageBodyHost();
-            return;
-        }
-        try
-        {
-            await Dispatcher.InvokeAsync(() =>
-            {
-                if (!_vm.IsMessageOpen) return;
-                MessageBody.Focus();
-                Keyboard.Focus(MessageBody);
-            }, DispatcherPriority.Input);
-
-            var focusLabel = MessageBodyFocus.Label(subject);
-            // Stops quietly if the user moves focus elsewhere while the page arrives.
-            var result = await MessageBodyFocus.FocusUntilReadyAsync(
-                Dispatcher,
-                () => renderVersion == _messageBodyRenderVersion && _vm.IsMessageOpen && MessageBodyHoldsFocus,
-                FocusMessageBodyHost,
-                ExecuteInMessageBodyAsync,
-                RenderToken(renderVersion),
-                "FocusMessageBody");
-
-            if (renderVersion != _messageBodyRenderVersion || !_vm.IsMessageOpen)
-                return;
-
-            await Dispatcher.InvokeAsync(() =>
-            {
-                if (!_vm.IsMessageOpen) return;
-                // Not into another message's page, and not pulling back a user who moved on.
-                if (!MessageOpenFocusPolicy.ShouldFinish(result, MessageBodyHoldsFocus)) return;
-                FocusMessageBodyHost();
-                AccessibilityHelper.Announce(this, focusLabel, interrupt: true, category: AnnouncementCategory.Result);
-                AccessibilityHelper.Announce(this, "Press Escape to return to message list.", interrupt: false, category: AnnouncementCategory.Hint);
-            }, DispatcherPriority.Input);
-        }
-        finally
-        {
-            _openFocus.End(renderVersion);
-        }
-    }
-
-    /// <summary>The render whose open focus loop is running, if any (#959 review); see <see cref="MessageOpenFocusGate"/>.</summary>
-    private readonly MessageOpenFocusGate _openFocus = new();
-
-    /// <summary>For tests: true while the open message's focus loop is still running.</summary>
-    internal bool IsOpeningMessageBody => _openFocus.IsRunning(_messageBodyRenderVersion);
+            // A newer render may have started before idle — skip rather than
+            // save the next message's pixels under this message's label.
+            if (renderVersion != _messageBodyRenderVersion) return;
+            (Application.Current as App)?.ScreenshotCapture?.Capture(this, $"ReadingPane-{detail.Subject}");
+            MessageBodyRendered?.Invoke();
+        });
 
     /// <summary>
     /// True while keyboard focus is on the message body or its host. A null focused element counts:
@@ -5111,12 +4832,18 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         catch (Exception ex) { LogService.Log("OnOpenInviteCardStatus", ex); }
     }
 
-    private void HandleQuickMailUri(string uri)
+    /// <param name="token">The render token of the page the link was in.</param>
+    internal void HandleQuickMailUri(string uri, string? token)
     {
         // Only QuickMail's own links, which carry this run's token; one the sender wrote does nothing.
         if (!QuickMailLinks.TryParse(uri, out var action))
         {
             LogService.Log("Reading pane: ignored a quickmail: link that QuickMail did not create.");
+            return;
+        }
+        if (!_vm.IsMessageOpen || !_rendered.IsPageOf(token, _vm.MessageDetail))
+        {
+            LogService.Log($"Reading pane: ignored {action} from a page that is no longer on show.");
             return;
         }
         switch (action)
@@ -5227,7 +4954,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var wpfFocused = Keyboard.FocusedElement;
         _messageBodyHasFocus = MessageBodyFocusFlag.AfterBrowserFocus(before, wpfFocused, MessageBody);
         // From the toolbar straight into the page, by a click, WPF reports no focus change at all.
-        if (wpfFocused is null) LeaveBar();
+        if (wpfFocused is null)
+        {
+            LeaveBar();
+            NoteThePageTookFocus();
+        }
         // Measures #1244's assumption that this is raised every time the browser takes focus, Tab-in included.
         if (LogService.DebugMode)
             LogService.Debug($"[FOCUS] MessageBody GotFocus flag {before}->{_messageBodyHasFocus} " +
@@ -5239,6 +4970,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (Keyboard.FocusedElement is not null || !_vm.IsMessageOpen || !HostedWindowFocus.IsWithin(MessageBody)) return;
         _messageBodyHasFocus = true;
         LeaveBar();
+        NoteThePageTookFocus();
     }
 
     // When the WebView2 host receives WPF keyboard focus (F6, Enter on a message, a programmatic
@@ -5247,11 +4979,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // puts the browser on its first focusable element without giving the host keyboard focus.
     private async void MessageBody_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
-        // While a message is opening, its own focus loop raised this (moving focus to the host) and
-        // decides when the page is ready; focusing it here would land in a page still loading (#959).
-        if (_openFocus.IsRunning(_messageBodyRenderVersion)) return;
-        // Focus going back to where the user was in the page when the window is activated (#1237).
-        if (_returningFocusToBody) return;
+        // The director's entry raised this, moving focus to the host, and decides when the page is ready;
+        // focusing it here would land in a page still loading (#959).
+        if (_focus.IsEntering) return;
+        // Focus going back to where the user was in the page (#1237, #1408).
+        if (MessageBody.IsReturningFocus) return;
         // Shift+Tab from the account list: the page is already on its last link (see MessageBodyWebView).
         if (MessageBody.IsEnteringFromEnd) return;
 
@@ -5279,7 +5011,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (ReadingPaneAttachmentList.Visibility == Visibility.Visible
             && ReadingPaneAttachmentList.Items.Count > 0)
         {
-            ReadingPaneAttachmentList.Focus();
+            GoToPane(Pane.Header, "go to the attachments", at: () => ListRowFocus.FocusInto(ReadingPaneAttachmentList));
         }
         else
         {
@@ -5311,16 +5043,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     // Focuses the last visible field in the reading-pane header so Shift+Tab from the
     // WebView2 body lands in the right place (attachments list if present, else Date).
-    private void FocusLastHeaderField()
-    {
-        if (ReadingPaneAttachmentList.Visibility == Visibility.Visible)
-        {
-            LogService.Debug($"[ATTLOG] FocusLastHeaderField: focusing ReadingPaneAttachmentList");
-            ReadingPaneAttachmentList.Focus();
-        }
-        else
-            DateField.Focus();
-    }
+    private void FocusLastHeaderField() => GoToPane(Pane.Header, "Shift+Tab to the last field",
+        at: () => ReadingPaneAttachmentList.Visibility == Visibility.Visible ? ListRowFocus.FocusInto(ReadingPaneAttachmentList) : DateField.Focus());
 
     private void ReadingPaneAttachmentList_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
@@ -5408,260 +5132,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         _vm.IsMessageOpen = false;
         _vm.MessageDetail = null;
-        ReturnFocusToMessageList();
-    }
-
-    // Puts keyboard focus on the selected message row before this method returns, rather than
-    // queueing the move the way ReturnFocusToMessageList does.
-    //
-    // This exists for one caller: the ViewModel is about to remove rows from the list, and focus
-    // has to be off the doomed rows BEFORE they go, or the user hears "unavailable" (issue #667 —
-    // the reasoning is in MainViewModel.LandFocusBeforeRemoval). A queued focus move lands after
-    // the removal has already happened, which is exactly the case being avoided, so this one
-    // realizes the container synchronously and focuses it.
-    // Returns whether keyboard focus actually reached the row; false leaves the ViewModel to fall
-    // back to its queued MessageListFocusRequested.
-    private bool FocusSelectedMessageRowNow()
-    {
-        // The flat list only, and only when it is the list on screen. ViewMode is orthogonal to
-        // IsCalendarView — that one comes from the selected folder — so ViewMode == Messages alone
-        // does not mean MessageList is visible; ReturnFocusToMessageList tests the same pair.
-        if (_vm.IsCalendarView || _vm.ViewMode != ViewMode.Messages) return false;
-
-        // Not while another window is active: a message window or the Watched Conversations manager that
-        // unwatched a conversation, or wherever the user went during a slow move (#670). Focusing a row here
-        // would pull them back. Reported as landed, so no queued focus move follows either; OnActivated puts
-        // focus on the list's selection, the survivor, when they come back.
-        if (!IsActive) return true;
-
-        // From the ViewModel's own selection, not MessageList.SelectedIndex: the caller set
-        // SelectedMessage a statement ago and the two-way binding is what would have to have
-        // propagated for SelectedIndex to be right. Reading the source removes the assumption —
-        // and a stale index here would focus the row that is about to be removed, which is the
-        // whole bug.
-        //
-        // Nothing selected means every row is leaving (move or unwatch, #670): there is no survivor, so focus goes
-        // to the list itself, about to be empty, rather than staying on a row that has gone or in a message the
-        // reading pane has just cleared.
-        if (_vm.SelectedMessage is not { } target)
-            return MessageList.Focus();
-
-        var idx = MessageList.Items.IndexOf(target);
-        if (idx < 0) return false;
-
-        MessageList.ScrollIntoView(target);
-        // ScrollIntoView only schedules the panel's measure pass; without this the container for a
-        // row that was off screen does not exist yet and there is nothing to focus.
-        MessageList.UpdateLayout();
-
-        return MessageList.ItemContainerGenerator.ContainerFromIndex(idx) is ListViewItem row
-               && row.Focus();
-    }
-
-    // Return keyboard focus to the active message panel after reading a message.
-    private void ReturnFocusToMessageList()
-    {
-        LogService.Debug($"[FOCUS] ReturnFocusToMessageList viewMode={_vm.ViewMode} {FocusInfo()}");
-        if (FocusMessageIfListIsHidden()) return;
-
-        // When the calendar view is active, return focus to the calendar list,
-        // not the (collapsed) message list.
-        if (_vm.IsCalendarView)
-        {
-            FocusCalendarList();
-            return;
-        }
-
-        if (_vm.IsConversationsView)
-        {
-            FocusTreeSelectedOrFirst(ConversationTree);
-            return;
-        }
-        if (_vm.IsFromView)
-        {
-            FocusTreeSelectedOrFirst(SenderGroupTree);
-            return;
-        }
-        if (_vm.IsToView)
-        {
-            FocusTreeSelectedOrFirst(ToGroupTree);
-            return;
-        }
-        if (MessageList.Items.Count == 0)
-        {
-            LogService.Debug("[FOCUS]   → MessageList.Focus() (empty list)");
-            // Dispatch at Input priority so we queue AFTER any WPF-internal focus
-            // restoration that was enqueued when items were removed from the list.
-            Dispatcher.InvokeAsync(() => MessageList.Focus(), DispatcherPriority.Input);
-            return;
-        }
-        var idx = MessageList.SelectedIndex >= 0 ? MessageList.SelectedIndex : 0;
-        LogService.Debug($"[FOCUS]   → ListRowFocus.FocusRow(MessageList, {idx}) count={MessageList.Items.Count}");
-        MessageList.ScrollIntoView(MessageList.Items[idx]);
-        Dispatcher.InvokeAsync(() => ListRowFocus.FocusRow(MessageList, idx), DispatcherPriority.Input);
-    }
-
-    // Records the active pane when the window loses focus (Alt+Tab away, another window
-    // comes foreground, etc.) so we can restore it when the window is re-activated.
-    private void OnDeactivated(object? sender, EventArgs e)
-    {
-        _paneIndexBeforeDeactivation = GetFocusedPaneIndex();
-        _messageBeforeDeactivation = _vm.IsMessageOpen && _vm.MessageDetail is { } open ? open : null;
-        // IsWithin and the focused window measure whether GetFocus sees the browser's window from this thread (#1237).
-        if (LogService.DebugMode)
-            LogService.Debug($"[FOCUS] Deactivated pane={_paneIndexBeforeDeactivation} bodyFocused={IsMessageBodyFocused} " +
-                             $"inBody={HostedWindowFocus.IsWithin(MessageBody)} getFocus=0x{HostedWindowFocus.FocusedWindow():X} " +
-                             $"host=0x{MessageBody.Handle:X} wpfFocused={Keyboard.FocusedElement?.GetType().Name ?? "null"}");
-    }
-
-    /// <summary>Which message was open when the window was last deactivated if any. The message, not a key: a folder
-    /// rename changes its folder.</summary>
-    private MailMessageDetail? _messageBeforeDeactivation;
-
-    // Restores keyboard focus when the window re-activates after Alt+Tab, or after a window it opened
-    // closes (any reason the window regains foreground). See ActivationFocusPolicy.
-    //
-    // WPF's built-in focus restoration silently fails for virtualised list containers
-    // (ListViewItem, TreeViewItem) because the container may have been recycled while
-    // the window was inactive.  WPF leaves focus on the Window itself rather than on
-    // the specific item row.  We compensate by explicitly calling ReturnFocusToMessageList,
-    // which is already smart about view-mode and handles empty lists gracefully.
-    //
-    // Focus that was in the message body stays there (#1237): WPF gives the WebView2's window focus
-    // back itself, and the page keeps the element it had focused, the link a new message was opened
-    // from, say. Sending it on to the list, as this used to, let screen readers hear the link and then
-    // the list, and keep either, so the next Enter could open the link again from what looked like the
-    // list. The list still gets focus when the message the user was in is no longer the one open.
-    //
-    // All other panes (toolbar, account list, folder list, search, status bar) are
-    // plain WPF controls whose focus WPF restores correctly on its own — we leave
-    // those untouched.
-    private void OnActivated(object? sender, EventArgs e)
-    {
-        LogService.Debug($"[FOCUS] Activated lastPane={_paneIndexBeforeDeactivation} {FocusInfo()}");
-        if (_paletteRestoresFocus) return;   // OpenCommandPalette is putting focus back into the message (#676)
-        if (_focusGoesToMovedMessage) return;   // the closed message window's message is on show here
-        if (_menuEnteredFromBody)
-        {
-            // A dialog opened from a menu entered with Alt while reading has closed: back to the message.
-            Dispatcher.InvokeAsync(ReturnToBodyAfterMenu, DispatcherPriority.Input);
-            return;
-        }
-
-        var sameMessage = _messageBeforeDeactivation is { } before
-                          && _vm.MessageDetail is { } now && MainViewModel.IsDetailOf(now, before);
-        var decision = ActivationFocusPolicy.Decide(_paneIndexBeforeDeactivation, _vm.IsMessageOpen, sameMessage);
-        if (LogService.DebugMode)
-            LogService.Debug($"[FOCUS] Activated decision={decision} sameMessage={sameMessage} " +
-                             $"wpfFocused={Keyboard.FocusedElement?.GetType().Name ?? "null"} inBody={HostedWindowFocus.IsWithin(MessageBody)} " +
-                             $"getFocus=0x{HostedWindowFocus.FocusedWindow():X}");
-        switch (decision)
-        {
-            // Re-check IsActive at callback time: a transient activation (e.g. a modeless child of the
-            // Rules Manager closing and briefly bouncing foreground through here) must NOT pull focus
-            // into this window's message list when another window ends up active. Otherwise this
-            // unconditionally steals focus from the Rules Manager's rule list. (#333)
-            case ActivationFocusPolicy.Target.MessagePanel:
-                Dispatcher.InvokeAsync(
-                    () => { if (IsActive) ReturnFocusToMessageList(); },
-                    DispatcherPriority.Input);
-                break;
-
-            // Queued, as the list's is, so WPF's own restore has run when this looks. Usually it has put
-            // focus back in the page and there is nothing to do.
-            case ActivationFocusPolicy.Target.MessageBody:
-                Dispatcher.InvokeAsync(() =>
-                {
-                    if (!IsActive || !_vm.IsMessageOpen)
-                    {
-                        LogService.Debug($"[FOCUS] Activated body check skipped active={IsActive} open={_vm.IsMessageOpen}");
-                        return;
-                    }
-                    var focused = Keyboard.FocusedElement;
-                    var inBody = HostedWindowFocus.IsWithin(MessageBody);
-                    var refocus = ActivationFocusPolicy.BodyNeedsFocus(focused, inBody, this, MessageBody);
-                    // Measures whether WPF's own restore put focus back in the page (#1237): refocus=False means it did.
-                    if (LogService.DebugMode)
-                        LogService.Debug($"[FOCUS] Activated body check wpfFocused={focused?.GetType().Name ?? "null"} " +
-                                         $"inBody={inBody} getFocus=0x{HostedWindowFocus.FocusedWindow():X} refocus={refocus}");
-                    if (refocus) ReturnFocusToMessageBody();
-                }, DispatcherPriority.Input);
-                break;
-        }
-    }
-
-    /// <summary>Set while <see cref="ReturnFocusToMessageBody"/> gives the body's host focus.</summary>
-    private bool _returningFocusToBody;
-
-    /// <summary>
-    /// Gives the message body focus back without moving the page's own focus: a programmatic focus of the
-    /// host, which the WebView2 passes on to the browser as a programmatic focus, and the browser goes back
-    /// to the element it had focused. Not <see cref="FocusMessageBodyHost"/>: its TabInto moves the page to
-    /// its first focusable element, so the next Tab would revisit links already passed. And not the
-    /// GotKeyboardFocus focus script either, which moves a page whose focus is on the body itself to the
-    /// first text, the top of the message, for someone who was reading further down.
-    /// </summary>
-    private void ReturnFocusToMessageBody()
-    {
-        _returningFocusToBody = true;
-        try
-        {
-            MessageBody.Focus();
-            Keyboard.Focus(MessageBody);
-        }
-        finally
-        {
-            _returningFocusToBody = false;
-        }
-    }
-
-    /// <summary>Set from Move to Main Window, when the message is already on show, until the message has focus.</summary>
-    private bool _focusGoesToMovedMessage;
-
-    /// <summary>In Tab mode an open message covers the list, so focus for the list goes to the message.</summary>
-    private bool FocusMessageIfListIsHidden()
-    {
-        if (_vm.IsMessageListAreaVisible) return false;
-        if (_webViewReady) ReturnFocusToMessageBody();
-        else FocusLastHeaderField();   // no body to focus yet, as for Shift+Tab from the account list
-        return true;
-    }
-
-    // Routes focus to whichever message panel is currently visible.
-    private void FocusActiveMessagePanel()
-    {
-        LogService.Debug($"[FOCUS] FocusActiveMessagePanel viewMode={_vm.ViewMode} {FocusInfo()}");
-        if (FocusMessageIfListIsHidden()) return;
-        if (_vm.IsCalendarView)
-            FocusCalendarList();
-        else if (_vm.IsConversationsView)
-            FocusConversationTreeFirstItem();
-        else if (_vm.IsFromView)
-            FocusSenderGroupTreeFirstItem();
-        else if (_vm.IsToView)
-            FocusToGroupTreeFirstItem();
-        else
-            FocusMessageListFirstItem();
-    }
-
-    private bool ShouldRestoreMessagePanelFocusAfterViewModeChange() =>
-        !IsMenuOrToolbarFocused() &&
-        (MessageList.IsKeyboardFocusWithin ||
-        ConversationTree.IsKeyboardFocusWithin ||
-        SenderGroupTree.IsKeyboardFocusWithin ||
-        ToGroupTree.IsKeyboardFocusWithin ||
-        IsMessageBodyFocused ||
-        ViewModeButton.IsKeyboardFocusWithin);
-
-    // Focuses the first status bar region and announces it to screen readers.
-    // The TextBox child exposes ControlType.Edit + ValuePattern, so screen readers
-    // read its value natively on focus. The Announce call provides a redundant
-    // spoken summary for screen readers with slow UIA update cycles.
-    private void FocusStatusBar()
-    {
-        FocusStatusBarRegion(1);
-        AccessibilityHelper.Announce(this, $"Status bar: {_vm.StatusText}",
-            category: AnnouncementCategory.Result);
+        _vm.LeaveTabOpen();
+        GoToPane(Pane.List, "the message was closed");
     }
 
     // ── Status bar Left/Right arrow navigation ───────────────────────────────
@@ -5825,7 +5297,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         cfg.ReadAsPlainText = !cfg.ReadAsPlainText;
         _configService.Save(cfg);
         _vm.ReadAsPlainText = cfg.ReadAsPlainText;
-        _ = RerenderReadingPaneAsync();
+        RerenderReadingPane();
         var msg = cfg.ReadAsPlainText ? "Plain text view on." : "Plain text view off.";
         AccessibilityHelper.Announce(this, msg, interrupt: true, category: AnnouncementCategory.Result);
     }
@@ -5885,10 +5357,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (_bugReportService == null) return;
 
-        var previousFocus = Keyboard.FocusedElement as IInputElement;
         var context = _vm.CaptureBugReportContext();
         var window = new ReportBugWindow(_bugReportService, context) { Owner = this };
-        window.Closed += (_, _) => previousFocus?.Focus();
+        ReturnWhenClosed(window);
         window.Show();
     }
 
@@ -5901,11 +5372,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // WebView2 reading pane, and a modal nested message loop there can deadlock the UI thread.
     private void ShowConnectionDiagnosticsWindow()
     {
-        var previousFocus = Keyboard.FocusedElement as IInputElement;
         var window = new ConnectionDiagnosticsWindow(
             _truthProbe,
             () => _vm.Accounts.ToList()) { Owner = this };
-        window.SetFocusRestoreTarget(previousFocus);
+        ReturnWhenClosed(window);
         window.Show();
     }
 
@@ -5919,13 +5389,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }
         if (_vm.Sounds is not { } sounds) return;
 
-        var previousFocus = Keyboard.FocusedElement;
         var window = new SoundTutorialWindow(new SoundTutorialViewModel(_configService, sounds)) { Owner = this };
-        window.Closed += (_, _) =>
-        {
-            _soundTutorialWindow = null;
-            previousFocus?.Focus();
-        };
+        ReturnWhenClosed(window);
+        window.Closed += (_, _) => _soundTutorialWindow = null;
         _soundTutorialWindow = window;
         window.Show();
     }
@@ -5945,9 +5411,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // modal nested message loop can deadlock the UI thread. Focus returns to wherever it was on close.
     private void ShowAdminConsentWindow()
     {
-        var previousFocus = Keyboard.FocusedElement as IInputElement;
         var window = new AdminConsentWindow { Owner = this };
-        window.Closed += (_, _) => previousFocus?.Focus();
+        ReturnWhenClosed(window);
         window.Show();
     }
 
@@ -6024,114 +5489,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (IsMessageBodyFocused)               return 4;
         if (MainStatusBar.IsKeyboardFocusWithin) return 5;
         return 0;
-    }
-
-    // Moves keyboard focus to the pane at the given index.
-    private async Task FocusPaneAtAsync(int index)
-    {
-        switch (index)
-        {
-            case 0: ToolbarFirstButton.Focus(); break;
-            case 1: ListRowFocus.FocusSelectedRow(AccountList); break;
-            case 2: FolderList.Focus(); break;
-            case 6: SearchBox.Focus(); break;
-            case 3: FocusActiveMessagePanel(); break;
-            case 7: TabStrip.Focus(); break;
-            case 4:
-                if (_vm.IsMessageOpen && _webViewReady)
-                {
-                    await FocusMessageBodyAsync(_messageBodyRenderVersion, _vm.MessageDetail?.Subject);
-                }
-                else
-                {
-                    FocusStatusBar();
-                }
-                break;
-            case 5: FocusStatusBar(); break;
-        }
-    }
-
-    // Cycles keyboard focus forward (F6) or backward (Shift+F6) through the pane ring.
-    // The tab strip (index 7) is included when visible, between message list and reading pane.
-    // The reading pane (index 4) is included only when a message is open.
-    // StatusBar (index 5) is always the last stop before wrapping back to Toolbar.
-    private async Task CycleFocusAsync(bool forward)
-    {
-        // Build the ordered list of active pane indices.
-        var panes = new System.Collections.Generic.List<int> { 0, 1, 2 };
-        if (_vm.IsSearchActive) panes.Add(6); // search box between folder tree and message list
-        if (_vm.IsMessageListAreaVisible) panes.Add(3); // skipped when a message tab fills the pane
-        if (_vm.ShowTabStrip) panes.Add(7);   // tab strip between message list and reading pane
-        if (_vm.IsMessageOpen && _webViewReady) panes.Add(4);
-        panes.Add(5); // StatusBar always included
-
-        int current    = GetFocusedPaneIndex();
-        int currentPos = panes.IndexOf(current);
-        if (currentPos < 0) currentPos = 0;
-        int nextPos = forward
-            ? (currentPos + 1) % panes.Count
-            : (currentPos - 1 + panes.Count) % panes.Count;
-        await FocusPaneAtAsync(panes[nextPos]);
-    }
-
-    // Focuses the first (or currently selected) TreeViewItem in the conversation tree.
-    // WPF TreeView manages its own focus state natively; we just call Focus() on the
-    // control and let it route to the last-focused item (or the first if none).
-    private void FocusConversationTreeFirstItem()
-        => _convTreeController?.FocusFirstItem();
-
-    // Focuses the selected TreeViewItem; falls back to the first item if nothing is selected.
-    // fallbackIdx: index to use when tree.SelectedItem is null at dispatch time
-    // (e.g. after DataBind cleared the selection during a background rebuild).
-    // Pass -1 (default for direct calls) to use item 0; pass the old selected index
-    // from PropChanged handlers to preserve position across background sync rebuilds.
-    // takeFocus: false restores only the selection, for a rebuild while the user is in another pane
-    // (#719). Selecting a TreeViewItem moves focus only when its tree already has it.
-    private void FocusTreeSelectedOrFirst(TreeView tree, int fallbackIdx = -1, bool takeFocus = true)
-    {
-        var name = tree == ConversationTree ? "ConvTree" : "SenderTree";
-        // Defer ALL logic to Input priority so WPF's DataBind pass (which runs at
-        // higher priority) has already updated ItemsSource and recycled old containers
-        // before we try to locate a TreeViewItem.  Capturing tvi synchronously here
-        // and focusing it in the dispatch results in a stale/detached container when
-        // the items source just changed, causing Focus() to silently fail.
-        Dispatcher.InvokeAsync(() =>
-        {
-            if (tree.Items.Count == 0)
-            {
-                LogService.Debug($"[FOCUS] FocusTreeSelectedOrFirst({name}) empty — tree.Focus() takeFocus={takeFocus}");
-                if (takeFocus) tree.Focus();
-                return;
-            }
-            // Prefer the live selected item; fall back to the captured index position
-            // (best match after a rebuild), then absolute first.
-            object? item;
-            string  source;
-            if (tree.SelectedItem != null)
-            {
-                item   = tree.SelectedItem;
-                source = "selected";
-            }
-            else if (fallbackIdx >= 0 && fallbackIdx < tree.Items.Count)
-            {
-                item   = tree.Items[fallbackIdx];
-                source = $"fallback[{fallbackIdx}]";
-            }
-            else
-            {
-                item   = tree.Items[0];
-                source = "fallback[0]";
-            }
-            if (tree.ItemContainerGenerator.ContainerFromItem(item) is TreeViewItem tvi)
-            {
-                LogService.Debug($"[FOCUS] FocusTreeSelectedOrFirst({name}) {source} containerFound=true — tvi.Focus() takeFocus={takeFocus}");
-                tvi.IsSelected = true;
-                if (takeFocus) tvi.Focus();
-                return;
-            }
-            LogService.Debug($"[FOCUS] FocusTreeSelectedOrFirst({name}) {source} containerFound=false — tree.Focus() takeFocus={takeFocus}");
-            if (takeFocus) tree.Focus();
-        }, DispatcherPriority.Input);
     }
 
     // Returns a compact string describing where keyboard focus currently is.
@@ -6211,60 +5568,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         else if (e.Key == Key.Delete)
         {
             e.Handled = true;
-            if (ConversationTree.SelectedItem is MailMessageSummary toDelete)
-            {
-                var parentGroup = _vm.Conversations.FirstOrDefault(g => g.Messages.Contains(toDelete));
-                var groupIdx    = parentGroup != null ? _vm.Conversations.IndexOf(parentGroup) : 0;
-                // Where focus lands is registered only once the delete is going ahead: a No to the
-                // Delete-from-Trash question (#1282) must leave no landing to fire on a later rebuild.
-                await _vm.DeleteMessagesAsync([toDelete], beforeRemoval: () =>
-                {
-                    if (parentGroup != null && parentGroup.Messages.Count > 1)
-                    {
-                        int msgIdx = 0;
-                        for (int i = 0; i < parentGroup.Messages.Count; i++)
-                            if (parentGroup.Messages[i] == toDelete) { msgIdx = i; break; }
-                        LandOnConversationMessageAfterRebuild(parentGroup.NormalizedSubject, msgIdx, groupIdx);
-                    }
-                    else
-                        LandOnConversationAfterRebuild(groupIdx);
-                });
-            }
-            else if (ConversationTree.SelectedItem is ConversationGroup group)
-            {
-                var targetIdx = _vm.Conversations.IndexOf(group);
-                // Registered before the rebuild fires, and only once the delete is going ahead (#1282).
-                await _vm.DeleteMessagesAsync(group.Messages, beforeRemoval: () => LandOnConversationAfterRebuild(targetIdx));
-            }
+            await _vm.DeleteMessageCommand.ExecuteAsync(null);
         }
         else if (IsArchiveGesture(e))
         {
-            // Archive (issue #318), mirroring the Delete branch: a message node archives that message;
-            // a conversation node archives the whole conversation. Focus lands via LandOn* after the
-            // rebuild, exactly as Delete does.
             e.Handled = true;
-            if (ConversationTree.SelectedItem is MailMessageSummary toArchive)
-            {
-                var parentGroup = _vm.Conversations.FirstOrDefault(g => g.Messages.Contains(toArchive));
-                var groupIdx    = parentGroup != null ? _vm.Conversations.IndexOf(parentGroup) : 0;
-                _vm.SelectedMessage = toArchive;
-                if (parentGroup != null && parentGroup.Messages.Count > 1)
-                {
-                    int msgIdx = 0;
-                    for (int i = 0; i < parentGroup.Messages.Count; i++)
-                        if (parentGroup.Messages[i] == toArchive) { msgIdx = i; break; }
-                    LandOnConversationMessageAfterRebuild(parentGroup.NormalizedSubject, msgIdx, groupIdx);
-                }
-                else
-                    LandOnConversationAfterRebuild(groupIdx);
-                await _vm.ArchiveMessageCommand.ExecuteAsync(null);
-            }
-            else if (ConversationTree.SelectedItem is ConversationGroup group)
-            {
-                var targetIdx = _vm.Conversations.IndexOf(group);
-                LandOnConversationAfterRebuild(targetIdx);   // register before the rebuild fires
-                await _vm.ArchiveMessagesAsync(group.Messages);
-            }
+            await _vm.ArchiveMessageCommand.ExecuteAsync(null);
         }
     }
 
@@ -6280,169 +5589,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             await _vm.ToggleGroupFlagAsync(cg.Messages);
         else if (fe.Tag is SenderGroup sg)
             await _vm.ToggleGroupFlagAsync(sg.Messages);
-    }
-
-    // After an async conversation rebuild, selects and focuses the conversation
-    // at the given index (clamped to the new list size).
-    private void LandOnConversationAfterRebuild(int targetIdx, bool takeFocus = true)
-    {
-        LogService.Debug($"[FOCUS] LandOnConv: registered listener targetIdx={targetIdx} {FocusInfo()}");
-        var registeredAt = Environment.TickCount64;
-        void OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName != nameof(_vm.Conversations)) return;
-            _vm.PropertyChanged -= OnPropertyChanged;
-            _landingsPending--;
-            if (IsStaleLanding(registeredAt)) return;
-            LogService.Debug($"[FOCUS] LandOnConv: listener fired count={_vm.Conversations.Count} targetIdx={targetIdx} {FocusInfo()}");
-            Dispatcher.InvokeAsync(() =>
-            {
-                if (_vm.Conversations.Count == 0)
-                {
-                    LogService.Debug("[FOCUS] LandOnConv: dispatch skipped — Conversations empty");
-                    return;
-                }
-                var idx = Math.Max(0, Math.Min(targetIdx, _vm.Conversations.Count - 1));
-                var conv = _vm.Conversations[idx];
-                if (ConversationTree.ItemContainerGenerator.ContainerFromItem(conv) is TreeViewItem tvi)
-                {
-                    LogService.Debug($"[FOCUS] LandOnConv: tvi.Focus() idx={idx} {FocusInfo()}");
-                    tvi.IsSelected = true;
-                    if (takeFocus) tvi.Focus();
-                }
-                else
-                {
-                    LogService.Debug($"[FOCUS] LandOnConv: container not realized idx={idx} — retry at Background");
-                    // Container not yet realized — retry at a lower priority.
-                    Dispatcher.InvokeAsync(() =>
-                    {
-                        if (ConversationTree.ItemContainerGenerator.ContainerFromItem(conv) is TreeViewItem tvi2)
-                        {
-                            LogService.Debug($"[FOCUS] LandOnConv: retry tvi.Focus() idx={idx}");
-                            tvi2.IsSelected = true;
-                            if (takeFocus) tvi2.Focus();
-                        }
-                        else
-                        {
-                            LogService.Debug($"[FOCUS] LandOnConv: retry also failed idx={idx} — giving up");
-                        }
-                    }, DispatcherPriority.Background);
-                }
-            }, DispatcherPriority.Input);
-        }
-        _landingsPending++;
-        _vm.PropertyChanged += OnPropertyChanged;
-    }
-
-    // ── SenderGroup tree focus helpers ───────────────────────────────────────
-
-    private void FocusSenderGroupTreeFirstItem()
-        => _senderTreeController?.FocusFirstItem();
-
-    private void FocusToGroupTreeFirstItem()
-        => _toTreeController?.FocusFirstItem();
-
-    // After an async sender-group rebuild, selects and focuses the sender group
-    // at the given index (clamped to the new list size).
-    private void LandOnSenderGroupAfterRebuild(int targetGroupIdx, bool takeFocus = true)
-    {
-        LogService.Debug($"[FOCUS] LandOnSender: registered listener targetIdx={targetGroupIdx} {FocusInfo()}");
-        var registeredAt = Environment.TickCount64;
-        void OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName != nameof(_vm.SenderGroups)) return;
-            _vm.PropertyChanged -= OnPropertyChanged;
-            _landingsPending--;
-            if (IsStaleLanding(registeredAt)) return;
-            LogService.Debug($"[FOCUS] LandOnSender: listener fired count={_vm.SenderGroups.Count} targetIdx={targetGroupIdx} {FocusInfo()}");
-            Dispatcher.InvokeAsync(() =>
-            {
-                if (_vm.SenderGroups.Count == 0)
-                {
-                    LogService.Debug("[FOCUS] LandOnSender: dispatch skipped — SenderGroups empty");
-                    return;
-                }
-                var idx   = Math.Max(0, Math.Min(targetGroupIdx, _vm.SenderGroups.Count - 1));
-                var group = _vm.SenderGroups[idx];
-                if (SenderGroupTree.ItemContainerGenerator.ContainerFromItem(group) is TreeViewItem tvi)
-                {
-                    LogService.Debug($"[FOCUS] LandOnSender: tvi.Focus() idx={idx} {FocusInfo()}");
-                    tvi.IsSelected = true;
-                    if (takeFocus) tvi.Focus();
-                }
-                else
-                {
-                    LogService.Debug($"[FOCUS] LandOnSender: container not realized idx={idx} — retry at Background");
-                    // Container not yet realized — retry at a lower priority.
-                    Dispatcher.InvokeAsync(() =>
-                    {
-                        if (SenderGroupTree.ItemContainerGenerator.ContainerFromItem(group) is TreeViewItem tvi2)
-                        {
-                            LogService.Debug($"[FOCUS] LandOnSender: retry tvi.Focus() idx={idx}");
-                            tvi2.IsSelected = true;
-                            if (takeFocus) tvi2.Focus();
-                        }
-                        else
-                        {
-                            LogService.Debug($"[FOCUS] LandOnSender: retry also failed idx={idx} — giving up");
-                        }
-                    }, DispatcherPriority.Background);
-                }
-            }, DispatcherPriority.Input);
-        }
-        _landingsPending++;
-        _vm.PropertyChanged += OnPropertyChanged;
-    }
-
-    // After an async to-group rebuild, selects and focuses the recipient group
-    // at the given index (clamped to the new list size).
-    private void LandOnToGroupAfterRebuild(int targetGroupIdx, bool takeFocus = true)
-    {
-        LogService.Debug($"[FOCUS] LandOnToGroup: registered listener targetIdx={targetGroupIdx} {FocusInfo()}");
-        var registeredAt = Environment.TickCount64;
-        void OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName != nameof(_vm.ToGroups)) return;
-            _vm.PropertyChanged -= OnPropertyChanged;
-            _landingsPending--;
-            if (IsStaleLanding(registeredAt)) return;
-            LogService.Debug($"[FOCUS] LandOnToGroup: listener fired count={_vm.ToGroups.Count} targetIdx={targetGroupIdx} {FocusInfo()}");
-            Dispatcher.InvokeAsync(() =>
-            {
-                if (_vm.ToGroups.Count == 0)
-                {
-                    LogService.Debug("[FOCUS] LandOnToGroup: dispatch skipped — ToGroups empty");
-                    return;
-                }
-                var idx   = Math.Max(0, Math.Min(targetGroupIdx, _vm.ToGroups.Count - 1));
-                var group = _vm.ToGroups[idx];
-                if (ToGroupTree.ItemContainerGenerator.ContainerFromItem(group) is TreeViewItem tvi)
-                {
-                    LogService.Debug($"[FOCUS] LandOnToGroup: tvi.Focus() idx={idx} {FocusInfo()}");
-                    tvi.IsSelected = true;
-                    if (takeFocus) tvi.Focus();
-                }
-                else
-                {
-                    LogService.Debug($"[FOCUS] LandOnToGroup: container not realized idx={idx} — retry at Background");
-                    Dispatcher.InvokeAsync(() =>
-                    {
-                        if (ToGroupTree.ItemContainerGenerator.ContainerFromItem(group) is TreeViewItem tvi2)
-                        {
-                            LogService.Debug($"[FOCUS] LandOnToGroup: retry tvi.Focus() idx={idx}");
-                            tvi2.IsSelected = true;
-                            if (takeFocus) tvi2.Focus();
-                        }
-                        else
-                        {
-                            LogService.Debug($"[FOCUS] LandOnToGroup: retry also failed idx={idx} — giving up");
-                        }
-                    }, DispatcherPriority.Background);
-                }
-            }, DispatcherPriority.Input);
-        }
-        _landingsPending++;
-        _vm.PropertyChanged += OnPropertyChanged;
     }
 
     // ── Group-boundary navigation (< / >) ────────────────────────────────────
@@ -6471,7 +5617,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 _                      => null
             };
             if (group?.Messages.Count > 0)
-                FocusConversationMessage(group, first ? 0 : group.Messages.Count - 1);
+                GoToMessageIn(() => FocusConversationMessage(group, first ? 0 : group.Messages.Count - 1));
         }
         else if (_vm.IsFromView)
         {
@@ -6482,7 +5628,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 _                      => null
             };
             if (group?.Messages.Count > 0)
-                FocusSenderGroupMessage(group, first ? 0 : group.Messages.Count - 1);
+                GoToMessageIn(() => FocusSenderGroupMessage(group, first ? 0 : group.Messages.Count - 1));
         }
         else if (_vm.IsToView)
         {
@@ -6493,8 +5639,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 _                      => null
             };
             if (group?.Messages.Count > 0)
-                FocusToGroupMessage(group, first ? 0 : group.Messages.Count - 1);
+                GoToMessageIn(() => FocusToGroupMessage(group, first ? 0 : group.Messages.Count - 1));
         }
+
+        void GoToMessageIn(Func<GroupedMessageFocus> focus) =>
+            GoToPane(Pane.List, "go to the end of a group", at: () => focus() != GroupedMessageFocus.None);
     }
 
     // ── Next / previous unread message (Alt+Down / Alt+Up) ──────────────────
@@ -6571,7 +5720,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // message landed on is the only one selected — what arrowing onto it would have done.
         MessageList.SelectedIndex = idx;
         MessageList.ScrollIntoView(MessageList.Items[idx]);
-        ListRowFocus.FocusRow(MessageList, idx);
+        GoToPane(Pane.List, "go to an unread message", at: static () => false);   // its row, from another row too
     }
 
     private void GoToUnreadInGroupTree<TGroup>(
@@ -6602,9 +5751,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         // Only None is announced. Landing on the group header instead of the message is still a
         // focus move, and the platform reports that one itself.
-        if (focusMessage(flat[idx].Group, flat[idx].MessageIndex) == GroupedMessageFocus.None)
+        GoToPane(Pane.List, "go to an unread message", at: () =>
+        {
+            if (focusMessage(flat[idx].Group, flat[idx].MessageIndex) != GroupedMessageFocus.None) return true;
             AccessibilityHelper.Announce(this, "Could not move to the unread message.",
                 category: AnnouncementCategory.Result);
+            return false;
+        });
     }
 
     // "Below"/"above" rather than "newer"/"older": which of those a direction means depends on the
@@ -6627,9 +5780,21 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// A command chosen from the menu bar or the palette, opened while reading, runs before focus is back in
     /// the message, so its outcome waits for that: both returns are queued at Input priority.
     /// </summary>
-    private void SayWhereFocusIs(string text)
+    private void SayWhereFocusIs(string text) => SayWhereFocusIs(text, AnnouncementCategory.Result);
+
+    /// <summary>Says why a message can't be read, once focus has settled where that leaves it.</summary>
+    private void SayWhyNoMessage(string why) => Dispatcher.InvokeAsync(
+        () => SayWhereFocusIs(why, AnnouncementCategory.Result), DispatcherPriority.ContextIdle);
+
+    /// <summary>How a command says its outcome if the user is in the message, or was when they opened the menu or
+    /// palette it was chosen from. Null, for the ordinary announcement, anywhere else.</summary>
+    private Action<string, AnnouncementCategory>? ReportIfReading() =>
+        IsMessageBodyFocused || _menuEnteredFromBody || _paletteRestoresFocus ? SayWhereFocusIs : null;
+
+    private void SayWhereFocusIs(string text, AnnouncementCategory category)
     {
-        if (_menuEnteredFromBody || _paletteRestoresFocus)
+        // The same wait when the command has just closed the message focus was in: focus is about to go to the list.
+        if (_menuEnteredFromBody || _paletteRestoresFocus || (_messageBodyHasFocus && !_vm.IsMessageOpen))
             Dispatcher.InvokeAsync(Say, DispatcherPriority.Background);
         else
             Say();
@@ -6639,17 +5804,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             var core = IsMessageBodyFocused && _webViewReady ? MessageBody.CoreWebView2 : null;
             MessageBodyAnnouncer.SayAsync(
                     text,
-                    AccessibilityHelper.WouldAnnounce(AnnouncementCategory.Result),
+                    AccessibilityHelper.WouldAnnounce(category),
                     core is null ? null : core.ExecuteScriptAsync,
-                    said => AccessibilityHelper.Announce(this, said, interrupt: true, category: AnnouncementCategory.Result))
+                    said => AccessibilityHelper.Announce(this, said, interrupt: true, category: category))
                 .LogFaults("say command outcome");
         }
     }
-
-    // Focus itself, so not the status bar, which PlaceOf can count as the message.
-    private bool IsReadingPaneFocused =>
-        !IsInStatusBar(Keyboard.FocusedElement) &&
-        PlaceOf(Keyboard.FocusedElement) is FocusPlace.MessageBody or FocusPlace.MessageFields;
 
     private void MenuMarkRead_Click(object sender, RoutedEventArgs e) => _registry.FindById("mail.markRead")?.Execute();
 
@@ -6680,117 +5840,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (msgIdx < 0 || msgIdx >= group.Messages.Count) return GroupedMessageFocus.None;
         return TreeViewItemRealizer.FocusMessage(
             ConversationTree, _vm.Conversations.IndexOf(group), group, group.Messages[msgIdx], msgIdx);
-    }
-
-    private void LandOnSenderMessageAfterRebuild(string senderKey, int msgIdx, int fallbackGroupIdx)
-    {
-        var registeredAt = Environment.TickCount64;
-        void OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName != nameof(_vm.SenderGroups)) return;
-            _vm.PropertyChanged -= OnPropertyChanged;
-            _landingsPending--;
-            if (IsStaleLanding(registeredAt)) return;
-            Dispatcher.InvokeAsync(() =>
-            {
-                var group = _vm.SenderGroups.FirstOrDefault(g =>
-                    string.Equals(g.SenderKey, senderKey, StringComparison.OrdinalIgnoreCase));
-                if (group != null && group.Messages.Count > 0)
-                {
-                    FocusSenderGroupMessage(group, Math.Min(msgIdx, group.Messages.Count - 1));
-                }
-                else
-                {
-                    if (_vm.SenderGroups.Count == 0) return;
-                    var idx      = Math.Max(0, Math.Min(fallbackGroupIdx, _vm.SenderGroups.Count - 1));
-                    var fallback = _vm.SenderGroups[idx];
-                    if (SenderGroupTree.ItemContainerGenerator.ContainerFromItem(fallback) is TreeViewItem tvi)
-                    { tvi.IsSelected = true; tvi.Focus(); }
-                    else
-                        Dispatcher.InvokeAsync(() =>
-                        {
-                            if (SenderGroupTree.ItemContainerGenerator.ContainerFromItem(fallback) is TreeViewItem tvi2)
-                            { tvi2.IsSelected = true; tvi2.Focus(); }
-                        }, DispatcherPriority.Background);
-                }
-            }, DispatcherPriority.Input);
-        }
-        _landingsPending++;
-        _vm.PropertyChanged += OnPropertyChanged;
-    }
-
-    private void LandOnToMessageAfterRebuild(string senderKey, int msgIdx, int fallbackGroupIdx)
-    {
-        var registeredAt = Environment.TickCount64;
-        void OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName != nameof(_vm.ToGroups)) return;
-            _vm.PropertyChanged -= OnPropertyChanged;
-            _landingsPending--;
-            if (IsStaleLanding(registeredAt)) return;
-            Dispatcher.InvokeAsync(() =>
-            {
-                var group = _vm.ToGroups.FirstOrDefault(g =>
-                    string.Equals(g.SenderKey, senderKey, StringComparison.OrdinalIgnoreCase));
-                if (group != null && group.Messages.Count > 0)
-                {
-                    FocusToGroupMessage(group, Math.Min(msgIdx, group.Messages.Count - 1));
-                }
-                else
-                {
-                    if (_vm.ToGroups.Count == 0) return;
-                    var idx      = Math.Max(0, Math.Min(fallbackGroupIdx, _vm.ToGroups.Count - 1));
-                    var fallback = _vm.ToGroups[idx];
-                    if (ToGroupTree.ItemContainerGenerator.ContainerFromItem(fallback) is TreeViewItem tvi)
-                    { tvi.IsSelected = true; tvi.Focus(); }
-                    else
-                        Dispatcher.InvokeAsync(() =>
-                        {
-                            if (ToGroupTree.ItemContainerGenerator.ContainerFromItem(fallback) is TreeViewItem tvi2)
-                            { tvi2.IsSelected = true; tvi2.Focus(); }
-                        }, DispatcherPriority.Background);
-                }
-            }, DispatcherPriority.Input);
-        }
-        _landingsPending++;
-        _vm.PropertyChanged += OnPropertyChanged;
-    }
-
-    private void LandOnConversationMessageAfterRebuild(string normalizedSubject, int msgIdx, int fallbackGroupIdx)
-    {
-        var registeredAt = Environment.TickCount64;
-        void OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName != nameof(_vm.Conversations)) return;
-            _vm.PropertyChanged -= OnPropertyChanged;
-            _landingsPending--;
-            if (IsStaleLanding(registeredAt)) return;
-            Dispatcher.InvokeAsync(() =>
-            {
-                var group = _vm.Conversations.FirstOrDefault(g =>
-                    string.Equals(g.NormalizedSubject, normalizedSubject, StringComparison.OrdinalIgnoreCase));
-                if (group != null && group.Messages.Count > 0)
-                {
-                    FocusConversationMessage(group, Math.Min(msgIdx, group.Messages.Count - 1));
-                }
-                else
-                {
-                    if (_vm.Conversations.Count == 0) return;
-                    var idx      = Math.Max(0, Math.Min(fallbackGroupIdx, _vm.Conversations.Count - 1));
-                    var fallback = _vm.Conversations[idx];
-                    if (ConversationTree.ItemContainerGenerator.ContainerFromItem(fallback) is TreeViewItem tvi)
-                    { tvi.IsSelected = true; tvi.Focus(); }
-                    else
-                        Dispatcher.InvokeAsync(() =>
-                        {
-                            if (ConversationTree.ItemContainerGenerator.ContainerFromItem(fallback) is TreeViewItem tvi2)
-                            { tvi2.IsSelected = true; tvi2.Focus(); }
-                        }, DispatcherPriority.Background);
-                }
-            }, DispatcherPriority.Input);
-        }
-        _landingsPending++;
-        _vm.PropertyChanged += OnPropertyChanged;
     }
 
     // ── SenderGroup tree event handlers ─────────────────────────────────────
@@ -6854,57 +5903,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         else if (e.Key == Key.Delete)
         {
             e.Handled = true;
-            if (SenderGroupTree.SelectedItem is MailMessageSummary toDelete)
-            {
-                var parentGroup = _vm.SenderGroups.FirstOrDefault(g => g.Messages.Contains(toDelete));
-                var groupIdx    = parentGroup != null ? _vm.SenderGroups.IndexOf(parentGroup) : 0;
-                // Landing registered only once the delete is going ahead (#1282), as in the conversations tree.
-                await _vm.DeleteMessagesAsync([toDelete], beforeRemoval: () =>
-                {
-                    if (parentGroup != null && parentGroup.Messages.Count > 1)
-                    {
-                        int msgIdx = 0;
-                        for (int i = 0; i < parentGroup.Messages.Count; i++)
-                            if (parentGroup.Messages[i] == toDelete) { msgIdx = i; break; }
-                        LandOnSenderMessageAfterRebuild(parentGroup.SenderKey, msgIdx, groupIdx);
-                    }
-                    else
-                        LandOnSenderGroupAfterRebuild(groupIdx);
-                });
-            }
-            else if (SenderGroupTree.SelectedItem is SenderGroup group && group.Messages.Count > 0)
-            {
-                var targetIdx = _vm.SenderGroups.IndexOf(group);
-                // Registered before the rebuild fires, and only once the delete is going ahead (#1282).
-                await _vm.DeleteMessagesAsync(group.Messages, beforeRemoval: () => LandOnSenderGroupAfterRebuild(targetIdx));
-            }
+            await _vm.DeleteMessageCommand.ExecuteAsync(null);
         }
         else if (IsArchiveGesture(e))
         {
-            // Archive (issue #318), mirroring the Delete branch above.
             e.Handled = true;
-            if (SenderGroupTree.SelectedItem is MailMessageSummary toArchive)
-            {
-                var parentGroup = _vm.SenderGroups.FirstOrDefault(g => g.Messages.Contains(toArchive));
-                var groupIdx    = parentGroup != null ? _vm.SenderGroups.IndexOf(parentGroup) : 0;
-                _vm.SelectedMessage = toArchive;
-                if (parentGroup != null && parentGroup.Messages.Count > 1)
-                {
-                    int msgIdx = 0;
-                    for (int i = 0; i < parentGroup.Messages.Count; i++)
-                        if (parentGroup.Messages[i] == toArchive) { msgIdx = i; break; }
-                    LandOnSenderMessageAfterRebuild(parentGroup.SenderKey, msgIdx, groupIdx);
-                }
-                else
-                    LandOnSenderGroupAfterRebuild(groupIdx);
-                await _vm.ArchiveMessageCommand.ExecuteAsync(null);
-            }
-            else if (SenderGroupTree.SelectedItem is SenderGroup group)
-            {
-                var targetIdx = _vm.SenderGroups.IndexOf(group);
-                LandOnSenderGroupAfterRebuild(targetIdx);   // register before the rebuild fires
-                await _vm.ArchiveSenderGroupCommand.ExecuteAsync(group);
-            }
+            await _vm.ArchiveMessageCommand.ExecuteAsync(null);
         }
     }
 
@@ -6934,29 +5938,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 e.Handled = true;
                 break;
         }
-    }
-
-    // ── SenderGroup context menu handlers ────────────────────────────────────
-
-    private async void SenderGroupContextMenu_MoveToFolder_Click(object sender, RoutedEventArgs e)
-        => await MoveSenderGroupAsync(null);
-
-    private async void SenderGroupContextMenu_CopyToFolder_Click(object sender, RoutedEventArgs e)
-        => await CopySenderGroupAsync(null);
-
-    private async Task MoveSenderGroupAsync(MailFolderModel? destination)
-    {
-        if (SenderGroupTree.SelectedItem is not SenderGroup group || group.Messages.Count == 0) return;
-
-        var targetIdx = _vm.SenderGroups.IndexOf(group);
-        if (await FileMessagesAsync(group.Messages, destination, copy: false, "Move to Folder"))
-            LandOnSenderGroupAfterRebuild(targetIdx);
-    }
-
-    private async Task CopySenderGroupAsync(MailFolderModel? destination)
-    {
-        if (SenderGroupTree.SelectedItem is not SenderGroup group || group.Messages.Count == 0) return;
-        await FileMessagesAsync(group.Messages, destination, copy: true, "Copy to Folder");
     }
 
     // ── ToGroup tree event handlers ──────────────────────────────────────────
@@ -7020,57 +6001,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         else if (e.Key == Key.Delete)
         {
             e.Handled = true;
-            if (ToGroupTree.SelectedItem is MailMessageSummary toDelete)
-            {
-                var parentGroup = _vm.ToGroups.FirstOrDefault(g => g.Messages.Contains(toDelete));
-                var groupIdx    = parentGroup != null ? _vm.ToGroups.IndexOf(parentGroup) : 0;
-                // Landing registered only once the delete is going ahead (#1282), as in the conversations tree.
-                await _vm.DeleteMessagesAsync([toDelete], beforeRemoval: () =>
-                {
-                    if (parentGroup != null && parentGroup.Messages.Count > 1)
-                    {
-                        int msgIdx = 0;
-                        for (int i = 0; i < parentGroup.Messages.Count; i++)
-                            if (parentGroup.Messages[i] == toDelete) { msgIdx = i; break; }
-                        LandOnToMessageAfterRebuild(parentGroup.SenderKey, msgIdx, groupIdx);
-                    }
-                    else
-                        LandOnToGroupAfterRebuild(groupIdx);
-                });
-            }
-            else if (ToGroupTree.SelectedItem is SenderGroup group && group.Messages.Count > 0)
-            {
-                var targetIdx = _vm.ToGroups.IndexOf(group);
-                // Registered before the rebuild fires, and only once the delete is going ahead (#1282).
-                await _vm.DeleteMessagesAsync(group.Messages, beforeRemoval: () => LandOnToGroupAfterRebuild(targetIdx));
-            }
+            await _vm.DeleteMessageCommand.ExecuteAsync(null);
         }
         else if (IsArchiveGesture(e))
         {
-            // Archive (issue #318), mirroring the Delete branch above.
             e.Handled = true;
-            if (ToGroupTree.SelectedItem is MailMessageSummary toArchive)
-            {
-                var parentGroup = _vm.ToGroups.FirstOrDefault(g => g.Messages.Contains(toArchive));
-                var groupIdx    = parentGroup != null ? _vm.ToGroups.IndexOf(parentGroup) : 0;
-                _vm.SelectedMessage = toArchive;
-                if (parentGroup != null && parentGroup.Messages.Count > 1)
-                {
-                    int msgIdx = 0;
-                    for (int i = 0; i < parentGroup.Messages.Count; i++)
-                        if (parentGroup.Messages[i] == toArchive) { msgIdx = i; break; }
-                    LandOnToMessageAfterRebuild(parentGroup.SenderKey, msgIdx, groupIdx);
-                }
-                else
-                    LandOnToGroupAfterRebuild(groupIdx);
-                await _vm.ArchiveMessageCommand.ExecuteAsync(null);
-            }
-            else if (ToGroupTree.SelectedItem is SenderGroup group)
-            {
-                var targetIdx = _vm.ToGroups.IndexOf(group);
-                LandOnToGroupAfterRebuild(targetIdx);
-                await _vm.ArchiveToGroupCommand.ExecuteAsync(group);
-            }
+            await _vm.ArchiveMessageCommand.ExecuteAsync(null);
         }
     }
 
@@ -7097,29 +6033,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 e.Handled = true;
                 break;
         }
-    }
-
-    // ── ToGroup context menu handlers ─────────────────────────────────────────
-
-    private async void ToGroupContextMenu_MoveToFolder_Click(object sender, RoutedEventArgs e)
-        => await MoveToGroupAsync(null);
-
-    private async void ToGroupContextMenu_CopyToFolder_Click(object sender, RoutedEventArgs e)
-        => await CopyToGroupAsync(null);
-
-    private async Task MoveToGroupAsync(MailFolderModel? destination)
-    {
-        if (ToGroupTree.SelectedItem is not SenderGroup group || group.Messages.Count == 0) return;
-
-        var targetIdx = _vm.ToGroups.IndexOf(group);
-        if (await FileMessagesAsync(group.Messages, destination, copy: false, "Move to Folder"))
-            LandOnToGroupAfterRebuild(targetIdx);
-    }
-
-    private async Task CopyToGroupAsync(MailFolderModel? destination)
-    {
-        if (ToGroupTree.SelectedItem is not SenderGroup group || group.Messages.Count == 0) return;
-        await FileMessagesAsync(group.Messages, destination, copy: true, "Copy to Folder");
     }
 
     private void OpenComposeWindow(ComposeModel composeModel)
@@ -7218,7 +6131,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         Dispatcher.InvokeAsync(() =>
         {
             if (BodyKeyRelay.CanRun(this))
-                FailureReport.RunCommand(() => _origin.Run(FocusPlace.MessageBody, command), FailureReport.ChooseOwner(this, this));
+                FailureReport.RunCommand(() => _origin.Run(new UsersPlace(Pane.Body), command), FailureReport.ChooseOwner(this, this));
         }, DispatcherPriority.Input);
 
     Action? IParksMessageBodyFocus.MoveFocusOutOfMessageBody() => MoveFocusOutOfMessageBody();
@@ -7301,12 +6214,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // Cancelled before adding anything. With no accounts the main window has nothing to land
             // on, and focus was left on the window itself. Put it on the toolbar's Accounts button —
             // the way back in, so Enter is all it takes — and say so.
-            Dispatcher.BeginInvoke(new Action(() =>
-            {
-                // A narrow window can push the button into the toolbar's overflow, where it cannot
-                // take focus; the Accounts list is the next best place, and Ctrl+1 reaches it too.
-                if (!ManageAccountsToolbarButton.Focus()) AccountList.Focus();
-            }), DispatcherPriority.Input);
+            // A narrow window can push the button into the toolbar's overflow, where it cannot
+            // take focus; the Accounts list is the next best place, and Ctrl+1 reaches it too.
+            if (ManageAccountsToolbarButton.IsVisible)
+                ReturnOnALaterTurn(Pane.Toolbar, "no account was added", at: ManageAccountsToolbarButton.Focus);
+            else ReturnOnALaterTurn(Pane.Accounts, "no account was added");
             Dispatcher.BeginInvoke(new Action(() => AccessibilityHelper.Announce(this,
                     "No account added. Press Enter here to add one, or choose Manage Accounts on the File menu.",
                     category: AnnouncementCategory.Hint)),
@@ -7380,7 +6292,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (account == null) return;
 
         _vm.SelectedAccount = account;   // AccountList.SelectedItem is bound two-way to this
-        Dispatcher.InvokeAsync(() => ListRowFocus.FocusRow(AccountList, account), DispatcherPriority.Input);
+        ReturnOnALaterTurn(Pane.Accounts, "an account was added", at: static () => false);   // its row, from another too
     }
 
     // ── Tab & Window Management handlers ────────────────────────────────────────
@@ -7410,9 +6322,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 break;
 
             default: // ReadingPane
-                await _vm.SelectMessageCommand.ExecuteAsync(summary);
-                if (_vm.IsMessageOpen && _vm.MessageDetail != null)
-                    await ShowMessageBodyAsync(_vm.MessageDetail);
+                await OpenInReadingPaneAsync(summary);
                 break;
         }
     }
@@ -7420,105 +6330,61 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private void TabCloseButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not System.Windows.Controls.Button { Tag: TabSessionViewModel tab }) return;
-        _tabStripCloseInProgress = true;
-        _vm.CloseTab(tab);
+        CloseTabAndKeepFocus(tab);
     }
 
+    /// <summary>
+    /// Shows the tab chosen in the strip with the mouse or by a screen reader. Enter chooses one too.
+    /// The strip's selection is not bound to the active tab, because the arrow keys select a tab without showing it.
+    /// While they made it the active one, commands acted on a tab that wasn't on show (#1523).
+    /// </summary>
     private void TabStrip_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
-        // Selection changes from two sources:
-        // 1. User clicks a tab → ListBox updates SelectedItem → binding updates _vm.ActiveTab
-        // 2. VM updates _vm.ActiveTab (Ctrl+Tab etc) → binding updates ListBox.SelectedItem
-        // In both cases the binding fires OnActiveTabChangedAsync via PropertyChanged.
-        // Nothing extra needed here; the handler is wired for drag/drop future use.
+        if (!_settingStripSelection && TabStrip.SelectedItem is TabSessionViewModel tab) _vm.ActiveTab = tab;
     }
 
-    private async Task OnActiveTabChangedAsync()
+    // A tab the arrow keys went to is selected already, so clicking it changes no selection.
+    private void TabStrip_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
-        var version = Interlocked.Increment(ref _tabChangedVersion);
-
-        // Capture and clear before any await so concurrent calls see a clean state.
-        var closeInProgress = _tabStripCloseInProgress;
-        _tabStripCloseInProgress = false;
-        var leaveFocus = _vm.IsLeavingTabWithoutFocus;
-
-        // The tab just left may be one kept only while it was being read. Queued: the strip is still changing.
-        _ = Dispatcher.InvokeAsync(_vm.CloseTabsNoLongerRead, DispatcherPriority.Input);
-
-        var tab = _vm.ActiveTab;
-        if (tab == null)
-        {
-            _vm.IsMessageOpen = false;
-            return;
-        }
-
-        // Message-list tab: show the list, hide reading pane, done.
-        if (tab is MessageListTabViewModel)
-        {
-            _vm.IsMessageOpen = false;
-            _vm.MessageDetail = null;
-            // Back to a list that is showing the calendar: the message tab's email is not in it (#1014).
-            if (_vm.IsCalendarView) _vm.SelectedMessage = null;
-            if (leaveFocus) return;
-            if (closeInProgress)
-                await Dispatcher.InvokeAsync(FocusActiveTabStripItem, DispatcherPriority.Input);
-            else
-                FocusActiveMessagePanel();
-            return;
-        }
-
-        if (tab is not MessageTabViewModel msgTab) return;
-
-        // Scroll active tab into view in the strip (fire-and-forget).
-        _ = Dispatcher.InvokeAsync(() =>
-        {
-            if (TabStrip.SelectedItem != null)
-                TabStrip.ScrollIntoView(TabStrip.SelectedItem);
-        }, System.Windows.Threading.DispatcherPriority.Loaded);
-
-        // Handles SelectedMessage and the cache, and marks the message read if this is opening it.
-        await _vm.ShowTabMessageAsync(msgTab);
-        if (version != _tabChangedVersion) return;
-
-        // Use MessageDetail directly rather than IsMessageOpen: IsMessageOpen is set by
-        // SelectMessageAsync and reflects MessageOpenMode, but tabs always need the reading
-        // pane visible regardless of the mode (e.g. a tab opened via Move to Main Window
-        // while in Window mode). Force it true whenever we have a loaded detail.
-        if (_vm.MessageDetail != null)
-        {
-            _vm.IsMessageOpen = true;
-            // Another message may have been opened while this one loaded.
-            if (MainViewModel.IsDetailOf(_vm.MessageDetail, msgTab.Summary))
-            {
-                msgTab.Detail   = _vm.MessageDetail;
-                msgTab.IsLoaded = true;
-            }
-            await ShowMessageBodyAsync(_vm.MessageDetail);
-        }
-        if (version != _tabChangedVersion) return;
-
-        // When triggered by the close button, return focus to the tab strip rather than
-        // leaving it in the reading pane. This await runs after ShowMessageBodyAsync has
-        // already dispatched its own Input-priority focus calls, so it wins.
-        if (closeInProgress)
-            await Dispatcher.InvokeAsync(FocusActiveTabStripItem, DispatcherPriority.Input);
+        if (e.OriginalSource is not DependencyObject source || IsOnAButton(source)) return;
+        if (ItemsControl.ContainerFromElement(TabStrip, source) is ListBoxItem { DataContext: TabSessionViewModel tab }) _vm.ActiveTab = tab;
     }
 
-    private void OpenTabList()
+    private static bool IsOnAButton(DependencyObject source)
     {
-        var tabListWindow = new TabListWindow(_vm);
-        tabListWindow.Owner = this;
-
-        // Position the overlay near the centre/top of the main window.
-        tabListWindow.Left = Left + (ActualWidth  - tabListWindow.Width)  / 2;
-        tabListWindow.Top  = Top  + (ActualHeight - 400) / 3;
-
-        SafeModal.ShowDialog(tabListWindow);
-
-        // If the user activated a tab, load its message.
-        if (tabListWindow.DialogResult == true)
-            _ = OnActiveTabChangedAsync();
+        for (var at = source; at is System.Windows.Media.Visual and not ListBoxItem; at = System.Windows.Media.VisualTreeHelper.GetParent(at))
+            if (at is Button) return true;
+        return false;
     }
+
+    private void SelectInStrip(Action select)
+    {
+        _settingStripSelection = true;
+        try { select(); }
+        finally { _settingStripSelection = false; }
+    }
+
+    private void SelectActiveTabInStrip() => SelectInStrip(() => TabStrip.SelectedItem = _vm.ActiveTab);
+
+    private bool FocusGroupedRow(MailMessageSummary row)
+    {
+        if (ActiveGroupedTree is not { } tree) return false;
+        var groups = tree.Items.Cast<object>().ToList();
+        var index = GroupedPlace.IndexOf(groups, row);
+        if (index < 0) return false;
+        var group = groups[index];
+        var messages = GroupedPlace.MessagesOf(group)!;
+        tree.UpdateLayout();
+        // One move of focus, not one to the group and another to the message in it.
+        if (!TreeViewItemRealizer.SelectGroup(tree, index, group, takeFocus: false)) return false;
+        if (tree.ItemContainerGenerator.ContainerFromItem(group) is not TreeViewItem groupRow) return false;
+        if (groupRow.IsExpanded && groupRow.HasItems)
+            return TreeViewItemRealizer.FocusMessage(tree, index, group, row, messages.ToList().IndexOf(row)) != GroupedMessageFocus.None;
+        return groupRow.Focus();
+    }
+
+    /// <summary>Settable for tests, whose windows are not on the application's thread.</summary>
+    internal Func<Window?> WindowTheUserIsIn { get; set; } = SafeModal.ActiveWindow;
 
     /// <param name="opened">
     /// A message in no mailbox (an opened .eml file or attached email, #939), shown as it is: it is not in
@@ -7538,10 +6404,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         // Where an opened message came from (often another message window, for an attached email),
         // so closing it goes back there rather than to the message list.
-        var cameFrom = opened == null ? null : Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive);
-        // Within this window, the element itself (the reading pane's attachment list), so closing an
+        var cameFrom = opened == null ? null : WindowTheUserIsIn();
+        // Within this window, the place itself (the reading pane's attachment list), so closing an
         // attached email opened from the reading pane returns to that attachment, not the message list.
-        var cameFromElement = opened != null && ReferenceEquals(cameFrom, this) ? Keyboard.FocusedElement as UIElement : null;
+        var wayBack = opened != null && ReferenceEquals(cameFrom, this) ? WayBack() : null;
 
         if (opened != null)
         {
@@ -7569,13 +6435,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
             // The reading pane must not show while the message is in a separate window.
             _vm.IsMessageOpen = false;
+            _vm.LeaveTabOpen();
         }
 
         // Track that a message window is open so sync guards and commands work (issue 43).
         _vm.IsMessageOpenInWindow = true;
-
-        // Capture the originating message list item for focus restoration on close (issue 46).
-        var originatingIndex = opened == null ? _vm.Messages.IndexOf(summary) : -1;
 
         // Do NOT set Owner = this. Owned windows share the main window's HWND context,
         // which causes screen readers to keep browse mode active for the message window's
@@ -7631,13 +6495,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }
         else
         {
-            winVm.ReplyAction    = () => _vm.ReplyFromWindowAsync(winVm.SelectedMessage, winVm.MessageDetail, all: false)
+            winVm.ReplyAction    = () => _vm.ReplyFromWindowAsync(winVm.ShownMessage, winVm.MessageDetail, all: false)
                                         .LogFaults("MessageWindow reply");
-            winVm.ReplyAllAction = () => _vm.ReplyFromWindowAsync(winVm.SelectedMessage, winVm.MessageDetail, all: true)
+            winVm.ReplyAllAction = () => _vm.ReplyFromWindowAsync(winVm.ShownMessage, winVm.MessageDetail, all: true)
                                         .LogFaults("MessageWindow reply all");
-            winVm.ForwardAction  = () => _vm.ForwardFromWindowAsync(winVm.SelectedMessage, winVm.MessageDetail,
+            winVm.ForwardAction  = () => _vm.ForwardFromWindowAsync(winVm.ShownMessage, winVm.MessageDetail,
                 attachments => ShowForwardAttachmentDialogAsync(attachments, win));
-            winVm.EditAsNewAction = () => _vm.EditAsNewFromWindowAsync(winVm.SelectedMessage, winVm.MessageDetail);
+            winVm.EditAsNewAction = () => _vm.EditAsNewFromWindowAsync(winVm.ShownMessage, winVm.MessageDetail);
         }
         winVm.DeleteAction = () =>
         {
@@ -7646,7 +6510,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // A message in Trash is asked about first (#1282), in a box owned by this window. The
             // question comes before the delete's first await, so a No is known here at once: the
             // window then stays open on the message, which is where the user was.
-            if (winVm.SelectedMessage is { } toDelete)
+            if (winVm.ShownMessage is { } toDelete)
             {
                 var going = false;
                 _vm.DeleteMessagesAsync([toDelete], beforeRemoval: () => going = true)
@@ -7666,18 +6530,18 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Opening a message is not a command to report on.
         winVm.MarkReadOnOpenAction = _vm.MarkOpened;
         // Mark as Read and Mark as Unread (#1416) act on this window's message and say so here, where the user is.
-        IReadOnlyList<MailMessageSummary> WindowMessage() => winVm.SelectedMessage is { } shown ? [shown] : [];
+        IReadOnlyList<MailMessageSummary> WindowMessage() => winVm.ShownMessage is { } shown ? [shown] : [];
         // Move to Archive (#1010): the window's own message, and the window closes as after Delete. When
         // there is nothing to do (no Archive folder, or already in it) it says why, here, and stays open.
         winVm.ArchiveAction = () =>
         {
             // The palette offers it even for an opened .eml or attached email, which is in no account.
-            var toArchive = winVm.IsInMailbox ? winVm.SelectedMessage : null;
+            var toArchive = winVm.IsInMailbox ? winVm.ShownMessage : null;
             var why = toArchive is null ? "This message is not in any of your accounts."
                 : _vm.ArchiveRefusalFor(toArchive);
             if (why is not null)
             {
-                AccessibilityHelper.Announce(win, why, interrupt: true, category: AnnouncementCategory.Result);
+                win.SayWhereFocusIs(why);
                 return;
             }
             _ = _vm.ArchiveMessagesAsync([toArchive!]);   // why is set whenever toArchive is null
@@ -7693,20 +6557,24 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // the same reason OpenComposeWindow defers.
         // Guarded, so a failure is reported in this window rather than kept unseen in the deferred
         // operation (#1123).
-        winVm.CreateRuleAction = () => DeferWindowOpen("Rules Manager", () =>
+        winVm.CreateRuleAction = () =>
         {
-            if (!win.IsLoaded) return;
-            _announceTarget = win;
-            MailRule? template;
-            try { template = _vm.RuleTemplateForOpenMessage(winVm.SelectedMessage); }
-            finally { _announceTarget = null; }
-            if (template != null)
-                OpenRulesManager(template, returnTo: win, accountContext: template.AccountId);
-        }, DispatcherPriority.Input, over: win);
+            var message = winVm.ShownMessage;
+            DeferWindowOpen("Rules Manager", () =>
+            {
+                if (!win.IsLoaded) return;
+                _announceTarget = win;
+                MailRule? template;
+                try { template = _vm.RuleTemplateForOpenMessage(message); }
+                finally { _announceTarget = null; }
+                if (template != null)
+                    OpenRulesManager(template, returnTo: win, accountContext: template.AccountId);
+            }, DispatcherPriority.Input, over: win);
+        };
         winVm.ManageRulesAction = () => DeferWindowOpen("Rules Manager", () =>
         {
             if (!win.IsLoaded) return;
-            OpenRulesManager(returnTo: win, accountContext: _vm.RulesAccountContextFor(winVm.SelectedMessage));
+            OpenRulesManager(returnTo: win, accountContext: _vm.RulesAccountContextFor(winVm.ShownMessage ?? winVm.SelectedMessage));
         }, DispatcherPriority.Input, over: win);
 
         winVm.GrabAddressesAction = () =>
@@ -7739,8 +6607,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             : Task.CompletedTask;
         // Copy attachments (#929): this window's message, passed rather than written into the main
         // VM's MessageDetail, and the outcome spoken in this window.
-        void CopyReport(string text) =>
-            AccessibilityHelper.Announce(win, text, interrupt: true, category: AnnouncementCategory.Result);
+        void CopyReport(string text) => win.SayWhereFocusIs(text);
         winVm.CopyAttachmentAction = attachment => attachment == null
             ? Task.CompletedTask
             : _vm.CopyAttachmentsToClipboardAsync(winVm.MessageDetail, [attachment], CopyReport);
@@ -7750,35 +6617,49 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Save / Save As / Print (#728): this window's message, this window's dialogs, and the outcome
         // spoken in this window - a notification raised on the main window is not heard while the
         // user is in this one. Deferred a dispatcher turn for the reason SaveSelectedMessagesAsync is.
-        void SaveReport(string text) =>
-            AccessibilityHelper.Announce(win, text, interrupt: true, category: AnnouncementCategory.Result);
-        Task SaveFromWindow(bool chooseLocation) =>
-            Dispatcher.InvokeAsync(async () =>
-            {
-                if ((winVm.SelectedMessage ?? winVm.MessageDetail) is not { } message) return;
-                await _vm.SaveMessagesAsync([message], chooseLocation, win.SaveUi, SaveReport);
-            }, DispatcherPriority.Input).Task.Unwrap();
+        void SaveReport(string text) => win.SayWhereFocusIs(text);
+        // Which message is settled now: another can have come by that turn.
+        Task SaveFromWindow(bool chooseLocation)
+        {
+            if (winVm.ShownMessage is not { } message) return Task.CompletedTask;
+            return Dispatcher.InvokeAsync(
+                () => _vm.SaveMessagesAsync([message], chooseLocation, win.SaveUi, SaveReport),
+                DispatcherPriority.Input).Task.Unwrap();
+        }
         winVm.SaveAction   = () => SaveFromWindow(chooseLocation: false);
         winVm.SaveAsAction = () => SaveFromWindow(chooseLocation: true);
         winVm.PrintAction  = () =>
-            Dispatcher.InvokeAsync(
-                () => _vm.PrintMessageAsync(winVm.SelectedMessage ?? winVm.MessageDetail, win.SaveUi, SaveReport),
-                DispatcherPriority.Input).Task.Unwrap();
+        {
+            var message = winVm.ShownMessage;
+            return Dispatcher.InvokeAsync(
+                () => _vm.PrintMessageAsync(message, win.SaveUi, SaveReport), DispatcherPriority.Input).Task.Unwrap();
+        };
 
+        var movedHere = false;
+        var movedMessageIsOnShow = false;
+        var wasActive = false;
         win.MoveToMainWindowRequested += (_, vm) =>
         {
             // The message on show, which Previous and Next may have changed since the window opened.
-            if (vm.IsInMailbox && vm.SelectedMessage is { } showing)
-                _focusGoesToMovedMessage = _vm.OpenMessageTab(showing, vm.MessageDetail);
+            if (!vm.IsInMailbox || vm.ShownMessage is not { } showing) return;
+            movedHere = true;
+            movedMessageIsOnShow = _vm.OpenMessageTab(showing, vm.MessageDetail);
+        };
+        win.Closing += (_, _) =>
+        {
+            wasActive = win.IsActive;
+            if (win.BrowserHasHadFocus) KeepBrowserForMessageWindows();
         };
         win.Closed += (_, _) =>
         {
             _openMessageWindows.Remove(win);
             _vm.IsMessageOpenInWindow = _openMessageWindows.Count > 0;
 
+            if (opened != null) _vm.OpenedMessages?.Close(opened.MessageId);
+            // One that closed behind another window, or from the taskbar in another program, leaves the user where they are.
+            if (!wasActive || _closedForGood) return;
             if (opened != null)
             {
-                _vm.OpenedMessages?.Close(opened.MessageId);
                 // Back to the window it was opened from, if that is still open; an opened file from
                 // Explorer came from nowhere in QuickMail and lands on the message list as usual.
                 if (cameFrom is { IsLoaded: true } && !ReferenceEquals(cameFrom, this))
@@ -7786,33 +6667,24 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     Dispatcher.InvokeAsync(() => cameFrom.Activate(), System.Windows.Threading.DispatcherPriority.Input);
                     return;
                 }
-                if (cameFromElement is { IsVisible: true, Focusable: true })
-                {
-                    Dispatcher.InvokeAsync(() => { Activate(); cameFromElement.Focus(); }, System.Windows.Threading.DispatcherPriority.Input);
-                    return;
-                }
                 // A file opened from Explorer while this window was minimized or in the notification area
                 // leaves it there (StartupFocusPolicy.RestoresMainWindow): focus into a window the user
                 // cannot see would be focus nowhere. Windows gives it to the window underneath instead.
                 if (!IsVisible || WindowState == WindowState.Minimized) return;
             }
-            // Restore focus to the originating message list item (issue 46).
-            Dispatcher.InvokeAsync(() =>
+            if (wayBack is not null)
             {
-                if (_focusGoesToMovedMessage)
-                {
-                    _focusGoesToMovedMessage = false;
-                    if (_vm.IsMessageOpen)
-                    {
-                        ReturnFocusToMessageBody();
-                        return;
-                    }
-                }
-                FocusActiveMessagePanel();
-                if (originatingIndex >= 0 && originatingIndex < MessageList.Items.Count)
-                    MessageList.ScrollIntoView(MessageList.Items[originatingIndex]);
-            }, System.Windows.Threading.DispatcherPriority.Input);
+                wayBack();
+                return;
+            }
+            if (movedHere) Activate();
+            // To the row it was opened from, which is still selected (issue 46). A message moved here that has to load
+            // has asked for focus already, and that goes first.
+            ReturnOnALaterTurn(movedMessageIsOnShow && _vm.IsMessageOpen ? Pane.Body : Pane.List, "a message window has closed");
         };
+        // Last, so it sees whether the close was cancelled. After a visit to another program, Windows would bring that
+        // one forward.
+        ReturnToOpener.Attach(win, SafeModal.ActiveWindow(), this, () => _closedForGood || _exitInProgress);
 
         // Offset from previous windows so they don't stack exactly. From where this window sits when it
         // is restored: an email file can open while it is minimized, and Left and Top then say nothing
@@ -7829,33 +6701,56 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     private void PromoteTabToWindow(MessageTabViewModel tab)
     {
-        _vm.CloseTab(tab);
+        _vm.CloseTabMovingToWindow(tab);
         OpenMessageInNewWindow(tab.Summary, onShow: tab.IsOpening ? null : tab.Detail);
     }
 
     // ── Tab strip keyboard navigation (issue 52 Bug 1) ─────────────────────────
 
-    // True while the user is arrowing through the tab strip without activating a tab.
-    // Prevents PropertyChanged on ActiveTab from loading the message body during navigation.
-    private bool _tabStripArrowNavInProgress;
+    // True while code, not the user, changes which tab the strip has selected.
+    private bool _settingStripSelection;
 
-    // True when a tab was closed via its ✕ button. Causes OnActiveTabChangedAsync to
-    // return focus to the tab strip instead of moving it into the reading pane or message list.
-    private bool _tabStripCloseInProgress;
+    /// <summary>The tab the user is on in the strip, which need not be the active one.</summary>
+    private TabSessionViewModel? FocusedStripTab() =>
+        TabStrip.IsKeyboardFocusWithin ? (Keyboard.FocusedElement as FrameworkElement)?.DataContext as TabSessionViewModel : null;
 
-    // Incremented at the start of every OnActiveTabChangedAsync invocation so that
-    // concurrent calls can detect they've been superseded and bail out after each await.
-    private int _tabChangedVersion;
-
-    private void FocusActiveTabStripItem()
+    /// <summary>Shows the tab the arrow keys went to. False when the user isn't on one, or it is the active tab.</summary>
+    private bool ChooseFocusedStripTab()
     {
-        var idx = TabStrip.SelectedIndex;
-        if (idx < 0 || idx >= TabStrip.Items.Count) return;
-        if (TabStrip.ItemContainerGenerator.ContainerFromIndex(idx) is ListBoxItem item)
-        {
-            TabStrip.ScrollIntoView(TabStrip.Items[idx]);
-            item.Focus();
-        }
+        if (FocusedStripTab() is not { } tab || ReferenceEquals(tab, _vm.ActiveTab)) return false;
+        _vm.ActiveTab = tab;
+        return true;
+    }
+
+    // A move can make a new item for the tab, which leaves focus behind.
+    private void MoveTab(Action<TabSessionViewModel?> move)
+    {
+        var tab = FocusedStripTab();
+        move(tab);
+        if (tab == null) return;
+        TabStrip.UpdateLayout();
+        if (ReferenceEquals(FocusedStripTab(), tab)) return;
+        (TabStrip.ItemContainerGenerator.ContainerFromItem(tab) as ListBoxItem)?.Focus();
+    }
+
+    /// <summary>The tab a command acts on: the one the user is on in the strip, or else the active one.</summary>
+    private TabSessionViewModel? TabForCommands() => FocusedStripTab() ?? _vm.ActiveTab;
+
+    /// <summary>With no tab active, focus goes to the first: on the strip itself the keys would have no tab to act on.</summary>
+    private void FocusTabStrip()
+    {
+        SelectActiveTabInStrip();
+        if (_vm.ActiveTab != null) TabStrip.Focus();
+        else FocusActiveTabStripItem();
+    }
+
+    private bool FocusActiveTabStripItem()
+    {
+        // No tab is active while a message opened from the list is on show. Going to the strip doesn't choose one.
+        var idx = _vm.ActiveTab is { } active ? Math.Max(TabStrip.Items.IndexOf(active), 0) : 0;
+        if (idx >= TabStrip.Items.Count || TabStrip.ItemContainerGenerator.ContainerFromIndex(idx) is not ListBoxItem item) return false;
+        TabStrip.ScrollIntoView(TabStrip.Items[idx]);
+        return item.Focus();
     }
 
     private void TabStrip_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -7864,28 +6759,21 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         switch (key)
         {
             case Key.Left:
-                _tabStripArrowNavInProgress = true;
                 SelectAdjacentTab(-1);
                 e.Handled = true;
                 break;
             case Key.Right:
-                _tabStripArrowNavInProgress = true;
                 SelectAdjacentTab(+1);
                 e.Handled = true;
                 break;
             case Key.Up:
             case Key.Down:
-                _tabStripArrowNavInProgress = true;
                 e.Handled = true;
                 break;
-            case Key.Return:
-            case Key.Space:
-                _tabStripArrowNavInProgress = false;
-                _ = OnActiveTabChangedAsync();
+            // On a tab itself. On its close button they are the button's, and close the tab.
+            case Key.Return or Key.Space when e.OriginalSource is not Button:
+                if (!ChooseFocusedStripTab() && _vm.ActiveTab != null) _ = OnActiveTabChangedAsync();
                 e.Handled = true;
-                break;
-            default:
-                _tabStripArrowNavInProgress = false;
                 break;
         }
     }
@@ -7909,7 +6797,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var currentIdx = currentItem != null
             ? TabStrip.ItemContainerGenerator.IndexFromContainer(currentItem)
             : TabStrip.SelectedIndex;
-        if (currentIdx < 0) return;
+        if (currentIdx < 0) { FocusActiveTabStripItem(); return; }   // on the bare strip, with no tab active
 
         if (delta > 0) // Right
         {
@@ -7922,7 +6810,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // Move to the next tab item.
             var nextIdx = currentIdx + 1;
             if (nextIdx >= TabStrip.Items.Count) return;
-            TabStrip.SelectedIndex = nextIdx;
+            SelectInStrip(() => TabStrip.SelectedIndex = nextIdx);
             (TabStrip.ItemContainerGenerator.ContainerFromIndex(nextIdx) as ListBoxItem)?.Focus();
         }
         else // Left
@@ -7936,7 +6824,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // Move to the previous tab. Land on its close button if it has one.
             var prevIdx = currentIdx - 1;
             if (prevIdx < 0) return;
-            TabStrip.SelectedIndex = prevIdx;
+            SelectInStrip(() => TabStrip.SelectedIndex = prevIdx);
             var prevItem = TabStrip.ItemContainerGenerator.ContainerFromIndex(prevIdx) as ListBoxItem;
             var prevClose = prevItem != null ? FindTabCloseButton(prevIdx) : null;
             if (prevClose != null) prevClose.Focus();
@@ -7965,14 +6853,22 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         return null;
     }
 
+    // Left without choosing, the strip shows which tab is active again.
     private void TabStrip_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
-        => _tabStripArrowNavInProgress = false;
+    {
+        if (!IsInTabStrip(e.NewFocus)) SelectActiveTabInStrip();
+    }
 
-    private void TabStrip_PreviewMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
-        => _tabStripArrowNavInProgress = false;
+    private bool IsInTabStrip(object? focused) =>
+        focused is System.Windows.Media.Visual at && (ReferenceEquals(at, TabStrip) || TabStrip.IsAncestorOf(at));
 
     private void TabStrip_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
+        // Back from a menu or another window, the tab the user is on is the selected one again.
+        if (FocusedStripTab() is { } tab) SelectInStrip(() => TabStrip.SelectedItem = tab);
+        // The keys are said on arrival, not at every arrow key. Focus from something no longer in the window comes
+        // from a tab that was closed here.
+        if (IsInTabStrip(e.OldFocus) || e.OldFocus is System.Windows.Media.Visual old && PresentationSource.FromVisual(old) is null) return;
         AccessibilityHelper.Announce(
             this,
             "Ctrl+Tab for next tab, Ctrl+Shift+Tab for previous, Ctrl+W to close.",
@@ -8141,7 +7037,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (_vm.SavedViewForNode(node) is { } view)
         {
-            await DeleteTreeNodeWithFocusAsync(node!, () => _vm.DeleteSavedViewAsync(view), landLast: true);
+            await DeleteTreeNodeWithFocusAsync(node!, () => _vm.DeleteSavedViewAsync(view));
             return;
         }
         if (_vm.DeleteFolderRefusal(node) is { } refusal)
@@ -8254,9 +7150,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             landing = visibleBefore.Take(Math.Max(0, visibleBefore.FindIndex(n => ReferenceEquals(n, node))))
                                    .LastOrDefault(IsInFolderTree);
         if (landing == null) return;
-        // Queued behind the menu or palette closing, which restores focus to where it was taken
-        // from: the item that no longer exists.
-        Dispatcher.InvokeAsync(() => FocusTreeItem(FolderList, landing), DispatcherPriority.Input);
+        ReturnToTheFolder(landing, "a folder was hidden");
     }
 
     // The node above `node` that will still be in the tree once it is hidden. Path segments that hold
@@ -8316,40 +7210,27 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         var folder = node!.Folder!;
         var rootKey = FolderTreeRootKeyOf(node);
-        // Logical focus, which survives the menu bar and the palette taking keyboard focus.
-        var previousFocus = FocusManager.GetFocusedElement(this);
 
         var vm = new RenameFolderViewModel(folder.DisplayName, name => _vm.RenameFolderAsync(folder, name));
         var window = new RenameFolderWindow(vm);
         _renameFolderWindow = window;
+        ReturnWhenClosed(window, fromFolderTree ? () => GoBackTo(Pane.Folders, FocusTheFolder) : null);
         window.Closed += (_, _) =>
         {
             _renameFolderWindow = null;
-            var result = window.Result;
-            // Queued behind the folder tree's own catching up after the rebuild (the FolderTree
-            // handler's selection sync), so this has the last word on where focus is.
-            Dispatcher.InvokeAsync(() =>
-            {
-                Activate();
-                if (fromFolderTree)
-                {
-                    var landOn = result?.Rename is { } rename
-                        ? new MailFolderModel { AccountId = rename.AccountId, FullName = rename.NewFullName }
-                        : folder;
-                    if (!FocusFolderInTree(landOn, rootKey)) FolderList.Focus();
-                }
-                else
-                {
-                    (previousFocus is DependencyObject d && GetWindow(d) == this ? previousFocus : MessageList).Focus();
-                }
-
-                // What else changed, after focus, so it is not cut off by the folder's name being read.
-                if (result is { Succeeded: true, Announcement.Length: > 0 } done)
-                    Dispatcher.InvokeAsync(
-                        () => AccessibilityHelper.Announce(this, done.Announcement, category: AnnouncementCategory.Result),
-                        DispatcherPriority.ContextIdle);
-            }, DispatcherPriority.Input);
+            // What else changed, after focus, so it is not cut off by the folder's name being read.
+            if (window.Result is { Succeeded: true, Announcement.Length: > 0 } done)
+                Dispatcher.InvokeAsync(
+                    () => AccessibilityHelper.Announce(this, done.Announcement, category: AnnouncementCategory.Result),
+                    DispatcherPriority.ContextIdle);
         };
+
+        // Under its new name. The tree has been made again by then.
+        bool FocusTheFolder() => FocusFolderInTree(
+            window.Result?.Rename is { } rename
+                ? new MailFolderModel { AccountId = rename.AccountId, FullName = rename.NewFullName }
+                : folder,
+            rootKey);
         window.Show();
         window.Activate();
     }
@@ -8357,7 +7238,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <summary>
     /// Selects and focuses <paramref name="folder"/> in the folder tree, expanding the branch it is in,
     /// in the same top-level part of the tree the user was in — a favorite's copy in Favorites, say,
-    /// rather than the folder under its account. Returns false when it is not in the tree.
+    /// rather than the folder under its account. Returns whether it has focus.
     /// </summary>
     private bool FocusFolderInTree(MailFolderModel folder, string? rootKey)
     {
@@ -8368,11 +7249,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         IEnumerable<FolderTreeNode> search = scope != null ? new[] { scope } : roots;
         if (TreeViewFocusHelper.FindFolderTreeNode(search, folder) == null) search = roots;
 
-        if (!TreeViewFocusHelper.FindAndExpandFolderPath(search, folder)) return false;
-        FolderList.UpdateLayout();
-        if (TreeViewFocusHelper.FindFolderTreeNode(search, folder) is not { } node) return false;
-        FocusTreeItem(FolderList, node);
-        return true;
+        return TreeViewFocusHelper.FindAndExpandFolderPath(search, folder)
+               && TreeViewFocusHelper.FindFolderTreeNode(search, folder) is { } node
+               && FocusTreeItem(FolderList, node);
     }
 
     // Which top-level item of the folder tree holds the node: an account, or a section.
@@ -8471,7 +7350,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // still name the tree item the user left (#672). While a command is being asked for, where it was
     // asked from is recorded, and that settles it (#1278).
     private bool IsFolderTreeLogicallyFocused() =>
-        _origin.Current is { } place ? place == FocusPlace.FolderTree :
+        _origin.Current is { } place ? place.Pane == Pane.Folders :
         !IsMessageBodyFocused &&
         (FolderList.IsKeyboardFocusWithin ||
          (FocusManager.GetFocusedElement(this) is DependencyObject logical && IsDescendantOf(FolderList, logical)));
@@ -8500,13 +7379,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     // Runs the move, reports where the item landed, and puts keyboard focus back on it. The move is a
     // Move inside the live collection, which regenerates the item's TreeViewItem, so without the
-    // re-focus the user is left on a container that no longer exists. Queued behind a menu or the
-    // palette closing, which restore focus to where it was taken from.
+    // re-focus the user is left on a container that no longer exists.
     private void MoveTreeNode(FolderTreeNode? node, TreeMove move)
     {
         Report(_vm.MoveFolderTreeNode(node, move));
-        if (node == null || !IsInFolderTree(node)) return;
-        Dispatcher.InvokeAsync(() => FocusTreeItem(FolderList, node), DispatcherPriority.Input);
+        if (node != null && IsInFolderTree(node)) ReturnToTheFolder(node, "an item in the folder tree was moved");
     }
 
     // ── Favorite folders (#1056) ─────────────────────────────────────────────────
@@ -8582,8 +7459,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (landing != null && !IsInFolderTree(landing))
             landing = visibleBefore.Take(Math.Max(0, index)).LastOrDefault(IsInFolderTree);
         landing ??= _vm.FolderTree?.FirstOrDefault();
-        if (landing == null) return;
-        Dispatcher.InvokeAsync(() => FocusTreeItem(FolderList, landing), DispatcherPriority.Input);
+        if (landing != null) ReturnToTheFolder(landing, "a favorite was removed");
     }
 
     // ── Account order ────────────────────────────────────────────────────────────
@@ -8608,10 +7484,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         var account = AccountList.SelectedItem as AccountModel;
         Report(move(account));
-        if (account == null) return;
-
-        // Queued so the moved row has its new container; ListRowFocus scrolls it into view.
-        Dispatcher.InvokeAsync(() => ListRowFocus.FocusRow(AccountList, account), DispatcherPriority.Input);
+        // Entering the list goes to its selected row, which is the one that moved, and scrolls it into view.
+        if (account != null)
+            AskOnceLaidOut(Pane.Accounts, FocusRequestKind.Return, "an account was moved", at: static () => false);
     }
 
     // Deletes the folder and lands focus on the folder above. The VM usually splices the node out of
@@ -8625,12 +7500,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // The focus half of the above, shared with deleting a saved view (#1102), whose rebuild of the
     // tree can take the neighbour with it the same way: the view's "— All" entry goes with the view.
     //
-    // <paramref name="landLast"/>: deleting a view rebuilds the tree and, when the view was showing,
-    // changes the open folder; each of those queues a tree-selection sync at Input priority, and a
-    // selection in a focused tree takes focus. Landing is then queued behind them, so it is the last
-    // word rather than racing them. (Who owns focus after a node leaves the tree is spread over
-    // several handlers; this keeps the view delete from adding a race, it does not unify them.)
-    private async Task DeleteTreeNodeWithFocusAsync(FolderTreeNode node, Func<Task<bool>> delete, bool landLast = false)
+    // Queued: deleting a view rebuilds the tree and, when the view was showing, changes the open
+    // folder; each of those queues a tree-selection sync at Input priority, and a selection in a
+    // focused tree takes focus. This comes behind them.
+    private async Task DeleteTreeNodeWithFocusAsync(FolderTreeNode node, Func<Task<bool>> delete)
     {
         var visibleBefore = FlattenVisibleFolderNodes(_vm.FolderTree).ToList();
         var index = visibleBefore.FindIndex(n => ReferenceEquals(n, node));
@@ -8643,24 +7516,18 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // user where they were.
         if (!await delete()) return;
 
-        void Land()
+        // The delete waits for the server. If the user has gone on meanwhile (F6 to the message list, say), focus stays
+        // where they put it (#1102).
+        _ = Dispatcher.InvokeAsync(() =>
         {
-            // Deleting the view on screen leaves it, which can mean a fetch from the server before
-            // the delete returns. If the user has gone on meanwhile (F6 to the message list, say),
-            // focus stays where they put it (#1102; #1219 is about one owner for tree focus).
-            if (landLast && !FolderList.IsKeyboardFocusWithin &&
-                Keyboard.FocusedElement is not null && !ReferenceEquals(Keyboard.FocusedElement, this))
-                return;
             var target = above;
             if (target != null && !IsInFolderTree(target))
                 target = visibleBefore.Take(Math.Max(0, index)).LastOrDefault(IsInFolderTree)
                          ?? _vm.FolderTree?.FirstOrDefault();
-            if (target != null)
-                FocusTreeItem(FolderList, target);
-        }
-
-        if (landLast) _ = Dispatcher.InvokeAsync(Land, DispatcherPriority.Input);
-        else Land();
+            if (target != null && IsActive)
+                _focus.Request(Pane.Folders, FocusRequestKind.Repair, "an item in the folder tree was deleted",
+                    at: () => FocusTreeItem(FolderList, target));
+        }, DispatcherPriority.Input);
     }
 
     // Invoked by the folder.delete command (Delete key on the folder tree).
@@ -8778,7 +7645,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // The node keeps focus and the platform reports its own expanded state, so announcing
             // on top of that would say it twice; the status bar takes it without speaking.
             _vm.SetStatusWithoutSpeaking(outcome);
-            FocusTreeItem(FolderList, node);
+            ReturnToTheFolder(node, "a folder was expanded or collapsed");
             return;
         }
 
@@ -8815,7 +7682,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         if (DeepestVisibleAncestor(landing) is not { } visible) return;
         if (cameFrom != null || FolderList.IsKeyboardFocusWithin)
-            FocusTreeItem(FolderList, visible);
+            ReturnToTheFolder(visible, "all folders were expanded or collapsed");
         else
             SelectTreeViewNode(FolderList, visible, focusNode: false);
     }
@@ -8829,7 +7696,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             return;
 
         if (FolderList.IsKeyboardFocusWithin)
-            FocusTreeItem(FolderList, visible);
+            MoveWithinTree(FolderList, visible);
         else
             SelectTreeViewNode(FolderList, visible, focusNode: false);
     }
@@ -8900,7 +7767,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (near == null || DeepestVisibleAncestor(near) is not { } target) return false;
 
         LogService.Debug($"[FOCUS] folder tree: focused '{spot.Node.Label}' was removed — landing on '{target.Label}'");
-        FocusTreeItem(FolderList, target);
+        MoveWithinTree(FolderList, target);
         return true;
     }
 
@@ -8911,17 +7778,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     private List<MailMessageSummary> GetSelectedMessages()
     {
-        // MessageList (standard view)
-        if (MessageList.IsVisible && MessageList.SelectedItems.Count > 0)
+        // Not by what can be seen: a message can have just covered them. With nothing selected in a tree, as between its
+        // groups going and the new ones being selected in, the view model's message is one the user was on before.
+        if (ActiveGroupedTree is { } tree) return tree.SelectedItem is MailMessageSummary message ? [message] : [];
+        if (ReferenceEquals(ListOnShow, MessageList) && MessageList.SelectedItems.Count > 0)
             return MessageList.SelectedItems.OfType<MailMessageSummary>().ToList();
-
-        // ConversationTree child node (individual message)
-        if (ConversationTree.IsVisible && ConversationTree.SelectedItem is MailMessageSummary convMsg)
-            return [convMsg];
-
-        // SenderGroupTree child node (individual message)
-        if (SenderGroupTree.IsVisible && SenderGroupTree.SelectedItem is MailMessageSummary senderMsg)
-            return [senderMsg];
 
         // Fallback: VM's selected message
         if (_vm.SelectedMessage != null)
@@ -9071,8 +7932,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var kind = direction == MainViewModel.ContactMailDirection.From ? "from" : "to";
         try
         {
-            await _vm.ShowContactMailAsync(contact.EmailAddress, direction, label);
-            ReturnFocusToMessageList();
+            await NavigateThenFocusAsync(() => _vm.ShowContactMailAsync(contact.EmailAddress, direction, label));
             var n = _vm.Messages.Count;
             AccessibilityHelper.Announce(this,
                 n == 0
@@ -9147,8 +8007,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             return;
         }
 
-        var returnFocus = Keyboard.FocusedElement as UIElement;
-        var openedIn = _vm.SelectedFolder?.FullName;
+        var wayBack = WayBack();
         var previous = _vm.CurrentSearchResultsRequest
             ?? (_vm.IsSearchFiltering
                 ? new AdvancedSearchRequest(_vm.SearchText, InCurrentFolder: true, [])
@@ -9165,12 +8024,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             CancelPendingListAnnouncements();
             return outcome;
         };
+        ReturnWhenClosed(window, () => { if (!window.ClosedWithResults) wayBack(); });
         window.Closed += (_, _) =>
         {
             _advancedSearchWindow = null;
             if (window.ClosedWithResults)
             {
-                ReturnFocusToMessageList();
                 var n = _vm.Messages.Count;
                 var text = $"{n} {(n == 1 ? "message" : "messages")} found.";
                 // Asked the servers and some could not be: say which, as the results bar's button does.
@@ -9179,18 +8038,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 else if (window.LastOutcome?.Server is { FailedAccounts.Count: > 0 } server)
                     text += $" Could not search {string.Join(", ", server.FailedAccounts)}.";
                 AccessibilityHelper.Announce(this, text, interrupt: true, category: AnnouncementCategory.Result);
-            }
-            else if (returnFocus is { IsVisible: true } element
-                     && element is not MenuItem
-                     && PresentationSource.FromVisual(element) != null
-                     && string.Equals(openedIn, _vm.SelectedFolder?.FullName, StringComparison.Ordinal))
-            {
-                element.Focus();
-            }
-            else
-            {
-                // Opened from the menu (whose item is gone), or the list under it was rebuilt meanwhile.
-                ReturnFocusToMessageList();
+                GoToPane(Pane.List, "Advanced Search found messages");
             }
         };
         _advancedSearchWindow = window;
@@ -9210,8 +8058,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private async Task CloseSearchResultsAsync()
     {
         if (!_vm.IsSearchResultsView) return;
-        await _vm.CloseSearchResultsCommand.ExecuteAsync(null);
-        ReturnFocusToMessageList();
+        await NavigateThenFocusAsync(() => _vm.CloseSearchResultsCommand.ExecuteAsync(null));
         var n     = _vm.Messages.Count;
         var where = _vm.SelectedFolder?.DisplayName ?? "Mail";
         AccessibilityHelper.Announce(this,
@@ -9227,8 +8074,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private async Task CloseContactMailResultsAsync()
     {
         if (!_vm.IsContactMailView) return;
-        await _vm.CloseContactMailCommand.ExecuteAsync(null);
-        ReturnFocusToMessageList();
+        await NavigateThenFocusAsync(() => _vm.CloseContactMailCommand.ExecuteAsync(null));
         var n     = _vm.Messages.Count;
         var where = _vm.SelectedFolder?.DisplayName ?? "Mail";
         AccessibilityHelper.Announce(this,
@@ -9321,6 +8167,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // apply the theme (ThemeChanged handlers rebuild parent UI).
             var cfg = _configService.Load();
             _vm.ApplySettings(cfg);
+            RepairOnceSettled("the settings have changed");   // how messages open can close the one focus came back to
             _registry.ApplyUserOverrides(cfg.CustomHotkeys);
             // Open message windows keep their own registry; give them the new keys too, so what
             // they run, show and report matches Settings without being reopened (#849).
@@ -9329,8 +8176,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // The plain-text preference may have changed; re-render the open message so a
             // Settings change takes effect live (focus is preserved). Theme changes already
             // re-render via ThemeChanged; this covers the plain-text flag when the theme is
-            // unchanged. RerenderReadingPaneAsync no-ops when no message is open.
-            _ = RerenderReadingPaneAsync();
+            // unchanged. Does nothing when no message is open.
+            RerenderReadingPane();
         }
     }
 
@@ -9351,16 +8198,15 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             return;
         }
 
-        var previousFocus = Keyboard.FocusedElement as IInputElement;
         var vm = new ThemeManagerViewModel(_themeService, _configService);
         var window = new ThemeManagerWindow(vm) { Owner = this };
+        ReturnWhenClosed(window);
         window.Closed += (_, _) =>
         {
             _themeManagerWindow = null;
             // Safe point for parent updates — no nested message loop is running.
             // Re-register theme.apply.{id} commands for imported/renamed/deleted themes.
             _vm.RegisterThemeCommands();
-            previousFocus?.Focus();
         };
         _themeManagerWindow = window;
         window.Show();
@@ -9377,31 +8223,22 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         // The reading pane's (or tab's) message only. A message window has its own Grab Addresses, and
         // MessageDetail with nothing open is no message the user is looking at (#1016). Checked here, not
-        // only in the command's availability: the Message menu item runs this on Enter however it is styled,
-        // and says why it did nothing, as Load Pictures does.
+        // only where it is asked for: the message can close in between. The Message menu's item is unavailable
+        // without one, and doesn't get here (#1478).
         if (!_vm.IsMessageOpen || _vm.MessageDetail is not { } detail)
         {
             AccessibilityHelper.Announce(this, "No message is open.", interrupt: true, category: AnnouncementCategory.Result);
             return;
         }
 
-        var list = new InternetAddressList();
-        AddressParser.AddAddresses(list, detail.From);
-        AddressParser.AddAddresses(list, detail.To);
-        AddressParser.AddAddresses(list, detail.Cc);
-
-        var addresses = list.OfType<MailboxAddress>()
-            .Select(a => (Name: a.Name ?? string.Empty, a.Address))
-            .DistinctBy(x => x.Address, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
+        var addresses = MainViewModel.GrabbableAddresses(detail);
         if (addresses.Count == 0) return;
 
         new GrabAddressesDialog(addresses, _contactService) { Owner = this }.Show();
     }
 
     private void MenuCommandPalette_Click(object sender, RoutedEventArgs e)
-        => OpenCommandPalette(_origin.Current ?? FocusPlace.Elsewhere);
+        => OpenCommandPalette(_origin.Current ?? new UsersPlace(Pane.Nowhere));
 
     private void MenuFolderPicker_Click(object sender, RoutedEventArgs e)
         => OpenFolderPicker();
@@ -9421,17 +8258,17 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         => await CopyMessageToFolderAsync(null);
 
     private async void MenuCopyMessages_Click(object sender, RoutedEventArgs e)
-        => await _vm.CopyMessagesToClipboardAsync(CurrentMessageTarget().Messages);
+        => await _vm.CopyMessagesToClipboardAsync(CurrentMessageTarget().Messages, ReportIfReading());
 
     private async void MenuCutMessages_Click(object sender, RoutedEventArgs e)
-        => await _vm.CutMessagesToClipboardAsync(CurrentMessageTarget().Messages);
+        => await _vm.CutMessagesToClipboardAsync(CurrentMessageTarget().Messages, ReportIfReading());
 
     private async void MenuPasteMessages_Click(object sender, RoutedEventArgs e)
         => await PasteMessagesAsync();
 
     /// <summary>Pastes into the folder the context menu was opened on, and leaves focus in the tree.</summary>
     private async void FolderContextMenu_PasteMessages_Click(object sender, RoutedEventArgs e)
-        => await _vm.PasteMessagesAsync(GetContextMenuFolderNode(sender)?.Folder, moveFocus: false);
+        => await _vm.PasteMessagesAsync(GetContextMenuFolderNode(sender)?.Folder, fromFolderTree: true);
 
     /// <param name="destination">
     /// A recent folder chosen from the Move to Folder submenu, or null to open the folder picker.
@@ -9441,30 +8278,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var target = CurrentMessageTarget();
         if (target.Messages.Count == 0) return;
 
-        // Read now, not after the move: by then the view has been rebuilt and the group this came
-        // from is no longer in the collection to be found. The group context menus do the same.
-        var targetIdx = target.Group is { } header ? SelectedGroupIndex(header) : 0;
-        // The message being read, with something else selected in the tree: that keeps its place.
-        var treeKeepsPlace = target.IsOpenMessage && !ReferenceEquals(CurrentTreeSelection(), target.One);
-
         // Naming the conversation is the only signal the picker gives that this files the whole
         // thread rather than one message, and its title is what a screen reader reads on open.
-        if (!await FileMessagesAsync(target.Messages, destination, copy: false,
-                target.Group is ConversationGroup ? "Move Conversation to Folder" : "Move to Folder")
-            || treeKeepsPlace)
-            return;
-
-        // Conversations/From: LandOnX waits for the async rebuild before focusing.
-        // Messages view: MoveSelectedMessagesToFolderAsync lands focus before the rows leave (#670), with
-        // MessageListFocusRequested only as its fallback.
-        // Filing a whole group empties its row, so land where it was — the row that takes its place,
-        // as the group context menus do — rather than jumping the user back to the top of the list.
-        if (_vm.IsConversationsView)
-            LandOnConversationAfterRebuild(targetIdx);
-        else if (_vm.IsFromView)
-            LandOnSenderGroupAfterRebuild(targetIdx);
-        else if (_vm.IsToView)
-            LandOnToGroupAfterRebuild(targetIdx);
+        await FileMessagesAsync(target.Messages, destination, copy: false,
+            target.Group is ConversationGroup ? "Move Conversation to Folder" : "Move to Folder");
     }
 
     /// <summary>
@@ -9495,31 +8312,25 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <summary>
     /// Moves or copies <paramref name="messages"/> to <paramref name="destination"/> — a recent folder
     /// chosen from a Move or Copy to Folder submenu — or, when it is null, to the folder the user picks
-    /// in the folder picker titled <paramref name="pickerTitle"/>. True when messages were filed: a copy that
-    /// succeeded, or a move that took at least some rows out of the list. A caller lands focus only on true.
+    /// in the folder picker titled <paramref name="pickerTitle"/>.
     /// </summary>
-    private async Task<bool> FileMessagesAsync(IReadOnlyList<MailMessageSummary> messages,
+    private async Task FileMessagesAsync(IReadOnlyList<MailMessageSummary> messages,
         MailFolderModel? destination, bool copy, string pickerTitle)
     {
+        var report = ReportIfReading();   // before the picker, which takes the menu's or palette's place
         if (destination == null)
         {
-            if (!FoldersAreReady()) return false;
+            if (!FoldersAreReady()) return;
 
             var picker = BuildMessageFolderPicker(messages, pickerTitle, copy);
             var pickerOpened = SafeModal.ShowDialog(picker);
             _vm.CommitPendingFolderTreeRebuild(); // apply a folder created inside the picker, even on cancel (no-op otherwise)
-            if (pickerOpened != true || picker.SelectedFolder == null) return false;
+            if (pickerOpened != true || picker.SelectedFolder == null) return;
             destination = picker.SelectedFolder;
         }
 
-        if (copy) return await _vm.CopySelectedMessagesToFolderAsync(messages, destination);
-
-        // Lands focus only if rows actually left: a partial move rebuilds the view as a full one does,
-        // while a failed or refused move leaves it alone, and a landing armed for a rebuild that never
-        // comes would pull the user back to this row on the next background sync.
-        var moved = new List<MailMessageSummary>();
-        await _vm.MoveSelectedMessagesToFolderAsync(messages, destination, movedOut: moved);
-        return moved.Count > 0;
+        if (copy) await _vm.CopySelectedMessagesToFolderAsync(messages, destination, report);
+        else await _vm.MoveSelectedMessagesToFolderAsync(messages, destination, report: report);
     }
 
     // ── Copy, cut and paste messages (#929) ──────────────────────────────────
@@ -9547,7 +8358,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private Task PasteMessagesAsync()
     {
         var (folder, inTree) = PasteDestination();
-        return _vm.PasteMessagesAsync(folder, moveFocus: !inTree);
+        return _vm.PasteMessagesAsync(folder, fromFolderTree: inTree, ReportIfReading());
     }
 
     // ── Save / Save As / Print (#728) ────────────────────────────────────────
@@ -9563,10 +8374,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (!(_vm.IsMessageOpen && IsMessageBodyFocused)) return null;
         DateField.Focus();
-        // Back into the body the way Tab and F6 enter it. Measured in the VM with NVDA (#1123 review; see
-        // SafeModal): this brings the screen reader back to where the reader was. Plain WPF or Win32 focus
-        // on the WebView2 left it on the window that had closed, and Down read "blank".
-        return FocusMessageBodyHost;
+        // Asked for now, so that the user is still known to be in the message if they leave before the dialog closes.
+        _focus.Request(Pane.Body, FocusRequestKind.Return, "a dialog has closed", FocusWait.Activation);
+        return _focus.WindowActivated;
     }
 
     // Every entry point defers to a fresh dispatcher turn before any dialog opens. A shortcut pressed
@@ -9631,71 +8441,19 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private async void MessageContextMenu_CopyToFolder_Click(object sender, RoutedEventArgs e)
         => await CopyMessageToFolderAsync(null);
 
-    // Context-menu Delete must act on the whole selection, exactly like the Delete key and the
-    // Move/Copy context-menu items. Binding to the VM's DeleteMessageCommand deleted only
-    // SelectedMessage (a single item), which is why Ctrl+A then context-menu Delete removed just
-    // the focused message. GetSelectedMessages() returns every selected row in the flat list, or
-    // the single message node in a grouped tree.
+    // As the Delete key, on the whole selection.
     private async void MessageContextMenu_Delete_Click(object sender, RoutedEventArgs e)
-    {
-        var messages = GetSelectedMessages();
-        if (messages.Count == 0) return;
+        => await _vm.DeleteMessageCommand.ExecuteAsync(null);
 
-        // A No to the Delete-from-Trash question (#1282) leaves focus where it was.
-        if (!await _vm.DeleteMessagesAsync(messages)) return;
-
-        // Land focus the same way the Move context-menu handler does.
-        if (_vm.IsConversationsView)
-            LandOnConversationAfterRebuild(0);
-        else if (_vm.IsFromView)
-            LandOnSenderGroupAfterRebuild(0);
-        else if (_vm.IsToView)
-            LandOnToGroupAfterRebuild(0);
-        else
-            FocusMessageListFirstItem();
-    }
-
-    // Context-menu Archive — acts on the whole selection, mirroring the Delete context-menu handler
-    // (issue #318). Focus lands the same way afterwards.
     private async void MessageContextMenu_Archive_Click(object sender, RoutedEventArgs e)
-    {
-        var messages = GetSelectedMessages();
-        if (messages.Count == 0) return;
+        => await _vm.ArchiveMessageCommand.ExecuteAsync(null);
 
-        await _vm.ArchiveMessagesAsync(messages);
+    // The same commands. These items are named for the group, and show no key.
+    private async void GroupContextMenu_Delete_Click(object sender, RoutedEventArgs e)
+        => await _vm.DeleteMessageCommand.ExecuteAsync(null);
 
-        if (_vm.IsConversationsView)
-            LandOnConversationAfterRebuild(0);
-        else if (_vm.IsFromView)
-            LandOnSenderGroupAfterRebuild(0);
-        else if (_vm.IsToView)
-            LandOnToGroupAfterRebuild(0);
-        else
-            FocusMessageListFirstItem();
-    }
-
-    // ── Conversation context menu handlers ───────────────────────────────────
-
-    private async void ConversationContextMenu_MoveToFolder_Click(object sender, RoutedEventArgs e)
-        => await MoveConversationAsync(null);
-
-    private async void ConversationContextMenu_CopyToFolder_Click(object sender, RoutedEventArgs e)
-        => await CopyConversationAsync(null);
-
-    private async Task MoveConversationAsync(MailFolderModel? destination)
-    {
-        if (ConversationTree.SelectedItem is not ConversationGroup group || group.Messages.Count == 0) return;
-
-        var targetIdx = _vm.Conversations.IndexOf(group);
-        if (await FileMessagesAsync(group.Messages, destination, copy: false, "Move Conversation to Folder"))
-            LandOnConversationAfterRebuild(targetIdx);
-    }
-
-    private async Task CopyConversationAsync(MailFolderModel? destination)
-    {
-        if (ConversationTree.SelectedItem is not ConversationGroup group || group.Messages.Count == 0) return;
-        await FileMessagesAsync(group.Messages, destination, copy: true, "Copy Conversation to Folder");
-    }
+    private async void GroupContextMenu_Archive_Click(object sender, RoutedEventArgs e)
+        => await _vm.ArchiveMessageCommand.ExecuteAsync(null);
 
     // ── ConversationTree right-click helpers ─────────────────────────────────
 
@@ -9862,11 +8620,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private Window? _rulesWindow;
     private UnifiedRulesViewModel? _rulesVm;
 
-    // Where focus goes when the Rules Manager closes. Fields, not locals captured by its Closed handler:
+    // Where focus goes when the Rules Manager closes. A field, not a local captured by its Closed handler:
     // a request that finds it already open (Tools > Rules here, then Ctrl+Shift+T in a message window)
     // moves the return point to where that request came from.
-    private Window? _rulesReturnTo;
-    private IInputElement? _rulesPreviousFocus;
+    private Action? _rulesReturn;
 
     /// <param name="returnTo">
     /// The window to give focus back to when the Rules Manager closes, when it was opened from one
@@ -9875,6 +8632,17 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <param name="accountContext">The account to open on; null uses the main window's view.</param>
     private void OpenRulesManager(MailRule? template = null, Window? returnTo = null, Guid? accountContext = null)
     {
+        void NoteWhereRulesReturns()
+        {
+            if (returnTo is null)
+            {
+                _rulesReturn = WayBack();
+                return;
+            }
+            // Either window goes back to where the user was in it as it becomes active.
+            _rulesReturn = () => (returnTo.IsLoaded ? returnTo : this).Activate();
+        }
+
         // Single-instance: this window is modeless (see below), so a second open request
         // would otherwise stack another copy. Bring the existing one forward — and if this
         // request carries a rule prefilled from the current message (Ctrl+Shift+T), add it
@@ -9883,8 +8651,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         {
             // Forward first: the rule editor the template opens then keeps focus, instead of the owner taking
             // activation back, and anything the window announces comes from the active window.
-            _rulesReturnTo = returnTo;
-            _rulesPreviousFocus = Keyboard.FocusedElement as IInputElement;
+            NoteWhereRulesReturns();
             existing.Activate();
             if (template != null && existing is UnifiedRulesWindow urw)
                 urw.PrefillFromTemplate(template);
@@ -9893,8 +8660,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         // Remember what had focus so we can restore it when the (modeless) window closes;
         // modal ShowDialog() returned focus to the owner automatically, Show() does not.
-        _rulesReturnTo = returnTo;
-        _rulesPreviousFocus = Keyboard.FocusedElement as IInputElement;
+        NoteWhereRulesReturns();
 
         var accounts = _vm.Accounts.ToList();
 
@@ -9992,29 +8758,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // out-of-process WebView2 UIA provider + screen reader combine into a cross-apartment
         // STA wait that never resolves. See CLAUDE.md "Modal Dialog Rules". Because Show() does
         // not block, the after-close work runs from the Closed handler rather than inline.
+        ReturnWhenClosed(dialog, () => _rulesReturn?.Invoke());
         dialog.Closed += (_, _) =>
         {
             _rulesWindow = null;
             _rulesVm = null;
-            var returnTo = _rulesReturnTo;
-            var previousFocus = _rulesPreviousFocus;
-            _rulesReturnTo = null;
-            _rulesPreviousFocus = null;
-
-            // Return focus to where it was before opening (falling back to the message list);
-            // Show() does not restore owner focus the way ShowDialog() did. Opened from a message
-            // window that is still open, that window is where the user goes back to.
-            if (returnTo is { IsLoaded: true })
-            {
-                returnTo.Activate();
-                if (previousFocus is DependencyObject rd && GetWindow(rd) == returnTo)
-                    previousFocus.Focus();
-            }
-            else
-            {
-                Activate();
-                (previousFocus is DependencyObject d && GetWindow(d) == this ? previousFocus : MessageList).Focus();
-            }
+            _rulesReturn = null;
 
             // Refresh the rules status text now that the window has closed.
             _vm.UpdateRulesStatusText();

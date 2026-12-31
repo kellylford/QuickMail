@@ -73,8 +73,9 @@ public partial class ViewManagerWindow : Window
 
     private void OnLoadedManageMode(object sender, RoutedEventArgs e)
     {
-        // Land focus in the views list so the user can arrow-key through saved views immediately.
-        ViewsList.Focus();
+        // The first view, focused and selected, so Apply View, Edit and Delete act on it (#1470).
+        // Selecting a view only fills the panel on the right; nothing is saved or applied.
+        Helpers.ListRowFocus.OpenOnRow(ViewsList);
     }
 
     // ── Create-mode setup ─────────────────────────────────────────────────────────

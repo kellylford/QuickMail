@@ -688,6 +688,9 @@
             <Trigger Property="Role" Value="SubmenuHeader">
                 <Setter Property="Template" Value="{DynamicResource ThemedSubmenuHeaderTemplate}"/>
             </Trigger>
+            <Trigger Property="controls:AvailabilityMenuItem.IsUnavailable" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource Theme.TextDisabled}"/>
+            </Trigger>
         </Style.Triggers>
     </Style>
 

@@ -24,6 +24,26 @@ namespace QuickMail.Tests;
 [Collection("WpfTests")]
 public class MenuBarAccessTests
 {
+    [Theory]
+    [InlineData('\0', true,  false, false, "LeaveToWindows")]   // let go after opening a menu
+    [InlineData('\0', false, true,  false, "OpenMenuBar")]
+    [InlineData('f',  false, true,  false, "OpenMenuBar")]
+    [InlineData('\0', false, false, true,  "OpenMenuBar")]
+    [InlineData('\0', false, false, false, "Ignore")]           // pressed in the page, let go on a control (#1577)
+    [InlineData('f',  false, false, false, "LeaveToWindows")]
+    public void AMenuKeyIsAnsweredByWhereFocusIs(char letter, bool inTheMenus, bool inThePage, bool isFocusNowhere, string expected) =>
+        Assert.Equal(expected, MenuBarAccess.Answer(letter, inTheMenus, inThePage, isFocusNowhere).ToString());
+
+    /// <summary>
+    /// Windows can have focus in the page while WPF names the window itself. Judged by WPF alone, Alt pressed while reading
+    /// would then be ignored.
+    /// </summary>
+    [Theory]
+    [InlineData("MainWindow.xaml.cs")]
+    [InlineData("FocusDirectedWindow.cs")]
+    public void EachWindowAsksWindowsWhetherFocusIsInThePage(string file) =>
+        Assert.Contains("inThePage: IsFocusInThePage,", File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file)), StringComparison.Ordinal);
+
     private const int WM_SYSCOMMAND = 0x0112;
     private const int SC_KEYMENU    = 0xF100;
 
@@ -108,15 +128,15 @@ public class MenuBarAccessTests
     }
 
     [Theory]
-    [InlineData("MainWindow.xaml.cs")]
-    [InlineData("MessageWindow.xaml.cs")]
-    public void EveryMessageBody_RelaysAltAndALetter_AndHandlesIt(string file)
+    [InlineData("MainWindow.xaml.cs", "MainWindow.xaml.cs")]
+    [InlineData("MessageWindow.xaml.cs", "FocusDirectedWindow.cs")]
+    public void EveryMessageBody_RelaysAltAndALetter_AndHandlesIt(string file, string hooks)
     {
         var code = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file));
         Assert.Contains("MenuBarAccess.AltKeyRelayScript", code);
         Assert.Contains("MenuBarAccess.AltKeyMessagePrefix", code);
         Assert.Contains("OnAltKeyFromBody", code);
-        Assert.Contains("AddHook(OnWmKeyMenu)", code);   // the lone Alt
+        Assert.Contains("AddHook(OnWmKeyMenu)", File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", hooks)));   // the lone Alt
     }
 
     /// <summary>

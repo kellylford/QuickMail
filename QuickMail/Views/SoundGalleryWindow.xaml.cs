@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using QuickMail.Helpers;
 using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.ViewModels;
@@ -33,7 +34,11 @@ public partial class SoundGalleryWindow : Window
         Loaded += async (_, _) =>
         {
             SchemeList.Focus();
-            await LoadAsync();
+            if (!await FillAsync()) return;
+            // Only where focus still is on the list: the gallery comes over the network, and the user
+            // may have gone to a button meanwhile. With nothing to list, Reload is the way on.
+            if (_vm.Entries.Count > 0) ListRowFocus.OpenOnRow(SchemeList);
+            else if (SchemeList.IsKeyboardFocusWithin) ReloadButton.Focus();
         };
     }
 
@@ -56,15 +61,21 @@ public partial class SoundGalleryWindow : Window
 
     private async Task LoadAsync()
     {
+        if (await FillAsync()) FocusList();
+    }
+
+    /// <summary>Fills the list; false when the window closed, or another load began, meanwhile.</summary>
+    private async Task<bool> FillAsync()
+    {
         try
         {
             await _vm.LoadAsync(NewToken());
+            return true;
         }
         catch (OperationCanceledException)
         {
-            return;   // closed while loading
+            return false;
         }
-        FocusList();
     }
 
     private void FocusList()

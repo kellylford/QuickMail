@@ -199,7 +199,7 @@ public partial class FolderPickerWindow : Window
             if (!TrySelectInitialFolder())
                 SelectFirstVisibleItem();
 
-            Dispatcher.InvokeAsync(FocusSelectedFolder, DispatcherPriority.Input);
+            Dispatcher.InvokeAsync(() => Helpers.ListRowFocus.OpenOnRow(FolderListBox), DispatcherPriority.Input);
         };
     }
 
@@ -1416,10 +1416,7 @@ public partial class FolderPickerWindow : Window
         if (FolderListBox.SelectedIndex < 0)
             SelectFirstVisibleItem();
 
-        if (FolderListBox.SelectedItem is { } item)
-            FolderListBox.ScrollIntoView(item);
-
-        FolderListBox.Focus();
+        Helpers.ListRowFocus.FocusSelectedRow(FolderListBox);
     }
 
     private bool TrySelectInitialFolder()

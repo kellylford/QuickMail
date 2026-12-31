@@ -4,7 +4,6 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Threading;
 using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.ViewModels;
@@ -94,13 +93,5 @@ public class GroupedMessageTreeController
             tvi.IsSelected = true;
             tvi.Focus();
         }
-    }
-
-    // ── FocusFirstItem ────────────────────────────────────────────────────────
-
-    public void FocusFirstItem()
-    {
-        if (_tree.Items.Count == 0) { _tree.Focus(); return; }
-        _tree.Dispatcher.InvokeAsync(_tree.Focus, DispatcherPriority.Input);
     }
 }

@@ -20,7 +20,6 @@ public partial class ImportSettingsWindow : Window
     private readonly Action _restart;
     private readonly Func<string?> _whyNotRestart;
     private readonly CommandRegistry _localRegistry = new();
-    private IInputElement? _restoreFocusTo;
 
     /// <param name="restart">Restarts QuickMail once the file is staged; the owner decides how.</param>
     /// <param name="whyNotRestart">Why QuickMail cannot restart now (a message being written), or null.</param>
@@ -35,8 +34,6 @@ public partial class ImportSettingsWindow : Window
         RegisterLocalCommands();
         Loaded += (_, _) => SummaryBox.Focus();
     }
-
-    public void SetFocusRestoreTarget(IInputElement? element) => _restoreFocusTo = element;
 
     /// <summary>True once Import and Restart staged the file: the window closed to restart, not to back out.</summary>
     public bool ImportStarted { get; private set; }
@@ -61,7 +58,6 @@ public partial class ImportSettingsWindow : Window
             return;
         }
         ImportStarted = true;
-        _restoreFocusTo = null;   // the app is about to restart; there is nothing to return to
         Close();
         _restart();
     }
@@ -117,11 +113,5 @@ public partial class ImportSettingsWindow : Window
         list.UpdateLayout();
         if (list.ItemContainerGenerator.ContainerFromIndex(list.SelectedIndex) is UIElement item) item.Focus();
         else list.Focus();
-    }
-
-    protected override void OnClosed(EventArgs e)
-    {
-        base.OnClosed(e);
-        try { _restoreFocusTo?.Focus(); } catch (InvalidOperationException) { /* the target may be gone */ }
     }
 }

@@ -36,7 +36,7 @@ public class MessageBodyFocusTests
     /// <summary>All three windows that show a message body focus it the same way.</summary>
     [Theory]
     [InlineData("MainWindow.xaml.cs")]
-    [InlineData("MessageWindow.xaml.cs")]
+    [InlineData("FocusDirectedWindow.Page.cs")]
     [InlineData("MarkdownPreviewWindow.xaml.cs")]
     public void EveryBodyWindow_UsesTheSharedScript(string file)
     {
@@ -54,7 +54,8 @@ public class MessageBodyFocusTests
     [InlineData("MessageWindow.xaml.cs")]
     public void EveryMessageWindow_UsesTheRenderTokenScript(string file)
     {
-        var code = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file));
+        var code = View(file);
+        code += View(file == "MainWindow.xaml.cs" ? "MainWindow.Focus.cs" : "FocusDirectedWindow.Page.cs");
         Assert.Contains("MessageBodyFocus.FocusScriptFor(", code);
         Assert.Contains("MessageBodyFocus.FocusUntilReadyAsync(", code);
         Assert.Contains("MessageBodyHtmlBuilder.WithRenderToken(", code);
@@ -80,38 +81,63 @@ public class MessageBodyFocusTests
     /// <summary>
     /// #959 review: the open loop's own first step (focus to the host) raises the host's
     /// GotKeyboardFocus, whose handler focuses the page without waiting for the load. It must stand
-    /// aside while the loop for the current render runs, before it reaches the focus script.
-    /// </summary>
-    [Theory]
-    [InlineData("MainWindow.xaml.cs", "void MessageBody_GotKeyboardFocus(", "FocusScriptFor(", "_messageBodyRenderVersion")]
-    [InlineData("MessageWindow.xaml.cs", "void MessageBody_GotKeyboardFocus(", "TryFocusDocumentAsync()", "_renderVersion")]
-    public void GotKeyboardFocus_StandsAsideWhileTheOpenLoopRuns(string file, string handler, string focuses, string version)
-    {
-        var body = Method(View(file), handler);
-        var guard = body.IndexOf($"_openFocus.IsRunning({version})) return;", StringComparison.Ordinal);
-        Assert.True(guard >= 0, "The handler does not check the open loop.");
-        Assert.True(guard < body.IndexOf(focuses, StringComparison.Ordinal), "The check comes after the focus script.");
-    }
-
-    /// <summary>
-    /// One loop per render (F6 during an open must not start a second that announces again), always
-    /// released in a finally, and the loop stops when the user moves focus away; after it, the host
-    /// step and the announcement only when <c>ShouldFinish</c> says so.
+    /// aside while the loop for the current render runs, before it reaches the focus script. The director says whether
+    /// one is running.
     /// </summary>
     [Theory]
     [InlineData("MainWindow.xaml.cs")]
-    [InlineData("MessageWindow.xaml.cs")]
-    public void OpenLoop_IsGatedAndFinishesOnlyWhenItShould(string file)
+    [InlineData("FocusDirectedWindow.Page.cs")]
+    public void GotKeyboardFocus_StandsAsideWhileTheOpenLoopRuns(string file)
     {
-        var body = Method(View(file), "private async Task FocusMessageBodyAsync(");
-        Assert.Contains("_openFocus.TryBegin(", body);
-        Assert.Contains("finally", body);
-        Assert.Contains("_openFocus.End(", body);
-        Assert.Contains("MessageBodyHoldsFocus", body);
-        var finish = body.IndexOf("MessageOpenFocusPolicy.ShouldFinish(result, MessageBodyHoldsFocus)", StringComparison.Ordinal);
-        Assert.True(finish >= 0);
-        Assert.True(finish < body.IndexOf("AccessibilityHelper.Announce(", StringComparison.Ordinal));
-        Assert.True(finish < body.LastIndexOf("FocusMessageBodyHost();", StringComparison.Ordinal));
+        var body = Method(View(file), "void MessageBody_GotKeyboardFocus(");
+        var guard = body.IndexOf("if (_focus.IsEntering) return;", StringComparison.Ordinal);
+        Assert.True(guard >= 0, "The handler does not check the open loop.");
+        Assert.True(guard < body.IndexOf("FocusScriptFor(", StringComparison.Ordinal), "The check comes after the focus script.");
+    }
+
+    /// <summary>
+    /// The director says whether the entry still stands (#975): the loop stops when
+    /// focus leaves the page, the entry goes on or a newer page comes; the last step waits for <c>ShouldFinish</c>; and
+    /// the director is always told how it ended, or it holds every later request behind this one.
+    /// </summary>
+    [Theory]
+    [InlineData("MainWindow.Focus.cs", "_vm.IsMessageOpen")]
+    [InlineData("FocusDirectedWindow.Page.cs", "MessageOnShow is not null")]
+    public void TheOpenLoopIsGatedAndAlwaysReportsItsEnd(string file, string messageIsOpen)
+    {
+        var body = Method(View(file), "private async Task EnterThePageFromItsStartAsync(");
+        // A page that has focus is read by the screen reader. Nothing is said over it.
+        Assert.DoesNotContain("Announce(", body);
+
+        var last = body.IndexOf("finally { FinishEntry(entry, Pane.Body, reached); }", StringComparison.Ordinal);
+        Assert.True(last >= 0, "The end of the loop is not always reported.");
+        var finish = body.IndexOf("if (GoesOn() && MessageOpenFocusPolicy.ShouldFinish(result, MessageBodyHoldsFocus)) FocusMessageBodyHost();", StringComparison.Ordinal);
+        Assert.True(finish >= 0 && finish < last, "The last step is not gated.");
+        Assert.Contains("MessageBodyFocus.FocusUntilReadyAsync(Dispatcher, GoesOn,", body);
+        // Focus that came back with the window is not sent in again (#1515), except by a second attempt.
+        Assert.Contains("var sendFocusIn = !(entry.FocusCameBackToThePage && IsMessageBodyFocused);", body);
+        Assert.Contains("if (sendFocusIn && GoesOn()) FocusMessageBodyHost();", body);
+
+        var goesOn = body[body.IndexOf("bool GoesOn() =>", StringComparison.Ordinal)..];
+        foreach (var condition in new[]
+                 {
+                     "IsActive", "_focus.IsStillEntering(entry)", "renderVersion == _messageBodyRenderVersion",
+                     messageIsOpen, "MessageBodyHoldsFocus",
+                 })
+            Assert.Contains(condition, goesOn);
+    }
+
+    /// <summary>
+    /// The last step of going into a page, for every caller. Without it focus is left on the first text (#786).
+    /// </summary>
+    [Theory]
+    [InlineData("MainWindow.Focus.cs")]
+    [InlineData("FocusDirectedWindow.Page.cs")]
+    public void GoingIntoThePageEndsOnTheWholeMessage(string file)
+    {
+        var body = Method(View(file),"private async Task EnterThePageFromItsStartAsync(");
+        var finish = body[body.IndexOf("MessageOpenFocusPolicy.ShouldFinish(result, MessageBodyHoldsFocus)", StringComparison.Ordinal)..];
+        Assert.Contains("FocusMessageBodyHost();", finish);
     }
 
     /// <summary>
@@ -119,7 +145,7 @@ public class MessageBodyFocusTests
     /// no announcement on a closed window) and picture requests still waiting are released.
     /// </summary>
     [Theory]
-    [InlineData("MessageWindow.xaml.cs", "private void OnClosing(", "Interlocked.Increment(ref _renderVersion)")]
+    [InlineData("MessageWindow.xaml.cs", "private void OnClosing(", "EndRender();")]
     [InlineData("MainWindow.xaml.cs", "protected override void OnClosed(", "Interlocked.Increment(ref _messageBodyRenderVersion)")]
     [InlineData("MainWindow.xaml.cs", "private void CloseReadingPane(", "Interlocked.Increment(ref _messageBodyRenderVersion)")]
     public void Closing_EndsTheRender(string file, string method, string advance)
@@ -235,6 +261,159 @@ public class MessageBodyFocusTests
         Assert.Equal("\"First paragraph.\"", active);
         Assert.Equal("null", role);
         Assert.Equal("null", name);
+    }
+
+    /// <summary>
+    /// Going back to a page (#1408): focus on the body goes to the first text and back, two changes a screen reader
+    /// can follow, and ends on the body.
+    /// </summary>
+    [StaFact]
+    public void ReturnScriptLeavesTheBodyAndComesBack()
+    {
+        string? step = null, seen = null, active = null;
+
+        WithWebView2("<body tabindex='0'><p>First.</p><p>Second. <a href='https://example.com/'>Link</a></p></body>", async core =>
+        {
+            await core.ExecuteScriptAsync("window.seen=[];document.body.focus();document.addEventListener('focus',e=>seen.push(e.target.tagName),true);");
+            step = await core.ExecuteScriptAsync(MessageBodyFocus.ReturnScript + ";document.activeElement.textContent");
+            await Task.Delay(300);
+            active = await core.ExecuteScriptAsync("document.activeElement.tagName");
+            seen = await core.ExecuteScriptAsync("seen.join()");
+        });
+
+        Assert.Equal("\"First.\"", step);
+        Assert.Equal("\"BODY\"", active);
+        // The events are held back where the test window is never the foreground.
+        Assert.True(seen is "\"P,BODY\"" or "\"\"", "the page reported " + seen);
+    }
+
+    /// <summary>
+    /// A message of pictures only has no text to go to, and focusing a body that has focus reports nothing, so focus is
+    /// taken off it first.
+    /// </summary>
+    [StaFact]
+    public void ReturnScriptLeavesTheBodyOfAPictureOnlyMessageAndComesBack()
+    {
+        string? calls = null, active = null;
+
+        WithWebView2("<body tabindex='0'><img alt='Winter sale' width='10' height='10'></body>", async core =>
+        {
+            await core.ExecuteScriptAsync(
+                "window.calls=[];const b=document.body,f=b.focus,l=b.blur;b.focus();" +
+                "b.focus=function(o){calls.push('focus');f.call(b,o);};b.blur=function(){calls.push('blur');l.call(b);};");
+            await core.ExecuteScriptAsync(MessageBodyFocus.ReturnScript);
+            await Task.Delay(300);
+            active = await core.ExecuteScriptAsync("document.activeElement.tagName");
+            calls = await core.ExecuteScriptAsync("calls.slice(-2).join()");
+        });
+
+        Assert.Equal("\"BODY\"", active);
+        Assert.Equal("\"blur,focus\"", calls);
+    }
+
+    /// <summary>Two returns close together, from a window that is active again and a menu, say, report the page once.</summary>
+    [StaFact]
+    public void ASecondReturnDuringTheFirstDoesNothing()
+    {
+        string? calls = null;
+
+        WithWebView2("<body tabindex='0'><img alt='Winter sale' width='10' height='10'></body>", async core =>
+        {
+            await core.ExecuteScriptAsync(
+                "window.calls=[];const b=document.body,l=b.blur;b.focus();b.blur=function(){calls.push('blur');l.call(b);};");
+            await core.ExecuteScriptAsync(MessageBodyFocus.ReturnScript + ";" + MessageBodyFocus.ReturnScript);
+            await Task.Delay(300);
+            await core.ExecuteScriptAsync(MessageBodyFocus.ReturnScript);
+            await Task.Delay(300);
+            calls = await core.ExecuteScriptAsync("calls.join()");
+        });
+
+        // Once for the pair, and once for the later one.
+        Assert.Equal("\"blur,blur\"", calls);
+    }
+
+    /// <summary>
+    /// The page posts the entry once its last step has run, and at once when a link keeps focus. An entry made while an
+    /// earlier return is on its way is the one posted when that ends (#1555).
+    /// </summary>
+    [StaTheory]
+    [InlineData("<body tabindex='0'><p>First.</p></body>", false)]
+    [InlineData("<body tabindex='0'><p>First.</p></body>", true)]
+    [InlineData("<body tabindex='0'><img alt='Winter sale' width='10' height='10'></body>", false)]
+    [InlineData("<body tabindex='0'><p>First. <a href='https://example.com/'>Link</a></p><script>document.querySelector('a').focus()</script></body>", false)]
+    public void ReturnScriptPostsItsEntryWhenItIsDone(string html, bool again)
+    {
+        var posted = new System.Collections.Generic.List<string>();
+        string? activeWhenPosted = null, activeAfter = null;
+
+        WithWebView2(html, async core =>
+        {
+            var done = new TaskCompletionSource();
+            core.WebMessageReceived += async (_, e) =>
+            {
+                posted.Add(e.TryGetWebMessageAsString());
+                activeWhenPosted = await core.ExecuteScriptAsync("document.activeElement.tagName");
+                done.TrySetResult();
+            };
+            await core.ExecuteScriptAsync(MessageBodyFocus.ReturnScriptFor(MessageBodyFocus.EntryToken(7, 1)));
+            if (again) await core.ExecuteScriptAsync(MessageBodyFocus.ReturnScriptFor(MessageBodyFocus.EntryToken(7, 3)));
+            await done.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            // One from the window that names no entry posts nothing.
+            await core.ExecuteScriptAsync(MessageBodyFocus.ReturnScript);
+            await Task.Delay(300);
+            activeAfter = await core.ExecuteScriptAsync("document.activeElement.tagName");
+        });
+
+        Assert.True(MessageBodyFocus.TryReadReturned(Assert.Single(posted), out var entry));
+        Assert.Equal(again ? "7.3" : "7.1", entry);
+        Assert.Equal(activeAfter, activeWhenPosted);
+    }
+
+    [Theory]
+    [InlineData("escape")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void AKeyFromThePageIsNotAReturnThatFinished(string? message) =>
+        Assert.False(MessageBodyFocus.TryReadReturned(message, out _));
+
+    /// <summary>Focus that the open or F6 script left on the first line goes on to the body: on one line it could cut
+    /// Ctrl+A short.</summary>
+    [StaTheory]
+    [InlineData("<body tabindex='0'><p>First.</p><p>Second.</p></body>")]
+    [InlineData("<body tabindex='0'>First.\nSecond.</body>")]
+    public void ReturnScriptGoesOnFromTheFirstTextToTheBody(string html)
+    {
+        string? before = null, active = null;
+
+        WithWebView2(html, async core =>
+        {
+            before = await core.ExecuteScriptAsync(MessageBodyFocus.FocusScript + ";document.activeElement.textContent");
+            await core.ExecuteScriptAsync(MessageBodyFocus.ReturnScript);
+            await Task.Delay(300);
+            active = await core.ExecuteScriptAsync("document.activeElement.tagName");
+        });
+
+        Assert.Equal("\"First.\"", before);
+        Assert.Equal("\"BODY\"", active);
+    }
+
+    /// <summary>A link that has focus keeps it, with nothing reported in between, so Tab goes on from it.</summary>
+    [StaFact]
+    public void ReturnScriptLeavesALinkAlone()
+    {
+        string? seen = null, active = null;
+
+        WithWebView2("<body tabindex='0'><p>First.</p><p>Second. <a href='https://example.com/'>Link</a></p></body>", async core =>
+        {
+            await core.ExecuteScriptAsync("window.seen=[];document.querySelector('a').focus();document.addEventListener('focus',e=>seen.push(e.target.tagName),true);");
+            await core.ExecuteScriptAsync(MessageBodyFocus.ReturnScript);
+            await Task.Delay(300);
+            active = await core.ExecuteScriptAsync("document.activeElement.tagName");
+            seen = await core.ExecuteScriptAsync("seen.join()");
+        });
+
+        Assert.Equal("\"A\"", active);
+        Assert.Equal("\"\"", seen);
     }
 
     /// <summary>A style block in the body and a hidden pre-header are text no one sees; they are passed over.</summary>
@@ -860,15 +1039,15 @@ public class MessageBodyFocusTests
 
     /// <summary>Both windows that show a message use the control, and their focus handlers stand aside while it enters.</summary>
     [Theory]
-    [InlineData("MainWindow")]
-    [InlineData("MessageWindow")]
-    public void MessageWindowsUseMessageBodyWebView(string window)
+    [InlineData("MainWindow", "MainWindow.xaml.cs", "MessageBody")]
+    [InlineData("MessageWindow", "FocusDirectedWindow.Page.cs", "Body")]
+    public void MessageWindowsUseMessageBodyWebView(string window, string code, string body)
     {
         var xaml = View(window + ".xaml");
         Assert.Contains("<local:MessageBodyWebView x:Name=\"MessageBody\"", xaml);
         Assert.DoesNotContain("<wv2:WebView2", xaml);
-        var handler = Method(View(window + ".xaml.cs"), "void MessageBody_GotKeyboardFocus(");
-        Assert.Contains("if (MessageBody.IsEnteringFromEnd) return;", handler);
+        var handler = Method(View(code), "void MessageBody_GotKeyboardFocus(");
+        Assert.Contains($"if ({body}.IsEnteringFromEnd) return;", handler);
     }
 
     /// <summary>

@@ -624,20 +624,28 @@ After approval, your users sign in normally with no further prompts.
 
 ## Main Window
 
-The main window has four panes reachable by pressing **F6** to cycle forward or **Shift+F6** to cycle backward:
+Press **F6** to go forward through the parts of the main window, or **Shift+F6** to go back:
 
-1. **Account list** — your email accounts
-2. **Folder tree** — folders for the selected account, or all accounts in unified view
-3. **Message list** — messages in the selected folder
-4. **Reading pane** — the currently selected message
+1. **Toolbar**
+2. **Account list** — your email accounts
+3. **Folder tree** — folders for the selected account, or all accounts in unified view
+4. **Search box** — while a search is open
+5. **Message list** — messages in the selected folder
+6. **Tab strip** — while it is showing
+7. **Header fields** — the open message's subject, addresses, date and attachments
+8. **Message** — the open message's text
+9. **Status bar**
 
-You can also jump directly to any pane:
+**Escape** in the message, its header fields or its attachments goes back to the message list. In the search box it clears the search. In the toolbar it goes back to where you were. In both of these, and in the other parts of the window, the message stays open.
+
+You can also jump directly to a pane, in every **Message Open Mode**:
 
 | Shortcut | Destination |
 |----------|-------------|
 | `Ctrl+1` | Account list |
 | `Ctrl+2` | Folder tree |
 | `Ctrl+3` | Message list |
+| `Ctrl+4` | The open message |
 | `Ctrl+9` | Status bar |
 
 ### Unified Inbox
@@ -1042,7 +1050,7 @@ Density changes spacing only. What a row says, and what a screen reader reports 
 
 ### Searching
 
-Press `Ctrl+Shift+S`, or `/` in the message list, to open the search box. The list narrows as you type to the matching messages in the folder you are in — an ordinary folder, or a combined one such as **All Inboxes** or **All Mail** — and the number found is announced when you pause. Press **Down** to move into the results. To clear the search and return to the whole folder, press **Escape** in the search box; the number of messages in the folder is announced. From the results, press `Ctrl+Shift+S` to go back to the search box first, or choose **Clear search**. **Tab** goes on to the account list, then the folder tree, the results and **Clear search**, and back to the search box. **Shift+Tab** goes the same way in reverse.
+Press `Ctrl+Shift+S`, or `/` in the message list, to open the search box. The list narrows as you type to the matching messages in the folder you are in — an ordinary folder, or a combined one such as **All Inboxes** or **All Mail** — and the number found is announced when you pause. Press **Down** to move into the results. To clear the search and return to the whole folder, press **Escape** in the search box; the number of messages in the folder is announced. If a message is open, it stays open, and it is the selected message in the list if the list has it. From the results, press `Ctrl+Shift+S` to go back to the search box first, or choose **Clear search**. **Tab** goes on to the account list, then the folder tree, the results and **Clear search**, and back to the search box. **Shift+Tab** goes the same way in reverse.
 
 Search reads the whole message, not only what the list shows: the sender, the recipients and Cc, the subject, the text of the message, and the names of its attachments. It searches the copy QuickMail keeps on this computer, so the text of a message is searchable once it has been downloaded — because you opened it, because QuickMail fetched it ahead of time, or because it is inside **Download messages for offline reading** (see [Reading messages without a connection](#reading-messages-without-a-connection)). The sender, recipients, subject and preview are always searchable, and there a match can be part of a word.
 
@@ -1105,7 +1113,7 @@ What each server can search for differs. Gmail and Microsoft 365 search the whol
 
 While a **Search results** folder is open, **View → Views → Save View…** — or **Save Search as View…** in the command palette — saves it as a view, with a name and, if you like, a keyboard shortcut. Choosing the view later runs the search again, so it always shows what matches now.
 
-The **Search results** folder works like any other folder: every view, sort, filter and message command applies, and the search box searches within the results. Above the list, a bar shows how many were found and for what, with **Change Search** — or **Ctrl+/** — to reopen the form with this search filled in, and **Close** — or **Escape** — to go back to the folder you started from. New mail that arrives while the results are open joins them if its sender, recipients, subject or preview match; a message that matches only in its text appears the next time the results are refreshed with **F5**.
+The **Search results** folder works like any other folder: every view, sort, filter and message command applies, and the search box searches within the results. Above the list, a bar shows how many were found and for what, with **Change Search** — or **Ctrl+/** — to reopen the form with this search filled in, and **Close** — or **Escape**, anywhere but in the search box, the toolbar or an open message — to go back to the folder you started from. New mail that arrives while the results are open joins them if its sender, recipients, subject or preview match; a message that matches only in its text appears the next time the results are refreshed with **F5**.
 
 The first time you start a version of QuickMail with this search, it builds its index of the mail it already has, in the background, newest mail first. Until that finishes, older messages are found by their sender, recipients, subject and preview only. When QuickMail runs in online mode (`--online`) there is no copy on this computer, so search matches the sender, recipients, subject and preview of the messages in the list, and `cc:` and `attachment:` find nothing.
 
@@ -1131,7 +1139,7 @@ QuickMail also checks for new mail by itself. Most mail servers tell QuickMail t
 
 ### The Status Bar
 
-Press **Ctrl+9** (unless **Message Open Mode** is **Tab** or a message tab is open, when it goes to the last tab), or cycle to it with **F6**, to reach the status bar. **Left** and **Right** move between its parts, and **Tab** leaves it.
+Press **Ctrl+9**, or cycle to it with **F6**, to reach the status bar. **Left** and **Right** move between its parts, and **Tab** leaves it.
 
 | Part | Shows |
 |------|-------|
@@ -1255,7 +1263,7 @@ When **Message Open Mode** is set to **Window**, messages open in a separate win
 
 Deleting a message from its window, or moving it to the Archive folder, closes the window and returns focus to the originating position in the message list. If the account has no Archive folder, or the message is already in it, the window stays open and says so.
 
-A message window's status bar says where the message sits in its folder, for example "Message 3 of 47". **Alt+Left** and **Alt+Right** go to the previous and next message, and **F6** cycles the toolbar, the header fields, and the message. **Ctrl+W**, **Ctrl+F4** or **Escape** closes the window, and focus goes back to that message in the list. **Navigate → Move to Main Window** (also a toolbar button and a palette command) moves the message into a tab in the main window and closes its own window.
+A message window's status bar says where the message sits in its folder, for example "Message 3 of 47". **Alt+Left** and **Alt+Right** go to the previous and next message. When there is none, QuickMail says "No more messages." **F6** and **Shift+F6** go to the toolbar, the header fields, and the message in turn. **Ctrl+W** or **Ctrl+F4** closes the window, and so does **Escape** in the message or the header fields. Focus goes back to that message in the list. If a message can't be loaded or shown, QuickMail says why and focus goes to **Subject**. To try again, choose **Show Message Again** in the command palette (**Ctrl+Shift+P**). **Navigate → Move to Main Window** (also a toolbar button and a palette command) moves the message into a tab in the main window and closes its own window.
 
 ### Which Message a Command Acts On
 
@@ -1267,7 +1275,7 @@ This is for commands such as Delete, Move to Archive, Move to Folder, Copy to Fo
 - In the status bar, it goes by whether you were last in the message or somewhere else in the window. If you press F6 to go from the message you are reading to the status bar, the command acts on that message.
 - From the menu bar, the toolbar or the command palette, it goes by where you were before you opened it. If you press F6 twice to go from the message you are reading to the toolbar, its buttons act on that message.
 - After you delete, archive or move the message you are reading, it closes and you are back in the message list. In the reading pane, another message you had selected in the list is still selected. In a tab, the next message is selected, or the one before if you were reading the last. Going to a message's tab selects that message in the list.
-- In a message window, commands act on that window's message.
+- In a message window, commands act on the message that window is showing. After **Alt+Left** or **Alt+Right**, that is the message you were reading until the next one has loaded. If the window has no message to show yet, QuickMail says "The message is still loading."
 
 ### Attachments on a Received Message
 
@@ -1405,18 +1413,14 @@ If an account has no Archive folder and you have not set one, QuickMail tells yo
 
 ### Tabs
 
-Set **Settings → Windowing → Message Open Mode** to **Tab** and each message you open gets its own tab, in a strip above the message list. The first tab is always the message list itself. **Escape** in a message tab goes back to the list and leaves the tab open; **Ctrl+W** closes it. A message's tab also closes when you delete, archive or move the message. If you do that from the tab strip in a grouped view, such as Conversations, focus stays in the strip, on the list's tab. If the message is removed some other way while you are reading its tab, such as by another program, the tab can stay until you go to another one.
+Set **Settings → Windowing → Message Open Mode** to **Tab** and each message you open gets its own tab, in a strip above the message list. The first tab is always the message list itself. **Escape** in a message tab goes back to the list and leaves the tab open; **Ctrl+W** closes it. When you close the tab you are reading, you go to the tab that takes its place. If no message tab is left, you go to that message in the list, if it is there. A message's tab also closes when you delete, archive or move the message. If you do that from the tab strip in a grouped view, such as Conversations, focus stays in the strip, on the list's tab. If the message is removed some other way while you are reading its tab, such as by another program, the tab can stay until you go to another one.
 
 | Shortcut | Action |
 |----------|--------|
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
-| `Ctrl+1` … `Ctrl+8` | Go to tab 1 to 8 |
-| `Ctrl+9` | Go to the last tab |
-| `Ctrl+W` | Close the tab (in reading-pane mode, close the reading pane) |
-| `Ctrl+Shift+T` | Move focus to the tab strip |
+| `Ctrl+W` or `Ctrl+F4` | Close the tab. In reading-pane mode, close the message you are reading; if you opened it from the list, a tab behind it stays open |
+| `F6` / `Shift+F6` | Next / previous pane. The tab strip is one of them while it is showing |
 | ``Ctrl+Shift+` `` | Tab list: **Up** and **Down** to choose, **Enter** to go there, **Escape** to leave it |
-
-These number keys choose tabs whenever the tab strip is showing: always in Tab mode, and in the other modes while a message tab is open. See [Keyboard Shortcuts](#keyboard-shortcuts) for how to reach the panes then.
 
 In the tab strip, **Left** and **Right** move through the tabs. Each tab has two stops: its name (**Enter** or **Space** shows it) and its close button (**Enter** or **Space** closes it).
 
@@ -1839,7 +1843,7 @@ From the contact list, you can pull up everything a person sent you, or everythi
 
 Both actions are also in the address book's Command Palette (**Ctrl+Shift+P**) as **Find Mail From Contact** and **Find Mail To Contact**. Commands that live inside the address book are not listed in File → Settings → Keyboard Shortcuts, which covers the main window's commands; reach them from the palette.
 
-Press **Escape** with focus in the message list to close the results and go back to the folder you started from; the folder name and its message count are announced. A **Close** button at the top of the results does the same, and **Close Contact Mail Results** is in the Command Palette. Selecting any folder in the folder tree also leaves the results.
+Press **Escape** anywhere but in the search box, the toolbar or an open message to close the results and go back to the folder you started from; the folder name and its message count are announced. A **Close** button at the top of the results does the same, and **Close Contact Mail Results** is in the Command Palette. Selecting any folder in the folder tree also leaves the results.
 
 The search covers every account and folder QuickMail has cached — not just the folder you were in. Mail older than your sync range is not stored locally, so it is not included. **Find mail to this contact** matches the To line, so a message where the person was only in Cc does not appear.
 
@@ -1886,6 +1890,8 @@ Open the address book and use the **Groups** pane to create, rename, and delete 
 | Add the selected contact to a group | `Shift+F10` on the contact, then **Add to "*group*"** |
 | Open the Group Manager | `Ctrl+Shift+M` or **Manage…** — select a group, then **Enter** on a person adds or removes them |
 
+The Group Manager opens with the first group selected. To make a group there, type its name in **New group name** and press **Enter**. To rename the selected group, press **F2** or choose **Rename**, change the name, and press **Enter**; **Escape** cancels. If you type the new name first, **Rename** uses it.
+
 Group names must be unique, regardless of letter case ("Team" and "team" count as the same name). If you try to create or rename a group to a name that already exists, QuickMail tells you the name is already in use and leaves your text in place so you can choose a different one. Groups are never merged.
 
 ### People I've Sent To
@@ -1918,7 +1924,7 @@ When reading a message with many recipients, you can save all of them to your ad
 
 If you choose **Create new group** and type a name that already exists, QuickMail will not create a second group with that name. It tells you the group already exists and keeps the window open so you can enter a different name, or pick the existing group from the list instead.
 
-Tab moves through the address list (one Tab stop for the whole list — arrow keys move between individual checkboxes), then to **Add to group**, then to the group combo, then to the name field, then to Save and Cancel.
+Tab moves through the address list (one Tab stop for the whole list — arrow keys move between individual checkboxes, **Home** and **End** go to the first and last, and typing letters goes to the address that starts with them), then to **Add to group**, then to the group combo, then to the name field, then to Save and Cancel.
 
 ---
 
@@ -2097,7 +2103,7 @@ In the folder tree, a view with several folders has a ***view name* — All** en
 
 ### Managing Views
 
-**View → Views → Manage Views…** opens the View Manager: your views on the left, and on the right what the selected one holds. **Apply View** goes to it, and **Delete** removes it after asking; only the view goes, not its folders or their messages, and the next view in the list is selected. If you were in that view, QuickMail leaves it, as **Clear View** does. **Edit** lets you change its key, day limit and name; **Save** then keeps those changes and, if you are in a different folder, asks whether to replace or add it. **Save As New** makes a new view from where you are. A view's mode, filter and sort are set when it is created, so to change them, make a new view with **Save As New** and delete the old one. A view's key also shows in **File → Settings → Keyboard Shortcuts**, and changing it in either place changes both.
+**View → Views → Manage Views…** opens the View Manager with the first view selected: your views are on the left, and on the right is what the selected one holds. **Apply View** goes to it, and **Delete** removes it after asking; only the view goes, not its folders or their messages, and the next view in the list is selected. If you were in that view, QuickMail leaves it, as **Clear View** does. **Edit** lets you change its key, day limit and name; **Save** then keeps those changes and, if you are in a different folder, asks whether to replace or add it. **Save As New** makes a new view from where you are. A view's mode, filter and sort are set when it is created, so to change them, make a new view with **Save As New** and delete the old one. A view's key also shows in **File → Settings → Keyboard Shortcuts**, and changing it in either place changes both.
 
 You can also delete a view from the folder tree: select it under **Views** and press **Delete**, or choose **Delete View** from its context menu. QuickMail asks first, and deletes only the view; its folders and their messages stay where they are. A folder listed under a view is the folder itself, so **Delete** there deletes the folder, the same as under its account.
 
@@ -2549,7 +2555,7 @@ With a window set, the sync at launch and each background check (**Check for new
 - Attachments are not included. Opening one still needs a connection.
 - POP3 accounts already keep every message whole, so the setting does not apply to them.
 - The text lives in `mail.db` in QuickMail's data folder, which grows accordingly — roughly tens of megabytes for a month of a busy Inbox, so a year or all mail can run to hundreds of megabytes or more.
-- The status bar says how it is going: "Messages: 1,240 of 2,000 downloaded", and "Messages: downloading 120 of 500" while a batch is coming down. Press **Ctrl+9** to reach the status bar (unless the tab strip is showing, in Tab mode or while a message tab is open, when **Ctrl+9** goes to the last tab) and **Right** to move along it. Nothing is said aloud as it changes; it is there to be read when you want it.
+- The status bar says how it is going: "Messages: 1,240 of 2,000 downloaded", and "Messages: downloading 120 of 500" while a batch is coming down. Press **Ctrl+9** to reach the status bar and **Right** to move along it. Nothing is said aloud as it changes; it is there to be read when you want it.
 - A large window fills in gradually. Each pass downloads up to 500 messages per Inbox, newest first, so a big Inbox set to a year or all mail takes many background checks to finish.
 
 ### Getting back online
@@ -2803,7 +2809,7 @@ Once it is on, **Connection Diagnostics** appears in the **Help** menu.
 
 ### The Connection Diagnostics window
 
-Open it from **Help → Connection Diagnostics**. Focus starts in the accounts list.
+Open it from **Help → Connection Diagnostics**. Focus starts on the first account in the list.
 
 **Accounts** lists every account with two things: the status QuickMail is currently showing for it, and what its mail server actually said the last time it was checked. When those two disagree, the list says so in plain words — for example that an account shown as disconnected answered normally, which means the status is wrong rather than the connection.
 
@@ -3046,7 +3052,7 @@ Control which categories of announcements QuickMail makes:
 | Setting | What it controls |
 |---------|-----------------|
 | Custom Announcements | Master on/off for all programmatic announcements |
-| Announce hints and instructions | Instructional tips ("Press Escape to return") |
+| Announce hints and instructions | Instructional tips ("Ctrl+Tab for next tab") |
 | Announce loading and sync status | Background progress (sync, loading, connection state) |
 | Announce action results | Action outcomes (messages copied, addresses saved, flag changes) |
 | Announce delete, archive and move actions | Delete, archive and move outcomes that are worth saying: a count when you acted on several at once ("3 messages deleted"), and "Folder is now empty". Deleting, archiving or moving a single message says nothing either way — the row is gone and the next one is read, so there is nothing left to tell you. Failures are announced as results, so they are heard even with this turned off, as long as **Announce action results** is on |
@@ -3244,6 +3250,7 @@ Every announcement is optional and controlled by the settings above. No custom s
 | `Ctrl+1` | Focus account list |
 | `Ctrl+2` or `Ctrl+Y` | Focus folder tree |
 | `Ctrl+3` | Focus message list |
+| `Ctrl+4` | Focus the open message |
 | `Ctrl+9` | Focus status bar |
 | `Ctrl+Shift+P` | Command palette |
 | `Ctrl+/` | Advanced search |
@@ -3288,11 +3295,11 @@ Every announcement is optional and controlled by the settings above. No custom s
 | `Alt+Home` / `Alt+End` | Move it to the start / end |
 | `Shift+,` | First message in group |
 | `Shift+.` | Last message in group |
-| `Escape` | Close contact mail results (message list focus) |
+| `Escape` | Close the open message (from the message, its header fields or its attachments); clear the search (from the search box); go back to where you were (from the toolbar); otherwise, close search results or contact mail results |
 
 **Move to Folder…** and **Copy to Folder…** are available from the context menu (Shift+F10) or the command palette; they have no default keyboard shortcut. **Manage Themes**, **Next Theme**, **Previous Theme**, **Message List Fields…**, **Density: Comfortable**, **Density: Compact**, **Manage Flags…**, **Expand Folder**, **Collapse Folder**, **Expand All Folders**, **Collapse All Folders**, and **Report a Bug** likewise have no default key — reach them from the menus or the command palette, or assign a shortcut yourself in File → Settings → Keyboard Shortcuts.
 
-`Ctrl+1`, `Ctrl+2`, `Ctrl+3`, and `Ctrl+9` jump to a pane unless the tab strip is showing (always in Tab mode, and otherwise while a message tab is open); then they select tab 1, 2, 3, and the last tab instead. **`Ctrl+Alt+1`, `Ctrl+Alt+2`, and `Ctrl+Alt+3` always** go to the account list, folder tree, and message list, whatever else is open. `Ctrl+0` moves to the toolbar.
+`Ctrl+1` to `Ctrl+4` and `Ctrl+9` go to the same pane in every **Message Open Mode**, with tabs open or not. When a message fills its tab, `Ctrl+3` shows the message list and leaves the tab open. `Ctrl+Alt+1`, `Ctrl+Alt+2`, and `Ctrl+Alt+3` go to the account list, folder tree, and message list too. `Ctrl+0` moves to the toolbar.
 
 **Calendar** (`Ctrl+Shift+C` to open): `A`/`D`/`W`/`M` switch views, `T` goes to today, `Ctrl+Left`/`Ctrl+Right` move between periods, `Ctrl+G` goes to a date, `N`/`E`/`Delete` create/edit/delete appointments, and `Ctrl+Shift+S` searches. See the [Calendar](#calendar) section for the full list.
 
@@ -3302,10 +3309,7 @@ Every announcement is optional and controlled by the settings above. No custom s
 |----------|--------|
 | `Ctrl+Tab` | Next tab |
 | `Ctrl+Shift+Tab` | Previous tab |
-| `Ctrl+1` … `Ctrl+8` | Go to tab 1 to 8 (while the tab strip is showing) |
-| `Ctrl+9` | Go to the last tab (while the tab strip is showing) |
-| `Ctrl+W` | Close tab |
-| `Ctrl+Shift+T` | Focus tab strip |
+| `Ctrl+W` or `Ctrl+F4` | Close tab |
 | `Ctrl+Shift+`` ` | Tab list |
 
 ### Compose Window

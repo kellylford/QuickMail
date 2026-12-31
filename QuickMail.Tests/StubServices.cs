@@ -26,10 +26,13 @@ sealed class StubImapMailService : IMailService
     /// <summary>Messages whose body was asked for, in order; with <see cref="NoBodies"/>, none is given.</summary>
     public System.Collections.Concurrent.ConcurrentQueue<string> BodiesAsked { get; } = new();
     public bool NoBodies { get; set; }
+    /// <summary>What every message has attached.</summary>
+    public List<AttachmentModel> Attachments { get; set; } = [];
     public Task<MailMessageDetail> GetMessageDetailAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
     {
         BodiesAsked.Enqueue(messageId);
-        return NoBodies ? Task.FromException<MailMessageDetail>(new InvalidOperationException("no body")) : Task.FromResult(new MailMessageDetail());
+        return NoBodies ? Task.FromException<MailMessageDetail>(new InvalidOperationException("no body"))
+            : Task.FromResult(new MailMessageDetail { Attachments = [.. Attachments] });
     }
     public Task<MailMessageDetail> PrefetchMessageDetailAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default) =>
         GetMessageDetailAsync(accountId, folderName, messageId, ct);
@@ -45,10 +48,12 @@ sealed class StubImapMailService : IMailService
     public System.Collections.Concurrent.ConcurrentQueue<string> MovedTo { get; } = new();
     /// <summary>When set, a move waits for it, as a slow server would.</summary>
     public TaskCompletionSource? HoldMoves { get; set; }
+    /// <summary>When set, a move to the Trash finishes only when this does.</summary>
+    public TaskCompletionSource? HoldTrash { get; set; }
     public Task MoveToTrashBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
     {
         foreach (var id in messageIds) Trashed.Enqueue(id);
-        return Task.CompletedTask;
+        return HoldTrash?.Task ?? Task.CompletedTask;
     }
     public Task PermanentlyDeleteBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default) => Task.CompletedTask;
     public Task NoOpAsync(Guid accountId, CancellationToken ct = default) => Task.CompletedTask;
@@ -79,7 +84,9 @@ sealed class StubImapMailService : IMailService
         return HoldMoves?.Task ?? Task.CompletedTask;
     }
     public Task CreateFolderAsync(Guid accountId, string? parentFolderName, string name, CancellationToken ct = default) => Task.CompletedTask;
-    public Task DeleteFolderAsync(Guid accountId, string folderName, CancellationToken ct = default) => Task.CompletedTask;
+    /// <summary>Set to make a folder's deletion wait until it is completed.</summary>
+    public TaskCompletionSource? HoldFolderDelete { get; set; }
+    public Task DeleteFolderAsync(Guid accountId, string folderName, CancellationToken ct = default) => HoldFolderDelete?.Task ?? Task.CompletedTask;
     public Task<string> RenameFolderAsync(Guid accountId, string folderName, string newName, string? newParentFolderName, CancellationToken ct = default) => Task.FromResult(folderName);
     public Task MoveFolderAsync(Guid accountId, string folderName, string? newParentFolderName, CancellationToken ct = default) => Task.CompletedTask;
     public Task CopyFolderAsync(Guid accountId, string folderName, string? destinationParentName, CancellationToken ct = default) => Task.CompletedTask;
@@ -363,7 +370,15 @@ class StubLocalStoreService : ILocalStoreService
     /// <summary>When set, <see cref="LoadDetailAsync"/> returns this seeded detail (tests use it to
     /// stand in for a cached invite email); otherwise it returns null like the real cache-miss path.</summary>
     public MailMessageDetail? SeededDetail { get; set; }
-    public virtual Task<MailMessageDetail?> LoadDetailAsync(Guid accountId, string folderName, string messageId) => Task.FromResult(SeededDetail);
+    /// <summary>When set, makes the detail of each message, which has the message's own ids as a real one does.</summary>
+    public Func<Guid, string, string, MailMessageDetail>? SeededDetailOf { get; set; }
+    /// <summary>When set, loading a message waits for it, as a slow disk or server would.</summary>
+    public TaskCompletionSource? HoldDetails { get; set; }
+    public virtual async Task<MailMessageDetail?> LoadDetailAsync(Guid accountId, string folderName, string messageId)
+    {
+        if (HoldDetails is { } hold) await hold.Task;
+        return SeededDetailOf?.Invoke(accountId, folderName, messageId) ?? SeededDetail;
+    }
 
     /// <summary>Raw POP3 message bytes (#128), kept so a test can assert what was stored.</summary>
     public Dictionary<(Guid AccountId, string Folder, string MessageId), byte[]?> MimeBytes { get; } = new();
