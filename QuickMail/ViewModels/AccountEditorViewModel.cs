@@ -1016,7 +1016,10 @@ public abstract partial class AccountEditorViewModel : ObservableObject
                     ? Strings.AccountEditor_SmtpNotChecked
                     : await ProbeAsync(ct => SendMailService.VerifyAsync(account, pwd, ct));
 
-            StatusText = StringsHelper.Format(Strings.AccountEditor_TestResult, IncomingHostLabel, incomingResult, smtpResult);
+            // Mail scanning usually stops both; the explanation is long to hear twice (#1503).
+            StatusText = incomingResult == smtpResult && smtpResult.Contains(CertificateRevocation.Explanation, StringComparison.Ordinal)
+                ? StringsHelper.Format(Strings.AccountEditor_TestResultBoth, IncomingHostLabel, smtpResult)
+                : StringsHelper.Format(Strings.AccountEditor_TestResult, IncomingHostLabel, incomingResult, smtpResult);
         }
         finally
         {
@@ -1069,7 +1072,7 @@ public abstract partial class AccountEditorViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            return StringsHelper.Format(Strings.AccountEditor_ProbeFailed, ex.Message);
+            return StringsHelper.Format(Strings.AccountEditor_ProbeFailed, CertificateRevocation.Message(ex));
         }
     }
 }

@@ -1506,17 +1506,9 @@
     <value>Afbeeldingen laden.</value>
     <comment>Translates: Loading pictures.</comment>
   </data>
-  <data name="MainWindow_EscapeReturnsToListHint" xml:space="preserve">
-    <value>Druk op Escape om terug te gaan naar de berichtenlijst.</value>
-    <comment>Translates: Press Escape to return to message list.</comment>
-  </data>
   <data name="MainWindow_NoAttachments" xml:space="preserve">
     <value>Geen bijlagen.</value>
     <comment>Translates: No attachments.</comment>
-  </data>
-  <data name="MainWindow_StatusBarSpoken" xml:space="preserve">
-    <value>Statusbalk: {0}</value>
-    <comment>Translates: Status bar: {0}</comment>
   </data>
   <data name="MainWindow_CustomAnnouncementsOn" xml:space="preserve">
     <value>Eigen meldingen aan.</value>
@@ -17241,18 +17233,6 @@
   <data name="Styles_MoreCommandsName" xml:space="preserve">
     <value>Meer opdrachten</value>
     <comment>Translates: More commands</comment>
-  </data>
-  <data name="Tabs_OpenCount_One" xml:space="preserve">
-    <value>{0} tabblad open.</value>
-    <comment>Translates: {0} tab open.</comment>
-  </data>
-  <data name="Tabs_OpenCount_Other" xml:space="preserve">
-    <value>{0} tabbladen open.</value>
-    <comment>Translates: {0} tabs open.</comment>
-  </data>
-  <data name="Tabs_Opened" xml:space="preserve">
-    <value>Tabblad geopend: {0}. {1}</value>
-    <comment>Translates: Opened tab: {0}. {1}</comment>
   </data>
   <data name="TemplatePickerVm_CountMatching_One" xml:space="preserve">
     <value>{0} sjabloon met '{1}'</value>

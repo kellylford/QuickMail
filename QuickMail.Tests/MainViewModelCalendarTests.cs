@@ -20,24 +20,6 @@ public class MainViewModelCalendarTests
             calendarService: calendarService, graphCalendarSyncService: graphCalendarSync);
 
     [Fact]
-    public void OpenCalendarSourceMessage_ConstructsStubAndRoutesThroughSelectMessage()
-    {
-        var vm = MakeVm();
-        var accountId = Guid.NewGuid();
-        // SelectMessageAsync resolves SelectedAccount from Accounts before it will set
-        // SelectedMessage, so the stub account must be present for the route to complete.
-        vm.Accounts.Add(new AccountModel { Id = accountId });
-
-        vm.OpenCalendarSourceMessage(accountId, "INBOX", "msg-123");
-
-        Assert.NotNull(vm.SelectedMessage);
-        Assert.Equal(accountId, vm.SelectedMessage!.AccountId);
-        Assert.Equal("INBOX", vm.SelectedMessage.FolderName);
-        Assert.Equal("msg-123", vm.SelectedMessage.MessageId);
-        Assert.Equal("Calendar invitation", vm.SelectedMessage.Subject);
-    }
-
-    [Fact]
     public async Task RefreshAsync_WhileCalendarViewActive_DelegatesToCalendarRefresh()
     {
         var calendarService = new StubCalendarService();

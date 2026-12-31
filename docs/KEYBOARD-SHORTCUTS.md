@@ -9,18 +9,17 @@ A menu item or button names its command with `sc:CommandShortcut.Id` (`Helpers/C
 | Key | Command ID | Title |
 |---|---|---|
 | Ctrl+0 | *(hardcoded)* | Focus toolbar |
-| Ctrl+1 | *(hardcoded)* | Focus account list (or tab 1 when tabs are open) |
-| Ctrl+2 / Ctrl+Y | `view.focusFolders` | Focus Folder Tree (or tab 2 when tabs are open) |
-| Ctrl+3 | *(hardcoded)* | Focus message list (or tab 3 when tabs are open) |
-| Ctrl+4–8 | *(hardcoded)* | Jump to tab 4–8 (when tabs are open) |
-| Ctrl+9 | *(hardcoded)* | Jump to last tab (when tabs are open); with no tabs open, Ctrl+9 is `view.focusStatusBar`, the next row |
-| Ctrl+9 | `view.focusStatusBar` | Focus Status Bar (when no tabs are open). Left/Right move between the status bar regions: status, connection, rules, offline reading (when downloading is switched on, #717), sender-address update (only while the one-time update after upgrading runs, #803), sync progress |
+| Ctrl+1 | *(hardcoded)* | Focus account list. The number keys go to the same pane in every open mode, tabs or not (#1555) |
+| Ctrl+2 / Ctrl+Y | `view.focusFolders` | Focus Folder Tree |
+| Ctrl+3 | *(hardcoded)* | Focus message list. When a message fills its tab, the list is shown and the tab stays open |
+| Ctrl+4 | `view.focusMessage` | Focus Message — the open message's text. Does nothing from inside it. With none open, says "No message is open." |
+| Ctrl+9 | `view.focusStatusBar` | Focus Status Bar. Left/Right move between the status bar regions: status, connection, rules, offline reading (when downloading is switched on, #717), sender-address update (only while the one-time update after upgrading runs, #803), sync progress |
 | Ctrl+Alt+1 | `view.focusAccounts` | Focus Account List (always) |
 | Ctrl+Alt+2 | *(hardcoded)* | Focus Folder Tree (always) |
 | Ctrl+Alt+3 | `view.focusMessages` | Focus Message List (always) |
 | F6 / Shift+F6 | *(hardcoded)* | Cycle panes |
-| Escape | *(hardcoded)* | Close reading pane |
-| Escape | `view.closeContactMail` | Close Contact Mail Results — dispatched only when no earlier Escape case claims the key (reading pane, calendar, tab mode) and the search box does not have focus |
+| Escape | *(hardcoded)* | From the message, its header fields or its attachments: close the reading pane, or in Tab mode show the list and leave the tab open. In the search bar: clear the search; a message stays open, and its row is selected if the list has it. Elsewhere a message stays open. In the toolbar, focus goes back to where it was, and search or contact mail results stay open (`Helpers/EscapeRule.cs`, #1555) |
+| Escape | `view.closeContactMail` | Close Contact Mail Results — dispatched only when no earlier Escape case claims the key (the message, the search bar, the calendar, the toolbar) and the search box does not have focus |
 | Escape | `view.closeSearchResults` | Close Search Results — the same conditions as Close Contact Mail Results; the two share Escape and never apply at once (#717) |
 | Ctrl+Shift+P | *(hardcoded)* | Command Palette |
 | Ctrl+N | `mail.new` | New Message. Also in a message window (`message.newMessage`) and a new message window (`compose.newMessage`), each on its File menu, from the default account, else the message's own account (#1350) |
@@ -116,7 +115,7 @@ A menu item or button names its command with `sc:CommandShortcut.Id` (`Helpers/C
 | Alt+Enter | `view.showProperties` | View Properties |
 | Ctrl+Shift+H | `view.togglePlainText` | Toggle Plain Text View — re-renders the open message in place (reading pane and tab modes; the message window has its own command) |
 | Ctrl+Shift+U | `view.loadPictures` | Load Pictures — shows the open message's pictures from the web, for as long as that message is open (#508) |
-| Ctrl+W | `mail.closeMessage` | Close Message — closes the reading pane. Available only while a message is open in Reading Pane mode. Shares Ctrl+W with `tabs.close`, which is available whenever a message tab is active. The two can both be available, in Reading Pane mode with a message tab opened by Open in New Tab; then Close Tab wins, because it is registered first (see the note below the table) |
+| Ctrl+W | `mail.closeMessage` | Close Message — closes the reading pane. Available only while a message is open in Reading Pane mode. Shares Ctrl+W with `tabs.close`: the one that closes the message being read runs (see the note below the table) |
 | Ctrl+Tab | `tabs.next` | Next Tab |
 | Ctrl+Shift+Tab | `tabs.previous` | Previous Tab |
 | Ctrl+W | `tabs.close` | Close Tab |
@@ -191,7 +190,13 @@ and they do not all exclude each other today:
   while no message is selected.
 - Ctrl+W: `tabs.close` (a message tab is active) is registered before `mail.closeMessage` (a message
   open in Reading Pane mode). Activating a message tab opens its message in the reading pane, so in
-  Reading Pane mode with a tab opened by Open in New Tab both are available, and Close Tab wins.
+  Reading Pane mode with a tab opened by Open in New Tab both are available, and Close Tab wins. A
+  message opened from the list in place of the tab's makes that tab inactive, so Ctrl+W then closes the
+  message and leaves the tab open. On the tab strip, Ctrl+W closes the tab the user is on.
+- Ctrl+F4, Windows' Close Document key, runs whichever of those two commands is available, from the
+  message body too (relayed as `ctrl-f4`). It is a second key for them, hardcoded in
+  `MainWindow.CommandForKey` after the registry lookup, so the palette and Settings have one entry for
+  each, and a command given Ctrl+F4 in Settings comes first.
 
 Alt+Up and Alt+Down appear twice above on purpose. `mail.previousUnread` / `mail.nextUnread` are
 scoped to the message area and `account.moveUp` / `account.moveDown` to the Accounts list and the
@@ -240,6 +245,12 @@ at run time (`theme.apply.{id}`, `view.saved.{id}`, `view.filterFlag.{id}`) are 
 commands: `MessageWindow.MainCommandIds` maps each of them (`message.reply` to `mail.reply`,
 `window.close` to `mail.closeMessage`, and so on) and `TranslateMainOverrides` applies the bindings
 (#849). Its other commands keep their default keys.
+
+In a `MessageWindow`, `F6` and `Shift+F6` go round the toolbar, the header fields and the message from
+wherever focus is. `Escape` closes the window from the message and the header fields, and does not close it
+from the toolbar. `Alt+Left` and `Alt+Right` at an end of the list say "No more messages."
+`window.showMessageAgain` (Show Message Again) has no key. It is in the palette only while the window's
+message could not be loaded or shown.
 
 `Ctrl+F4`, Windows' Close Document Window key, also closes a `MessageWindow`, as `Ctrl+W`
 (`window.close`) and `Escape` do. Like compose's `Ctrl+Enter`, it is a second gesture for a

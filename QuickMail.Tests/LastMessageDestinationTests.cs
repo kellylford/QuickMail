@@ -345,8 +345,9 @@ public class LastMessageDestinationCallSiteTests
         // Update deliberately when an entry point is added or removed. It was 10 until the two
         // menu-bar handlers stopped building their own picker and delegated to the command's
         // method instead (#566), which is one entry point fewer to keep in step for each of
-        // move and copy, not one fewer place the user can file from.
-        Assert.Equal(8, calls.Count);
+        // move and copy, not one fewer place the user can file from. The group menus' six went the
+        // same way (#1555), which leaves the one method for each.
+        Assert.Equal(2, calls.Count);
 
         var filer = MethodBody("Views/MainWindow.xaml.cs", "FileMessagesAsync");
         Assert.Contains("BuildMessageFolderPicker(messages, pickerTitle, copy)", filer, StringComparison.Ordinal);

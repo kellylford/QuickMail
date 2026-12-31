@@ -14,7 +14,7 @@ public partial class TabListWindow : Window
         _vm = vm;
         InitializeComponent();
         TabList.ItemsSource = vm.OpenTabs;
-        TabList.SelectedItem = vm.ActiveTab;
+        TabList.SelectedItem = vm.ActiveTab ?? (vm.OpenTabs.Count > 0 ? vm.OpenTabs[0] : null);
         HeaderText.Text = Heading(vm.OpenTabs.Count);
     }
 
@@ -23,9 +23,8 @@ public partial class TabListWindow : Window
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        if (TabList.SelectedItem != null)
-            TabList.ScrollIntoView(TabList.SelectedItem);
-        TabList.Focus();
+        // On the active tab's row, which the constructor selected.
+        Helpers.ListRowFocus.OpenOnRow(TabList);
     }
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)

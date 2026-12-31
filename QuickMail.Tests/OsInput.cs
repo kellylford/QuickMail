@@ -15,6 +15,7 @@ internal static class OsInput
 {
     public const ushort VK_SHIFT = 0x10;
     public const ushort VK_RETURN = 0x0D;
+    public const ushort VK_TAB = 0x09;
     public const ushort VK_F10 = 0x79;
 
     private const uint INPUT_MOUSE = 0;
@@ -100,9 +101,13 @@ internal static class OsInput
     public const ushort VK_K = 0x4B;
     public const ushort VK_S = 0x53;
     public const ushort VK_U = 0x55;
+    public const ushort VK_W = 0x57;
+    public const ushort VK_X = 0x58;
+    public const ushort VK_OEM_3 = 0xC0;   // ` on a US keyboard
     public const ushort VK_F7 = 0x76;
     public const ushort VK_OEM_COMMA = 0xBC;
     public const ushort VK_F = 0x46;
+    public const ushort VK_LEFT = 0x25;
     public const ushort VK_RIGHT = 0x27;
     public const ushort VK_DOWN = 0x28;
     public const ushort VK_ESCAPE = 0x1B;
@@ -111,6 +116,7 @@ internal static class OsInput
     public const ushort VK_1 = 0x31;
     public const ushort VK_2 = 0x32;
     public const ushort VK_3 = 0x33;
+    public const ushort VK_F4 = 0x73;
     public const ushort VK_F6 = 0x75;
 
     /// <summary>Presses and releases <paramref name="vk"/> with Ctrl held around it.</summary>
@@ -171,6 +177,26 @@ internal static class OsInput
     /// <summary>Presses and releases <paramref name="vk"/> with Alt held around it.</summary>
     public static void PressAltKey(ushort vk) =>
         Send(Key(VK_MENU, false), Key(vk, false), Key(vk, true), Key(VK_MENU, true));
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool PostMessageW(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+
+    /// <summary>
+    /// What Windows sends <paramref name="window"/> for an Alt that was pressed in a page and let go after focus left it.
+    /// With real keys it happens a few times in a hundred, when Alt and the letter go down together (#1577).
+    /// </summary>
+    public static void PostStrayAlt(IntPtr window)
+    {
+        const uint WM_SYSCOMMAND = 0x0112;
+        const int SC_KEYMENU = 0xF100;
+        if (!PostMessageW(window, WM_SYSCOMMAND, SC_KEYMENU, IntPtr.Zero))
+            throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+    }
+
+    /// <summary>Presses and releases <paramref name="vk"/> with Ctrl and Alt held around it.</summary>
+    public static void PressCtrlAltKey(ushort vk) =>
+        Send(Key(VK_CONTROL, false), Key(VK_MENU, false), Key(vk, false), Key(vk, true), Key(VK_MENU, true), Key(VK_CONTROL, true));
 
     /// <summary>Moves the pointer to <paramref name="screen"/> (physical pixels).</summary>
     public static void MoveTo(Point screen)

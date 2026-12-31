@@ -12,6 +12,7 @@
         ShowInTaskbar="False"
         AutomationProperties.Name="{x:Static res:Strings.GroupManager_WindowName}"
         PreviewKeyDown="Window_PreviewKeyDown"
+        GotKeyboardFocus="Window_GotKeyboardFocus"
         Background="{DynamicResource Theme.WindowBackground}"
         Foreground="{DynamicResource Theme.TextPrimary}"
         FontFamily="{DynamicResource Theme.FontFamily}"
@@ -41,6 +42,7 @@
             <DockPanel Grid.Column="0">
                 <TextBlock DockPanel.Dock="Top" Style="{StaticResource SectionLabel}" Text="{x:Static res:Strings.GroupManager_GroupsHeading}"/>
                 <Button DockPanel.Dock="Bottom"
+                        x:Name="NewGroupButton"
                         Content="{x:Static res:Strings.GroupManager_NewGroup}"
                         Command="{Binding CreateGroupCommand}"
                         AutomationProperties.Name="{x:Static res:Strings.GroupManager_NewGroupName}"
@@ -134,12 +136,14 @@
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
             <Button x:Name="RenameButton"
                     Content="{x:Static res:Strings.GroupManager_Rename}"
-                    Command="{Binding RenameSelectedCommand}"
+                    Click="GroupButton_Click"
+                    Command="{Binding RenameCommand}"
                     IsEnabled="{Binding HasSelectedGroup}"
                     AutomationProperties.Name="{x:Static res:Strings.GroupManager_RenameName}"
                     MinWidth="80" Margin="0,0,6,0" TabIndex="21"/>
             <Button x:Name="DeleteButton"
                     Content="{x:Static res:Strings.GroupManager_Delete}"
+                    Click="GroupButton_Click"
                     Command="{Binding DeleteSelectedCommand}"
                     IsEnabled="{Binding HasSelectedGroup}"
                     AutomationProperties.Name="{x:Static res:Strings.GroupManager_DeleteName}"

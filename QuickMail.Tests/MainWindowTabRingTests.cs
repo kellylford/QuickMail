@@ -59,10 +59,8 @@ public class MainWindowTabRingTests
         // stop, which is the search box, and from there back to the results. (The window sends Shift+Tab
         // from the results to the folder tree by hand; ReadingPaneTabOrderTests holds that.)
         Assert.Equal(["SearchBox", "Clear search", "MessageList"], app.LastStopAndTheTwoBefore());
-
-        app.StartAtTheSearchBox();
-        app.Press(Key.Down);
-        Assert.Equal("MessageList", app.FocusedStop);
+        // Down from the box asks the focus director, which does nothing in a window that is not active, as this one is not.
+        // MainWindowPaneKeyInputTests presses it in the real window.
     }
 
     /// <summary>Hosts MainWindow's content in a window that runs none of MainWindow's start-up.</summary>

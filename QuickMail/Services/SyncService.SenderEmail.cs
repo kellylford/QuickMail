@@ -124,7 +124,7 @@ public partial class SyncService
                     catch (OperationCanceledException) { throw; }
                     catch (Exception ex) when (ConnectionFailure.IsConnectionFailure(ex, ct))
                     {
-                        _connectivity?.NoteAccountUnreachable(account.Id, "sender-address backfill");
+                        _connectivity?.NoteAccountUnreachable(account.Id, "sender-address backfill", ex);
                         LogService.Log($"Sender-address backfill {account.AccountLabel}: server unreachable, stopping", ex);
                         unfinished.Add(account.Id);
                         break;

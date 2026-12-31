@@ -7,7 +7,7 @@ namespace QuickMail.Resources;
 /// (#1313). Use it instead of composing English inline: a translation can reorder numbered
 /// placeholders, and choose its own words for one and for several, only when the whole sentence
 /// is one resource. An inline <c>(n == 1 ? "" : "s")</c> can't be translated at all.
-/// Callers pass the generated properties (<c>Strings.Tabs_Opened</c>), never key names, so a
+/// Callers pass the generated properties (<c>Strings.About_Version</c>), never key names, so a
 /// renamed or deleted string is a build error rather than a blank in the UI.
 /// </summary>
 public static class StringsHelper

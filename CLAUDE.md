@@ -113,8 +113,9 @@ occur when parent-window UI is mutated while a modal dialog's message loop is st
 Show message boxes and modal dialogs with `SafeModal.MessageBox`, `SafeModal.ShowDialog` or
 `SafeModal.Run` (`Views/SafeModal.cs`), never `MessageBox.Show` or `.ShowDialog()` directly. It moves
 keyboard focus out of the active window's WebView2 message body before the modal loop starts, and
-afterwards puts it back the way Tab enters the body. With NVDA the reader then carries on from where
-they were (measured in the VM, #1123). That replaced four site-by-site fixes of the same freeze
+afterwards puts it back with `MessageBodyWebView.ReturnFocus`, the one way back into a message the user
+was reading: from a dialog, a menu, the palette or another window. Focus on the WebView2 alone leaves
+NVDA and JAWS silent, so that has the page report it too (measured in the VM, #1408). That replaced four site-by-site fixes of the same freeze
 (#676, #728).
 
 - A dialog with editable text opened over a message is still made modeless (below). `SafeModal` is for

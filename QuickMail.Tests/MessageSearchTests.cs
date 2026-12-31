@@ -718,6 +718,64 @@ public class SearchBoxIndexTests
         Assert.Equal(2, vm.Messages.Count);
     }
 
+    /// <summary>The open message's row is selected once the search has gone, however it goes.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ClearingTheSearchSelectsTheOpenMessage(bool byEscape)
+    {
+        var (vm, _) = MakeVm(Msg("1", "Budget review"), Msg("2", "Lunch", 1), Msg("3", "Hello", 2));
+        await vm.InitialLoadAsync();
+        var open = vm.Messages[1];
+        await Open(vm, open);
+        await Search(vm, "budget");
+        vm.SelectedMessage = null;   // what the list does when its rows are replaced
+        var told = new List<MailMessageSummary>();
+        vm.OpenMessagesRowSelected += told.Add;
+
+        if (byEscape) vm.ClearSearchAndDescribe();
+        else vm.SearchText = string.Empty;
+
+        Assert.Same(open, vm.SelectedMessage);
+        Assert.Same(open, Assert.Single(told));
+        Assert.True(vm.IsMessageOpen);
+    }
+
+    /// <summary>With nothing open, or with the open message not in the list, the selection is left as it was.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ClearingTheSearchSelectsNothingWithoutAnOpenMessageInTheList(bool isOpen)
+    {
+        var (vm, _) = MakeVm(Msg("1", "Budget review"), Msg("2", "Lunch", 1));
+        await vm.InitialLoadAsync();
+        if (isOpen)
+        {
+            vm.SetFilterCommand.Execute("unread");
+            await Open(vm, vm.Messages[1]);
+            Assert.True(vm.Messages[1].IsRead);
+        }
+        await Search(vm, "budget");
+        vm.SelectedMessage = null;
+        var told = 0;
+        vm.OpenMessagesRowSelected += _ => told++;
+
+        vm.ClearSearchAndDescribe();
+
+        Assert.Null(vm.SelectedMessage);
+        Assert.Equal(0, told);
+        Assert.Equal(isOpen ? 1 : 2, vm.Messages.Count);
+    }
+
+    private static async Task Open(MainViewModel vm, MailMessageSummary message)
+    {
+        var account = new AccountModel { Id = Account, AccountName = "Work", Username = "kelly@example.com" };
+        if (!vm.Accounts.Any(a => a.Id == Account)) vm.Accounts.Add(account);
+        vm.SelectedAccount = vm.Accounts.First(a => a.Id == Account);
+        await vm.SelectMessageCommand.ExecuteAsync(message);
+        Assert.True(vm.IsMessageOpen, "setup: the message did not open");
+    }
+
     [Fact]
     public async Task ClearingTheSearchUsesTheSingularForOneMessage()
     {

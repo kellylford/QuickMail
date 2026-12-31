@@ -10,7 +10,7 @@ namespace QuickMail.Tests;
 /// tabs, the <see cref="TabSessionViewModel"/> defaults, and the close-request event.
 ///
 /// Titles matter beyond the visual strip: <c>Title</c> is what the tab announces, and it is what
-/// <see cref="MainViewModel"/> reads back into its "Opened tab: …" / "Closed tab: …" announcements.
+/// <see cref="MainViewModel"/> reads back into its "Closed tab: …" and "Tab 1 of 2: …" announcements.
 /// A regression here is heard, not just seen.
 /// </summary>
 public class TabSessionModelTests

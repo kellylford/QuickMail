@@ -35,13 +35,25 @@ $root = Split-Path $PSScriptRoot -Parent
 function Resolve-Full([string] $path) { $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($path) }
 $Report = Resolve-Full $Report
 if ($Dump) { $Dump = Resolve-Full $Dump }
-$marker = Join-Path (Split-Path $Report -Parent) 'tests-done.txt'
+$results = Split-Path $Report -Parent
+$marker = Join-Path $results 'tests-done.txt'
+$threadLog = Join-Path $results 'test-threads.txt'
+
+# A dump can hold the environment variables of its process, and CI's artifacts are public. A job allowed to
+# sign in to Azure gives every step the token that asks for that sign-in; no test needs it. The thread
+# watch's dump is uploaded, so this matters without any crash (#1560).
+if ($env:GITHUB_ACTIONS) {
+  Remove-Item Env:ACTIONS_ID_TOKEN_REQUEST_TOKEN, Env:ACTIONS_ID_TOKEN_REQUEST_URL -ErrorAction SilentlyContinue
+}
 
 $watch = $null
 try {
-  foreach ($stale in @($Report, $marker, $Dump) | Where-Object { $_ }) {
+  # The runtime doesn't create the folder a crash dump goes in.
+  New-Item -ItemType Directory -Force $results | Out-Null
+  foreach ($stale in @($Report, $marker, $threadLog, $Dump) | Where-Object { $_ }) {
     if (Test-Path $stale) { Remove-Item $stale -Force }
   }
+  Remove-Item (Join-Path $results 'crash-*.dmp'), (Join-Path $results 'crash-*.txt') -Force -ErrorAction SilentlyContinue
   # One folder per run, so two local runs never fight over the same ThreadSnapshot.dll.
   $watchOut = Join-Path ([IO.Path]::GetTempPath()) "quickmail-thread-watch-$PID"
   dotnet build (Join-Path $root 'Tools/ThreadSnapshot/ThreadSnapshot.csproj') -c Release -o $watchOut --nologo -v quiet
@@ -56,18 +68,20 @@ catch {
 }
 
 $env:QUICKMAIL_TESTS_DONE_MARKER = $marker
+$env:QUICKMAIL_TEST_THREADS = $threadLog
 try {
   & dotnet test @TestArgs
   $testExit = $LASTEXITCODE
 }
 finally {
-  Remove-Item Env:QUICKMAIL_TESTS_DONE_MARKER -ErrorAction SilentlyContinue
+  Remove-Item Env:QUICKMAIL_TESTS_DONE_MARKER, Env:QUICKMAIL_TEST_THREADS -ErrorAction SilentlyContinue
 }
 
 if ($watch) {
-  if (-not (Test-Path $marker)) {
+  # Not just whether the file exists: the discovery process writes its own exit to it before any test runs.
+  if (-not ((Test-Path $marker) -and (Select-String -Path $marker -Pattern '^lastTest=' -Quiet))) {
     # The run never reached its end (or was not this test assembly); the watcher has nothing to watch.
-    Write-Host "[thread watch] no marker at ${marker}: the test assembly never finished its run."
+    Write-Host "[thread watch] no lastTest= line in ${marker}: the test process ended before its last test, or never started."
     Stop-Process -Id $watch.Id -Force -ErrorAction SilentlyContinue
   }
   elseif (-not $watch.WaitForExit(60000)) {

@@ -2,7 +2,7 @@
 
 **Start here.** This is the one place to learn the state of QuickMail's localization and how to
 continue it, without earlier chat history. It supersedes the "Next" lists in older comments on
-#1313. Last updated 2026-12-26.
+#1313. Last updated 2026-12-31.
 
 Keep it current. At each milestone, update "State" and "Next steps" here, in the same PR as the
 work, and add a short dated comment on #1313.
@@ -176,17 +176,30 @@ Bring each to the maintainer as its own question, with a recommendation:
 5. **Dates, and day and month names,** follow the Windows regional format, not the UI language. A
    Dutch UI on English Windows shows English day and month names.
 
-## State on 2026-12-26
+## State on 2026-12-31
+
+- **0.8.87 starts with Dutch** (decided 2026-12-31): 0.8.86 shipped in English only, and l10n/main
+  merges into main before any other 0.8.87 work.
+- **`main` sync:** l10n/main has main as of 0.8.86 (f74d499f), branch `l10n/sync-main-086`.
+  - 26 strings are new and have no Dutch yet. They are in `docs/localization/nl/missing/`, and
+    show in English until they do.
+  - Five strings main no longer uses are gone, with their Dutch: `Tabs_Opened`,
+    `Tabs_OpenCount_One` and `_Other`, `MainWindow_EscapeReturnsToListHint` and
+    `MainWindow_StatusBarSpoken`.
+  - The Outbox keeps one more reason on disk in English, `CertificateRevocation.StoredReason`.
+    It is worded when shown, as `OutboxItem.AwaitingSignInReason` is.
+
+### Before that sync (2026-12-26)
+
 
 - **Conversion:** every window and the shared code read their text from
-  `QuickMail/Resources/Strings.resx` (4,575 keys). `LocalizationTests.LocalizedXamlPaths` lists
+  `QuickMail/Resources/Strings.resx` (4,575 keys then). `LocalizationTests.LocalizedXamlPaths` lists
   every `.xaml` file except `App.xaml` and `AccessibleStyles.xaml`. The last pieces were:
   - #1398: About, Report a Bug, the tutorial and the update windows.
   - #1403: shared dialogs, startup and crash text. Adds `UiLanguage.BeforeApply`.
   - #1404: calendar, sounds, built-in theme and scheme names, and mail-service errors.
   - #1407: message properties, saving, row speech, the outbox and toasts. Adds `SubjectText`.
-- **Dutch:** `Strings.nl.resx` has Dutch for every key (4,575 of 4,575). The missing list is
-  empty: `docs/localization/nl/missing/` holds only its README.
+- **Dutch:** `Strings.nl.resx` has Dutch for every key it had then (4,575 of 4,575).
   - #1414 mapped the first gist onto the current keys.
   - The translator then filled in all 2,154 missing strings (#1288, 2026-12-21, #1432). The same
     PR applied their changes to existing Dutch, from `nl-changes-to-existing.md` in that gist and
@@ -267,10 +280,6 @@ Bring each to the maintainer as its own question, with a recommendation:
   filter. JAWS doesn't read a palette row's shortcut (#1549); a portable copy shows the
   auto-update check box (#1550). bld06 and bld07 are Dutch test build 4 (5705fee7); bld04 and
   bld05 are English release candidates from main.
-- **Version:** 0.8.85 on l10n/main. main has since shipped 0.8.85 and opened 0.8.86 (#1506),
-  which the next sync brings in.
-- **`main` sync:** l10n/main last took main at #1499 (sync of 2026-12-24, branch
-  `l10n/sync-main-1224`).
 
 ## How it works
 
@@ -279,7 +288,7 @@ Bring each to the maintainer as its own question, with a recommendation:
   - Code uses `Strings.Key`, `StringsHelper.Format(...)` and `StringsHelper.Count(...)`, with
     `_One`/`_Other` key pairs where `{0}` is the count.
   - `Strings.Designer.cs` is generated: build twice after a resx edit, and commit the Designer.
-  - `main` has no `QuickMail/Resources` folder. It exists only on l10n/main.
+  - `main` has no `QuickMail/Resources` folder until l10n/main merges into it.
 - **Dutch file.** `QuickMail/Resources/Strings.nl.resx`. Every entry has
   `<comment>Translates: <English></comment>`, recording the English the Dutch was made from.
   `EveryTranslatedStringStillTranslatesTheCurrentEnglish` fails when the English has changed
@@ -504,9 +513,8 @@ first.
 
 ## Next steps, in order
 
-1. **Wait for the maintainer's evaluation of nl-preview-1.** Collect feedback from #1288, the
-   list and Mastodon, and file it as issues. Don't build, release or merge Dutch until the
-   maintainer decides between rolling it into 0.8.86 and another preview.
+1. **Merge l10n/main into main**, as the first work of 0.8.87. Before it merges, ask the open
+   decisions above. In the same PR, make CI list the strings that have no translation.
 2. When the translator sends more Dutch, map it (above), regenerate the missing list, and ask
    the maintainer whether to make a test build.
 3. No question to the translator is open. The note of 2026-12-22 (comment 7962252971, copy in
@@ -515,8 +523,7 @@ first.
    `replies/2026-12-26-1288-batch4-reply.md`), and every answer is applied. Strings that main
    adds in later syncs go on the missing list as before; tell the translator only when there are
    some, and keep it short.
-4. Ask the open decisions above.
-5. Unfinished items from #1313 and #1288:
+4. Unfinished items from #1313 and #1288:
    - **Dutch user guide:** put it in `docs/nl/USER-GUIDE.md`, after removing the translator's
      "Let op" notes and source links. Read `.claude/rules/user-guide-and-release-notes.md` for
      how the guide is published. The translator agreed to keep it current.
@@ -530,7 +537,8 @@ first.
      - #1311, the English "no description" marker the code matches on.
    - **#1310:** l10n/main's `ContentCulture` covers it. Close it when l10n/main merges into
      main.
-6. When Dutch is complete and approved, merge l10n/main into main for a normal release.
+5. Make a test build from main and run acceptance testing on it in both languages before 0.8.87
+   is released.
 
 ## Leftovers to clean up
 

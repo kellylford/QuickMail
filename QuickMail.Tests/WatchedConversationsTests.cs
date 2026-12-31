@@ -550,8 +550,9 @@ public class WatchedConversationsTests
         // toggle, so the key said nothing. It now passes it on, and the toggle refuses it once.
         var (vm, watch, _) = MakeVm();
         var announced = StatusAnnouncementRecorder.Watch(vm);
-        var win = new MessageWindow(new MessageWindowViewModel { SelectedMessage = Msg("1", subject) },
-            new StubImapMailService(), new StubLocalStoreService());
+        var winVm = new MessageWindowViewModel { SelectedMessage = Msg("1", subject), MessageDetail = new MailMessageDetail() };
+        winVm.MessageIsOnShow();
+        var win = new MessageWindow(winVm, new StubImapMailService(), new StubLocalStoreService());
         try
         {
             win.WatchToggleRequested += vm.ToggleWatchConversationFor;

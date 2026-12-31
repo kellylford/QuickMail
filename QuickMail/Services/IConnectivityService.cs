@@ -43,8 +43,18 @@ public interface IConnectivityService
     /// <summary>An operation against the account succeeded. Idempotent; a change is journaled with its source.</summary>
     void NoteAccountReachable(Guid accountId, string source);
 
-    /// <summary>An operation against the account failed to reach the server. Idempotent.</summary>
-    void NoteAccountUnreachable(Guid accountId, string source);
+    /// <summary>
+    /// An operation against the account failed to reach the server. Idempotent.
+    /// <paramref name="cause"/> is the failure, when the caller has it; see <see cref="IsRevocationNotChecked"/>.
+    /// </summary>
+    void NoteAccountUnreachable(Guid accountId, string source, Exception? cause = null);
+
+    /// <summary>
+    /// True while the account is unreachable because its server certificate's revocation could not be
+    /// checked (#1503), so that what says "offline" later, without a failure of its own in hand, can
+    /// say why. False when the network is down, which is then the reason.
+    /// </summary>
+    bool IsRevocationNotChecked(Guid accountId);
 
     /// <summary>
     /// Classifies <paramref name="ex"/>: a connection failure marks the account unreachable; anything
