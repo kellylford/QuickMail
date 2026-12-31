@@ -118,7 +118,7 @@ public class AvailabilityMenuItemTests
     public void EveryMessageMenuItemHasItsOwnState()
     {
         var menu = XDocument.Load(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml")).Descendants()
-            .Single(e => e.Name.LocalName == "MenuItem" && (string?)e.Attribute("Header") == "_Message");
+            .Single(e => e.Name.LocalName == "MenuItem" && (string?)e.Attribute("Header") == "{x:Static res:Strings.MainWindow_Message}");
         var items = menu.Elements().Where(e => e.Name.LocalName != "Separator").ToList();
 
         Assert.Equal(21, items.Count);
