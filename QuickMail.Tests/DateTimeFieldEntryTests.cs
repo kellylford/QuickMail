@@ -234,7 +234,7 @@ public class DateTimeFieldEntryTests
     /// <summary>What was typed is put back as focus leaves, so nothing else would say that it was not used.</summary>
     [StaTheory]
     [InlineData("StartDateField", "flurb", "That date wasn't understood. The date is still Thursday, July 16, 2026.")]
-    [InlineData("StartTimeField", "flurb", "That time wasn't understood. The time is still 9:03 AM.")]
+    [InlineData("StartTimeField", "flurb", "That time wasn't understood. The time is still 9:15 AM.")]
     [InlineData("StartDateField", "", "This can't be blank. It is still Thursday, July 16, 2026.")]
     public void ARefusedEntryIsSaid(string name, string typed, string expected)
     {

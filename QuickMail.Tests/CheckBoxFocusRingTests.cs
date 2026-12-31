@@ -17,14 +17,16 @@ public class CheckBoxFocusRingTests
     private const double Ring = 4;
 
     [StaTheory]
-    [InlineData(typeof(CheckBox), true)]
-    [InlineData(typeof(CheckBox), false)]
-    [InlineData(typeof(RadioButton), true)]
-    public void TheRingStaysOffTheText(System.Type type, bool themed)
+    [InlineData(typeof(CheckBox), true, 12)]
+    [InlineData(typeof(CheckBox), false, 12)]
+    [InlineData(typeof(CheckBox), false, 24)]
+    [InlineData(typeof(RadioButton), true, 12)]
+    public void TheRingStaysOffTheText(System.Type type, bool themed, double fontSize)
     {
         WpfTestHost.EnsureStyles("AccessibleStyles", "ThemedControls");
         var control = (ToggleButton)System.Activator.CreateInstance(type)!;
         control.Content = "Typing";
+        control.FontSize = fontSize;
         var panel = new StackPanel { Children = { control } };
         if (!themed)
         {
