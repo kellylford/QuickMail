@@ -12,12 +12,12 @@
 
 - The lines QuickMail adds above the original message in a reply or a forward, such as "On (date), (sender) wrote:", follow QuickMail's language once they are translated. They are in English until then. "Re:" and "Fwd:" stay the same in every language. (#1313)
 - A message sent as Markdown or HTML says which language it is in, which a screen reader can use to choose a voice. That is now the language you choose for QuickMail in Settings. It was always the Windows language, and still is with Same as Windows. (#1310)
+- In lists of folders with their account, the inbox is now "Inbox" and not "INBOX". Save As suggests the name "No subject" for a message without one, in place of "(no subject)". (#1313)
 
 ## Fixed
 
 - Typing a month and a day, such as "August 3", in a date field now gives that day whatever the Windows regional format is. Where the day is written first, as in the Netherlands and the UK, it gave August 1, 2003. (#1586)
 - Pressing Tab from the Date field or the attachments into an open message now lets a screen reader read the message from there. It used to say nothing, and Down Arrow did not read either. (#1571)
-- Ctrl+4 pressed inside a message now brings back reading there if your screen reader has lost its place in the message. (#1571)
 - When Move to Main Window can't show the message because the message view stopped, QuickMail says that it stopped and that Ctrl+4 shows the message again. It sometimes said that it could not start its browser. (#1573)
 
 ## Thank You to Contributors

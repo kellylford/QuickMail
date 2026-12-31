@@ -593,9 +593,9 @@ public partial class MainWindow : IFocusSurface
     private void FocusStatusBar() => GoToPane(Pane.StatusBar, "go to the status bar");
 
     /// <summary>
-    /// Ctrl+4. From inside the message it stays at the user's place there, and the page reports its focus again, for a
-    /// screen reader that has lost it (#1571). While a message is on its way it goes there when it has come. When its page
-    /// could not be shown, this tries again.
+    /// Ctrl+4. From inside the message it does nothing: having the page report its focus again there lost the user's place
+    /// with JAWS 10 times in 19 (#1571). While a message is on its way it goes there when it has come. When its page could
+    /// not be shown, this tries again.
     /// </summary>
     private void FocusMessage()
     {
@@ -607,11 +607,6 @@ public partial class MainWindow : IFocusSurface
         else if (CanGoTo(Pane.Body))
         {
             if (_focus.IsMessageOnItsWay) LeaveMenuToWaitForTheMessage();
-            else if (FocusedPane == Pane.Body)
-            {
-                _focus.Request(Pane.Body, FocusRequestKind.Return, "go to the message, from the message");
-                return;
-            }
             GoToPane(Pane.Body, "go to the message");
         }
         else AccessibilityHelper.Announce(this, Strings.MainWindow_NoMessageOpen, interrupt: true, category: AnnouncementCategory.Result);

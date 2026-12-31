@@ -256,28 +256,20 @@ public class MainWindowPaneKeyInputTests
     }
 
     /// <summary>
-    /// Ctrl+4 in the message keeps the user's place, and the page reports its focus again. A link that has focus keeps it.
+    /// Ctrl+4 in the message leaves the page alone. Having it report its focus again lost the reading place with JAWS.
     /// </summary>
-    [StaTheory(Skip = InputTests.SkipReason,
-               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void CtrlFourInTheMessageStaysAtThePlaceThere(bool onALink) => MouseClickInputTests.Run(app =>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void CtrlFourInTheMessageDoesNothing() => MouseClickInputTests.Run(app =>
     {
         OpenOne(app, MessageOpenMode.ReadingPane);
         app.InThePage(MessageReturnInputTests.Prepare);
-        if (onALink) app.InThePage("document.querySelectorAll('a')[1].focus();");
-        app.InThePage("window.seen=[];");
         using var speech = Listen(app);
 
         OsInput.PressCtrlKey('4');
+        app.Settle();
 
-        if (onALink)
-        {
-            app.Settle();
-            Assert.Equal("\"Two\"", app.InThePage("document.activeElement.textContent"));
-        }
-        else MessageReturnInputTests.CheckBackInTheMessage(app);
+        Assert.Equal("0", app.InThePage("seen.length"));
         CheckNothingSaid(speech, "Ctrl+4 in the message");
         CheckEndReachesThePage(app);
     });

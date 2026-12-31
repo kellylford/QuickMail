@@ -12,7 +12,7 @@ A menu item or button names its command with `sc:CommandShortcut.Id` (`Helpers/C
 | Ctrl+1 | *(hardcoded)* | Focus account list. The number keys go to the same pane in every open mode, tabs or not (#1555) |
 | Ctrl+2 / Ctrl+Y | `view.focusFolders` | Focus Folder Tree |
 | Ctrl+3 | *(hardcoded)* | Focus message list. When a message fills its tab, the list is shown and the tab stays open |
-| Ctrl+4 | `view.focusMessage` | Focus Message — the open message's text. From inside it, you stay at your place. With none open, says "No message is open." |
+| Ctrl+4 | `view.focusMessage` | Focus Message — the open message's text. Does nothing from inside it. With none open, says "No message is open." |
 | Ctrl+9 | `view.focusStatusBar` | Focus Status Bar. Left/Right move between the status bar regions: status, connection, rules, offline reading (when downloading is switched on, #717), sender-address update (only while the one-time update after upgrading runs, #803), sync progress |
 | Ctrl+Alt+1 | `view.focusAccounts` | Focus Account List (always) |
 | Ctrl+Alt+2 | *(hardcoded)* | Focus Folder Tree (always) |
