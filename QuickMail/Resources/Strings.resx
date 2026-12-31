@@ -18452,4 +18452,52 @@
     <value>Dutch translation</value>
     <comment>About window: what a contributor did, in parentheses after the name (About_ContributorRole).</comment>
   </data>
+  <data name="QuotedOriginal_Attribution" xml:space="preserve">
+    <value>On {0}, {1} wrote:</value>
+    <comment>Sent in mail: the line above the quoted original in a reply. {0} is the date and time, in the Windows regional format; {1} is the sender. Keep both on one line.</comment>
+  </data>
+  <data name="QuotedOriginal_ForwardedMessage" xml:space="preserve">
+    <value>Forwarded message</value>
+    <comment>Sent in mail: the heading above the original in a forwarded message. The program puts dashes on both sides. Translate it together with QuotedOriginal_Attribution.</comment>
+  </data>
+  <data name="QuotedOriginal_From" xml:space="preserve">
+    <value>From: {0}</value>
+    <comment>Sent in mail: a line above the original in a forwarded message, under QuotedOriginal_ForwardedMessage. {0} is the sender. Translate it together with QuotedOriginal_Attribution.</comment>
+  </data>
+  <data name="QuotedOriginal_Date" xml:space="preserve">
+    <value>Date: {0}</value>
+    <comment>Sent in mail: a line above the original in a forwarded message, under QuotedOriginal_ForwardedMessage. {0} is the date and time, in the Windows regional format. Translate it together with QuotedOriginal_Attribution.</comment>
+  </data>
+  <data name="QuotedOriginal_Subject" xml:space="preserve">
+    <value>Subject: {0}</value>
+    <comment>Sent in mail: a line above the original in a forwarded message, under QuotedOriginal_ForwardedMessage. {0} is the subject. Translate it together with QuotedOriginal_Attribution.</comment>
+  </data>
+  <data name="QuotedOriginal_To" xml:space="preserve">
+    <value>To: {0}</value>
+    <comment>Sent in mail: a line above the original in a forwarded message, under QuotedOriginal_ForwardedMessage. {0} is the recipients. Translate it together with QuotedOriginal_Attribution.</comment>
+  </data>
+  <data name="DateWords_Today" xml:space="preserve">
+    <value>today</value>
+    <comment>Not shown: the word people can type in a date field for today. You can give more than one, separated by commas; put the most common first. Lower case. The English words keep working too.</comment>
+  </data>
+  <data name="DateWords_Tomorrow" xml:space="preserve">
+    <value>tomorrow, tom</value>
+    <comment>Not shown: the words people can type in a date field for tomorrow. The shorter word is an abbreviation; leave it out if people don't use one in your language. You can give more than one, separated by commas; put the most common first. Lower case. The English words keep working too.</comment>
+  </data>
+  <data name="DateWords_Yesterday" xml:space="preserve">
+    <value>yesterday, yest</value>
+    <comment>Not shown: the words people can type in a date field for yesterday. The shorter word is an abbreviation; leave it out if people don't use one in your language. You can give more than one, separated by commas; put the most common first. Lower case. The English words keep working too.</comment>
+  </data>
+  <data name="DateWords_Next" xml:space="preserve">
+    <value>next</value>
+    <comment>Not shown: the word people can type in a date field before the name of a day, as in next tuesday. It always means a day after today: typed on a Tuesday, next tuesday is a week later. One word each, without the name of the day; the program already knows the names of the days in your language. You can give more than one, separated by commas; put the most common first. Lower case. The English words keep working too.</comment>
+  </data>
+  <data name="DateWords_Noon" xml:space="preserve">
+    <value>noon, midday</value>
+    <comment>Not shown: the words people can type in a time field for 12:00. You can give more than one, separated by commas; put the most common first. Lower case. The English words keep working too.</comment>
+  </data>
+  <data name="DateWords_Midnight" xml:space="preserve">
+    <value>midnight</value>
+    <comment>Not shown: the word people can type in a time field for 0:00. You can give more than one, separated by commas; put the most common first. Lower case. The English words keep working too.</comment>
+  </data>
 </root>

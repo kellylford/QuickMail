@@ -29,7 +29,7 @@ Your window's XAML, its code-behind, its ViewModel(s), and any helper or service
 - Text written into HTML is HTML-encoded once; tests that look for it in HTML compare against the encoded form.
 - Underscores in user data put into a menu header or label are doubled.
 - Access-key comments name every letter the window already takes, including window commands dispatched in PreviewKeyDown (e.g. Alt+S Send).
-- Nothing localized is persisted and later compared; text that goes into outgoing mail stays English.
+- Nothing localized is persisted and later compared; text that goes into outgoing mail stays English, except the lines above the original in a reply or forward (`QuotedOriginalText`), which follow the app's language.
 - Access-key comments must use the exact phrase "The underscore marks the access key, which must be unique among these: A, B, C." Other wording puts the key in no group, so the clash test can't check it; `EveryAccessKeyTheCommentsDescribeIsInAGroup` then fails unless the key is listed as Ungrouped with a reason.
 - Before adding a key, search Strings.resx for the same English. If the main window (or another converted window) already has it for the same thing, reuse that key and add "Also used by …" to its comment; don't add a duplicate.
 - Never store worded text that is built before `UiLanguage.Apply` runs at startup, or saved and read later: store data (a kind and its counts and names) and word it when shown.
