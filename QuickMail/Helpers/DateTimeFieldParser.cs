@@ -215,6 +215,8 @@ public static class DateTimeFieldParser
     {
         var numbers = Regex.Matches(text, "[0-9]+");
         if (numbers.Count != 1 || numbers[0].Length > 2 || !Regex.IsMatch(text, @"\p{L}")) return false;
+        // A numbered month or an era year, marked as one ("8月", "令和8年").
+        if (Regex.IsMatch(text, "[0-9]\\s*[月월年년]")) return false;
         // Read as the day, the date has that day in it, and is in the current year by the clock .NET used.
         var calendar = culture.DateTimeFormat.Calendar;
         return !TryDigits(numbers[0].Value, out var day) || calendar.GetDayOfMonth(parsed) != day

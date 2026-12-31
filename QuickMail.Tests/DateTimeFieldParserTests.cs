@@ -394,6 +394,13 @@ public class DateTimeFieldParserTests
         Assert.Null(Read("en-GB", "en-US", "Wednesday August 1"));   // read as August 1, 2001, a Wednesday
     }
 
+    [Theory]
+    [InlineData("ja-JP", "8月")]
+    [InlineData("ko-KR", "8월")]
+    [InlineData("ja-JP", "8月3日")]
+    public void ANumberMarkedAsAMonthIsNotRefused(string region, string text) =>
+        Assert.Equal(DateTime.Parse(text, CultureInfo.GetCultureInfo(region)).Date + Current.TimeOfDay, Read(region, "en-US", text));
+
     // Months of the region's own calendar are left to .NET, which knows which year they are in.
     [Theory]
     [InlineData("fa-IR", "14 فروردین")]
