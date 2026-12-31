@@ -4,17 +4,18 @@
 
 - QuickMail is now available in Dutch as well as English. The Dutch translation is by Robbert van der Starre. If Windows is in Dutch, QuickMail starts in Dutch. To choose a language yourself, press Ctrl+comma to open Settings and use the Language box on the General tab. The new language is used the next time QuickMail starts. (#1288, #1313)
   - Text added since the translation was made shows in English until it is translated.
-  - The buttons in message boxes, and the names of days and months, follow Windows rather than QuickMail's language.
+  - The buttons in message boxes are in the Windows language. Dates, including the names of days and months in them, follow the Windows regional format.
   - The user guide is in English for now.
-- With QuickMail in Dutch, date and time fields in an appointment accept the Dutch names of the days as well as the English words. (#1313)
+- With QuickMail in Dutch, date fields accept the Dutch names of the days and months as well as the English ones. Other words, such as "tomorrow" and "noon", are in English until they are translated. (#1313)
 
 ## Changed
 
 - The lines QuickMail adds above the original message in a reply or a forward, such as "On (date), (sender) wrote:", follow QuickMail's language once they are translated. They are in English until then. "Re:" and "Fwd:" stay the same in every language. (#1313)
+- A message sent as Markdown or HTML says which language it is in, which a screen reader can use to choose a voice. That is now the language you choose for QuickMail in Settings. It was always the Windows language, and still is with Same as Windows. (#1310)
 
 ## Fixed
 
-- Typing a month and a day, such as "August 3", in an appointment's date field now gives that day whatever the Windows regional format is. Where the day is written first, as in the Netherlands and the UK, it gave August 1, 2003. (#1586)
+- Typing a month and a day, such as "August 3", in a date field now gives that day whatever the Windows regional format is. Where the day is written first, as in the Netherlands and the UK, it gave August 1, 2003. (#1586)
 
 ## Thank You to Contributors
 

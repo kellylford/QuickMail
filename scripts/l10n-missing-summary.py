@@ -20,6 +20,7 @@ def load(path):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8")  # Windows would write the local code page to a file or pipe
     english = load(RESOURCES / "Strings.resx")
     # Strings.nl.resx, Strings.pt-BR.resx. The pseudo-language is made by the build and is complete.
     translations = sorted(p for p in RESOURCES.glob("Strings.*.resx")
