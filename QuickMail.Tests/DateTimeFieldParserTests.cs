@@ -350,4 +350,48 @@ public class DateTimeFieldParserTests
         Assert.True(ok);
         Assert.Equal(new DateTime(2026, 9, 3), result.Date);
     }
+
+    // ---------------------------------------------------------------- the app's language (#1313)
+
+    // Today is Thursday, July 16. The names of the days are .NET's Dutch ones.
+    [Theory]
+    [InlineData("nl-NL", "dinsdag", "2026-07-21")]
+    [InlineData("nl-NL", "din", "2026-07-21")]
+    [InlineData("nl-NL", "Di", "2026-07-21")]
+    [InlineData("nl-NL", "donderdag", "2026-07-16")]
+    [InlineData("nl-NL", "next donderdag", "2026-07-23")]
+    [InlineData("nl-NL", "next tuesday", "2026-07-21")]
+    [InlineData("nl-NL", "tomorrow", "2026-07-17")]
+    [InlineData("nl-NL", "yest", "2026-07-15")]
+    [InlineData("en-US", "tue", "2026-07-21")]
+    public void DayNamesWorkInEnglishAndInTheAppsLanguage(string ui, string text, string expected)
+    {
+        var before = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(ui);
+        try
+        {
+            Assert.True(DateTimeFieldParser.TryParseDate(text, Current, Today, out var result, Inv));
+            Assert.Equal(DateTime.Parse(expected, Inv).Date + Current.TimeOfDay, result);
+        }
+        finally { CultureInfo.CurrentUICulture = before; }
+    }
+
+    [Theory]
+    [InlineData("dinsdag")]
+    [InlineData("di")]
+    public void AnotherLanguagesDayNamesAreNotReadInEnglish(string text)
+    {
+        var before = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
+        try { Assert.False(DateTimeFieldParser.TryParseDate(text, Current, Today, out _, Inv)); }
+        finally { CultureInfo.CurrentUICulture = before; }
+    }
+
+    [Theory]
+    [InlineData("one", "one, two", true)]
+    [InlineData("two", "One,Two", true)]
+    [InlineData("tw", "one, two", false)]
+    [InlineData("", "one,, two", false)]
+    public void ATranslatedListHoldsSeveralWords(string typed, string words, bool found) =>
+        Assert.Equal(found, DateTimeFieldParser.IsOneOf(typed, words));
 }

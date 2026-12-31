@@ -2005,7 +2005,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             ? detail.Subject
             : $"Re: {detail.Subject}";
 
-        var attribution = $"\n\nOn {detail.Date.ToLocalTime():f}, {detail.From} wrote:\n";
+        var attribution = $"\n\n{QuotedOriginalText.Attribution(detail)}\n";
 
         // Fall back to HTML→text conversion when the message has no plain-text part.
         // HTML-only messages otherwise reply with an empty quote — the attribution
@@ -2044,13 +2044,12 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     private static string BuildReplyHtmlBlock(MailMessageDetail detail)
     {
         var body = StripHtmlWrappers(detail.HtmlBody);
-        var date = detail.Date.ToLocalTime().ToString("f");
         // Two empty lines above the attribution, as the plain-text reply has ("\n\n"), so what the
         // user writes is not pressed against "On … wrote:" (#1130).
         return $"""
             <p></p>
             <p></p>
-            <p>On {WebUtility.HtmlEncode(date)}, {WebUtility.HtmlEncode(detail.From)} wrote:</p>
+            <p>{WebUtility.HtmlEncode(QuotedOriginalText.Attribution(detail))}</p>
             <blockquote>
             {body}
             </blockquote>
@@ -2100,11 +2099,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             ? detail.Subject
             : $"Fwd: {detail.Subject}";
 
-        var header = $"\n\n---------- Forwarded message ----------\n"
-                   + $"From: {detail.From}\n"
-                   + $"Date: {detail.Date.ToLocalTime():f}\n"
-                   + $"Subject: {detail.Subject}\n"
-                   + $"To: {detail.To}\n\n";
+        var header = $"\n\n{string.Join('\n', QuotedOriginalText.ForwardHeader(detail))}\n\n";
 
         // Fall back to HTML→text conversion when the message has no plain-text part.
         var plainBody = string.IsNullOrEmpty(detail.PlainTextBody) && !string.IsNullOrEmpty(detail.HtmlBody)
@@ -2136,17 +2131,13 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     {
         // Strip outer html/head/body wrappers so we don't nest them inside the blockquote.
         var body = StripHtmlWrappers(detail.HtmlBody);
-        var date = detail.Date.ToLocalTime().ToString("f");
+        var header = string.Join("<br />\n  ", QuotedOriginalText.ForwardHeader(detail).Select(WebUtility.HtmlEncode));
         // Two empty lines above the header, as the plain-text forward has ("\n\n") (#1130).
         return $"""
             <p>&#160;</p>
             <p>&#160;</p>
             <div>
-              <p>---------- Forwarded message ----------<br />
-              From: {WebUtility.HtmlEncode(detail.From)}<br />
-              Date: {WebUtility.HtmlEncode(date)}<br />
-              Subject: {WebUtility.HtmlEncode(detail.Subject)}<br />
-              To: {WebUtility.HtmlEncode(detail.To)}</p>
+              <p>{header}</p>
             </div>
             <blockquote style="border-left: 2px solid #ccc; padding-left: 8px; margin-left: 4px;">
             {body}
