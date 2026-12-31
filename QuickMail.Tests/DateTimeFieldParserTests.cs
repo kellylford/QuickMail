@@ -352,6 +352,74 @@ public class DateTimeFieldParserTests
         Assert.Equal(new DateTime(2026, 9, 3), result.Date);
     }
 
+    // .NET reads "August 3" as August 2003 where the day is written first (#1586).
+    [Theory]
+    [InlineData("en-US", "en-US")]
+    [InlineData("en-GB", "en-US")]
+    [InlineData("nl-NL", "nl-NL")]
+    [InlineData("nl-NL", "en-US")]
+    [InlineData("de-DE", "en-US")]
+    public void AMonthAndADayMeanThatDayInEveryRegion(string region, string ui)
+    {
+        foreach (var text in new[] { "August 3", "aug 3", "Aug. 3", "August 3.", "aug-3", "Aug/3", "3 August", "3 aug", "3-Aug", "August 3, 2026", "3 August 2026" })
+            Assert.Equal(new DateTime(2026, 8, 3) + Current.TimeOfDay, Read(region, ui, text));
+    }
+
+    [Theory]
+    [InlineData("nl-NL", "en-US", "augustus 3", "2026-08-03")]
+    [InlineData("en-US", "nl-NL", "augustus 3", "2026-08-03")]
+    [InlineData("en-US", "nl-NL", "3 mei", "2026-05-03")]
+    [InlineData("nl-NL", "nl-NL", "mrt 14", "2026-03-14")]
+    [InlineData("nl-NL", "nl-NL", "Sept 14", "2026-09-14")]
+    [InlineData("nl-NL", "nl-NL", "August 2027", "2027-08-01")]   // four digits are the year
+    [InlineData("en-US", "en-US", "February 30", null)]
+    [InlineData("nl-NL", "nl-NL", "August 45", null)]
+    [InlineData("nl-NL", "nl-NL", "August 27", "2026-08-27")]
+    [InlineData("en-GB", "en-US", "Feb 29", null)]
+    [InlineData("en-GB", "en-US", "Friday August 3", null)]        // .NET reads August 2003, whose first was a Friday
+    [InlineData("hi-IN", "en-US", "जनवरी 3", "2026-01-03")]        // a name with combining marks
+    [InlineData("fa-IR", "en-US", "14 فروردین 1405", "2026-04-03")]
+    [InlineData("fa-IR", "en-US", "August 3", "2026-08-03")]
+    public void MonthNamesWorkInTheRegionsAndTheAppsLanguage(string region, string ui, string text, string? expected) =>
+        Assert.Equal(expected is null ? null : DateTime.Parse(expected, Inv) + Current.TimeOfDay, Read(region, ui, text));
+
+    // .NET checks the day's name against the current year, so the year here is the real one. The day is also the
+    // year's last two digits, which must not make it look like a year.
+    [Fact]
+    public void TheNameOfTheDayBeforeTheDateStillWorks()
+    {
+        var date = new DateTime(DateTime.Now.Year, 12, Math.Clamp(DateTime.Now.Year % 100, 1, 31));
+        Assert.Equal(date + Current.TimeOfDay, Read("en-US", "en-US", date.ToString("dddd, MMMM d", CultureInfo.GetCultureInfo("en-US"))));
+        Assert.Equal(date + Current.TimeOfDay, Read("en-GB", "en-US", date.ToString("dddd d MMMM", CultureInfo.GetCultureInfo("en-GB"))));
+        Assert.Null(Read("en-GB", "en-US", "Wednesday August 1"));   // read as August 1, 2001, a Wednesday
+    }
+
+    [Theory]
+    [InlineData("ja-JP", "8月")]
+    [InlineData("ko-KR", "8월")]
+    [InlineData("ja-JP", "8月3日")]
+    public void ANumberMarkedAsAMonthIsNotRefused(string region, string text) =>
+        Assert.Equal(DateTime.Parse(text, CultureInfo.GetCultureInfo(region)).Date + Current.TimeOfDay, Read(region, "en-US", text));
+
+    // Months of the region's own calendar are left to .NET, which knows which year they are in.
+    [Theory]
+    [InlineData("fa-IR", "14 فروردین")]
+    [InlineData("ar-SA", "18 محرم")]
+    public void AMonthOfAnotherCalendarIsNotTakenForAGregorianOne(string region, string text) =>
+        Assert.Equal(DateTime.Parse(text, CultureInfo.GetCultureInfo(region)).Date + Current.TimeOfDay, Read(region, "en-US", text));
+
+    private static DateTime? Read(string region, string ui, string text)
+    {
+        var before = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(ui);
+        try
+        {
+            return DateTimeFieldParser.TryParseDate(text, Current, Today, out var result, CultureInfo.GetCultureInfo(region))
+                ? result : null;
+        }
+        finally { CultureInfo.CurrentUICulture = before; }
+    }
+
     // ---------------------------------------------------------------- the app's language (#1313)
 
     // Today is Thursday, July 16. The names of the days are .NET's Dutch ones.

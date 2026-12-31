@@ -32,8 +32,8 @@
             <TabItem Header="{x:Static res:Strings.Settings_General}" AutomationProperties.Name="{x:Static res:Strings.Settings_GeneralSettingsName}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="10" >
-                        <!-- Language Group (#1313). Collapsed until a reviewed translation gives a
-                             real choice (ShowLanguageSetting). Its label is outside every
+                        <!-- Language Group (#1313). Collapsed if only one language is
+                             offered (ShowLanguageSetting). Its label is outside every
                              group, so its access key is checked against Save and Cancel only;
                              letters may repeat across this tab. -->
                         <GroupBox x:Name="LanguageGroup"

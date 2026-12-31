@@ -140,7 +140,8 @@ this file and the code win.
     because its `-test` version would update itself to English.
   - **nl-preview-1 is published** (2026-12-28): https://github.com/kellylford/QuickMail/releases/tag/nl-preview-1,
     on commit 5990136e, with the bld08 exes. Announced to the projects list and on Mastodon.
-  - **Stop and evaluate** (decided 2026-12-27). After nl-preview-1, no Dutch work is released:
+  - **Stop and evaluate** (decided 2026-12-27; **superseded 2026-12-31**, see "Decided before
+    Dutch ships": Dutch ships in 0.8.87). After nl-preview-1, no Dutch work is released:
     no nl-preview-2 and no merge into main, until the maintainer decides whether Dutch rolls into
     0.8.86 or needs another preview. Only 0.8.86 work on main continues meanwhile. Publishing any
     preview waits for the maintainer's "go".
@@ -177,8 +178,10 @@ this file and the code win.
 3. **Text without a translation shows in English** until it has one. Releases don't wait. CI
    lists what is missing: the `translations` job in `quickmail.yml` runs
    `scripts/l10n-missing-summary.py`, on the run's summary page.
-4. **Message-box buttons, and the day and month names QuickMail shows, follow Windows**, not the
-   app's language. The 0.8.87 release notes say so.
+4. **Message-box buttons follow the Windows display language, and dates, with the day and month
+   names in them, the Windows regional format**, not the app's language. The 0.8.87 release notes
+   say so. Text of QuickMail's own, such as the days in the appointment window's "On days", is
+   translated like any other.
 
 ## State on 2026-12-31
 
@@ -539,7 +542,9 @@ first.
      - shortcuts that are awkward on a Dutch keyboard;
      - message-box buttons in the Windows language (decided: they follow Windows);
      - #1311, the English "no description" marker the code matches on.
-   - **#1310:** l10n/main's `ContentCulture` covers it. Close it when l10n/main merges into
+   - **#1310:** `ContentCulture` covers part of it: sent HTML follows the language chosen in
+     Settings. A separate setting for outgoing mail, and a choice for one message, are still
+     to do, so it stays open when l10n/main merges into
      main.
 5. Make a test build from main and run acceptance testing on it in both languages before 0.8.87
    is released.
