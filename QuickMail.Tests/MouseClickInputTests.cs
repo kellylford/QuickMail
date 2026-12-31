@@ -51,6 +51,12 @@ public class MouseClickInputTests
 {
     private static readonly Guid AccountId = Guid.Parse("33333333-3333-3333-3333-333333333333");
 
+    /// <summary>Message menu items that do nothing with no message selected.</summary>
+    private static readonly string[] NeedAMessage =
+        ["mail.reply", "mail.forward", "mail.delete", "mail.archive", "mail.toggleWatch", "mail.moveToFolder", "mail.createRuleFromMessage"];
+
+    private static readonly string[] ActOnAConversation = ["mail.reply", "mail.delete", "mail.copyMessages"];
+
     // -- The folder tree ------------------------------------------------------
 
     [StaFact(Skip = InputTests.MouseSkipReason,
@@ -564,45 +570,332 @@ public class MouseClickInputTests
 
     [StaFact(Skip = InputTests.SkipReason,
              SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
-    public void TheMenuUsedTwiceFromAMessageBodyNeverEmptiesTheTreesAccountUnasked()
+    public void TheMenuUsedTwiceFromAMessageBodyEmptiesTheOpenFoldersAccountBothTimes()
     {
-        // The first use can leave focus in the folder tree, on another account's folder (#1473), and
-        // the second then goes by that account. With the question turned off nothing used to say so.
+        // The first use left focus in the folder tree, on another account's folder, and the second went by
+        // that account (#1473).
         Run(app =>
         {
-            app.ClickFolderLabel(app.Inbox);
-            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
-            app.Settle();
-            app.AddAnotherAccountsFolder("Nested", "Clients");
-            app.ListTheMessages();
-            app.Settle();
-            app.OpenMessageWithItsBody(app.Messages[0]);
-            app.FocusFolder(app.Inbox);
-            app.Settle();
-            OsInput.PressKey(OsInput.VK_END);
-            app.WaitUntil(() => app.FocusedTreeItemLabel == "Clients",
-                          () => "End did not move to Clients; focus is on " + app.FocusedTreeItemLabel);
-            app.Settle();
-            app.ClickInTheMessageBody();
+            ReadWithTheFolderTreeOnAnotherAccount(app);
             var asked = app.RecordQuestions(answer: false);
             app.TurnOffTheTrashQuestion();
-
-            AskToEmptyTrash(app, "menu");
-            app.WaitUntil(() => app.TrashesEmptied == 1, () => "the open folder's account was not emptied; focus is on " + app.FocusedDescription);
-            app.Settle();
-            Assert.Empty(asked);
-
-            AskToEmptyTrash(app, "menu");
-            app.WaitUntil(() => asked.Count == 1, () => "the second time nothing was asked; focus is on " + app.FocusedDescription);
-            app.Settle();
-            Assert.Contains("the Trash of Nested.", asked.Last(), StringComparison.Ordinal);
-            Assert.Equal(1, app.TrashesEmptied);
+            for (var time = 1; time <= 2; time++)
+            {
+                var count = time;
+                AskToEmptyTrash(app, "menu");
+                app.WaitUntil(() => app.TrashesEmptied == count, () => $"time {count}: the open folder's account was not emptied; focus is on " + app.FocusedDescription);
+                app.Settle();
+                Assert.Empty(asked);
+                AssertTheNextKeyGoesToTheMessage(app, $"time {count}");
+            }
         });
     }
 
     /// <summary>
-    /// Delete in a message's tab closes the tab with the message. It used to stay, and Ctrl+1 and then Ctrl+2
-    /// showed the deleted message again, where a second Delete left focus in an empty page (#1469).
+    /// Reading a message in Work's Inbox after a click in its page, with the folder tree left on another account's
+    /// folder. WPF still names that folder as where to give focus back to, which is the fault's starting point (#1473).
+    /// </summary>
+    private static void ReadWithTheFolderTreeOnAnotherAccount(AppUnderMouse app)
+    {
+        app.ClickFolderLabel(app.Inbox);
+        app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "setup: the click did not open Inbox");
+        app.Settle();
+        app.AddAnotherAccountsFolder("Nested", "Clients");
+        app.ListTheMessages();
+        app.Settle();
+        app.OpenMessageWithItsBody(app.Messages[0]);
+        app.FocusFolder(app.Inbox);
+        app.Settle();
+        OsInput.PressKey(OsInput.VK_END);
+        app.WaitUntil(() => app.FocusedTreeItemLabel == "Clients",
+                      () => "setup: End did not move to Clients; focus is on " + app.FocusedTreeItemLabel);
+        app.Settle();
+        app.ClickInTheMessageBody();
+        Assert.Equal("Clients", app.LogicallyFocusedFolder);
+    }
+
+    /// <summary>A real key press arrives in the message's page, which is what being in the message means.</summary>
+    private static void AssertTheNextKeyGoesToTheMessage(AppUnderMouse app, string after)
+    {
+        app.Settle();
+        var before = app.EndKeysInThePage();
+        OsInput.PressKey(OsInput.VK_END);
+        app.WaitUntil(() => app.EndKeysInThePage() == before + 1,
+                      () => after + ": End did not reach the message; focus is on " + app.FocusedDescription);
+    }
+
+    /// <summary>Escape until no menu is open and the menu bar has let go of focus.</summary>
+    private static void EscapeFromTheMenus(AppUnderMouse app)
+    {
+        app.Settle();
+        OsInput.PressKey(OsInput.VK_ESCAPE);
+        app.WaitUntil(() => !app.IsAMenuOpen, "Escape did not close the menu");
+        app.Settle();
+        // Escape in an open menu goes to the menu bar first, as in any Windows app.
+        if (app.IsMenuBarFocused) OsInput.PressKey(OsInput.VK_ESCAPE);
+        app.WaitUntil(() => !app.IsMenuBarFocused, () => "Escape did not leave the menu bar; focus is on " + app.FocusedDescription);
+    }
+
+    private static void OpenTheMessageMenu(AppUnderMouse app, bool byMouse = false)
+    {
+        if (byMouse) app.ClickMenu("_Message");
+        else OsInput.PressAltKey(OsInput.VK_M);
+        app.WaitUntil(() => app.IsAMenuOpen, () => "the Message menu did not open; focus is on " + app.FocusedDescription);
+        // An item that opens under the pointer takes focus (#864).
+        if (byMouse) OsInput.ParkPointer();
+        app.Settle();
+    }
+
+    [StaTheory(Skip = InputTests.MouseSkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("Alt")]
+    [InlineData("the Message menu")]
+    [InlineData("the Message menu by mouse")]
+    [InlineData("a toolbar button's dialog")]
+    [InlineData("the palette")]
+    [InlineData("the palette from its menu")]
+    [InlineData("another window, from the open menu")]
+    public void BackingOutWhileReadingGoesBackToTheMessage(string of)
+    {
+        Run(app =>
+        {
+            ReadWithTheFolderTreeOnAnotherAccount(app);
+            switch (of)
+            {
+                case "Alt":
+                    OsInput.PressKey(OsInput.VK_MENU);
+                    app.WaitUntil(() => app.IsMenuBarFocused, () => "Alt did not go to the menu bar; focus is on " + app.FocusedDescription);
+                    EscapeFromTheMenus(app);
+                    break;
+                case "the Message menu" or "the Message menu by mouse":
+                    OpenTheMessageMenu(app, byMouse: of.EndsWith("mouse", StringComparison.Ordinal));
+                    EscapeFromTheMenus(app);
+                    break;
+                case "a toolbar button's dialog":
+                    app.FocusToolbarButton("Accounts");
+                    app.Settle();
+                    OsInput.PressKey(OsInput.VK_SPACE);
+                    BackOutOfTheWindow(app);
+                    break;
+                case "the palette":
+                    OsInput.PressKeyWith(OsInput.VK_P, ctrl: true, shift: true);
+                    BackOutOfTheWindow(app);
+                    break;
+                case "the palette from its menu":
+                    OsInput.PressAltKey(OsInput.VK_T);
+                    app.WaitUntil(() => app.IsAMenuOpen, () => "Alt+T opened no menu; focus is on " + app.FocusedDescription);
+                    app.Settle();
+                    OsInput.PressKey(OsInput.VK_P);
+                    BackOutOfTheWindow(app);
+                    break;
+                default:
+                    OpenTheMessageMenu(app);
+                    app.SwitchToAnotherWindowAndBack();
+                    break;
+            }
+            AssertTheNextKeyGoesToTheMessage(app, of);
+        });
+    }
+
+    /// <summary>
+    /// The menu gets the Escape, not the page, where it would close the message. Twice, since WPF's record of focus
+    /// differs the second time: it names the message, as it does after F6 or Enter.
+    /// </summary>
+    [StaTheory(Skip = InputTests.MouseSkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("SyncRangeButton", false)]
+    [InlineData("SyncRangeButton", true)]
+    [InlineData("ViewModeButton", false)]
+    [InlineData("ViewModeButton", true)]
+    public void BackingOutOfAToolbarButtonsMenuWhileReadingGoesBackToTheMessage(string button, bool byMouse)
+    {
+        Run(app =>
+        {
+            ReadWithTheFolderTreeOnAnotherAccount(app);
+            for (var time = 1; time <= 2; time++)
+            {
+                if (byMouse)
+                {
+                    app.ClickToolbarButton(button);
+                    OsInput.ParkPointer();
+                }
+                else
+                {
+                    app.FocusToolbarButton(button);
+                    app.Settle();
+                    OsInput.PressKey(OsInput.VK_SPACE);
+                }
+                app.WaitUntil(() => app.IsButtonsMenuFocused(button), () => $"time {time}: the button's menu did not open; focus is on " + app.FocusedDescription);
+                app.Settle();
+                OsInput.PressKey(OsInput.VK_ESCAPE);
+                app.WaitUntil(() => !app.IsButtonsMenuOpen(button), $"time {time}: Escape did not close the button's menu");
+                app.Settle();
+                Assert.True(app.IsMessageOpen, $"time {time}: Escape in the button's menu closed the message.");
+                AssertTheNextKeyGoesToTheMessage(app, $"{button}, time {time}");
+            }
+        });
+    }
+
+    private static void BackOutOfTheWindow(AppUnderMouse app)
+    {
+        app.WaitUntil(() => app.HasOwnedWindow && !app.IsMainWindowActive, "no window opened over the main one");
+        app.Settle();
+        OsInput.PressKey(OsInput.VK_ESCAPE);
+        app.WaitUntil(() => !app.HasOwnedWindow && app.IsMainWindowActive, "Escape did not close the window");
+    }
+
+    [StaTheory(Skip = InputTests.MouseSkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("menu")]
+    [InlineData("menu by mouse")]
+    [InlineData("toolbar")]
+    [InlineData("toolbar by mouse")]
+    [InlineData("palette")]
+    [InlineData("a question from the menu")]
+    [InlineData("a question from the toolbar")]
+    public void ACommandThatLeavesTheMessageOpenGoesBackToIt(string way)
+    {
+        Run(app =>
+        {
+            ReadWithTheFolderTreeOnAnotherAccount(app);
+            if (way.StartsWith("a question", StringComparison.Ordinal))
+            {
+                // The app's own message box, answered with a real key.
+                app.PutMailInTheTrash();
+                AskToEmptyTrash(app, way.EndsWith("menu", StringComparison.Ordinal) ? "menu" : "toolbar");
+                app.WaitUntil(() => !app.IsMainWindowActive, "Empty Trash asked nothing");
+                app.Settle();
+                OsInput.PressKey(OsInput.VK_N);
+                app.WaitUntil(() => app.IsMainWindowActive, "N did not answer the question");
+            }
+            else if (way.StartsWith("menu", StringComparison.Ordinal))
+            {
+                OpenTheMessageMenu(app, byMouse: way != "menu");
+                app.ChooseOpenMenuItem("mail.copyMessages");
+                app.WaitUntil(() => app.MessagesOnTheClipboard.Count == 1, "Copy copied nothing");
+                Assert.Equal([app.Messages[0].MessageId], app.MessagesOnTheClipboard);
+            }
+            else
+            {
+                var asked = app.RecordQuestions(answer: false);
+                AskToEmptyTrash(app, way);
+                app.WaitUntil(() => asked.Count == 1, () => "nothing was asked; focus is on " + app.FocusedDescription);
+            }
+            AssertTheNextKeyGoesToTheMessage(app, way);
+        });
+    }
+
+    /// <summary>Going back to the message is only for focus nobody put anywhere.</summary>
+    [StaTheory(Skip = InputTests.MouseSkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("the folder tree")]
+    [InlineData("the message list")]
+    [InlineData("the toolbar, after another window")]
+    public void GoingSomewhereElseFromTheToolbarWhileReadingStaysThere(string place)
+    {
+        Run(app =>
+        {
+            ReadWithTheFolderTreeOnAnotherAccount(app);
+            app.FocusToolbarButton("Empty Trash");
+            app.Settle();
+            Assert.True(app.IsToolbarFocused, "focus did not stay on the toolbar; it is on " + app.FocusedDescription);
+            Func<bool> there = () => app.IsToolbarFocused;
+            if (place == "the folder tree")
+            {
+                OsInput.PressCtrlKey(OsInput.VK_2);
+                there = () => app.FocusedTreeItemLabel == app.Inbox.Label;
+            }
+            else if (place == "the message list")
+            {
+                OsInput.PressCtrlKey(OsInput.VK_3);
+                there = () => app.FocusedMessage is not null;
+            }
+            else app.SwitchToAnotherWindowAndBack();
+            app.WaitUntil(there, () => "focus did not go to " + place + "; it is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.True(there(), "focus did not stay in " + place + "; it is on " + app.FocusedDescription);
+            Assert.True(app.IsMessageOpen, "the message closed, so this proves nothing.");
+        });
+    }
+
+    /// <summary>The status bar counts as the message for commands (#1469), but a menu opened there goes back there.</summary>
+    [StaFact(Skip = InputTests.MouseSkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void BackingOutOfAMenuOpenedFromTheStatusBarStaysInTheStatusBar()
+    {
+        Run(app =>
+        {
+            ReadWithTheFolderTreeOnAnotherAccount(app);
+            app.PressF6To("the status bar", () => app.IsStatusBarFocused);
+            OpenTheMessageMenu(app);
+            EscapeFromTheMenus(app);
+            app.Settle();
+            Assert.True(app.IsStatusBarFocused, "focus is on " + app.FocusedDescription);
+        });
+    }
+
+    [StaFact(Skip = InputTests.MouseSkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void AMessageThatClosesWhileItsMenuIsOpenLeavesFocusInTheList()
+    {
+        Run(app =>
+        {
+            app.ReadOneMessageWithAnotherSelected();
+            OpenTheMessageMenu(app);
+            app.CloseTheMessage();
+            app.Settle();
+            EscapeFromTheMenus(app);
+            app.WaitUntil(() => app.FocusedMessage == app.Messages[2], () => "focus is on " + app.FocusedDescription);
+            // And the arrow keys work there.
+            OsInput.PressKey(OsInput.VK_DOWN);
+            app.WaitUntil(() => app.FocusedMessage == app.Messages[3], () => "Down went to " + app.FocusedDescription);
+        });
+    }
+
+    /// <summary>
+    /// One message is open and another selected in the list. After Save from the menu, a second command goes by the
+    /// open message too: focus used to go back to the list's row, and Delete took that one (#1473).
+    /// </summary>
+    [StaTheory(Skip = InputTests.MouseSkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("menu")]
+    [InlineData("toolbar")]
+    [InlineData("palette")]
+    public void DeleteAfterSaveFromTheMenuStillTakesTheOpenMessage(string way)
+    {
+        Run(app =>
+        {
+            app.ReadOneMessageWithAnotherSelected();
+            app.SaveAsTextIntoAnEmptyFolder();
+            app.Mail.BodiesAsked.Clear();
+            OsInput.PressAltKey(OsInput.VK_F);
+            app.WaitUntil(() => app.IsFileMenuOpen, () => "Alt+F opened no menu; focus is on " + app.FocusedDescription);
+            app.Settle();
+            app.ChooseOpenMenuItem("mail.save");
+            app.WaitUntil(() => !app.Mail.BodiesAsked.IsEmpty, () => "Save saved nothing; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal([app.Messages[0].MessageId], app.Mail.BodiesAsked.Distinct());
+            Assert.True(app.IsMainWindowActive, "Save left another window in front.");
+
+            // Not the Delete key: relayed out of the page, it does nothing in this harness (see DeleteInAMessagesTabClosesTheTab).
+            if (way == "palette") ChooseFromThePalette(app, "mail.delete");
+            else if (way == "toolbar") app.ClickToolbarButton("Delete");
+            else
+            {
+                OpenTheMessageMenu(app);
+                app.ChooseOpenMenuItem("mail.delete");
+            }
+            app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "nothing was deleted; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal([app.Messages[0].MessageId], app.Mail.Trashed);
+            app.WaitUntil(() => app.FocusedMessage == app.Messages[2],
+                          () => "focus did not go to the selected message; it is on " + app.FocusedDescription);
+        });
+    }
+
+    /// <summary>
+    /// Delete in a message's tab closes the tab with the message. It used to stay, and going to the list and then the
+    /// tab showed the deleted message again, where a second Delete left focus in an empty page (#1469).
     /// </summary>
     [StaTheory(Skip = InputTests.SkipReason,
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
@@ -628,16 +921,16 @@ public class MouseClickInputTests
             app.Settle();
             CheckTheListHasFocus("after Delete");
 
-            OsInput.PressCtrlKey(OsInput.VK_1);
+            OsInput.PressCtrlKey(OsInput.VK_3);
             app.Settle();
-            CheckTheListHasFocus("after Ctrl+1");
+            CheckTheListHasFocus("after Ctrl+3");
 
-            OsInput.PressCtrlKey(OsInput.VK_2);
-            app.Settle();
+            // With no tab left there is none for Ctrl+Tab to go to.
             if (withAnotherTab)
-                app.WaitUntil(() => app.IsMessageOpen && app.SelectedMessageIs(app.Messages[3]), "Ctrl+2 did not go to the tab that is left");
-            else
-                CheckTheListHasFocus("after Ctrl+2");
+            {
+                OsInput.PressCtrlKey(OsInput.VK_TAB);
+                app.WaitUntil(() => app.IsMessageOpen && app.SelectedMessageIs(app.Messages[3]), "Ctrl+Tab did not go to the tab that is left");
+            }
             Assert.Equal("1", Assert.Single(app.Mail.Trashed));
 
             void CheckTheListHasFocus(string when)
@@ -690,8 +983,8 @@ public class MouseClickInputTests
     }
 
     /// <summary>
-    /// Delete on the tab strip, whose tab then closes: focus goes to the next message in the flat list, and to the
-    /// strip's active tab in a grouped view, never to the bare strip, where the arrow keys do nothing (#1469).
+    /// Delete on the tab strip, whose tab then closes: focus stays in the strip, on its active tab, never on the bare
+    /// strip, where the arrow keys do nothing (#1469). Only someone in the list or the message is taken to the next row.
     /// </summary>
     [StaTheory(Skip = InputTests.SkipReason,
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
@@ -714,14 +1007,6 @@ public class MouseClickInputTests
             if (conversations) app.ShowConversations();   // the rebuild, which this harness has to make itself
             app.Settle();
 
-            if (!conversations)
-            {
-                var landed = app.FocusedMessage;
-                Assert.True(landed is not null, "focus is on " + app.FocusedDescription);
-                OsInput.PressKey(OsInput.VK_UP);   // newest first, so this is the last row
-                app.WaitUntil(() => app.FocusedMessage is { } now && now != landed, () => "Up did nothing; focus is on " + app.FocusedDescription);
-                return;
-            }
             Assert.True(app.FocusedTab == "Messages", "focus is on " + app.FocusedDescription);
             if (!withAnotherTab) return;   // there is nowhere for the arrow keys to go
             OsInput.PressKey(OsInput.VK_RIGHT);
@@ -906,6 +1191,58 @@ public class MouseClickInputTests
     }
 
     /// <summary>
+    /// Paste from the Message menu goes where the user was when they opened it (#1511). A click in the message
+    /// leaves WPF's record of focus on the tree item left before it, and the closing menu gives focus back there.
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(true, "INBOX/Projects")]
+    [InlineData(false, "Archive")]
+    public void PasteFromTheMenuGoesToTheFolderTreesSelectionOnlyWhenTheUserIsThere(bool backInTheMessage, string expected)
+    {
+        Run(app =>
+        {
+            var archive = app.AddFolder("Archive");
+            app.ClickFolderLabel(app.Inbox);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "setup: the click did not open Inbox");
+            app.Settle();
+            app.ListTheMessages();
+            app.Settle();
+            app.FocusMessageRow(app.Messages[2]);
+            OsInput.PressKey(OsInput.VK_HOME);
+            app.WaitUntil(() => app.SelectedMessages.Count == 1, () => "setup: no message is selected. " + app.MessageListState);
+            var cut = app.SelectedMessages[0].MessageId;
+            OsInput.PressCtrlKey(OsInput.VK_X);
+            app.WaitUntil(() => app.MessagesOnTheClipboard.Count == 1, () => "Ctrl+X cut nothing; focus is on " + app.FocusedDescription);
+
+            app.ClickFolderLabel(app.Subfolder);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Subfolder), "setup: the click did not open Projects");
+            app.Settle();
+            app.ListTheMessages();
+            app.Settle();
+            app.OpenMessageWithItsBody(app.Messages[3]);
+            app.FocusFolder(app.Subfolder);
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_DOWN);
+            app.WaitUntil(() => app.TreeSelection == archive.Label, () => "setup: Down did not reach Archive but " + app.TreeSelection);
+            app.Settle();
+            if (backInTheMessage) app.ClickInTheMessageBody();
+            Assert.True(app.SelectedFolderIs(app.Subfolder), "setup: moving in the tree opened " + app.OpenFolder);
+
+            OsInput.PressAltKey(OsInput.VK_M);
+            app.WaitUntil(() => app.IsAMenuOpen, () => "Alt+M opened no menu; focus is on " + app.FocusedDescription);
+            app.Settle();
+            app.ChooseOpenMenuItem("mail.pasteMessages");
+
+            app.WaitUntil(() => !app.Mail.MovedTo.IsEmpty, () => "nothing was pasted: " + app.OpenFolder + "; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal([expected], app.Mail.MovedTo);
+            Assert.Equal([cut], app.Mail.Moved);
+            if (backInTheMessage) AssertTheNextKeyGoesToTheMessage(app, "Paste Messages");
+        });
+    }
+
+    /// <summary>
     /// The commands the window runs itself, chosen from the palette while reading. Save, Save All Attachments
     /// and Print are told apart by the message whose body they ask for, which they are not given, so none of
     /// them goes on to a dialog.
@@ -993,7 +1330,10 @@ public class MouseClickInputTests
         {
             app.ReadOneMessageWithAnotherSelected();
             if (way.StartsWith("from the message", StringComparison.Ordinal))
+            {
+                app.PressF6To("the header fields", () => app.FocusedField == "SubjectField", back: true);
                 app.PressF6To("the message list", () => app.FocusedMessage == app.Messages[2], back: true);
+            }
             else
             {
                 app.FocusMessageRow(app.Messages[2]);
@@ -1070,7 +1410,251 @@ public class MouseClickInputTests
         });
     }
 
-    private static void ChooseFromThePalette(AppUnderMouse app, string commandId)
+    /// <summary>
+    /// The Message menu with nothing to act on (#1478), by real keys: Down stops on every item, those that can't
+    /// act are reported as not enabled, and Enter or the access key on one does nothing and leaves the menu open.
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void TheArrowKeysReachUnavailableMessageMenuItemsAndEnterDoesNothing()
+    {
+        Run(app =>
+        {
+            app.ClickFolderLabel(app.Inbox);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "setup: the click did not open Inbox");
+            app.Settle();
+            app.SelectNoMessage();
+            app.Settle();
+
+            OsInput.PressAltKey(OsInput.VK_M);
+            app.WaitUntil(() => app.IsAMenuOpen, () => "Alt+M opened no menu; focus is on " + app.FocusedDescription);
+            app.Settle();
+            var reached = new List<(string Id, bool Enabled)>();
+            for (var i = 0; i < 21; i++)
+            {
+                if (i > 0) { OsInput.PressKey(OsInput.VK_DOWN); app.Settle(); }
+                reached.Add(app.FocusedMenuItem ?? throw new InvalidOperationException("focus left the menu for " + app.FocusedDescription));
+            }
+
+            Assert.Equal(21, reached.Select(r => r.Id).Distinct().Count());
+            foreach (var id in NeedAMessage)
+                Assert.False(reached.Single(r => r.Id == id).Enabled, id + " is reported as available with no message selected");
+            Assert.True(reached.Single(r => r.Id == "mail.sendReceive").Enabled);
+
+            // Create Rule, the last item, says why from its key. Here it does nothing at all.
+            var status = app.StatusText;
+            OsInput.PressKey(OsInput.VK_RETURN);
+            app.Settle();
+            Assert.True(app.IsAMenuOpen, "Enter on an unavailable item closed the menu");
+            Assert.Equal("mail.createRuleFromMessage", app.FocusedMenuItem?.Id);
+            OsInput.PressKey(OsInput.VK_D);
+            app.Settle();
+            Assert.True(app.IsAMenuOpen, "Delete's access key closed the menu");
+            Assert.Equal(status, app.StatusText);
+            Assert.True(app.Mail.Trashed.IsEmpty);
+
+            OsInput.PressKey(OsInput.VK_ESCAPE);
+            app.Settle();
+            OsInput.PressKey(OsInput.VK_ESCAPE);
+            app.WaitUntil(() => !app.IsAMenuOpen, "Escape did not close the menu");
+        });
+    }
+
+    /// <summary>The state is worked out again each time the menu opens, and goes by the message being read.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void WhileReadingTheMessageMenuIsAvailableForTheOpenMessage()
+    {
+        Run(app =>
+        {
+            app.ReadOneMessageWithAnotherSelected();
+            app.SelectNoMessage();
+            app.Settle();
+            Assert.True(app.BodyHasFocus, "setup: focus left the message body");
+
+            OsInput.PressAltKey(OsInput.VK_M);
+            app.WaitUntil(() => app.IsAMenuOpen, () => "Alt+M opened no menu; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal(("mail.reply", true), app.FocusedMenuItem);
+            app.ChooseOpenMenuItem("mail.delete");
+
+            app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "nothing was deleted; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal([app.Messages[0].MessageId], app.Mail.Trashed);
+
+            // Nothing is open or selected now, so the same item is unavailable.
+            if (app.IsMessageOpen)
+            {
+                OsInput.PressKey(OsInput.VK_ESCAPE);
+                app.WaitUntil(() => !app.IsMessageOpen, () => "Escape did not close the message; focus is on " + app.FocusedDescription);
+            }
+            app.SelectNoMessage();
+            app.Settle();
+            OsInput.PressAltKey(OsInput.VK_M);
+            app.WaitUntil(() => app.IsAMenuOpen, () => "Alt+M opened no menu; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal(("mail.reply", false), app.FocusedMenuItem);
+        });
+    }
+
+    /// <summary>
+    /// The menu opened again before the server has answered (#1478): Delete is unavailable while the first one
+    /// runs, and available as soon as it is over, with the menu still open.
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void AnOpenMessageMenuKeepsUpWithADeleteThatFinishes()
+    {
+        Run(app =>
+        {
+            app.ListInbox();
+            app.FocusMessageRow(app.Messages[2]);
+            OsInput.PressKey(OsInput.VK_HOME);
+            app.WaitUntil(() => app.SelectedMessages.Count == 1, () => "setup: no message is selected. " + app.MessageListState);
+            app.Mail.HoldTrash = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            app.OpenTheMessageMenu();
+            app.ChooseOpenMenuItem("mail.delete");
+            app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, () => "nothing was deleted; focus is on " + app.FocusedDescription);
+            app.Settle();
+            app.OpenTheMessageMenu();
+            Assert.True(app.SelectedMessages.Count == 1, "setup: nothing is selected to delete next. " + app.MessageListState);
+            Assert.False(app.IsMessageMenuItemEnabled("mail.delete"), "Delete is available while one is running");
+            Assert.True(app.IsMessageMenuItemEnabled("mail.reply"));
+
+            app.Mail.HoldTrash.SetResult();
+            app.WaitUntil(() => app.IsMessageMenuItemEnabled("mail.delete"), "Delete stayed unavailable after the delete finished");
+            Assert.True(app.IsAMenuOpen, "the menu closed");
+            app.CloseTheMenus();
+            Assert.False(app.IsMessageMenuWatched, "the closed menu is still being kept up to date");
+        });
+    }
+
+    /// <summary>However the menu is reached, its state is the one for now (#1478).</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData("Right from File")]
+    [InlineData("Left from Folder")]
+    [InlineData("F10")]
+    public void TheMessageMenuIsRightHoweverItIsReached(string way)
+    {
+        Run(app =>
+        {
+            app.ListInbox();
+            app.FocusMessageRow(app.Messages[2]);
+            OsInput.PressKey(OsInput.VK_HOME);
+            app.WaitUntil(() => app.SelectedMessages.Count == 1, () => "setup: no message is selected. " + app.MessageListState);
+            // Opened once with a message selected, so what it shows next can't be what it showed first.
+            app.OpenTheMessageMenu();
+            Assert.True(app.IsMessageMenuItemEnabled("mail.reply"));
+            app.CloseTheMenus();
+            app.SelectNoMessage();
+            app.Settle();
+
+            switch (way)
+            {
+                case "Right from File":
+                    OsInput.PressAltKey(OsInput.VK_F);
+                    app.WaitUntil(() => app.IsAMenuOpen, () => "Alt+F opened no menu; focus is on " + app.FocusedDescription);
+                    app.Settle();
+                    OsInput.PressKey(OsInput.VK_RIGHT);
+                    break;
+                case "Left from Folder":
+                    OsInput.PressAltKey(OsInput.VK_D);
+                    app.WaitUntil(() => app.IsAMenuOpen, () => "Alt+D opened no menu; focus is on " + app.FocusedDescription);
+                    app.Settle();
+                    OsInput.PressKey(OsInput.VK_LEFT);
+                    break;
+                default:
+                    OsInput.PressKey(OsInput.VK_F10);
+                    app.Settle();
+                    OsInput.PressKey(OsInput.VK_RIGHT);
+                    app.Settle();
+                    OsInput.PressKey(OsInput.VK_DOWN);
+                    break;
+            }
+
+            app.WaitUntil(() => app.IsMessageMenuOpen, () => way + " did not open the Message menu; focus is on " + app.FocusedDescription);
+            app.Settle();
+            foreach (var id in NeedAMessage)
+                Assert.False(app.IsMessageMenuItemEnabled(id), id + " is reported as available with no message selected");
+            Assert.True(app.IsMessageMenuItemEnabled("mail.sendReceive"));
+            app.CloseTheMenus();
+        });
+    }
+
+    [StaFact(Skip = InputTests.MouseSkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void ClickingAnUnavailableMessageMenuItemDoesNothing()
+    {
+        Run(app =>
+        {
+            app.GiveTheMenusABackground();
+            app.ListInbox();
+            app.SelectNoMessage();
+            app.Settle();
+            app.OpenTheMessageMenu();
+            var status = app.StatusText;
+
+            app.ClickMessageMenuItem("mail.delete");
+            app.Settle();
+
+            Assert.True(app.IsMessageMenuOpen, "the click closed the menu");
+            Assert.Equal(status, app.StatusText);
+            Assert.True(app.Mail.Trashed.IsEmpty);
+            app.CloseTheMenus();
+
+            // The same click on the same item when it is available, so the one above is known to have landed.
+            app.FocusMessageRow(app.Messages[2]);
+            OsInput.PressKey(OsInput.VK_HOME);
+            app.WaitUntil(() => app.SelectedMessages.Count == 1, () => "setup: no message is selected. " + app.MessageListState);
+            app.OpenTheMessageMenu();
+            app.ClickMessageMenuItem("mail.delete");
+            app.WaitUntil(() => !app.Mail.Trashed.IsEmpty, "the click on an available Delete deleted nothing");
+        });
+    }
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void OnAConversationTheMessageMenuIsAvailableForIt()
+    {
+        Run(app =>
+        {
+            app.ListInbox();
+            app.SelectNoMessage();
+            app.ShowConversations();
+            app.FocusConversation(1);
+            app.Settle();
+            app.OpenTheMessageMenu();
+
+            foreach (var id in ActOnAConversation)
+                Assert.True(app.IsMessageMenuItemEnabled(id), id + " is reported as unavailable on a conversation");
+            app.CloseTheMenus();
+        });
+    }
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void FromTheFolderTreeMarkAsReadIsAvailableForTheWholeFolder()
+    {
+        Run(app =>
+        {
+            app.Mail.Listed = app.Messages;
+            app.ListInbox();
+            app.SelectNoMessage();
+            app.FocusFolder(app.Inbox);
+            app.Settle();
+            app.OpenTheMessageMenu();
+
+            foreach (var id in NeedAMessage)
+                Assert.False(app.IsMessageMenuItemEnabled(id), id + " is reported as available with no message selected");
+            Assert.True(app.IsMessageMenuItemEnabled("mail.markRead"), "Mark as Read is unavailable on a folder with unread messages");
+            Assert.False(app.IsMessageMenuItemEnabled("mail.markUnread"));
+            app.CloseTheMenus();
+        });
+    }
+
+    internal static void ChooseFromThePalette(AppUnderMouse app, string commandId)
     {
         OsInput.PressKeyWith(OsInput.VK_P, ctrl: true, shift: true);
         app.WaitUntil(() => app.HasOwnedWindow, "the command palette did not open");
@@ -1199,7 +1783,6 @@ public class MouseClickInputTests
             app.WaitUntil(() => app.FocusedTreeItemLabel == "Clients",
                           () => "End did not move to Clients; focus is on " + app.FocusedTreeItemLabel);
             app.Settle();
-            Assert.False(app.IsTabStripShown, "setup: the tab strip is showing, where Ctrl+2 picks a tab instead.");
             OsInput.PressCtrlKey(OsInput.VK_0);
             app.WaitUntil(() => app.IsToolbarFocused, () => "Ctrl+0 did not go to the toolbar; focus is on " + app.FocusedDescription);
             app.Settle();
@@ -1307,7 +1890,7 @@ public class MouseClickInputTests
     }
 
     /// <summary>Presses the key of each letter, digit, space or Backspace.</summary>
-    private static void Type(string text)
+    internal static void Type(string text)
     {
         foreach (var c in text) OsInput.PressKey(char.ToUpperInvariant(c));
     }
@@ -1327,7 +1910,6 @@ public class MouseClickInputTests
             app.ClickFolderLabel(app.Inbox);
             app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
             app.Settle();
-            Assert.False(app.IsTabStripShown, "setup: the tab strip is showing, where Ctrl+1 picks a tab instead.");
 
             OsInput.PressCtrlKey(OsInput.VK_1);
 
@@ -1371,7 +1953,6 @@ public class MouseClickInputTests
             app.ClickFolderLabel(app.Inbox);
             app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
             app.Settle();
-            Assert.False(app.IsTabStripShown, "setup: the tab strip is showing, where Ctrl+1 picks a tab instead.");
 
             OsInput.PressCtrlKey(OsInput.VK_1);
             OsInput.PressCtrlKey(OsInput.VK_2);
@@ -1401,7 +1982,6 @@ public class MouseClickInputTests
             app.Settle();
             app.AddMessages(3);
             app.Settle();
-            Assert.False(app.IsTabStripShown, "setup: the tab strip is showing, where Ctrl+3 picks a tab instead.");
             Assert.Null(app.FocusedMessage);
 
             OsInput.PressCtrlKey(OsInput.VK_3);
@@ -1437,7 +2017,6 @@ public class MouseClickInputTests
                           () => $"setup: the message body did not finish loading (rendered {app.BodiesRendered - rendered}, " +
                                 $"focus loop running {app.IsOpeningMessageBody})", seconds: 15);
             app.Settle();
-            Assert.False(app.IsTabStripShown, "setup: the tab strip is showing, where Ctrl+3 picks a tab instead.");
 
             OsInput.PressCtrlKey(OsInput.VK_0);
             app.WaitUntil(() => app.FocusedMessage is null && app.FocusedDescription != "nothing",
@@ -1708,7 +2287,10 @@ public class MouseClickInputTests
 
     // -- Harness --------------------------------------------------------------
 
-    private static void Run(Action<AppUnderMouse> test, bool withCalendar = false)
+    /// <param name="startsIn">How messages open when QuickMail starts. In Window mode the reading pane has no browser yet.</param>
+    internal static void Run(Action<AppUnderMouse> test, bool withCalendar = false, bool withManagers = false,
+                             MessageOpenMode startsIn = MessageOpenMode.ReadingPane, bool withThemes = false,
+                             bool withGroupsMadeAgain = false)
     {
         // A locked screen or a UAC prompt puts the secure desktop in front: input goes there instead,
         // and the test would fail for a reason that has nothing to do with the code.
@@ -1726,7 +2308,7 @@ public class MouseClickInputTests
             // mouse test on "another top-level window is in front" and takes the other windowed
             // classes in this collection with it. One seeding regression, a whole-suite failure that
             // looks nothing like its cause.
-            using var app = new AppUnderMouse(withCalendar);
+            using var app = new AppUnderMouse(withCalendar, withManagers, startsIn, withThemes, withGroupsMadeAgain);
             test(app);
         }
         finally
@@ -1754,6 +2336,7 @@ public class MouseClickInputTests
     internal sealed class AppUnderMouse : IDisposable
     {
         private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+        private static readonly TimeSpan StartupPatience = TimeSpan.FromSeconds(60);
 
         private readonly Thread _thread;
         private readonly Dispatcher _dispatcher;
@@ -1786,11 +2369,49 @@ public class MouseClickInputTests
         public FolderTreeNode Subfolder => Inbox.Children[0];
         public List<MailMessageSummary> Messages { get; } = BuildMessages();
 
-        private readonly bool _withCalendar;
+        private readonly StubCalendarService? _calendar;
 
-        public AppUnderMouse(bool withCalendar = false)
+        private readonly StubThemeService? _themes;
+
+        private readonly bool _withManagers;
+
+        private readonly MessageOpenMode _startsIn;
+
+        private readonly bool _withGroupsMadeAgain;
+
+        /// <summary>What the app's own does, for the window's thread.</summary>
+        private sealed class WindowsDispatcher(Dispatcher dispatcher) : IUiDispatcher
         {
-            _withCalendar = withCalendar;
+            public void Invoke(Action action)
+            {
+                if (dispatcher.CheckAccess()) action();
+                else dispatcher.Invoke(action);
+            }
+
+            public void Post(Action action)
+            {
+                if (dispatcher.CheckAccess()) action();
+                else dispatcher.InvokeAsync(action);
+            }
+
+            public bool CheckAccess() => dispatcher.CheckAccess();
+        }
+
+        /// <param name="withManagers">The windows for flags, watched conversations, message list fields, themes, sounds and bug
+        /// reports can open.</param>
+        /// <param name="startsIn">As for <see cref="Run"/>.</param>
+        /// <param name="withThemes">The theme can be changed.</param>
+        /// <param name="withGroupsMadeAgain">What the view model does on another thread comes back to the window's, as in
+        /// QuickMail. So the groups of a grouped view are made again by themselves, a while after the list changes.</param>
+        public AppUnderMouse(bool withCalendar = false, bool withManagers = false, MessageOpenMode startsIn = MessageOpenMode.ReadingPane,
+                             bool withThemes = false, bool withGroupsMadeAgain = false)
+        {
+            _withGroupsMadeAgain = withGroupsMadeAgain;
+            _themes = withThemes || withManagers ? new StubThemeService() : null;
+            _startsIn = startsIn;
+            LogService.DebugMode = true;   // for FocusLog
+            _withManagers = withManagers;
+            _calendar = withCalendar ? new StubCalendarService() : null;
             // The Application itself stays on the shared host thread (issue #211); only the window
             // is ours.
             WpfTestHost.EnsureStyles("AccessibleStyles", "ThemedControls");
@@ -1801,12 +2422,14 @@ public class MouseClickInputTests
 
             _thread = new Thread(() =>
             {
+                TestThreadLog.HelperThreadStarting("real-mouse app thread");
                 dispatcher = Dispatcher.CurrentDispatcher;
                 try { Build(); }
                 catch (Exception ex) { failure = ex; }
                 finally { ready.Set(); }
 
                 if (failure is null) Dispatcher.Run();
+                StaTextServices.TurnOff();
             })
             {
                 IsBackground = true,
@@ -1818,8 +2441,9 @@ public class MouseClickInputTests
             // Bounded: a hang inside Build - WebView2 initialization being the obvious candidate -
             // would otherwise hang the whole run with no output at all, which is the single worst
             // failure mode a test can have and the one this file's header records happening once.
-            Assert.True(ready.Wait(Patience),
-                        $"the window under test did not finish starting up within {Patience.TotalSeconds}s.");
+            // The first window on a machine that has just started can take more than 10 seconds.
+            Assert.True(ready.Wait(StartupPatience),
+                        $"the window under test did not finish starting up within {StartupPatience.TotalSeconds}s.");
 
             if (failure is not null)
                 throw new InvalidOperationException("Could not stand up the window under test.", failure);
@@ -1839,9 +2463,17 @@ public class MouseClickInputTests
                 // read which folder was open and before it checked again, so a click that opened nothing
                 // read as opening All Mail, and a click that opened Inbox was overwritten by it (seen in
                 // CI on reviving this PR, a different test each run). Wait for it, bounded, then settle.
+                //
+                // The window starts the browser before it loads any mail, so this also means the browser is ready,
+                // unless it failed to start. That can take over ten seconds on a slow machine. Going on without it seeded rows
+                // whose message was never shown, and the test failed later, waiting for a page.
                 var startup = System.Diagnostics.Stopwatch.StartNew();
-                while (On(() => _vm.SelectedFolder) is null && startup.Elapsed < Patience)
+                while (On(() => _vm.SelectedFolder) is null)
+                {
+                    Assert.True(startup.Elapsed < StartupPatience,
+                                $"setup: the window had not started its browser and opened a folder within {StartupPatience.TotalSeconds}s.");
                     Thread.Sleep(20);
+                }
 
                 // Seeded repeatedly until it sticks. The ViewModel's own start-up load runs on its
                 // own schedule and clears the message list when it lands, so a single seed is a race
@@ -1877,8 +2509,10 @@ public class MouseClickInputTests
             // needed.
             try { _dispatcher.Invoke(() => _window.Close(), DispatcherPriority.Send, CancellationToken.None, Patience); }
             catch (Exception) { /* getting the loop shut down matters more than closing cleanly */ }
+            FirstEntry.Answered = null;
             _dispatcher.InvokeShutdown();
             _thread.Join(Patience);
+            LogService.DebugMode = _debugModeBefore;
             if (_saveFolder is not null && System.IO.Directory.Exists(_saveFolder)) System.IO.Directory.Delete(_saveFolder, recursive: true);
         }
 
@@ -1907,12 +2541,15 @@ public class MouseClickInputTests
             // window and a real tray icon.
             var settings = config.Load();
             settings.CloseToTray = false;
+            settings.Windowing.MessageOpenMode = _startsIn;
             config.Save(settings);
 
             _vm = new MainViewModel(imap, accounts, creds, Store, new StubOAuthService(),
                 new StubSyncService(), config, registry, new StubViewService(), new StubRuleService(),
                 new StubSmtpService(), rowLayoutService: new StubRowLayoutService(), flagService: new StubFlagService(),
-                calendarService: _withCalendar ? new StubCalendarService() : null);
+                calendarService: _calendar, themeService: _withManagers ? _themes : null, watchService: _withManagers ? _watches : null,
+                soundService: _withManagers ? new RecordingSoundService() : null,
+                uiDispatcher: _withGroupsMadeAgain ? new WindowsDispatcher(Dispatcher.CurrentDispatcher) : null);
 
             // Before the window exists, because its start-up reads _vm.Accounts directly and opens
             // the modal Account Manager over itself when that is empty - the ViewModel does not fill
@@ -1924,8 +2561,39 @@ public class MouseClickInputTests
             _window = new MainWindow(_vm, new StubSmtpService(), accounts, creds, imap,
                 new StubOAuthService(), registry, new StubContactService(), config, Store,
                 new StubViewService(), new StubRuleService(), new StubTemplateService(),
-                new StubFeatureGate());
+                new StubFeatureGate(),
+                themeService: _themes,
+                flagService: _withManagers ? new StubFlagService() : null,
+                rowLayoutService: _withManagers ? new StubRowLayoutService() : null,
+                watchService: _withManagers ? _watches : null,
+                bugReportService: _withManagers ? new StubBugReportService() : null);
             _window.MessageBodyRendered += () => _bodiesRendered++;
+            _window.ReadingPaneStarting = async () =>
+            {
+                _browserStarts++;
+                if (_browserStart is { } held) await held.Task;
+            };
+            _window.ReadingPaneConnected = async watched =>
+            {
+                if (_browserConnection is not { } held || held.Watched != watched) return;
+                _browserConnection = null;
+                _isBrowserConnecting = true;
+                await held.Release.Task;
+            };
+            _window.AddHandler(System.Windows.Input.Keyboard.GotKeyboardFocusEvent, new System.Windows.Input.KeyboardFocusChangedEventHandler((_, e) =>
+            {
+                if (ReferenceEquals(e.NewFocus, Body)) _timesSentIntoTheMessage++;
+            }), handledEventsToo: true);
+            _window.MessagePageStarting = async () =>
+            {
+                _pagesStarted++;
+                if (_pageStart is { } held) await held.Task;
+            };
+            _window.FocusRequestFinished = (request, outcome) =>
+            {
+                if (request.Target == Helpers.Pane.Body && outcome == Helpers.FocusOutcome.Entered) _bodyEntries++;
+                _finished.Add((request.Target, request.Kind, outcome));
+            };
 
             // Topmost so nothing can sit between the pointer and the row it is aiming at. Positioned
             // rather than centred so the whole window is on the primary monitor whatever else is
@@ -2032,6 +2700,26 @@ public class MouseClickInputTests
             Idle();
         }
 
+        /// <summary>Presses keys while the window's thread is busy, so that all of them are waiting when it goes on.</summary>
+        public void WhileTheWindowIsBusy(Action pressKeys)
+        {
+            using var busy = new ManualResetEventSlim();
+            using var goOn = new ManualResetEventSlim();
+            var work = _dispatcher.InvokeAsync(() =>
+            {
+                busy.Set();
+                Assert.True(goOn.Wait(Patience), "the keys were never pressed.");
+            });
+            Assert.True(busy.Wait(Patience), "the window never became busy.");
+            try
+            {
+                pressKeys();
+                Thread.Sleep(100);   // SendInput only queues
+            }
+            finally { goOn.Set(); }
+            Assert.Equal(DispatcherOperationStatus.Completed, work.Wait(Patience));
+        }
+
         /// <summary>
         /// Lets everything already in flight finish, for the assertions that something did NOT
         /// happen - which cannot be waited for, only given time to.
@@ -2074,7 +2762,17 @@ public class MouseClickInputTests
             string message;
             try { message = what(); }
             catch (Exception ex) { message = "(the failure message could not be read: " + ex.GetType().Name + ")"; }
-            Assert.Fail($"{message} (waited {seconds}s; the window saw {seen}).");
+            Assert.Fail($"{message} (waited {seconds}s; the window saw {seen}).\nThe last focus changes:\n{FocusLog()}");
+        }
+
+        private readonly bool _debugModeBefore = LogService.DebugMode;
+
+        /// <summary>What the window last logged about focus and the list's keys. The log is the test run's own (see <see cref="TestLogRedirect"/>).</summary>
+        private static string FocusLog()
+        {
+            try { return string.Join("\n", System.IO.File.ReadLines(LogService.LogFilePath).Where(l => l.Contains("[FOCUS]", StringComparison.Ordinal)
+                || l.Contains("MessageList_PreviewKeyDown", StringComparison.Ordinal) || l.Contains("ExtendMessageSelection", StringComparison.Ordinal)).TakeLast(50)); }
+            catch (System.IO.IOException ex) { return "the log could not be read: " + ex.Message; }
         }
 
         // -- What the tests assert on -----------------------------------------
@@ -2126,7 +2824,220 @@ public class MouseClickInputTests
         /// <summary>How many message bodies have finished loading in the reading pane so far.</summary>
         public int BodiesRendered => On(() => _bodiesRendered);
 
-        /// <summary>True while the open message's focus loop is still running (MessageBodyFocus).</summary>
+        private int _browserStarts;
+        private TaskCompletionSource? _browserStart;
+
+        /// <summary>How many times the reading pane's browser has started so far, or tried to.</summary>
+        public int BrowserStarts => On(() => _browserStarts);
+
+        /// <summary>Makes the reading pane's browser wait to start until the result is completed. Failed, so is the start.</summary>
+        public TaskCompletionSource HoldTheBrowserStart() => On(() =>
+            _browserStart = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+
+        /// <summary>The next start goes ahead without waiting.</summary>
+        public void LetTheBrowserStart() => On(() => { _browserStart = null; });
+
+        /// <summary>How long the reading pane's browser has to start.</summary>
+        public void LimitTheBrowserStartTo(TimeSpan limit) => On(() => { _window.ReadingPaneStartLimit = limit; });
+
+        private int _pagesStarted;
+        private TaskCompletionSource? _pageStart;
+
+        /// <summary>How many pages the reading pane has begun to show so far, with a browser to show them in.</summary>
+        public int PagesStarted => On(() => _pagesStarted);
+
+        /// <summary>Makes the next message's page wait until <see cref="LetThePageShow"/>. The message itself has loaded then.</summary>
+        public TaskCompletionSource HoldThePage() => On(() =>
+            _pageStart = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+
+        public void LetThePageShow(TaskCompletionSource held) => On(() =>
+        {
+            _pageStart = null;
+            held.TrySetResult();
+        });
+
+        private int _timesSentIntoTheMessage;
+
+        /// <summary>
+        /// How many times the message's control has been given focus so far. A screen reader can say the page's title for each
+        /// (#1515).
+        /// </summary>
+        public int TimesSentIntoTheMessage => On(() => _timesSentIntoTheMessage);
+
+        /// <summary>
+        /// Leaves the page on show unable to do anything for a while. A page that replaces it comes only after that.
+        /// </summary>
+        public void KeepThePageBusyFor(TimeSpan time) => On(() =>
+        {
+            _ = Body.CoreWebView2.ExecuteScriptAsync(FormattableString.Invariant(
+                $"(function(){{const until=Date.now()+{time.TotalMilliseconds:0};while(Date.now()<until);}})()"));
+        });
+
+        /// <summary>
+        /// Ends the process of the reading pane's browser, as a crash does, and waits until the window has put a new
+        /// control in its place.
+        /// </summary>
+        /// <param name="meanwhile">Run on the window's thread as soon as the process has gone.</param>
+        public void CrashTheBrowser(Action? meanwhile = null)
+        {
+            var ended = On(() => Body);
+            EndTheBrowser();
+            if (meanwhile is not null) On(meanwhile);
+            WaitForANewControlInPlaceOf(ended);
+        }
+
+        /// <summary>As <see cref="CrashTheBrowser"/>, for the process of the page alone. The browser goes on running.</summary>
+        public void CrashThePage()
+        {
+            var (ended, pages) = On(() => (Body, Body.CoreWebView2.Environment.GetProcessInfos()
+                .Where(p => p.Kind == Microsoft.Web.WebView2.Core.CoreWebView2ProcessKind.Renderer).Select(p => p.ProcessId).ToList()));
+            Assert.NotEmpty(pages);
+            foreach (var id in pages) EndTheProcess(id);
+            WaitForANewControlInPlaceOf(ended);
+        }
+
+        /// <summary>Ends the browser's process, and waits for nothing the window does about it.</summary>
+        public void EndTheBrowser() => EndTheProcess(On(() => (int)Body.CoreWebView2.BrowserProcessId));
+
+        private static void EndTheProcess(int id)
+        {
+            using var process = System.Diagnostics.Process.GetProcessById(id);
+            process.Kill();
+            Assert.True(process.WaitForExit(10_000), "setup: the process did not end.");
+        }
+
+        private void WaitForANewControlInPlaceOf(FrameworkElement ended)
+        {
+            WaitUntil(() => On(() => !ReferenceEquals(Body, ended)), () => "the window still has the control whose browser or page ended", seconds: 15);
+            Settle();
+        }
+
+        private (bool Watched, TaskCompletionSource Release)? _browserConnection;
+        private bool _isBrowserConnecting;
+
+        /// <summary>The browser has started, and <see cref="HoldTheBrowserAsItConnects"/> holds it there.</summary>
+        public bool IsBrowserConnecting => On(() => _isBrowserConnecting);
+
+        /// <summary>
+        /// Makes the reading pane's next browser wait, once it has started, until the result is completed: just before the
+        /// window begins to watch for its end, or just after.
+        /// </summary>
+        public TaskCompletionSource HoldTheBrowserAsItConnects(bool watched) => On(() =>
+        {
+            var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _browserConnection = (watched, release);
+            return release;
+        });
+
+        /// <summary>The message on show, or null.</summary>
+        public MailMessageSummary? OpenMessage => On(() => _vm.IsMessageOpen ? _vm.OpenMessage : null);
+
+        /// <summary>Focus on the window itself, where a control that goes leaves it.</summary>
+        public void PutFocusNowhere()
+        {
+            On(() =>
+            {
+                // Or the window gives focus back to the control it remembers.
+                System.Windows.Input.FocusManager.SetFocusedElement(_window, null);
+                System.Windows.Input.Keyboard.Focus(_window);
+            });
+            Assert.True(FocusedPane == "Nowhere", "setup: focus is on " + FocusedDescription);
+        }
+
+        public void CloseTheMainWindow() => On(() => _window.Close());
+
+        /// <summary>A click on the notification for a new message.</summary>
+        public void ClickTheNotificationFor(MailMessageSummary message) => On(() =>
+        {
+            // One for an account that is not connected yet waits until it is.
+            _vm.MarkAccountConnected(message.AccountId, folders: null, MainViewModel.ServerEvidence.None, "test");
+            _window.HandleNotificationActivation(new NotificationActivation(message.AccountId, message.FolderName, message.MessageId));
+        });
+
+        /// <summary>Changes the theme. The test has to be run with themes.</summary>
+        public void ChangeTheThemeTo(string id) => On(() => _themes!.ApplyTheme(id));
+
+        /// <summary>Every message opened from here on has a picture on the web.</summary>
+        public void PutAPictureInEveryMessage() => On(() =>
+        {
+            Store.SeededDetailOf = (account, folder, id) => new MailMessageDetail
+            {
+                AccountId = account, FolderName = folder, MessageId = id,
+                HtmlBody = "<p>Winter sale.</p><p><img alt='A coat' src='https://pictures.invalid/coat.png'></p>",
+            };
+        });
+
+        /// <summary>Puts an appointment that came with an invitation in the calendar, tomorrow. Before the calendar opens.</summary>
+        public void PutAnInvitationInTheCalendar(MailMessageSummary invitation) => On(() =>
+        {
+            _calendar!.StoredEvents =
+            [
+                new CalendarEvent
+                {
+                    Uid = "lunch",
+                    AccountId = invitation.AccountId,
+                    Summary = "Lunch",
+                    StartTimeTicks = DateTime.UtcNow.AddDays(1).Ticks,
+                    EndTimeTicks = DateTime.UtcNow.AddDays(1).AddHours(1).Ticks,
+                    ResponseStatus = CalendarResponseStatus.Accepted,   // an unanswered one opens a menu
+                    SourceMessageId = invitation.MessageId,
+                    SourceFolder = invitation.FolderName,
+                },
+            ];
+        });
+
+        /// <summary>Move to Main Window, in the message window on show.</summary>
+        public void MoveTheMessageToTheMainWindow() => On(() =>
+        {
+            var window = PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).OfType<MessageWindow>().Single();
+            ((MessageWindowViewModel)window.DataContext).MoveToMainWindowCommand.Execute(null);
+        });
+
+        /// <summary>
+        /// Opens an email attached to the message in <paramref name="from"/>. The application's own list of windows can't be
+        /// asked for here, as it belongs to another thread, so the main window is told which one the user is in.
+        /// </summary>
+        public void OpenAnAttachedEmail(MessageWindow from) => On(() =>
+        {
+            _window.WindowTheUserIsIn = () => from;
+            var email = new MailMessageDetail { MessageId = "attached", Subject = "An attached email", PlainTextBody = "Hello." };
+            var open = typeof(MainWindow).GetMethod("OpenMessageInNewWindow",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+            open.Invoke(_window, [email, email, null]);
+        });
+
+        /// <summary>
+        /// The next message gone into is the first in its browser, whatever ran before this test, and waits once the browser
+        /// has answered until the result is completed. So does the first in any later browser. Every message opened from here
+        /// on has text for focus to go to first.
+        /// </summary>
+        public TaskCompletionSource HoldTheFirstEntry() => On(() =>
+        {
+            Store.SeededDetailOf = (account, folder, id) => new MailMessageDetail
+            {
+                AccountId = account, FolderName = folder, MessageId = id, HtmlBody = "<p>Winter sale.</p><p>It ends on Friday.</p>",
+            };
+            var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            FirstEntry.LastProcess = 0;
+            FirstEntry.Answered = () =>
+            {
+                _firstEntries++;
+                return release.Task;
+            };
+            return release;
+        });
+
+        private int _firstEntries;
+
+        /// <summary>How many first messages have waited for their browser since <see cref="HoldTheFirstEntry"/>.</summary>
+        public int FirstEntries => On(() => _firstEntries);
+
+        private int _bodyEntries;
+
+        /// <summary>How many times focus has been brought into a message so far.</summary>
+        public int BodyEntries => On(() => _bodyEntries);
+
+        /// <summary>True while focus is being brought into the open message.</summary>
         public bool IsOpeningMessageBody => On(() => _window.IsOpeningMessageBody);
 
         /// <summary>
@@ -2176,6 +3087,148 @@ public class MouseClickInputTests
                 ConversationBuilder.Build(_vm.Messages.ToList()));
             _window.UpdateLayout();
         });
+
+        /// <summary>
+        /// The list is filled again with new collections, as a sync with much new mail or a folder's rows arriving does:
+        /// the message list, and the conversations when they are on show.
+        /// </summary>
+        public void FillTheListAgain()
+        {
+            On(() =>
+            {
+                _vm.Messages = new Helpers.BatchObservableCollection<MailMessageSummary>(_vm.Messages.ToList());
+                if (_vm.IsConversationsView)
+                    _vm.Conversations = new System.Collections.ObjectModel.ObservableCollection<ConversationGroup>(
+                        ConversationBuilder.Build(_vm.Messages.ToList()));
+            });
+            Settle();
+        }
+
+        /// <summary>Another folder is open and its rows have not come yet: the last folder's are still on show.</summary>
+        public void OpenAnotherFolderWithoutItsRows()
+        {
+            On(() => { _vm.SelectedFolder = Subfolder.Folder; });
+            Settle();
+        }
+
+        /// <summary>Opens a message's tab without waiting for it to load.</summary>
+        public void OpenATabOf(MailMessageSummary message) => On(() => { _vm.OpenMessageTab(message); });
+
+        /// <summary>The account has an Archive folder, as when its folders have come from the server.</summary>
+        public void HaveAnArchiveFolder() => On(() =>
+        {
+            var folder = new MailFolderModel { AccountId = AccountId, FullName = "Archive", DisplayName = "Archive", Kind = SpecialFolderKind.Archive };
+            typeof(MainViewModel).GetMethod("HoldFolderList", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                .Invoke(_vm, [AccountId, new List<MailFolderModel> { folder }]);
+        });
+
+        /// <summary>Until <see cref="LetGo"/>, the server has not moved what it is asked to.</summary>
+        public TaskCompletionSource HoldTheMoves() => On(() => _mail.HoldMoves = new TaskCompletionSource());
+
+        /// <summary>The folder's load ends with no rows, as when the server can't be reached.</summary>
+        public void EndTheLoad()
+        {
+            On(() => _vm.EndTheFolderLoad());
+            Settle();
+        }
+
+        /// <summary>Until <see cref="LetGo"/>, the server has not deleted what it is asked to.</summary>
+        public TaskCompletionSource HoldTheDeletes() => On(() => _mail.HoldTrash = new TaskCompletionSource());
+
+        /// <summary>A message arrives, first in the list. The groups are not made again for it here.</summary>
+        public MailMessageSummary Receive(string subject) => On(() =>
+        {
+            var message = new MailMessageSummary
+            {
+                MessageId = "new", AccountId = AccountId, FolderName = "INBOX", From = "alice@example.com", Subject = subject,
+                Date = new DateTimeOffset(2026, 8, 21, 10, 0, 0, TimeSpan.Zero),
+            };
+            _vm.Messages.Insert(0, message);
+            return message;
+        });
+
+        /// <summary>What a message command would act on now.</summary>
+        public List<string> WhatACommandTakes => On(() => _vm.CurrentMessageTarget().Messages.Select(m => m.MessageId).ToList());
+
+        /// <summary>The message the view model has as the selected one, which a conversation's row does not change.</summary>
+        public void HaveBeenOn(MailMessageSummary message) => On(() => { _vm.SelectedMessage = message; });
+
+        /// <summary>Runs <paramref name="then"/> each time the conversations have just been replaced and none is selected yet.</summary>
+        public void AsTheConversationsAreReplaced(Action then) => On(() =>
+        {
+            _vm.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(MainViewModel.Conversations)) then();
+            };
+        });
+
+        /// <summary>Changes the order of the list, which has its groups made again. Does not wait for it.</summary>
+        public void StartSortingBy(string sort) => _ = _dispatcher.InvokeAsync(() => _vm.SetSortCommand.Execute(sort));
+
+        /// <summary>Which page the message on show is in.</summary>
+        public string PageToken => InThePage("document.documentElement.getAttribute('" + Helpers.MessageBodyHtmlBuilder.RenderTokenAttribute + "')").Trim('"');
+
+        /// <summary>A link of QuickMail's own arrives from a page.</summary>
+        public void FollowALinkOfQuickMails(string action, string page) =>
+            On(() => _window.HandleQuickMailUri(Helpers.QuickMailLinks.Build(action), page));
+
+        /// <summary>One subject, sender and recipient for all of them, so that each grouped view has one group.</summary>
+        public void PutEveryMessageInOneGroup() => On(() =>
+        {
+            foreach (var message in Messages)
+            {
+                message.Subject = "The same subject";
+                message.To = "bob@example.com";
+            }
+        });
+
+        /// <summary>Opens the one group of a grouped view, and puts focus on one of its messages.</summary>
+        /// <returns>The group's messages, in order.</returns>
+        public List<MailMessageSummary> OpenTheOnlyGroup(ViewMode view, int focusOn) => On(() =>
+        {
+            var tree = Find<TreeView>(view switch
+            {
+                ViewMode.From => "SenderGroupTree",
+                ViewMode.To => "ToGroupTree",
+                _ => "ConversationTree",
+            });
+            tree.UpdateLayout();
+            Assert.Equal(1, tree.Items.Count);
+            var group = (TreeViewItem)tree.ItemContainerGenerator.ContainerFromIndex(0);
+            group.IsExpanded = true;
+            tree.UpdateLayout();
+            var row = (TreeViewItem)group.ItemContainerGenerator.ContainerFromIndex(focusOn);
+            row.IsSelected = true;
+            row.Focus();
+            return group.Items.Cast<MailMessageSummary>().ToList();
+        });
+
+        /// <summary>
+        /// The message whose row is selected in the view on show, with how many the list or the groups hold. In a grouped
+        /// view a group of one message is that message's row.
+        /// </summary>
+        public (MailMessageSummary? Message, int Listed) SelectedRow(ViewMode view) => On(() =>
+        {
+            if (view == ViewMode.Messages) return (MessageList.SelectedItem as MailMessageSummary, MessageList.Items.Count);
+            var tree = Find<TreeView>(view switch
+            {
+                ViewMode.From => "SenderGroupTree",
+                ViewMode.To => "ToGroupTree",
+                _ => "ConversationTree",
+            });
+            return (MessageOf(tree.SelectedItem), tree.Items.Cast<object>().Sum(g => Helpers.GroupedPlace.MessagesOf(g)!.Count));
+        });
+
+        /// <summary>The message whose row has focus, in any view. See <see cref="SelectedRow"/>.</summary>
+        public MailMessageSummary? FocusedRow => On(() =>
+            MessageOf((System.Windows.Input.Keyboard.FocusedElement as FrameworkElement)?.DataContext));
+
+        private static MailMessageSummary? MessageOf(object? item) =>
+            item as MailMessageSummary ?? (Helpers.GroupedPlace.MessagesOf(item) is { Count: 1 } only ? only[0] : null);
+
+        /// <summary>The message with focus in a grouped view.</summary>
+        public MailMessageSummary? FocusedInAGroup => On(() =>
+            System.Windows.Input.Keyboard.FocusedElement is TreeViewItem { DataContext: MailMessageSummary message } ? message : null);
 
         /// <summary>
         /// Puts keyboard focus on a message row. Opening a message by clicking it can leave focus in
@@ -2240,6 +3293,9 @@ public class MouseClickInputTests
             System.Windows.Input.Keyboard.FocusedElement is TreeViewItem { DataContext: ConversationGroup g }
                 ? _vm.Conversations.IndexOf(g)
                 : -1);
+
+        public int ConversationIndexOf(MailMessageSummary message) => On(() =>
+            _vm.Conversations.ToList().FindIndex(g => g.Messages.Contains(message)));
 
         public int SelectedConversationIndex => On(() =>
             Find<TreeView>("ConversationTree").SelectedItem is ConversationGroup g ? _vm.Conversations.IndexOf(g) : -1);
@@ -2343,7 +3399,39 @@ public class MouseClickInputTests
         });
 
         private Button ToolbarButton(string text) => ((ToolBar)_window.FindName("MainToolbar")).Items.OfType<Button>()
-            .Single(b => Equals(b.Content, text));
+            .Single(b => Equals(b.Content, text) || b.Name == text);
+
+        /// <summary>Clicks a menu in the menu bar, by its header.</summary>
+        public void ClickMenu(string header) => Click(() => TopMenu(header), hit => IsWithin(hit, TopMenu(header)));
+
+        private MenuItem TopMenu(string header) => Find<Menu>("MainMenuBar").Items.OfType<MenuItem>().Single(m => Equals(m.Header, header));
+
+        /// <summary>See <see cref="OsInput.PostStrayAlt"/>.</summary>
+        public void PostStrayAlt() => OsInput.PostStrayAlt(On(() => new WindowInteropHelper(_window).Handle));
+
+        public bool IsMenuBarFocused => On(() => Find<Menu>("MainMenuBar").IsKeyboardFocusWithin);
+
+        public bool IsButtonsMenuOpen(string button) => On(() => Find<Button>(button).ContextMenu is { IsOpen: true });
+
+        public bool IsButtonsMenuFocused(string button) => On(() => Find<Button>(button).ContextMenu is { IsOpen: true, IsKeyboardFocusWithin: true });
+
+        /// <summary>The open message closes by itself, as when a sync finds it gone.</summary>
+        public void CloseTheMessage() => On(() =>
+        {
+            _vm.MessageDetail = null;
+            _vm.IsMessageOpen = false;
+        });
+
+        /// <summary>How many times End has been pressed in the message's page since this was first asked.</summary>
+        public int EndKeysInThePage()
+        {
+            const string script = "(function () { if (window.endKeys === undefined) { window.endKeys = 0; " +
+                "document.addEventListener('keydown', function (e) { if (e.key === 'End') window.endKeys++; }, true); } " +
+                "return window.endKeys; })()";
+            var answer = On(() => Body.CoreWebView2.ExecuteScriptAsync(script));
+            WaitUntil(() => answer.IsCompleted, "the message's page did not answer");
+            return int.Parse(answer.Result, System.Globalization.CultureInfo.InvariantCulture);
+        }
 
         public void ClickEmptyTrashButton() => ClickToolbarButton("Empty Trash");
 
@@ -2360,12 +3448,14 @@ public class MouseClickInputTests
             Window? other = null;
             var thread = new Thread(() =>
             {
+                TestThreadLog.HelperThreadStarting("other window");
                 other = new Window { Title = "Other", Width = 200, Height = 120, Topmost = true };
                 other.Closed += (_, _) => Dispatcher.CurrentDispatcher.InvokeShutdown();
                 other.Show();
                 other.Activate();
                 shown.Set();
                 Dispatcher.Run();
+                StaTextServices.TurnOff();
             }) { IsBackground = true };
             thread.SetApartmentState(ApartmentState.STA);
             thread.Start();
@@ -2384,6 +3474,256 @@ public class MouseClickInputTests
             WaitUntil(() => IsMainWindowActive, "the main window did not get activation back");
             Settle();
         }
+
+        /// <summary>
+        /// The same window as <see cref="SwitchToAnotherWindowAndBack"/>, behind this one, which stays under the pointer.
+        /// </summary>
+        /// <param name="comeBack">What the user does to come back, with the other window still active and open.</param>
+        public void ComeBackFromAnotherWindowBy(Action comeBack)
+        {
+            using var shown = new ManualResetEventSlim();
+            Window? other = null;
+            var thread = new Thread(() =>
+            {
+                TestThreadLog.HelperThreadStarting("other window behind");
+                other = new Window { Title = "Other", Width = 200, Height = 120, WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0 };
+                other.Closed += (_, _) => Dispatcher.CurrentDispatcher.InvokeShutdown();
+                other.Show();
+                other.Activate();
+                shown.Set();
+                Dispatcher.Run();
+                StaTextServices.TurnOff();
+            }) { IsBackground = true };
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            Assert.True(shown.Wait(TimeSpan.FromSeconds(10)), "the other window was not shown.");
+            try
+            {
+                WaitUntil(() => !IsMainWindowActive, "the other window never took activation");
+                Settle();
+                comeBack();
+                WaitUntil(() => IsMainWindowActive, "the main window did not get activation back");
+                Settle();
+            }
+            finally
+            {
+                other!.Dispatcher.Invoke(other.Close);
+                Assert.True(thread.Join(TimeSpan.FromSeconds(10)), "the other window's thread did not end.");
+            }
+        }
+
+        public void ActivateTheMainWindow() => On(() => _window.Activate());
+
+        /// <summary>
+        /// Leaves for a window of another process, as Alt+Tab does, and comes back. The application reports that the
+        /// program was left when its own thread gets WM_ACTIVATEAPP. This window has a thread of its own here, so the same
+        /// message to this window stands in for that report.
+        /// </summary>
+        public void LeaveForAnotherProgramAndBack(Action? meanwhile = null)
+        {
+            var main = On(() => new WindowInteropHelper(_window).Handle);
+            var timesLeft = 0;
+            HwndSourceHook leaving = (IntPtr _, int message, IntPtr active, IntPtr _, ref bool _) =>
+            {
+                if (message == 0x001C && active == IntPtr.Zero)
+                {
+                    timesLeft++;
+                    _window.OnLeftProgram(null, EventArgs.Empty);
+                }
+                return IntPtr.Zero;
+            };
+            On(() => HwndSource.FromHwnd(main)!.AddHook(leaving));
+            try
+            {
+                using var program = new AnotherProgram();
+                program.TakeForeground();
+                WaitUntil(() => !IsMainWindowActive, "the other program never took activation");
+                Settle();
+                Assert.Equal(1, On(() => timesLeft));
+                meanwhile?.Invoke();
+                Assert.True(OsInput.TakeForeground(main), "the main window did not get the foreground back.");
+                WaitUntil(() => IsMainWindowActive, "the main window did not get activation back");
+                Settle();
+            }
+            finally { On(() => HwndSource.FromHwnd(main)?.RemoveHook(leaving)); }
+        }
+
+        /// <summary>Closes the window to the notification area, and opens it from there.</summary>
+        public void HideInTheNotificationAreaAndRestore()
+        {
+            On(() => { _config.Load().CloseToTray = true; _config.Load().TrayHintShown = true; });
+            try
+            {
+                On(() => _window.Close());
+                WaitUntil(() => On(() => !_window.IsVisible), "closing the window did not hide it");
+                Settle();
+                On(() => _window.RestoreFromTray());
+                Assert.True(OsInput.TakeForeground(On(() => new WindowInteropHelper(_window).Handle)), "the restored window did not get the foreground.");
+                WaitUntil(() => IsMainWindowActive, "the restored window is not active");
+                Settle();
+            }
+            finally { On(() => { _config.Load().CloseToTray = false; }); }
+        }
+
+        /// <summary>A click on the title bar, which is no part of the window's content.</summary>
+        public void ClickTheTitleBar()
+        {
+            var at = On(() => _window.PointToScreen(new Point(_window.ActualWidth / 2, -12)));
+            RealMouse.MoveTo(at);
+            Thread.Sleep(50);
+            Assert.Equal(On(() => new WindowInteropHelper(_window).Handle), RealMouse.TopLevelWindowAt(RealMouse.CursorPosition));
+            RealMouse.PressLeft();
+            RealMouse.ReleaseLeft();
+            Delivered();
+        }
+
+        /// <summary>
+        /// Opens a dialog the way SafeModal does for the active window. SafeModal finds that window through the
+        /// application, which it can't here, as the application has another thread.
+        /// </summary>
+        public void OpenADialogOverTheWindow()
+        {
+            _dispatcher.BeginInvoke(() =>
+            {
+                SafeModal.RunParked(_window, _window.IsActive, NewDialog().ShowDialog, () => _window.IsActive);
+            });
+            WaitUntil(() => HasOwnedWindow && !IsMainWindowActive, "the dialog did not open");
+            Settle();
+        }
+
+        /// <summary>
+        /// Two dialogs over the window, one opening as the other closes, as a question and then a file dialog do.
+        /// </summary>
+        public void OpenTwoDialogsOneAfterTheOther()
+        {
+            _dispatcher.BeginInvoke(() =>
+            {
+                for (var i = 0; i < 2; i++) SafeModal.RunParked(_window, _window.IsActive, NewDialog().ShowDialog, () => _window.IsActive);
+            });
+            WaitUntil(() => HasOwnedWindow && !IsMainWindowActive, "the first dialog did not open");
+            Settle();
+            var first = On(() => _window.OwnedWindows[0]);
+            OsInput.PressKey(OsInput.VK_ESCAPE);
+            WaitUntil(() => On(() => _window.OwnedWindows.Count == 1 && !ReferenceEquals(_window.OwnedWindows[0], first)) && !IsMainWindowActive,
+                      "the second dialog did not open");
+            Settle();
+        }
+
+        private Window NewDialog()
+        {
+            var dialog = new Window { Title = "Dialog", Width = 200, Height = 120, Owner = _window, Content = new TextBox() };
+            dialog.PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) dialog.Close(); };
+            dialog.Loaded += (_, _) => ((TextBox)dialog.Content).Focus();
+            return dialog;
+        }
+
+        /// <summary>Closes the windows this one owns without going to them.</summary>
+        public void CloseTheOwnedWindows() => On(() =>
+        {
+            foreach (var window in _window.OwnedWindows.OfType<Window>().ToList()) window.Close();
+        });
+
+        /// <summary>Closes QuickMail's own windows without going to them, but for the main one and the other one with text.</summary>
+        public void CloseTheWindowsBehind() => On(() =>
+        {
+            var other = Window.GetWindow(_otherWindowsText!);
+            var behind = PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).OfType<Window>()
+                .Where(w => w != _window && w != other).ToList();
+            Assert.NotEmpty(behind);
+            foreach (var window in behind) window.Close();
+        });
+
+        /// <summary>Goes to the window a command opened, which is still open behind this one.</summary>
+        public void ActivateTheOwnedWindow() => On(() => Assert.True(_window.OwnedWindows[0].Activate(), "the window was not activated"));
+
+        /// <summary>The same for the only window that is open besides the main one, which it may not own.</summary>
+        public void ActivateTheWindowOverThisOne() => On(() => Assert.True(
+            PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).OfType<Window>()
+                .Single(w => w != _window && w.IsVisible).Activate(), "the window was not activated"));
+
+        /// <summary>Opens a window that has no command, only a menu item or an event, by the method they call.</summary>
+        public void StartWindow(string method)
+        {
+            var opens = typeof(MainWindow).GetMethod(method, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Assert.True(opens is not null, method + " is gone.");
+            _dispatcher.BeginInvoke(() => opens!.Invoke(_window, null));
+        }
+
+        /// <summary>A folder for the profile, holding the report of settings that were imported at start.</summary>
+        public void HaveImportedSettings() => On(() =>
+        {
+            _saveFolder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "quickmail-tests-" + Guid.NewGuid().ToString("N"));
+            System.IO.Directory.CreateDirectory(_saveFolder);
+            System.IO.File.WriteAllText(System.IO.Path.Combine(_saveFolder, SettingsImporter.ResultFileName),
+                System.Text.Json.JsonSerializer.Serialize(new SettingsImportResult { Succeeded = true, DeviceName = "Other", Lines = ["Views: 1"] }));
+            _vm.ProfileDirectory = _saveFolder;
+        });
+
+        /// <summary>The dialog that says an update was installed, over whatever the user is doing.</summary>
+        public void StartTheUpdateInstalledDialog()
+        {
+            _dispatcher.BeginInvoke(() =>
+            {
+                var raised = (EventHandler<(string, string)>?)typeof(MainViewModel)
+                    .GetField(nameof(MainViewModel.UpdateInstalledDialogRequested), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                    .GetValue(_vm);
+                raised!.Invoke(_vm, ("9.9.9", "https://example.invalid/new"));
+            });
+            WaitUntil(() => HasOwnedWindow && !IsMainWindowActive, "the dialog did not open");
+            Settle();
+        }
+
+        public void MinimizeAndRestore()
+        {
+            On(() => { _window.WindowState = WindowState.Minimized; });
+            WaitUntil(() => !IsMainWindowActive, "the minimized window stayed active");
+            Settle();
+            On(() => { _window.WindowState = WindowState.Normal; });
+            Assert.True(OsInput.TakeForeground(On(() => new WindowInteropHelper(_window).Handle)), "the restored window did not get the foreground.");
+            WaitUntil(() => IsMainWindowActive, "the restored window is not active");
+            Settle();
+        }
+
+        private readonly List<(Helpers.Pane Target, Helpers.FocusRequestKind Kind, Helpers.FocusOutcome Outcome)> _finished = [];
+
+        /// <summary>How many requests have finished. See <see cref="WasReturnedTo"/>.</summary>
+        public int RequestsFinished => On(() => _finished.Count);
+
+        /// <summary>
+        /// Since <paramref name="since"/>, the window asked to go back to this pane and focus is in it by that request. WPF
+        /// gives focus back to most controls by itself, so where focus ends says nothing about whether it was asked for.
+        /// </summary>
+        public bool WasReturnedTo(string pane, int since) => On(() => _finished.Skip(since).Any(f =>
+            f.Target.ToString() == pane && f.Kind == Helpers.FocusRequestKind.Return
+            && f.Outcome is Helpers.FocusOutcome.Entered or Helpers.FocusOutcome.AlreadyThere));
+
+        /// <summary>The requests finished since then, for failure messages.</summary>
+        public string RequestsSince(int since) => On(() => string.Join("; ", _finished.Skip(since)));
+
+        /// <summary>The list is filled again with the same messages, as a sync does. The rows that were there have gone.</summary>
+        public void RefillTheList() => On(() =>
+        {
+            var selected = MessageList.SelectedItem;
+            var messages = _vm.Messages.ToList();
+            _vm.Messages.Clear();
+            foreach (var message in messages) _vm.Messages.Add(message);
+            MessageList.SelectedItem = selected;
+            _window.UpdateLayout();
+        });
+
+        /// <summary>Focus is on an appointment's row, and not on the calendar's list itself.</summary>
+        public bool IsAnAppointmentFocused => On(() =>
+            System.Windows.Input.Keyboard.FocusedElement is ListBoxItem && Find<ListView>("CalendarList").IsKeyboardFocusWithin);
+
+        /// <summary>Closes the window <see cref="TypeInAnotherWindow"/> opened.</summary>
+        public void CloseTheOtherWindow() => On(() => Window.GetWindow(_otherWindowsText!)!.Close());
+
+        /// <summary>Closes the message windows without going to them, as when their message is deleted elsewhere.</summary>
+        public void CloseTheMessageWindows() => On(() =>
+        {
+            foreach (var window in PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).OfType<MessageWindow>().ToList())
+                window.Close();
+        });
 
         /// <summary>Clears Confirm before emptying trash.</summary>
         public void TurnOffTheTrashQuestion() => On(() => { _config.Load().ConfirmEmptyTrash = false; });
@@ -2446,6 +3786,134 @@ public class MouseClickInputTests
             }
         }
 
+        /// <summary>Opens each message in a tab of its own in either mode, as Open in New Tab does, ending in the last.</summary>
+        public void OpenInTabs(MessageOpenMode mode, params MailMessageSummary[] messages)
+        {
+            ReadInTabs([], mode);
+            foreach (var message in messages) ShowTab(() => _vm.OpenMessageTab(message));
+        }
+
+        public bool HasTabOf(MailMessageSummary message) => On(() =>
+            _vm.OpenTabs.OfType<MessageTabViewModel>().Any(t => ReferenceEquals(t.Summary, message)));
+
+        /// <summary>Goes to an open message's tab.</summary>
+        public void GoToTab(MailMessageSummary message)
+        {
+            if (On(() => _vm.ActiveTab is MessageTabViewModel t && ReferenceEquals(t.Summary, message))) return;
+            ShowTab(() => _vm.ActiveTab = TabOf(message));
+        }
+
+        private void ShowTab(Action show)
+        {
+            var rendered = BodiesRendered;
+            On(show);
+            WaitForABody(rendered);
+        }
+
+        /// <summary>Waits until a page has loaded since <paramref name="rendered"/> was read, and its focus loop is done.</summary>
+        public void WaitForABody(int rendered)
+        {
+            WaitUntil(() => IsMessageOpen && BodiesRendered > rendered && !IsOpeningMessageBody,
+                      () => $"no message was shown (open {IsMessageOpen}, rendered {BodiesRendered - rendered}); " +
+                            $"the tabs are {Tabs}; focus is on {FocusedDescription}", seconds: 15);
+            Settle();
+        }
+
+        private MessageTabViewModel TabOf(MailMessageSummary message) =>
+            _vm.OpenTabs.OfType<MessageTabViewModel>().Single(t => ReferenceEquals(t.Summary, message));
+
+        /// <summary>A real click on the close button of a message's tab.</summary>
+        public void ClickCloseOnTab(MailMessageSummary message)
+        {
+            Button CloseButton()
+            {
+                var strip = Find<ListBox>("TabStrip");
+                var item = (ListBoxItem)strip.ItemContainerGenerator.ContainerFromItem(TabOf(message));
+                return Descendants<Button>(item).Single();
+            }
+            Click(CloseButton, hit => IsWithin(hit, CloseButton()));
+        }
+
+        private static IEnumerable<T> Descendants<T>(DependencyObject parent) where T : DependencyObject
+        {
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+            {
+                var child = VisualTreeHelper.GetChild(parent, i);
+                if (child is T match) yield return match;
+                foreach (var inner in Descendants<T>(child)) yield return inner;
+            }
+        }
+
+        /// <summary>The tab list window is up, with focus in its list.</summary>
+        public bool IsTabListFocused => On(() => _window.OwnedWindows.OfType<TabListWindow>().Any(w => w.IsActive && w.IsKeyboardFocusWithin));
+
+        public void SelectInTheList(MailMessageSummary message) => On(() => { MessageList.SelectedItem = message; });
+
+        /// <summary>Makes a tab's message load again when it is next shown, and wait until the result is completed.</summary>
+        public TaskCompletionSource HoldTheLoadOf(MailMessageSummary message) => On(() =>
+        {
+            TabOf(message).Detail = null;
+            return Store.HoldDetails = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        });
+
+        /// <summary>Makes every load of a message wait until the result is completed.</summary>
+        public TaskCompletionSource HoldEveryLoad() => On(() =>
+            Store.HoldDetails = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+
+        /// <summary>Lets a held load finish, and the ones after it run without waiting.</summary>
+        public void LetGo(TaskCompletionSource held) => On(() =>
+        {
+            Store.HoldDetails = null;
+            held.TrySetResult();
+        });
+
+        public bool IsBusy => On(() => _vm.IsBusy);
+
+        /// <summary>Loads the active tab's message again, as opening it from the list does.</summary>
+        public void ShowTheActiveTabAgain() => On(() => { _vm.OpenMessageTab(((MessageTabViewModel)_vm.ActiveTab!).Summary); });
+
+        public bool IsACloseButtonFocused => On(() => System.Windows.Input.Keyboard.FocusedElement is Button { Tag: MessageTabViewModel });
+
+        /// <summary>The server has no body for a message not yet loaded.</summary>
+        public void LoseTheBodyOf(MailMessageSummary message) => On(() =>
+        {
+            TabOf(message).Detail = null;
+            _mail.NoBodies = true;
+        });
+
+        /// <summary>
+        /// Opens Settings, chooses how messages open, and saves with Enter. Queued, not waited for: after focus has been
+        /// dealt with, Settings goes on to the Application's windows, which belong to another thread in this harness.
+        /// </summary>
+        public void ChooseInSettingsHowMessagesOpen(string mode)
+        {
+            _ = _dispatcher.InvokeAsync(() => _registry.FindById("settings.open")!.Execute());
+            WaitUntil(() => On(() => _window.OwnedWindows.OfType<SettingsDialog>().Any(w => w.IsActive)), "Settings did not open");
+            Settle();
+            On(() => { ((SettingsViewModel)_window.OwnedWindows.OfType<SettingsDialog>().Single().DataContext).MessageOpenMode = mode; });
+            OsInput.PressKey(OsInput.VK_RETURN);
+            WaitUntil(() => !HasOwnedWindow, "Settings did not close");
+        }
+
+        /// <summary>A message window is up and has the keyboard. It is no owned window of the main one.</summary>
+        public bool IsAMessageWindowActive => On(() => PresentationSource.CurrentSources.OfType<HwndSource>()
+            .Any(s => s.RootVisual is MessageWindow { IsActive: true }));
+
+        /// <summary>A message window's page has the keyboard, and the focus loop that opens it is done.</summary>
+        public bool IsAMessageWindowsBodyOpen => On(() => System.Windows.Input.Keyboard.FocusedElement is null &&
+            PresentationSource.CurrentSources.OfType<HwndSource>().Any(s =>
+                s.RootVisual is MessageWindow { IsActive: true, IsOpeningMessageBody: false } window
+                && window.FindName("MessageBody") is HwndHost body && HostedWindowFocus.IsWithin(body)));
+
+        public bool IsIn(string place) => On(() => place switch
+        {
+            "the folder tree" => Find<TreeView>("FolderList").IsKeyboardFocusWithin,
+            "the tab strip" => Find<ListBox>("TabStrip").IsKeyboardFocusWithin,
+            _ => _otherWindowsText?.IsKeyboardFocused == true,
+        });
+
+        public void EmptyTheList() => On(() => { _vm.Messages.Clear(); });
+
         public void FocusTheActiveTab() => On(() =>
         {
             var strip = Find<ListBox>("TabStrip");
@@ -2491,10 +3959,7 @@ public class MouseClickInputTests
         public void SearchFor(string text, bool inTheCalendar)
         {
             if (inTheCalendar)
-            {
-                On(() => { _ = _vm.SelectFolderCommand.ExecuteAsync(MainViewModel.CalendarFolder); });
-                WaitUntil(() => On(() => _vm.IsCalendarView && _vm.CalendarVm is not null), "setup: the calendar did not open");
-            }
+                OpenTheCalendar();
             else
             {
                 // From the server, not ListTheMessages: a search looks through what the folder loaded.
@@ -2537,6 +4002,121 @@ public class MouseClickInputTests
             Assert.True(Find<TextBox>("FromField").Focus(), "the From field did not take focus");
         });
 
+        // -- The keys that go to a pane, and Escape (#1555) --------------------
+
+        /// <summary>Shows the seeded messages in a grouped view, with the groups built here (see <see cref="ShowConversations"/>).</summary>
+        public void ShowGroups(ViewMode view)
+        {
+            if (view == ViewMode.Conversations) ShowConversations();
+            else On(() =>
+            {
+                _vm.ViewMode = view;
+                var groups = new System.Collections.ObjectModel.ObservableCollection<SenderGroup>(SenderGroupBuilder.Build(_vm.Messages.ToList()));
+                if (view == ViewMode.From) _vm.SenderGroups = groups;
+                else _vm.ToGroups = groups;
+                _window.UpdateLayout();
+            });
+            Settle();
+        }
+
+        /// <summary>Focus is on a row of the grouped view on show.</summary>
+        public bool IsAGroupFocused(ViewMode view) => On(() =>
+            Find<TreeView>(view switch
+            {
+                ViewMode.From => "SenderGroupTree",
+                ViewMode.To => "ToGroupTree",
+                _ => "ConversationTree",
+            }).IsKeyboardFocusWithin && System.Windows.Input.Keyboard.FocusedElement is TreeViewItem);
+
+        /// <summary>
+        /// Leaves the message list with its messages and no rows, as while a reload replaces them, until
+        /// <see cref="MakeRowsAgain"/>. With no template it has no panel to make them in.
+        /// </summary>
+        public void StopMakingRows() => On(() =>
+        {
+            MessageList.Template = null;
+            MessageList.Items.Refresh();
+            _window.UpdateLayout();
+            Assert.True(MessageList.Items.Count > 0 && MessageList.ItemContainerGenerator.ContainerFromIndex(0) is null, "setup: the list still has rows.");
+        });
+
+        public void MakeRowsAgain() => On(() =>
+        {
+            MessageList.ClearValue(Control.TemplateProperty);
+            _window.UpdateLayout();
+        });
+
+        /// <summary>
+        /// The page relays a key while WPF names the window as what has focus, as it can after Windows has given focus back
+        /// to the page.
+        /// </summary>
+        public void RelayFromThePage(string key)
+        {
+            On(() => { System.Windows.Input.Keyboard.Focus(_window); });
+            Assert.True(On(() => ReferenceEquals(System.Windows.Input.Keyboard.FocusedElement, _window)), "setup: focus is on " + FocusedDescription);
+            InThePage("window.chrome.webview.postMessage('" + key + "')");
+        }
+
+        /// <summary>The name of the control with focus, such as a header field's, or null.</summary>
+        public string? FocusedField => On(() => (System.Windows.Input.Keyboard.FocusedElement as FrameworkElement)?.Name);
+
+        /// <summary>The pane the window's focus rules go by, for failure messages.</summary>
+        public string FocusedPane => On(() => ((Helpers.IFocusSurface)_window).Where.ToString());
+
+        public void FocusField(string name) => On(() =>
+        {
+            Assert.True(Find<TextBox>(name).Focus(), $"{name} did not take focus");
+        });
+
+        /// <summary>Every message opened from here on has two files attached. Set it before a folder is opened.</summary>
+        public void AttachAFileToEveryMessage() => On(() =>
+        {
+            _mail.Attachments =
+            [
+                new AttachmentModel { FileName = "notes.txt", FileSize = 10 },
+                new AttachmentModel { FileName = "plan.txt", FileSize = 20 },
+            ];
+        });
+
+        public void FocusTheAttachment() => On(() =>
+        {
+            var list = Find<ListBox>("ReadingPaneAttachmentList");
+            list.UpdateLayout();
+            Assert.True(list.ItemContainerGenerator.ContainerFromIndex(0) is ListBoxItem row && row.Focus(), "the attachment did not take focus");
+        });
+
+        /// <summary>The file name of the attachment with focus, or null.</summary>
+        public string? FocusedAttachment => On(() =>
+            ((System.Windows.Input.Keyboard.FocusedElement as ListBoxItem)?.DataContext as AttachmentModel)?.FileName);
+
+        public bool IsClearSearchFocused => On(() =>
+            System.Windows.Input.Keyboard.FocusedElement is Button b && System.Windows.Automation.AutomationProperties.GetName(b) == "Clear search");
+
+        public void TurnOffEveryToolbarButton() => On(() =>
+        {
+            foreach (var button in ((ToolBar)_window.FindName("MainToolbar")).Items.OfType<System.Windows.Controls.Primitives.ButtonBase>())
+                button.IsEnabled = false;
+        });
+
+        public void OpenTheCalendar()
+        {
+            On(() => { _ = _vm.SelectFolderCommand.ExecuteAsync(MainViewModel.CalendarFolder); });
+            WaitUntil(() => On(() => _vm.IsCalendarView && _vm.CalendarVm is not null), "setup: the calendar did not open");
+            Settle();
+        }
+
+        public bool IsCalendarListFocused => On(() => Find<ListView>("CalendarList").IsKeyboardFocusWithin);
+
+        public bool IsShowingAContactsMail => On(() => _vm.IsContactMailView);
+
+        /// <summary>Goes to the results of an Advanced Search across the accounts.</summary>
+        public void OpenSearchResults() => On(() =>
+        {
+            _vm.SelectedFolder = MainViewModel.CreateSearchResultsFolder("message", [.. _vm.Accounts.Select(a => a.Id)]);
+        });
+
+        public bool IsShowingSearchResults => On(() => _vm.IsSearchResultsView);
+
         /// <summary>Presses Down to a menu's item for a command, and Enter.</summary>
         public void ChooseOpenMenuItem(string commandId)
         {
@@ -2553,6 +4133,96 @@ public class MouseClickInputTests
             }
             Assert.Fail("the open menu has no item for " + commandId + "; focus is on " + FocusedDescription);
         }
+
+        /// <summary>Presses Down to the item of the open menu with this name, and Enter.</summary>
+        public void ChooseOpenMenuItemNamed(string name)
+        {
+            GoToOpenMenuItemNamed(name);
+            OsInput.PressKey(OsInput.VK_RETURN);
+        }
+
+        /// <summary>Presses Down to the item of the open menu with this name.</summary>
+        public void GoToOpenMenuItemNamed(string name)
+        {
+            for (var i = 0; i < 40; i++)
+            {
+                if (On(() => System.Windows.Input.Keyboard.FocusedElement is MenuItem item
+                             && System.Windows.Automation.AutomationProperties.GetName(item) == name)) return;
+                OsInput.PressKey(OsInput.VK_DOWN);
+                Settle();
+            }
+            Assert.Fail("the open menu has no item named " + name + "; focus is on " + FocusedDescription);
+        }
+
+        public void SelectNoMessage() => On(() => { MessageList.SelectedItem = null; _vm.SelectedMessage = null; });
+
+        public string StatusText => On(() => _vm.StatusText);
+
+        /// <summary>Opens Inbox with the seeded messages in the list.</summary>
+        public void ListInbox()
+        {
+            ClickFolderLabel(Inbox);
+            WaitUntil(() => SelectedFolderIs(Inbox), "setup: the click did not open Inbox");
+            Settle();
+            ListTheMessages();
+            Settle();
+        }
+
+        private MenuItem MessageMenu => Find<Menu>("MainMenuBar").Items.OfType<MenuItem>().Single(m => m.Header as string == "_Message");
+
+        private MenuItem MessageMenuItem(string commandId) =>
+            MessageMenu.Items.OfType<MenuItem>().Single(m => QuickMail.Helpers.CommandShortcut.GetId(m) == commandId);
+
+        public bool IsMessageMenuOpen => On(() => MessageMenu.IsSubmenuOpen);
+
+        public bool IsMessageMenuWatched => On(() => _vm.IsMessageMenuWatched);
+
+        public void OpenTheMessageMenu()
+        {
+            OsInput.PressAltKey(OsInput.VK_M);
+            WaitUntil(() => IsMessageMenuOpen, () => "Alt+M did not open the Message menu; focus is on " + FocusedDescription);
+            Settle();
+        }
+
+        public void CloseTheMenus()
+        {
+            for (var i = 0; i < 3 && On(() => System.Windows.Input.Keyboard.FocusedElement is MenuItem); i++)
+            {
+                OsInput.PressKey(OsInput.VK_ESCAPE);
+                Settle();
+            }
+            Assert.False(IsAMenuOpen, "Escape did not close the menu");
+        }
+
+        /// <summary>What UI Automation reports for an item of the open Message menu.</summary>
+        public bool IsMessageMenuItemEnabled(string commandId) => On(() =>
+            System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(MessageMenuItem(commandId)).IsEnabled());
+
+        /// <summary>The menus' background, which the theme sets in the app and nothing sets here. Without one
+        /// their window is see-through, and Windows gives a click on it to the window behind.</summary>
+        public void GiveTheMenusABackground() => On(() => { _window.Resources["Theme.SurfaceBackground"] = Brushes.White; });
+
+        /// <summary>A real click on an item of the open Message menu, once WPF says the pointer is over it. The
+        /// menu is a window of its own, so <see cref="Click"/>'s check of this one can't be used.</summary>
+        public void ClickMessageMenuItem(string commandId)
+        {
+            var aim = On(() => CentreOf(MessageMenuItem(commandId)));
+            RealMouse.MoveTo(aim);
+            WaitUntil(() => On(() => MessageMenuItem(commandId).IsMouseOver),
+                      () => $"the pointer is not over {commandId}, so no click was sent. It was aimed at {aim} and is at {RealMouse.CursorPosition}; " +
+                            $"the item is now at {On(() => CentreOf(MessageMenuItem(commandId)))}, and WPF has the pointer over " +
+                            On(() => DescribeChain(System.Windows.Input.Mouse.DirectlyOver as DependencyObject)));
+            RealMouse.PressLeft();
+            try { Delivered(); }
+            finally { RealMouse.ReleaseLeft(); }
+            Delivered();
+        }
+
+        /// <summary>The menu item with focus, by its command, and whether UI Automation reports it as enabled.</summary>
+        public (string Id, bool Enabled)? FocusedMenuItem => On<(string, bool)?>(() =>
+            System.Windows.Input.Keyboard.FocusedElement is MenuItem item
+                ? (QuickMail.Helpers.CommandShortcut.GetId(item) ?? "", System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(item).IsEnabled())
+                : null);
 
         public string TitleOf(string commandId) => On(() => _registry.FindById(commandId)!.Title);
 
@@ -2589,11 +4259,28 @@ public class MouseClickInputTests
 
         public bool IsToolbarFocused => On(() => ((ToolBar)_window.FindName("MainToolbar")).IsKeyboardFocusWithin);
 
+        /// <summary>The window has told its focus director of a menu, and not that it closed (#1555).</summary>
+        public bool IsAMenuReportedOpen => On(() => _window.IsAMenuReportedOpen);
+
         public bool IsAMenuOpen => On(() => Find<Menu>("MainMenuBar").Items.OfType<MenuItem>().Any(m => m.IsSubmenuOpen));
 
         // -- The message body, a real WebView2 (#1278) -------------------------
 
         private Microsoft.Web.WebView2.Wpf.WebView2 Body => (Microsoft.Web.WebView2.Wpf.WebView2)_window.FindName("MessageBody");
+
+        private readonly StubWatchService _watches = new();
+
+        /// <summary>Shows the Watched folder, with every message listed and watched. For a window with managers.</summary>
+        public void WatchEveryMessage()
+        {
+            On(() =>
+            {
+                foreach (var message in Messages) Assert.True(_watches.Watch(message.Subject));
+                _vm.SelectedFolder = MainViewModel.AllWatchedFolder;
+            });
+            Settle();
+            Assert.Equal(Messages.Count, ListedCount);
+        }
 
         /// <summary>Shows a contact's mail, a folder of no account's and not in the folder tree.</summary>
         public void OpenAContactsMail() => On(() =>
@@ -2626,6 +4313,32 @@ public class MouseClickInputTests
             finally { RealMouse.ReleaseLeft(); }
             WaitUntil(() => BodyHasFocus, () => "the click did not put focus in the message body; WPF focus is on " + FocusedDescription);
             Settle();
+        }
+
+        /// <summary>Runs a script in the message's page and returns its result as JSON.</summary>
+        public string InThePage(string script)
+        {
+            var result = On(() => Body.CoreWebView2.ExecuteScriptAsync(script));
+            Assert.True(result.Wait(Patience), "the page did not answer.");
+            return result.Result;
+        }
+
+        /// <summary>Starts recording what QuickMail says, from its windows and in the main window's message.</summary>
+        public SpeechRecorder RecordSpeech()
+        {
+            var recorder = new SpeechRecorder(_dispatcher);
+            // With no browser yet there is no page to say anything in.
+            var watching = On(() => Body.CoreWebView2 is { } core ? recorder.WatchPageAsync(core) : Task.CompletedTask);
+            Assert.True(watching.Wait(Patience), "the page could not be listened to.");
+            return recorder;
+        }
+
+        /// <summary>Runs a registered command without waiting for it, for one that opens a modal window.</summary>
+        public void StartCommand(string id)
+        {
+            var command = On(() => _registry.FindById(id));
+            Assert.True(command is not null, id + " is not registered.");
+            _dispatcher.BeginInvoke(command!.Execute);
         }
 
         /// <summary>The page has the keyboard: Windows says so, and WPF reports nothing focused.</summary>

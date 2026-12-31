@@ -245,21 +245,21 @@ public class LocalizationTests
     {
         // The plural rule follows the language on screen, not the Windows language (review of #1316).
         var text = WithUiCulture("fr-FR", () =>
-            StringsHelper.Count(0, Strings.Tabs_OpenCount_One, Strings.Tabs_OpenCount_Other));
-        Assert.Equal("0 tabs open.", text);
+            StringsHelper.Count(0, Strings.MainVm_ClosedTab_One, Strings.MainVm_ClosedTab_Other, "Lunch"));
+        Assert.Equal("Closed tab: Lunch. 0 tabs remaining.", text);
     }
 
     [Fact]
-    public void TheOpenedTabAnnouncementIsWordForWordWhatItWas()
+    public void TheClosedTabAnnouncementIsWordForWordWhatItWas()
     {
-        // Before #1313: $"Opened tab: {title}. {n} tab{(n == 1 ? "" : "s")} open."
-        string Say(int n) => StringsHelper.Format(Strings.Tabs_Opened, "Lunch on Friday",
-            StringsHelper.Count(n, Strings.Tabs_OpenCount_One, Strings.Tabs_OpenCount_Other));
+        // Before #1313: $"Closed tab: {title}. {n} tab{(n == 1 ? "" : "s")} remaining."
+        string Say(int n) =>
+            StringsHelper.Count(n, Strings.MainVm_ClosedTab_One, Strings.MainVm_ClosedTab_Other, "Lunch on Friday");
 
         WithUiCulture("en-US", () =>
         {
-            Assert.Equal("Opened tab: Lunch on Friday. 1 tab open.", Say(1));
-            Assert.Equal("Opened tab: Lunch on Friday. 2 tabs open.", Say(2));
+            Assert.Equal("Closed tab: Lunch on Friday. 1 tab remaining.", Say(1));
+            Assert.Equal("Closed tab: Lunch on Friday. 2 tabs remaining.", Say(2));
             return 0;
         });
     }
@@ -290,8 +290,8 @@ public class LocalizationTests
         // A placeholder still fills in, and the access key underscore is still there.
         var label = Strings.ResourceManager.GetString(nameof(Strings.Settings_LanguageLabel), pseudo)!;
         Assert.Contains("_g", label, StringComparison.Ordinal);
-        var count = string.Format(CultureInfo.InvariantCulture, Strings.ResourceManager.GetString(nameof(Strings.Tabs_OpenCount_Other), pseudo)!, 3);
-        Assert.Equal("⟦3 tabs open.⟧", count);
+        var count = string.Format(CultureInfo.InvariantCulture, Strings.ResourceManager.GetString(nameof(Strings.Groups_MemberCount_Other), pseudo)!, 3);
+        Assert.Equal("⟦3 members⟧", count);
     }
 
     [Theory]

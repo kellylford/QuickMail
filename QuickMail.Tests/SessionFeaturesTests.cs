@@ -168,7 +168,7 @@ public class IdleNewMailTests
         public event Action<Guid>? InboxNewMailDetected;
 #pragma warning disable CS0067 // not raised by this fake
         public event Action<Guid, IReadOnlyList<string>>? InboxMessagesRemoved;
-        public event Action<Guid, bool>? AccountReachabilityChanged;
+        public event Action<Guid, bool, Exception?>? AccountReachabilityChanged;
 #pragma warning restore CS0067
         public void FireNewMail() => InboxNewMailDetected?.Invoke(_accountId);
 

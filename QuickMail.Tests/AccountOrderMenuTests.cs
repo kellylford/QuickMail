@@ -243,11 +243,13 @@ public class AccountOrderCommandRegistrationTests
     {
         var source = MainWindowSource();
 
-        // The account row through the shared row focus (#1365), which scrolls a row into view first.
-        Assert.Contains("ListRowFocus.FocusRow(AccountList, account)", source, StringComparison.Ordinal);
-        Assert.Contains("list.ScrollIntoView(item);", AppSource("Helpers", "ListRowFocus.cs"), StringComparison.Ordinal);
-        Assert.Contains("Dispatcher.InvokeAsync(() => FocusTreeItem(FolderList, node), DispatcherPriority.Input);",
+        // The account list is entered at its selected row through the shared row focus (#1365), which scrolls a row
+        // into view first.
+        Assert.Contains("AskOnceLaidOut(Pane.Accounts, FocusRequestKind.Return, \"an account was moved\", at: static () => false);",
                         source, StringComparison.Ordinal);
+        Assert.Contains("ListRowFocus.FocusSelectedRow(AccountList);", AppSource("Views", "MainWindow.Focus.cs"), StringComparison.Ordinal);
+        Assert.Contains("list.ScrollIntoView(item);", AppSource("Helpers", "ListRowFocus.cs"), StringComparison.Ordinal);
+        Assert.Contains("ReturnToTheFolder(node, \"an item in the folder tree was moved\");", source, StringComparison.Ordinal);
     }
 
     [Theory]

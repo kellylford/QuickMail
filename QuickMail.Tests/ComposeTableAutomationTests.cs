@@ -56,8 +56,10 @@ public sealed class ComposeTableAutomationTests
             RedirectStandardError = true,
         };
         psi.Environment[ComposeTableAutomationChild.EnvVar] = token;
-        // The child is this same test assembly: left set, it would mark its own end as the run's.
+        // The child is this same test assembly: left set, it would mark its own end as the run's, and
+        // start the run's list of test threads again from empty.
         psi.Environment.Remove(ForegroundThreadReport.MarkerEnvVar);
+        psi.Environment.Remove(TestThreadLog.EnvVar);
         using var child = Process.Start(psi)!;
         var output = new System.Text.StringBuilder();
         child.OutputDataReceived += (_, e) => { lock (output) output.AppendLine(e.Data); };

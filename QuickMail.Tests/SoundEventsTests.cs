@@ -811,6 +811,19 @@ public class SoundEventsTests
     }
 
     [Fact]
+    public async Task AnUncheckedCertificateIsWhyTheTrashWasNotEmptied()   // #1503
+    {
+        var mail = new TrashMail();
+        mail.Failures[Work] = new RevocationNotCheckedException(new MailKit.Security.SslHandshakeException());
+        mail.Failures[Home] = mail.Failures[Work];
+        var (vm, _, _) = await MakeWithFoldersAsync(mail);
+
+        await vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        Assert.Equal("Could not empty Work: could not check the server's certificate. Could not empty Home: could not check the server's certificate.", vm.StatusText);
+    }
+
+    [Fact]
     public async Task AFailureIsReadOutInPlainWords()
     {
         var mail = new TrashMail();
@@ -888,20 +901,17 @@ public class SoundEventsTests
         vm.SelectedMessage = work;
         var rowsWhenLanding = -1;
         MailMessageSummary? selectedWhenLanding = null;
-        vm.MessageListFocusNowRequested += () =>
+        vm.MessagesLeaving += _ => () =>
         {
             rowsWhenLanding = vm.Messages.Count;
             selectedWhenLanding = vm.SelectedMessage;
-            return true;
+            return NextRow.Read;
         };
-        var queued = false;
-        vm.MessageListFocusRequested += () => queued = true;
 
         await vm.EmptyTrashCommand.ExecuteAsync(null);
 
         Assert.Equal(2, rowsWhenLanding);
         Assert.Same(home, selectedWhenLanding);
-        Assert.False(queued);
     }
 
     [Fact]
@@ -915,14 +925,12 @@ public class SoundEventsTests
         var other = new MailMessageSummary { MessageId = "3", AccountId = Home, FolderName = "Trash", Subject = "Home's other" };
         ShowInList(vm, work, home, other);
         vm.SelectedMessage = other;
-        var focusMoved = false;
-        vm.MessageListFocusNowRequested += () => { focusMoved = true; return true; };
-        vm.MessageListFocusRequested += () => focusMoved = true;
+        var window = new WindowBesideTheList(vm);
 
         await vm.EmptyTrashCommand.ExecuteAsync(null);
 
         Assert.Same(other, vm.SelectedMessage);
-        Assert.False(focusMoved);
+        Assert.Empty(window.Moves);
         Assert.Equal(2, vm.Messages.Count);
     }
 
@@ -934,11 +942,11 @@ public class SoundEventsTests
         vm.SelectedMessage = work;
         var rowsWhenParking = -1;
         MailMessageSummary? selectedWhenParking = work;
-        vm.MessageListFocusNowRequested += () =>
+        vm.MessagesLeaving += _ => () =>
         {
             rowsWhenParking = vm.Messages.Count;
             selectedWhenParking = vm.SelectedMessage;
-            return true;
+            return NextRow.Read;
         };
 
         await vm.EmptyTrashCommand.ExecuteAsync(null);

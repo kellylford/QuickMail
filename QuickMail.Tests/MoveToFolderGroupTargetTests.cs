@@ -38,19 +38,30 @@ public class MoveToFolderGroupTargetTests
 
     /// <summary>
     /// One answer to what a message command acts on (#1469). A command that read the selection for itself
-    /// acted on it while another message was being read, so the two readers of the selection have one
-    /// caller, besides Delete and Archive on the list's own context menu.
+    /// acted on it while another message was being read, so the two readers of the selection have one caller.
     /// </summary>
     [Fact]
     public void OnlyTheResolverReadsWhatIsSelected()
     {
         var source = ReadSource(MainWindow);
-        // Outside comments: its declaration, and the resolver.
-        Assert.Equal(2, Regex.Count(source, @"(?m)^(?!\s*//).*\bSelectedGroupTarget\(\)"));
-        foreach (var method in new[] { "MessageContextMenu_Delete_Click", "MessageContextMenu_Archive_Click" })
-            Assert.Contains("GetSelectedMessages()", MethodBody(MainWindow, method), StringComparison.Ordinal);
-        // Those two, and the method itself.
-        Assert.Equal(3, Regex.Count(source, @"(?m)^(?!\s*//).*\bGetSelectedMessages\(\)"));
+        // Outside comments: its declaration, and the resolver, now and as a message covers the list (#1555).
+        Assert.Equal(3, Regex.Count(source, @"(?m)^(?!\s*//).*\bSelectedGroupTarget\(\)"));
+        // Its declaration. The resolver is handed it uncalled.
+        Assert.Equal(1, Regex.Count(source, @"(?m)^(?!\s*//).*\bGetSelectedMessages\(\)"));
+    }
+
+    /// <summary>
+    /// A group's own menu names its group, but its commands take what the resolver says, as every other way does. Bound to the
+    /// tree's selection, they took whatever that had become while the menu was open (#1555).
+    /// </summary>
+    [Fact]
+    public void OnlyExpandAndCollapseInAGroupsMenuGoByTheTreesSelection()
+    {
+        var bound = Regex.Matches(ReadSource("Views/MainWindow.xaml"),
+            @"Command=""\{Binding (\w+)\}""\s+CommandParameter=""\{Binding PlacementTarget\.SelectedItem,");
+        Assert.NotEmpty(bound);
+        Assert.All(bound, item => Assert.Matches("^(Expand|Collapse)", item.Groups[1].Value));
+        Assert.DoesNotContain("SelectedItem", ReadSource("Views/MainWindow.RecentFolders.cs"), StringComparison.Ordinal);
     }
 
     /// <summary>What each window command acts on is worked out as it starts, before a dialog or a later turn.</summary>
@@ -120,7 +131,7 @@ public class MoveToFolderGroupTargetTests
     [Fact]
     public void GroupTargetingCoversAllThreeGroupedViews()
     {
-        foreach (var method in new[] { "SelectedGroupTarget", "IsGroupRowSelected", "SelectedGroupIndex" })
+        foreach (var method in new[] { "SelectedGroupTarget", "IsGroupRowSelected" })
         {
             var body = MethodBody(MainWindow, method);
             foreach (var view in new[] { "Conversation", "SenderGroup", "ToGroup" })

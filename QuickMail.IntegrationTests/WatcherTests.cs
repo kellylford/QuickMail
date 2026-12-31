@@ -132,12 +132,12 @@ public sealed class WatcherTests : IDisposable
         var (account, relay) = CreateRelayedAccount("reach");
 
         using var imap = new ImapMailService(new NoOpOAuthService());
-        var events = new List<(Guid Id, bool Reachable)>();
+        var events = new List<(Guid Id, bool Reachable, Exception? Cause)>();
         var gotDown = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var gotUp   = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        imap.AccountReachabilityChanged += (id, reachable) =>
+        imap.AccountReachabilityChanged += (id, reachable, cause) =>
         {
-            lock (events) events.Add((id, reachable));
+            lock (events) events.Add((id, reachable, cause));
             if (!reachable) gotDown.TrySetResult();
             else gotUp.TrySetResult();
         };
@@ -168,6 +168,7 @@ public sealed class WatcherTests : IDisposable
             {
                 Assert.Equal(account.Id, events[0].Id);
                 Assert.False(events[0].Reachable);
+                Assert.All(events, e => Assert.Null(e.Cause));   // a dropped socket is not a reason (#1503)
                 Assert.Contains(events, e => e.Reachable);
             }
         }

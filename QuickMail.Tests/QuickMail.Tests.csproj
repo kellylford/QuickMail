@@ -49,8 +49,9 @@
   </ItemGroup>
 
   <!-- The thread watcher's reader for the marker ForegroundThreadReport writes (#1138), so
-       ForegroundThreadReportTests can check the two agree. -->
+       ForegroundThreadReportTests can check the two agree; and its reader for cdb's output (#1560). -->
   <ItemGroup>
+    <Compile Include="..\Tools\ThreadSnapshot\CdbStacks.cs" Link="ThreadSnapshot\CdbStacks.cs" />
     <Compile Include="..\Tools\ThreadSnapshot\Marker.cs" Link="ThreadSnapshot\Marker.cs" />
   </ItemGroup>
 

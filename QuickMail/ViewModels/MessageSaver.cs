@@ -204,7 +204,7 @@ public sealed class MessageSaver
                 // path is built from the subject and sender, which the log must not record.
                 LogService.Log($"MessageSaver: could not save a message as {format}: {ex.GetType().Name} (0x{ex.HResult:X8})");
                 otherFailed.Add(ConnectionFailure.IsConnectionFailure(ex, ct)
-                    ? Strings.MessageSaver_NotAvailableOffline
+                    ? CertificateRevocation.AddReason(Strings.MessageSaver_NotAvailableOffline, ex)
                     : ex.Message);
             }
         }
@@ -236,7 +236,7 @@ public sealed class MessageSaver
         {
             LogService.Log($"MessageSaver: could not load a message to print: {ex.GetType().Name} (0x{ex.HResult:X8})");
             return new MessageSaveOutcome(ConnectionFailure.IsConnectionFailure(ex, ct)
-                ? Strings.MessageSaver_PrintNotAvailableOffline
+                ? CertificateRevocation.AddReason(Strings.MessageSaver_PrintNotAvailableOffline, ex)
                 : StringsHelper.Format(Strings.MessageSaver_CouldNotPrint, ex.Message));
         }
 
@@ -447,7 +447,8 @@ public sealed class MessageSaver
     {
         MessageOriginalUnavailableException gone => gone.Message,
         _ when ConnectionFailure.IsConnectionFailure(ex, ct) || ex is AccountNotConnectedException
-            => Strings.MessageSaver_ServerUnreachable,
+            => CertificateRevocation.AddReason(
+                Strings.MessageSaver_ServerUnreachable, ex),
         _ => null,
     };
 

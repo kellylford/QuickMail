@@ -72,7 +72,7 @@ public class ReadingPaneTabOrderTests
         // cannot enter backwards, is entered on its selected row rather than skipped for the accounts.
         var clear = Method(code, "private void ClearSearchButton_PreviewKeyDown(");
         Assert.Contains("FocusNavigationDirection.Previous", clear, StringComparison.Ordinal);
-        Assert.Contains("FocusActiveMessagePanel();", clear, StringComparison.Ordinal);
+        Assert.Contains("GoToPane(Pane.List,", clear, StringComparison.Ordinal);
         var xaml = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml"));
         Assert.Contains("PreviewKeyDown=\"ClearSearchButton_PreviewKeyDown\"", xaml, StringComparison.Ordinal);
     }
@@ -87,7 +87,7 @@ public class ReadingPaneTabOrderTests
 
         var last = Method(code, "private void FocusLastTabStopInWindow(");
         Assert.Contains("MoveFocus(new TraversalRequest(FocusNavigationDirection.Last))", last, StringComparison.Ordinal);
-        Assert.Contains("FocusActiveMessagePanel();", last, StringComparison.Ordinal);
+        Assert.Contains("GoToPane(Pane.List,", last, StringComparison.Ordinal);
         Assert.Contains("IsFocusInMessagePanel()", last, StringComparison.Ordinal);
     }
 

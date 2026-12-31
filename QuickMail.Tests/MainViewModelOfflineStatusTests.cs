@@ -39,12 +39,15 @@ public class MainViewModelOfflineStatusTests
         public Exception Failure { get; set; } = new SocketException((int)SocketError.HostUnreachable);
         public int DetailCalls;
         public MailMessageDetail? DetailToReturn { get; set; }
+        /// <summary>A server that has not answered yet.</summary>
+        public TaskCompletionSource<MailMessageDetail>? HeldDetail { get; set; }
 
         public override Task<List<MailMessageSummary>> GetMessagesSinceDateAsync(Guid accountId, string folderName, DateTime since, CancellationToken ct = default)
             => Task.FromException<List<MailMessageSummary>>(Failure);
         public override Task<MailMessageDetail> GetMessageDetailAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
         {
             Interlocked.Increment(ref DetailCalls);
+            if (HeldDetail != null) return HeldDetail.Task;
             return DetailToReturn != null ? Task.FromResult(DetailToReturn) : Task.FromException<MailMessageDetail>(Failure);
         }
     }
@@ -166,6 +169,55 @@ public class MainViewModelOfflineStatusTests
         Assert.Null(f.Vm.MessageDetail);
         Assert.False(f.Vm.IsBusy);
         Assert.Contains((Work, "message-load-failed", false), f.Connectivity.Notes);
+    }
+
+    /// <summary>A request that took too long throws what a cancelled one does. Nobody cancelled it, so it failed (#1555).</summary>
+    [Fact]
+    public async Task AMessageWhoseLoadTimesOutHasFailedAndWasNotCancelled()
+    {
+        var f = new Fixture(online: true);
+        f.Store.SeededSummaries[(Work, "Projects")] = [Msg("Projects", "p1")];
+        await f.Vm.InitialLoadAsync();
+        await f.SelectAsync("Projects");
+        var failures = new List<string>();
+        f.Vm.MessageLoadFailed += failures.Add;
+        f.Mail.Failure = new TaskCanceledException("timed out", new TimeoutException());
+
+        await f.Vm.SelectMessageCommand.ExecuteAsync(f.Vm.Messages[0]);
+
+        Assert.Equal("This message is not available offline.", Assert.Single(failures));
+        Assert.Equal("This message is not available offline.", f.Vm.StatusText);
+        Assert.DoesNotContain(f.Status.Announced, said => said.Text == "Message load cancelled.");
+        Assert.Contains((Work, "message-load-failed", false), f.Connectivity.Notes);
+        Assert.False(f.Vm.IsBusy);
+    }
+
+    /// <summary>Escape during a load (#1555): what arrives later opens nothing, and it is not reported as a failure.</summary>
+    [Fact]
+    public async Task AMessageDroppedWhileItLoadsDoesNotOpen()
+    {
+        var f = new Fixture(online: true);
+        f.Store.SeededSummaries[(Work, "Projects")] = [Msg("Projects", "p1")];
+        await f.Vm.InitialLoadAsync();
+        await f.SelectAsync("Projects");
+        var failures = new List<string>();
+        f.Vm.MessageLoadFailed += failures.Add;
+        var arrives = new TaskCompletionSource<MailMessageDetail>();
+        f.Mail.HeldDetail = arrives;
+
+        var load = f.Vm.SelectMessageCommand.ExecuteAsync(f.Vm.Messages[0]);
+        Assert.True(f.Vm.IsLoadingMessage);
+        f.Vm.DropMessageLoad();
+        Assert.False(f.Vm.IsLoadingMessage);
+        Assert.False(f.Vm.IsBusy);
+        Assert.Equal("", f.Vm.StatusText);
+
+        arrives.SetResult(new MailMessageDetail { MessageId = "p1", AccountId = Work, FolderName = "Projects", From = "a <a@example.com>" });
+        await load;
+        Assert.False(f.Vm.IsMessageOpen);
+        Assert.Null(f.Vm.MessageDetail);
+        Assert.Empty(failures);
+        Assert.Equal("", f.Vm.StatusText);
     }
 
     [Fact]

@@ -38,4 +38,12 @@ public sealed class RenderedMessages
     /// <summary>The message the page with render token <paramref name="token"/> shows, or null if it is unknown.</summary>
     public MailMessageSummary? Find(string? token) =>
         token is not null && _byToken.TryGetValue(token, out var message) ? message : null;
+
+    /// <summary>
+    /// Whether the page with render token <paramref name="token"/> shows <paramref name="message"/>. A link in the page
+    /// before it can arrive once another message is on show, and one that acts on the message must not act on that one.
+    /// </summary>
+    public bool IsPageOf(string? token, MailMessageSummary? message) =>
+        message is not null && Find(token) is { } shown
+        && shown.MessageId == message.MessageId && shown.AccountId == message.AccountId && shown.FolderName == message.FolderName;
 }

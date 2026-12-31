@@ -76,6 +76,24 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {0} ({1}).
+        /// </summary>
+        public static string About_ContributorRole {
+            get {
+                return ResourceManager.GetString("About_ContributorRole", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Contributors.
+        /// </summary>
+        public static string About_Contributors {
+            get {
+                return ResourceManager.GetString("About_Contributors", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to MIT License.
         /// </summary>
         public static string About_LicenseLink {
@@ -99,6 +117,15 @@ namespace QuickMail.Resources {
         public static string About_ProductName {
             get {
                 return ResourceManager.GetString("About_ProductName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Dutch translation.
+        /// </summary>
+        public static string About_RoleDutchTranslation {
+            get {
+                return ResourceManager.GetString("About_RoleDutchTranslation", resourceCulture);
             }
         }
         
@@ -423,6 +450,15 @@ namespace QuickMail.Resources {
         public static string AccountEditor_TestResult {
             get {
                 return ResourceManager.GetString("AccountEditor_TestResult", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} and SMTP: {1}.
+        /// </summary>
+        public static string AccountEditor_TestResultBoth {
+            get {
+                return ResourceManager.GetString("AccountEditor_TestResultBoth", resourceCulture);
             }
         }
         
@@ -4990,6 +5026,51 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to QuickMail did not connect because it could not check whether the server&apos;s certificate has been revoked. Antivirus mail scanning or a network that blocks the check may be the cause. Try turning off mail scanning in your antivirus program, or try another network..
+        /// </summary>
+        public static string Certificate_Explanation {
+            get {
+                return ResourceManager.GetString("Certificate_Explanation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} For {1}, {2}.
+        /// </summary>
+        public static string Certificate_ForAccounts {
+            get {
+                return ResourceManager.GetString("Certificate_ForAccounts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} and {1}.
+        /// </summary>
+        public static string Certificate_ListAnd {
+            get {
+                return ResourceManager.GetString("Certificate_ListAnd", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to could not check the server&apos;s certificate.
+        /// </summary>
+        public static string Certificate_ShortReason {
+            get {
+                return ResourceManager.GetString("Certificate_ShortReason", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail could not check the server&apos;s certificate..
+        /// </summary>
+        public static string Certificate_ShortSentence {
+            get {
+                return ResourceManager.GetString("Certificate_ShortSentence", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The server returned an empty message..
         /// </summary>
         public static string ClipboardStaging_EmptyMessage {
@@ -7672,6 +7753,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Draft saved on this computer. It will upload when QuickMail can connect..
+        /// </summary>
+        public static string ComposeVm_DraftSavedLocallyNotConnected {
+            get {
+                return ResourceManager.GetString("ComposeVm_DraftSavedLocallyNotConnected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Saving the draft did not finish within {0:0} seconds..
         /// </summary>
         public static string ComposeVm_DraftSaveTimedOut {
@@ -7857,6 +7947,15 @@ namespace QuickMail.Resources {
         public static string ComposeVm_Queued {
             get {
                 return ResourceManager.GetString("ComposeVm_Queued", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message queued. It will be sent when QuickMail can connect..
+        /// </summary>
+        public static string ComposeVm_QueuedNotConnected {
+            get {
+                return ResourceManager.GetString("ComposeVm_QueuedNotConnected", resourceCulture);
             }
         }
         
@@ -15367,6 +15466,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The message can&apos;t be shown. It is no longer in the list..
+        /// </summary>
+        public static string MainVm_MessageLeftTheList {
+            get {
+                return ResourceManager.GetString("MainVm_MessageLeftTheList", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Message list load cancelled..
         /// </summary>
         public static string MainVm_MessageListLoadCancelled {
@@ -16051,6 +16159,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to They can be pasted into a folder, but not as files: the clipboard is in use by another program..
+        /// </summary>
+        public static string MainVm_NotAsFilesClipboard {
+            get {
+                return ResourceManager.GetString("MainVm_NotAsFilesClipboard", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to &apos;{0}&apos; is not a single calendar, so it cannot be the default. Choose Local Calendar, an account, or one of its calendars..
         /// </summary>
         public static string MainVm_NotASingleCalendar {
@@ -16272,6 +16389,15 @@ namespace QuickMail.Resources {
         public static string MainVm_OutboxNoAttachments {
             get {
                 return ResourceManager.GetString("MainVm_OutboxNoAttachments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Another program is using the clipboard. Try pasting again..
+        /// </summary>
+        public static string MainVm_PasteClipboardBusy {
+            get {
+                return ResourceManager.GetString("MainVm_PasteClipboardBusy", resourceCulture);
             }
         }
         
@@ -18054,6 +18180,15 @@ namespace QuickMail.Resources {
         public static string MainVmParts_OutboxDeferred {
             get {
                 return ResourceManager.GetString("MainVmParts_OutboxDeferred", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Outbox could not connect. It will try again later..
+        /// </summary>
+        public static string MainVmParts_OutboxDeferredNotConnected {
+            get {
+                return ResourceManager.GetString("MainVmParts_OutboxDeferredNotConnected", resourceCulture);
             }
         }
         
@@ -20425,6 +20560,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Focus Message.
+        /// </summary>
+        public static string MainWindow_CmdViewFocusMessage {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdViewFocusMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Focus Message List.
         /// </summary>
         public static string MainWindow_CmdViewFocusMessages {
@@ -21379,15 +21523,6 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Press Escape to return to message list..
-        /// </summary>
-        public static string MainWindow_EscapeReturnsToListHint {
-            get {
-                return ResourceManager.GetString("MainWindow_EscapeReturnsToListHint", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to E_xit.
         /// </summary>
         public static string MainWindow_Exit {
@@ -22315,6 +22450,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The message can&apos;t be shown. QuickMail could not start its browser..
+        /// </summary>
+        public static string MainWindow_MessageNoBrowser {
+            get {
+                return ResourceManager.GetString("MainWindow_MessageNoBrowser", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This message is not in any of your accounts..
         /// </summary>
         public static string MainWindow_MessageNotInAnyAccount {
@@ -22387,6 +22531,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The message is still loading..
+        /// </summary>
+        public static string MainWindow_MessageStillLoading {
+            get {
+                return ResourceManager.GetString("MainWindow_MessageStillLoading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to {0} message to {1}..
         /// </summary>
         public static string MainWindow_MessagesTo_One {
@@ -22401,6 +22554,24 @@ namespace QuickMail.Resources {
         public static string MainWindow_MessagesTo_Other {
             get {
                 return ResourceManager.GetString("MainWindow_MessagesTo_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The message view stopped working..
+        /// </summary>
+        public static string MainWindow_MessageViewStopped {
+            get {
+                return ResourceManager.GetString("MainWindow_MessageViewStopped", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The message view stopped working. Press {0} to show the message again..
+        /// </summary>
+        public static string MainWindow_MessageViewStoppedPressKey {
+            get {
+                return ResourceManager.GetString("MainWindow_MessageViewStoppedPressKey", resourceCulture);
             }
         }
         
@@ -23899,15 +24070,6 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Status bar: {0}.
-        /// </summary>
-        public static string MainWindow_StatusBarSpoken {
-            get {
-                return ResourceManager.GetString("MainWindow_StatusBarSpoken", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Subject.
         /// </summary>
         public static string MainWindow_Subject {
@@ -25150,6 +25312,24 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Show Message Again.
+        /// </summary>
+        public static string MessageWindow_CmdShowMessageAgain {
+            get {
+                return ResourceManager.GetString("MessageWindow_CmdShowMessageAgain", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Try again to show a message that could not be loaded or shown.
+        /// </summary>
+        public static string MessageWindow_CmdShowMessageAgainDesc {
+            get {
+                return ResourceManager.GetString("MessageWindow_CmdShowMessageAgainDesc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Watch or unwatch this message&apos;s conversation.
         /// </summary>
         public static string MessageWindow_CmdWatchConversationDesc {
@@ -25366,6 +25546,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The message view stopped working. To show the message again, choose Show Message Again in the command palette..
+        /// </summary>
+        public static string MessageWindow_MessageViewStopped {
+            get {
+                return ResourceManager.GetString("MessageWindow_MessageViewStopped", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Move to Arc_hive.
         /// </summary>
         public static string MessageWindow_MoveToArchive {
@@ -25488,6 +25677,15 @@ namespace QuickMail.Resources {
         public static string MessageWindow_NextMessageName {
             get {
                 return ResourceManager.GetString("MessageWindow_NextMessageName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No more messages..
+        /// </summary>
+        public static string MessageWindow_NoMoreMessages {
+            get {
+                return ResourceManager.GetString("MessageWindow_NoMoreMessages", resourceCulture);
             }
         }
         
@@ -25996,11 +26194,29 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Waiting to send: could not check the server&apos;s certificate.
+        /// </summary>
+        public static string Outbox_WaitingToSendCertificate {
+            get {
+                return ResourceManager.GetString("Outbox_WaitingToSendCertificate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Waiting to upload draft.
         /// </summary>
         public static string Outbox_WaitingToUploadDraft {
             get {
                 return ResourceManager.GetString("Outbox_WaitingToUploadDraft", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Waiting to upload draft: could not check the server&apos;s certificate.
+        /// </summary>
+        public static string Outbox_WaitingToUploadDraftCertificate {
+            get {
+                return ResourceManager.GetString("Outbox_WaitingToUploadDraftCertificate", resourceCulture);
             }
         }
         
@@ -38232,33 +38448,6 @@ namespace QuickMail.Resources {
         public static string TabList_Title {
             get {
                 return ResourceManager.GetString("TabList_Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0} tab open..
-        /// </summary>
-        public static string Tabs_OpenCount_One {
-            get {
-                return ResourceManager.GetString("Tabs_OpenCount_One", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0} tabs open..
-        /// </summary>
-        public static string Tabs_OpenCount_Other {
-            get {
-                return ResourceManager.GetString("Tabs_OpenCount_Other", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Opened tab: {0}. {1}.
-        /// </summary>
-        public static string Tabs_Opened {
-            get {
-                return ResourceManager.GetString("Tabs_Opened", resourceCulture);
             }
         }
         

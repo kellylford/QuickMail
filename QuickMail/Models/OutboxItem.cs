@@ -1,5 +1,6 @@
 using System;
 using QuickMail.Resources;
+using QuickMail.Services;
 
 namespace QuickMail.Models;
 
@@ -68,6 +69,9 @@ public sealed class OutboxItem
         (_, OutboxState.Pending) when LastError == AwaitingSignInReason => Strings.Outbox_AwaitingSignIn,
         (_, OutboxState.Failed) when LastError == AwaitingSignInReason  => StringsHelper.Format(Strings.Outbox_FailedReason, Strings.Outbox_AwaitingSignIn),
         (_, OutboxState.Failed)             => string.IsNullOrWhiteSpace(LastError) ? Strings.Outbox_Failed : StringsHelper.Format(Strings.Outbox_FailedReason, LastError),
+        // Not the usual "waiting": waiting alone won't send it (#1503).
+        (OutboxKind.Send, OutboxState.Pending) when LastError == CertificateRevocation.StoredReason  => Strings.Outbox_WaitingToSendCertificate,
+        (OutboxKind.Draft, OutboxState.Pending) when LastError == CertificateRevocation.StoredReason => Strings.Outbox_WaitingToUploadDraftCertificate,
         (OutboxKind.Send, OutboxState.Sending)  => Strings.Outbox_Sending,
         (OutboxKind.Draft, OutboxState.Sending) => Strings.Outbox_UploadingDraft,
         (OutboxKind.Send, _)                => Strings.Outbox_WaitingToSend,

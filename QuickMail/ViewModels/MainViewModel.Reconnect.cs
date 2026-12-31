@@ -295,7 +295,14 @@ public partial class MainViewModel
     }
 
     /// <summary>The sentence that follows "Could not reconnect X." — what the connect ran into.</summary>
-    internal string ReconnectFailureReason(AccountModel account, ConnectFailureKind? failure) => failure switch
+    internal string ReconnectFailureReason(AccountModel account, ConnectFailureKind? failure)
+    {
+        var reason = ReasonFor(account, failure);
+        if (reason == CertificateRevocation.Explanation) _certificateExplained.Add(account.Id);
+        return reason;
+    }
+
+    private string ReasonFor(AccountModel account, ConnectFailureKind? failure) => failure switch
     {
         ConnectFailureKind.NotAttempted when account.AuthType == AuthType.Password
             => Strings.MainVmParts_ReconnectReasonNoPassword,
@@ -303,6 +310,8 @@ public partial class MainViewModel
             => Strings.MainVmParts_ReconnectReasonSignIn,
         ConnectFailureKind.Transport when _connectivity is { IsNetworkAvailable: false }
             => Strings.MainVmParts_ReconnectReasonNoNetwork,
+        ConnectFailureKind.Transport when RevocationNotChecked(account.Id)
+            => CertificateRevocation.Explanation,
         ConnectFailureKind.Transport
             => Strings.MainVmParts_ReconnectReasonUnreachable,
         ConnectFailureKind.ServerRefused

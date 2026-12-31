@@ -45,6 +45,23 @@ internal static class MenuBarAccess
         typeof(Menu).GetMethod("OnEnterMenuMode", BindingFlags.Instance | BindingFlags.NonPublic,
                                binder: null, types: [typeof(object), typeof(EventArgs)], modifiers: null);
 
+    /// <summary>What a window does with a menu key that Windows sends it.</summary>
+    public enum MenuKeyAnswer { LeaveToWindows, OpenMenuBar, Ignore }
+
+    /// <summary>
+    /// The answer to a menu key, the same in every window with a message in it. In the page, or with focus nowhere, WPF could
+    /// not see the key, and the menu bar opens. On a control, a lone Alt or F10 that gets here is one WPF did not answer:
+    /// usually an Alt pressed in the page and let go after Alt+A moved focus out of it. Left to Windows, it opened the system
+    /// menu, which took the next key (#1577).
+    /// </summary>
+    public static MenuKeyAnswer Answer(char letter, bool inTheMenus, bool inThePage, bool isFocusNowhere)
+    {
+        // Alt+F just opened File, say: this is the Alt being released, not a new press.
+        if (inTheMenus) return MenuKeyAnswer.LeaveToWindows;
+        if (inThePage || isFocusNowhere) return MenuKeyAnswer.OpenMenuBar;
+        return letter == '\0' ? MenuKeyAnswer.Ignore : MenuKeyAnswer.LeaveToWindows;
+    }
+
     /// <summary>
     /// If this window message is the keyboard's menu key (Alt, or Alt+letter) rather than Alt+Space
     /// (the system menu, which keeps working as everywhere), returns true with the letter — '\0' for

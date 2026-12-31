@@ -377,6 +377,9 @@ public class SharedMessagesTextTests
             list.Add(new AttachmentModel { FileName = "1", FileSize = 2_000_000 }.FileSizeDisplay);
             list.Add(new OutboxItem { State = OutboxState.Pending, LastError = OutboxItem.AwaitingSignInReason }.StateDisplay);
             list.Add(new OutboxItem { Kind = OutboxKind.Draft }.StateDisplay);
+            // Stored in English and worded when shown, like the sign-in reason above (#1503).
+            list.Add(new OutboxItem { Kind = OutboxKind.Send, State = OutboxState.Pending, LastError = CertificateRevocation.StoredReason }.StateDisplay);
+            list.Add(new OutboxItem { Kind = OutboxKind.Draft, State = OutboxState.Pending, LastError = CertificateRevocation.StoredReason }.StateDisplay);
             list.Add(new ConversationGroup().ToString());
             list.Add(MessageTabViewModel.TruncateTitle(SubjectText.NoSubjectStored));
             list.Add(new MessageListTabViewModel().Title);

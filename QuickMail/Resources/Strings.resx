@@ -31,18 +31,6 @@
     <comment>Settings, General tab: note under the language box.</comment>
   </data>
 
-  <data name="Tabs_Opened" xml:space="preserve">
-    <value>Opened tab: {0}. {1}</value>
-    <comment>Spoken when a message opens in a tab. {0} is the tab's title; {1} is Tabs_OpenCount_One or Tabs_OpenCount_Other.</comment>
-  </data>
-  <data name="Tabs_OpenCount_One" xml:space="preserve">
-    <value>{0} tab open.</value>
-    <comment>{0} is the number of message tabs open (1).</comment>
-  </data>
-  <data name="Tabs_OpenCount_Other" xml:space="preserve">
-    <value>{0} tabs open.</value>
-    <comment>{0} is the number of message tabs open.</comment>
-  </data>
 
   <data name="Common_Cancel" xml:space="preserve">
     <value>Cancel</value>
@@ -2594,17 +2582,9 @@
     <value>Loading pictures.</value>
     <comment>Spoken when Load Pictures starts loading the open message's pictures. Also spoken in the message window.</comment>
   </data>
-  <data name="MainWindow_EscapeReturnsToListHint" xml:space="preserve">
-    <value>Press Escape to return to message list.</value>
-    <comment>Spoken hint after focus moves into the message body in the reading pane.</comment>
-  </data>
   <data name="MainWindow_NoAttachments" xml:space="preserve">
     <value>No attachments.</value>
     <comment>Spoken when Alt+A (Focus Attachment List) is pressed on a message without attachments. Also spoken in the message window.</comment>
-  </data>
-  <data name="MainWindow_StatusBarSpoken" xml:space="preserve">
-    <value>Status bar: {0}</value>
-    <comment>Spoken when Ctrl+9 moves to the status bar. {0} is the status bar's text.</comment>
   </data>
   <data name="MainWindow_CustomAnnouncementsOn" xml:space="preserve">
     <value>Custom announcements on.</value>
@@ -18367,5 +18347,109 @@
   <data name="Gesture_SpaceKey" xml:space="preserve">
     <value>Space</value>
     <comment>The name of the Space bar as shown in a keyboard shortcut, such as Ctrl+Space: in menus, tooltips, the command palette, the Keyboard Shortcuts tab in Settings, the View Manager and the key capture window. Only the key name is translated; Ctrl, Shift and Alt are not. Saved shortcuts keep the English name.</comment>
+  </data>
+  <data name="Certificate_Explanation" xml:space="preserve">
+    <value>QuickMail did not connect because it could not check whether the server's certificate has been revoked. Antivirus mail scanning or a network that blocks the check may be the cause. Try turning off mail scanning in your antivirus program, or try another network.</value>
+    <comment>Status line and spoken, when a connection was refused because Windows could not find out whether the mail server's security certificate was withdrawn (revoked). Also placed after other sentences, and after a colon or dash in AccountEditor_ProbeFailed and ComposeVm_SendFailed.</comment>
+  </data>
+  <data name="Certificate_ShortReason" xml:space="preserve">
+    <value>could not check the server's certificate</value>
+    <comment>The short form of Certificate_Explanation, placed after a colon as in: Could not empty Work: could not check the server's certificate. Starts in lower case for that reason.</comment>
+  </data>
+  <data name="Certificate_ShortSentence" xml:space="preserve">
+    <value>QuickMail could not check the server's certificate.</value>
+    <comment>The short form of Certificate_Explanation as its own sentence. Follows another one, such as MainVm_MessageNotOffline. Translate it together with Certificate_ShortReason.</comment>
+  </data>
+  <data name="Certificate_ForAccounts" xml:space="preserve">
+    <value>{0} For {1}, {2}</value>
+    <comment>Status line and spoken, after Send and Receive when only some accounts could not check the server's certificate. {0} is the result, a full sentence; {1} is one or more account names; {2} is Certificate_Explanation, a full sentence that starts with QuickMail.</comment>
+  </data>
+  <data name="Certificate_ListAnd" xml:space="preserve">
+    <value>{0} and {1}</value>
+    <comment>Joins the account names in Certificate_ForAccounts, as in "Work, Home and School". {0} is every name but the last, separated by commas (the program adds the commas); {1} is the last.</comment>
+  </data>
+  <data name="Outbox_WaitingToSendCertificate" xml:space="preserve">
+    <value>Waiting to send: could not check the server's certificate</value>
+    <comment>Message list, Outbox folder: a row's state while it waits to be sent, when the server's security certificate could not be checked. It is Outbox_WaitingToSend, then the reason as in Certificate_ShortReason.</comment>
+  </data>
+  <data name="Outbox_WaitingToUploadDraftCertificate" xml:space="preserve">
+    <value>Waiting to upload draft: could not check the server's certificate</value>
+    <comment>Message list, Outbox folder: a row's state while a draft waits to be uploaded, when the server's security certificate could not be checked. It is Outbox_WaitingToUploadDraft, then the reason as in Certificate_ShortReason.</comment>
+  </data>
+  <data name="AccountEditor_TestResultBoth" xml:space="preserve">
+    <value>{0} and SMTP: {1}</value>
+    <comment>Test Connection result, in place of AccountEditor_TestResult when both servers failed for the same reason. {0} is IMAP or POP3; {1} is AccountEditor_ProbeFailed with the reason.</comment>
+  </data>
+  <data name="ComposeVm_DraftSavedLocallyNotConnected" xml:space="preserve">
+    <value>Draft saved on this computer. It will upload when QuickMail can connect.</value>
+    <comment>Compose window, status line: in place of ComposeVm_DraftSavedLocally when the computer is online but QuickMail could not connect to the server.</comment>
+  </data>
+  <data name="ComposeVm_QueuedNotConnected" xml:space="preserve">
+    <value>Message queued. It will be sent when QuickMail can connect.</value>
+    <comment>Compose window, status line: in place of ComposeVm_Queued when the computer is online but QuickMail could not connect to the server. Certificate_Explanation follows.</comment>
+  </data>
+  <data name="MainVmParts_OutboxDeferredNotConnected" xml:space="preserve">
+    <value>The Outbox could not connect. It will try again later.</value>
+    <comment>Status line and spoken, after Send Outbox Now: in place of MainVmParts_OutboxDeferred when the server's certificate could not be checked. Certificate_Explanation follows.</comment>
+  </data>
+  <data name="MainVm_MessageLeftTheList" xml:space="preserve">
+    <value>The message can't be shown. It is no longer in the list.</value>
+    <comment>Status line and spoken: the message being opened was moved or deleted before it had loaded.</comment>
+  </data>
+  <data name="MainVm_NotAsFilesClipboard" xml:space="preserve">
+    <value>They can be pasted into a folder, but not as files: the clipboard is in use by another program.</value>
+    <comment>Spoken after a copy or cut, following the sentence that says it happened. The first part is as in MainVm_NotAsFiles.</comment>
+  </data>
+  <data name="MainVm_PasteClipboardBusy" xml:space="preserve">
+    <value>Another program is using the clipboard. Try pasting again.</value>
+    <comment>Status line and spoken, when Paste Messages could not read the clipboard.</comment>
+  </data>
+  <data name="MainWindow_MessageStillLoading" xml:space="preserve">
+    <value>The message is still loading.</value>
+    <comment>Spoken when a message command is used before the message that was opened has loaded. Also spoken in the message window.</comment>
+  </data>
+  <data name="MainWindow_MessageNoBrowser" xml:space="preserve">
+    <value>The message can't be shown. QuickMail could not start its browser.</value>
+    <comment>Spoken when a message is opened and the part of QuickMail that shows messages, a built-in web browser, did not start. Also spoken in the message window.</comment>
+  </data>
+  <data name="MainWindow_MessageViewStopped" xml:space="preserve">
+    <value>The message view stopped working.</value>
+    <comment>Spoken when the part of the main window that shows the open message has stopped. Used when Focus Message has no key.</comment>
+  </data>
+  <data name="MainWindow_MessageViewStoppedPressKey" xml:space="preserve">
+    <value>The message view stopped working. Press {0} to show the message again.</value>
+    <comment>Spoken when the part of the main window that shows the open message has stopped. {0} is the key for Focus Message, such as Ctrl+4.</comment>
+  </data>
+  <data name="MainWindow_CmdViewFocusMessage" xml:space="preserve">
+    <value>Focus Message</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command view.focusMessage. It goes to the text of the open message.</comment>
+  </data>
+  <data name="MessageWindow_MessageViewStopped" xml:space="preserve">
+    <value>The message view stopped working. To show the message again, choose Show Message Again in the command palette.</value>
+    <comment>Message window, spoken when the part that shows the message has stopped. Use the same words for the command as MessageWindow_CmdShowMessageAgain.</comment>
+  </data>
+  <data name="MessageWindow_CmdShowMessageAgain" xml:space="preserve">
+    <value>Show Message Again</value>
+    <comment>Message window, command palette: command name. Tries again to show a message that could not be loaded or shown.</comment>
+  </data>
+  <data name="MessageWindow_CmdShowMessageAgainDesc" xml:space="preserve">
+    <value>Try again to show a message that could not be loaded or shown</value>
+    <comment>Message window, command palette: description of Show Message Again.</comment>
+  </data>
+  <data name="MessageWindow_NoMoreMessages" xml:space="preserve">
+    <value>No more messages.</value>
+    <comment>Message window, spoken when the key for Next Message or Previous Message is pressed at the end or the start of the list.</comment>
+  </data>
+  <data name="About_Contributors" xml:space="preserve">
+    <value>Contributors</value>
+    <comment>About window: heading over the list of people who have contributed to QuickMail.</comment>
+  </data>
+  <data name="About_ContributorRole" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>About window: a line in the list of contributors. {0} is the person's name; {1} is what they did, such as About_RoleDutchTranslation.</comment>
+  </data>
+  <data name="About_RoleDutchTranslation" xml:space="preserve">
+    <value>Dutch translation</value>
+    <comment>About window: what a contributor did, in parentheses after the name (About_ContributorRole).</comment>
   </data>
 </root>

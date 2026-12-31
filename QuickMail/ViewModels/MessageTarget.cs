@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.ViewModels;
 
@@ -15,6 +16,9 @@ namespace QuickMail.ViewModels;
 internal sealed record MessageTarget(
     IReadOnlyList<MailMessageSummary> Messages, bool FolderTreeFocused, bool IsOpenMessage = false)
 {
+    /// <summary>Said by a command that has nothing to act on until the message the user asked for has come.</summary>
+    internal static string StillLoading => Strings.MainWindow_MessageStillLoading;
+
     /// <summary>The group header selected in a grouped view, when that is what <see cref="Messages"/> came from.</summary>
     public object? Group { get; init; }
 

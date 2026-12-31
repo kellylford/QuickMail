@@ -19,7 +19,6 @@ public partial class SettingsImportedWindow : Window
 {
     private readonly SettingsImportedViewModel _vm;
     private readonly CommandRegistry _localRegistry = new();
-    private IInputElement? _restoreFocusTo;
     private bool _signInHintGiven;
 
     public SettingsImportedWindow(SettingsImportedViewModel vm)
@@ -35,8 +34,6 @@ public partial class SettingsImportedWindow : Window
         RegisterLocalCommands();
         Loaded += (_, _) => ReportBox.Focus();
     }
-
-    public void SetFocusRestoreTarget(IInputElement? element) => _restoreFocusTo = element;
 
     private void OnAnnouncementRequested(string text, AnnouncementCategory category) =>
         AccessibilityHelper.Announce(this, text, category: category);
@@ -144,6 +141,5 @@ public partial class SettingsImportedWindow : Window
         _vm.PasswordConsumed -= OnPasswordConsumed;
         _vm.Dispose();
         base.OnClosed(e);
-        try { _restoreFocusTo?.Focus(); } catch (InvalidOperationException) { /* the target may be gone */ }
     }
 }

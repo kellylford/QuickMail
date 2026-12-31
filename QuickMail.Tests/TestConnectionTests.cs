@@ -236,10 +236,36 @@ public class TestConnectionTests
         }
     }
 
-    private sealed class FailingConnectMailService(string message) : StubImapMailServiceBase
+    private sealed class FailingConnectMailService(Exception failure) : StubImapMailServiceBase
     {
+        public FailingConnectMailService(string message) : this(new InvalidOperationException(message)) { }
+
         public override Task ConnectAsync(AccountModel account, string? password = null, CancellationToken ct = default)
-            => Task.FromException(new InvalidOperationException(message));
+            => Task.FromException(failure);
     }
 
+    // ── A certificate whose revocation can't be checked (#1503) ─────────────────
+
+    [Fact]
+    public async Task AnUncheckedCertificateIsExplainedForTheLegThatFailed()
+    {
+        var smtp = new StubSmtpService { VerifyFailure = new RevocationNotCheckedException(new MailKit.Security.SslHandshakeException()) };
+        var vm = WithGmailSettings(NewVm(smtp: smtp));
+
+        await vm.TestConnectionCommand.ExecuteAsync(null);
+
+        Assert.Equal($"IMAP: OK. SMTP: failed — {CertificateRevocation.Explanation}", vm.StatusText);
+    }
+
+    [Fact]
+    public async Task AnUncheckedCertificateOnBothLegsIsExplainedOnce()
+    {
+        var smtp = new StubSmtpService { VerifyFailure = new RevocationNotCheckedException(new MailKit.Security.SslHandshakeException()) };
+        var imap = new FailingConnectMailService(new RevocationNotCheckedException(new MailKit.Security.SslHandshakeException()));
+        var vm = WithGmailSettings(NewVm(imap, smtp));
+
+        await vm.TestConnectionCommand.ExecuteAsync(null);
+
+        Assert.Equal($"IMAP and SMTP: failed — {CertificateRevocation.Explanation}", vm.StatusText);
+    }
 }

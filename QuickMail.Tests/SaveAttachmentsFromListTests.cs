@@ -234,6 +234,18 @@ public sealed class SaveAttachmentsFromListTests : IDisposable
     }
 
     [Fact]
+    public async Task ADownloadStoppedByAnUncheckedCertificateSaysWhy()   // #1503
+    {
+        var f = new Fixture(_folder);
+        f.Store.Details["m1"] = Detail("m1", "report.pdf");
+        f.Mail.DownloadFailure = new RevocationNotCheckedException(new MailKit.Security.SslHandshakeException());
+
+        await f.Vm.SaveAttachmentsOfMessagesAsync([Msg("m1")]);
+
+        Assert.Equal($"Attachments are not available offline. {CertificateRevocation.ShortSentence}", f.Vm.StatusText);
+    }
+
+    [Fact]
     public async Task OneMessageThatCannotBeReadDoesNotStopTheOthers()
     {
         var f = new Fixture(_folder);
