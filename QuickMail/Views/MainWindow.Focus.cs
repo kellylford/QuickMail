@@ -184,7 +184,7 @@ public partial class MainWindow : IFocusSurface
     }
 
     /// <summary>
-    /// A page focus has not been in is entered from its start, whoever asked, and so is one gone to with F6 or Ctrl+4. A
+    /// A page focus has not been in is entered from its start, whoever asked, and so is one gone to with F6, or with Ctrl+4 from elsewhere. A
     /// Return goes back to where the user was in the page, and has landed when the page says its script is done
     /// (<see cref="FinishReturnToThePage"/>).
     /// </summary>
@@ -198,6 +198,18 @@ public partial class MainWindow : IFocusSurface
         _returning = entry;
         MessageBody.ReturnFocus(MessageBodyFocus.EntryToken(entry.Id, entry.Attempt), () => FinishReturnToThePage(null));
         return FocusEntry.Arriving;
+    }
+
+    /// <summary>
+    /// Tab, from the header fields or the attachments. It goes back to where the user was in the page, which reports its
+    /// focus, so a screen reader can read from there (#1571). False during an entry, whose own steps come this way too, and
+    /// while a message is on its way: the page is given the keyboard at once, and the message is gone into when it comes.
+    /// </summary>
+    private bool TabIntoTheMessage()
+    {
+        if (_focus.IsEntering || _focus.IsMessageOnItsWay || !IsPaneAvailable(Pane.Body)) return false;
+        _focus.Request(Pane.Body, FocusRequestKind.Return, "Tab into the message");
+        return true;
     }
 
     /// <summary>
@@ -374,12 +386,16 @@ public partial class MainWindow : IFocusSurface
         bool IsOver() => renderVersion != _messageBodyRenderVersion || !_vm.IsMessageOpen;
     }
 
-    /// <summary>There is no browser to show the message in. Focus that was going to it goes elsewhere, and the user is told.</summary>
+    /// <summary>
+    /// There is no browser to show the message in. Focus that was going to it goes elsewhere, and the user is told. One that
+    /// was working, here or in the window the message was moved from, has stopped (#1573).
+    /// </summary>
     private void ReportNotShown(MailMessageDetail detail, int renderVersion)
     {
         _notShown = detail;
         _focus.RenderFailed(renderVersion);
-        SayNotShown(Strings.MainWindow_MessageNoBrowser);
+        SayNotShown(_wasBrowserWorking ? MessageViewStopped : Strings.MainWindow_MessageNoBrowser);
+        _wasBrowserWorking = false;
     }
 
     /// <summary>
@@ -390,11 +406,26 @@ public partial class MainWindow : IFocusSurface
     {
         _notShown = detail;
         _focus.PageLost(renderVersion);
-        // The key can be changed in Settings, or have been taken away.
-        var key = _registry.GetGestureText("view.focusMessage");
-        SayNotShown(key.Length > 0
-            ? StringsHelper.Format(Strings.MainWindow_MessageViewStoppedPressKey, key)
-            : Strings.MainWindow_MessageViewStopped);
+        SayNotShown(MessageViewStopped);
+        _wasBrowserWorking = false;
+    }
+
+    /// <summary>
+    /// The browser started and has not failed since. Once its end has been said, one that can't be started again is
+    /// reported as that, and not as having stopped once more.
+    /// </summary>
+    private bool _wasBrowserWorking;
+
+    private string MessageViewStopped
+    {
+        get
+        {
+            // The key can be changed in Settings, or have been taken away.
+            var key = _registry.GetGestureText("view.focusMessage");
+            return key.Length > 0
+                ? StringsHelper.Format(Strings.MainWindow_MessageViewStoppedPressKey, key)
+                : Strings.MainWindow_MessageViewStopped;
+        }
     }
 
     /// <summary>The user is in another program. What is said now could be missed.</summary>
@@ -562,8 +593,9 @@ public partial class MainWindow : IFocusSurface
     private void FocusStatusBar() => GoToPane(Pane.StatusBar, "go to the status bar");
 
     /// <summary>
-    /// Ctrl+4. From inside the message it does nothing: going in again would lose the user's place. While a message is on
-    /// its way it goes there when it has come. When its page could not be shown, this tries again.
+    /// Ctrl+4. From inside the message it does nothing: having the page report its focus again there lost the user's place
+    /// with JAWS 10 times in 19 (#1571). While a message is on its way it goes there when it has come. When its page could
+    /// not be shown, this tries again.
     /// </summary>
     private void FocusMessage()
     {
@@ -925,7 +957,7 @@ public partial class MainWindow : IFocusSurface
         Dispatcher.InvokeAsync(CheckMenuHasClosed, DispatcherPriority.Input);
 
     /// <summary>
-    /// The page has focus and WPF named nothing on the way: a click in it, or Tab. The user went there, so a menu or the
+    /// The page has focus and WPF named nothing on the way: a click in it, or Tab while a message is on its way. The user went there, so a menu or the
     /// toolbar they came from has nothing to give back.
     /// </summary>
     private void NoteThePageTookFocus()

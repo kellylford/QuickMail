@@ -323,12 +323,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // flag left set while another pane holds focus is the staleness the guards below reject.
         AddHandler(UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(TrackWhereFocusIs), handledEventsToo: true);
         // The setting half's other source (#1244). GotKeyboardFocus names the body only when something
-        // calls Focus() on it (Enter on a message, F6). Tab from the Date field, and the Shift+Tab that
-        // comes back in from the account list, go in through WPF's keyboard navigation, which hands focus
-        // to the WebView2 with IKeyboardInputSink.TabInto and never gives the host WPF focus, so the flag
+        // calls Focus() on it (Enter on a message, F6, Tab from the Date field). Tab while a message is on its
+        // way, and the Shift+Tab that comes back in from the account list to a page with no link, go in the
+        // stock way with IKeyboardInputSink.TabInto, which never gives the host WPF focus, so the flag
         // stayed false while the user was on a link, and Shift+F10 "repaired" focus to the message list.
         // The control raises GotFocus on itself whenever its browser takes focus, however it got there.
         MessageBody.GotFocus += MessageBody_GotFocus;
+        MessageBody.EnteringFromStart = TabIntoTheMessage;
         // And a third (#1469): a click in the page from another pane. That GotFocus comes while WPF still names
         // the control being left, so it settles nothing; WPF then reports focus lost, to nothing. A turn later
         // Windows can say whether the browser has it.
@@ -4426,6 +4427,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         KeyboardNavigation.SetIsTabStop(fresh, true);
         fresh.GotFocus += MessageBody_GotFocus;
         fresh.GotKeyboardFocus += MessageBody_GotKeyboardFocus;
+        fresh.EnteringFromStart = TabIntoTheMessage;
         UnregisterName(ended.Name);
         RegisterName(fresh.Name, fresh);
         MessageBody = fresh;
@@ -4637,6 +4639,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 LogService.Debug("Message body: refused a download started from the message.");
             };
             _readingPaneHoldsBrowser = true;
+            _wasBrowserWorking = true;
             started = true;
         }
         catch (Exception ex)
@@ -4983,8 +4986,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     // When the WebView2 host receives WPF keyboard focus (F6, Enter on a message, a programmatic
     // Focus()), push focus into the HTML document body so the user can read/navigate content. Tab
-    // from a header field does not come through here: WPF tabs into the WebView2 with TabInto, which
-    // puts the browser on its first focusable element without giving the host keyboard focus.
+    // from a header field does not come through here: see TabIntoTheMessage.
     private async void MessageBody_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
         // The director's entry raised this, moving focus to the host, and decides when the page is ready;
@@ -6651,6 +6653,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // The message on show, which Previous and Next may have changed since the window opened.
             if (!vm.IsInMailbox || vm.ShownMessage is not { } showing) return;
             movedHere = true;
+            _wasBrowserWorking |= win.BrowserHasHadFocus;
             movedMessageIsOnShow = _vm.OpenMessageTab(showing, vm.MessageDetail);
         };
         win.Closing += (_, _) =>

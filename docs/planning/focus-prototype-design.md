@@ -403,7 +403,7 @@ These points were open in the rules or conflicted with something, and are settle
 - **In Tab mode, Escape from the message shows the list and keeps the tab.** It is a documented exception to rule 4. So does Escape while the tab's message is loading, from the list or from nowhere, and the load is dropped.
 - **In Reading pane mode, Escape while a message loads drops it** in the same way, and focus stays in the list. In the calendar that comes before Escape's own step to the folder tree. With nothing loading, Escape there is as it was.
 - **Ctrl+3 in Tab mode** shows the list and keeps the tab.
-- **Ctrl+4 while already in the message** does nothing, silently. Entering again would send some screen readers to the top.
+- **Ctrl+4 while already in the message** does nothing, silently. Entering again would send some screen readers to the top. Having the page report its focus again, as a return to it does, was tried for 0.8.87 (#1571): NVDA kept the place 4 times in 4, and JAWS 9 in 19.
 - **Ctrl+number stays out of message windows.** So showing a message again after its browser has stopped has no key there, only a palette command.
 - **Escape in a message window's toolbar** does nothing. It closed the window. It still does from the message, the header fields, and from nowhere, as while the first message loads.
 - **Closing a message window** returns to the row it was opened from, as today, even after Alt+Right.

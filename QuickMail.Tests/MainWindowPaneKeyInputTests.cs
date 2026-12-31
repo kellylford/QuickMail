@@ -131,6 +131,149 @@ public class MainWindowPaneKeyInputTests
         app.PressF6To("the status bar", () => app.IsStatusBarFocused, back: true);
     });
 
+    // ── Tab into the message ────────────────────────────────────────────────
+
+    /// <summary>
+    /// Tab from the last field before the message: the page reports its focus, which a screen reader needs to read from
+    /// there (#1571). It used to have focus and report nothing.
+    /// </summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(MessageOpenMode.ReadingPane, false)]
+    [InlineData(MessageOpenMode.ReadingPane, true)]
+    [InlineData(MessageOpenMode.Tab, false)]
+    [InlineData(MessageOpenMode.Tab, true)]
+    public void TabFromTheLastFieldGoesIntoTheMessage(MessageOpenMode mode, bool fromAttachments) => MouseClickInputTests.Run(app =>
+    {
+        if (fromAttachments) app.AttachAFileToEveryMessage();
+        OpenOne(app, mode);
+        app.InThePage(MessageReturnInputTests.Prepare);
+        using var speech = Listen(app);
+
+        TabIntoTheMessage(app, fromAttachments);
+
+        MessageReturnInputTests.CheckBackInTheMessage(app);
+        CheckNothingSaid(speech, "Tab into the message");
+        CheckEndReachesThePage(app);
+        // Tab goes on to the first link, and Shift+Tab from there back out to the field.
+        OsInput.PressKey(OsInput.VK_TAB);
+        app.WaitUntil(() => app.InThePage("document.activeElement.textContent") == "\"One\"",
+                      () => "Tab in the message went to " + app.InThePage("document.activeElement.tagName"));
+        OsInput.PressKey(OsInput.VK_TAB, shift: true);
+        app.WaitUntil(() => app.FocusedPane == "Header", () => "Shift+Tab went to " + app.FocusedDescription);
+    });
+
+    /// <summary>The control that takes the place of one whose browser stopped does the same.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void AfterACrashTabStillGoesIntoTheMessage() => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, MessageOpenMode.ReadingPane);
+        app.CrashTheBrowser();
+        var rendered = app.BodiesRendered;
+        OsInput.PressCtrlKey('4');
+        app.WaitForABody(rendered);
+        app.WaitUntil(() => app.BodyHasFocus && !app.IsOpeningMessageBody, () => "setup: Ctrl+4 went to " + app.FocusedDescription);
+        app.InThePage(MessageReturnInputTests.Prepare);
+
+        TabIntoTheMessage(app, fromAttachments: false);
+
+        MessageReturnInputTests.CheckBackInTheMessage(app);
+        CheckEndReachesThePage(app);
+    });
+
+    /// <summary>
+    /// The next message is on its way. Tab is not swallowed: it goes on into the page, and the message is gone into when it
+    /// comes.
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void TabWhileAMessageLoadsGoesOnIntoIt() => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, MessageOpenMode.ReadingPane);
+        PressCtrlTo(app, '3', "the message list", () => app.FocusedMessage is not null);
+        var page = app.HoldThePage();
+        CheckDownMoves(app);
+        var message = app.FocusedMessage;
+        OsInput.PressKey(OsInput.VK_RETURN);
+        app.WaitUntil(() => app.IsMessageOpen && app.OpenMessage == message, "setup: the next message did not load");
+        app.Settle();
+        app.FocusField("DateField");
+        app.Settle();
+        var rendered = app.BodiesRendered;
+
+        OsInput.PressKey(OsInput.VK_TAB);
+        app.WaitUntil(() => app.FocusedPane == "Body", () => "Tab went to " + app.FocusedDescription);
+        app.LetThePageShow(page);
+        app.WaitForABody(rendered);
+
+        app.WaitUntil(() => app.BodyHasFocus && !app.IsOpeningMessageBody, () => "focus is on " + app.FocusedDescription);
+        CheckEndReachesThePage(app);
+    });
+
+    /// <summary>A link that had focus has it again, and Tab goes on from there.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void TabBackIntoTheMessageKeepsTheLinkThatHadFocus() => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, MessageOpenMode.ReadingPane);
+        app.InThePage(MessageReturnInputTests.Prepare + "document.querySelector('a').focus();");
+
+        TabIntoTheMessage(app, fromAttachments: false);
+
+        app.Settle();
+        Assert.Equal("\"One\"", app.InThePage("document.activeElement.textContent"));
+        OsInput.PressKey(OsInput.VK_TAB);
+        app.WaitUntil(() => app.InThePage("document.activeElement.textContent") == "\"Two\"",
+                      () => "Tab went to " + app.InThePage("document.activeElement.textContent"));
+    });
+
+    /// <summary>With no text to go to, as in a message that is one picture, the page still reports its focus.</summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void TabIntoAMessageWithNoTextIsReported() => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, MessageOpenMode.ReadingPane);
+        app.InThePage(MessageReturnInputTests.Prepare + "document.body.innerHTML=\"<img alt='Map' width='20' height='20'>\";document.body.focus();");
+
+        TabIntoTheMessage(app, fromAttachments: false);
+
+        app.WaitUntil(() => app.InThePage("seen.length>0&&document.activeElement===document.body") == "true",
+                      () => "the page reported " + app.InThePage("seen.join()"));
+        CheckEndReachesThePage(app);
+    });
+
+    private static void TabIntoTheMessage(AppUnderMouse app, bool fromAttachments)
+    {
+        OsInput.PressKey(OsInput.VK_TAB, shift: true);   // out of the page as a user goes
+        app.WaitUntil(() => app.FocusedPane == "Header", () => "setup: Shift+Tab went to " + app.FocusedDescription);
+        app.Settle();
+        Assert.Equal(fromAttachments, app.FocusedAttachment is not null);
+        app.InThePage("window.seen=[];");
+
+        OsInput.PressKey(OsInput.VK_TAB);
+        app.WaitUntil(() => app.BodyHasFocus && !app.IsOpeningMessageBody, () => "Tab went to " + app.FocusedDescription);
+    }
+
+    /// <summary>
+    /// Ctrl+4 in the message leaves the page alone. Having it report its focus again lost the reading place with JAWS.
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void CtrlFourInTheMessageDoesNothing() => MouseClickInputTests.Run(app =>
+    {
+        OpenOne(app, MessageOpenMode.ReadingPane);
+        app.InThePage(MessageReturnInputTests.Prepare);
+        using var speech = Listen(app);
+
+        OsInput.PressCtrlKey('4');
+        app.Settle();
+
+        Assert.Equal("0", app.InThePage("seen.length"));
+        CheckNothingSaid(speech, "Ctrl+4 in the message");
+        CheckEndReachesThePage(app);
+    });
+
     // ── The number keys ─────────────────────────────────────────────────────
 
     /// <summary>
