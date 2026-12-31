@@ -323,9 +323,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // flag left set while another pane holds focus is the staleness the guards below reject.
         AddHandler(UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(TrackWhereFocusIs), handledEventsToo: true);
         // The setting half's other source (#1244). GotKeyboardFocus names the body only when something
-        // calls Focus() on it (Enter on a message, F6). Tab from the Date field, and the Shift+Tab that
-        // comes back in from the account list, go in through WPF's keyboard navigation, which hands focus
-        // to the WebView2 with IKeyboardInputSink.TabInto and never gives the host WPF focus, so the flag
+        // calls Focus() on it (Enter on a message, F6, Tab from the Date field). Tab while a message is on its
+        // way, and the Shift+Tab that comes back in from the account list to a page with no link, go in the
+        // stock way with IKeyboardInputSink.TabInto, which never gives the host WPF focus, so the flag
         // stayed false while the user was on a link, and Shift+F10 "repaired" focus to the message list.
         // The control raises GotFocus on itself whenever its browser takes focus, however it got there.
         MessageBody.GotFocus += MessageBody_GotFocus;
@@ -4448,7 +4448,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             if (_webViewEnvironment == null) return false;
             var body = MessageBody;
             await body.EnsureCoreWebView2Async(_webViewEnvironment);
-            _hasBrowserRun = true;
             // First, so that a browser that ends during the rest of this is replaced too.
             if (ReadingPaneConnected is { } connecting) await connecting(false);
             body.CoreWebView2.ProcessFailed += (_, args) =>
@@ -4640,6 +4639,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 LogService.Debug("Message body: refused a download started from the message.");
             };
             _readingPaneHoldsBrowser = true;
+            _wasBrowserWorking = true;
             started = true;
         }
         catch (Exception ex)
@@ -6653,7 +6653,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // The message on show, which Previous and Next may have changed since the window opened.
             if (!vm.IsInMailbox || vm.ShownMessage is not { } showing) return;
             movedHere = true;
-            _hasBrowserRun |= win.BrowserHasHadFocus;
+            _wasBrowserWorking |= win.BrowserHasHadFocus;
             movedMessageIsOnShow = _vm.OpenMessageTab(showing, vm.MessageDetail);
         };
         win.Closing += (_, _) =>

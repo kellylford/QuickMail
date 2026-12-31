@@ -30,7 +30,7 @@ namespace QuickMail.Views;
 /// </para>
 ///
 /// <para>
-/// Entering from the start is the window's to do (<see cref="EnteringFromStart"/>). The stock control puts the browser
+/// A window that shows messages sees to entering from the start itself (<see cref="EnteringFromStart"/>). The stock control puts the browser
 /// back on the element it had focused. After a message opens that is the body, and a screen reader is told nothing it
 /// can read from.
 /// </para>

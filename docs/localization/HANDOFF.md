@@ -26,7 +26,6 @@ this file and the code win.
   any other. Before that it was all on the long-lived branch **`l10n/main`**, which the rest of
   this file often names.
   - Work PRs are squash-merged.
-  - Syncs from `main` merge as real merge commits (`gh pr merge --merge`).
 - **Dutch ships only when it's complete**: every window converted, and no Dutch and English
   mixed. For strings added later, see "Decided before Dutch ships". The July 2026 attempt (#194-#197) was reverted because English kept leaking into
   translated views.
@@ -190,7 +189,7 @@ this file and the code win.
   English only.
 - **The translator was told** on 2026-12-31 (comment 8262011636 on #1288, copy in
   `replies/2026-12-31-1288-in-main.md`). Nothing was asked for.
-- **`main` sync:** l10n/main has main as of 0.8.86 (f74d499f), branch `l10n/sync-main-086`.
+- **Last `main` sync:** l10n/main got main as of 0.8.86 (f74d499f), branch `l10n/sync-main-086`.
   - 26 strings are new and have no Dutch yet; the reply lines and date words above add 12. They are in `docs/localization/nl/missing/`, and
     show in English until they do.
   - Five strings main no longer uses are gone, with their Dutch: `Tabs_Opened`,
@@ -298,7 +297,6 @@ this file and the code win.
   - Code uses `Strings.Key`, `StringsHelper.Format(...)` and `StringsHelper.Count(...)`, with
     `_One`/`_Other` key pairs where `{0}` is the count.
   - `Strings.Designer.cs` is generated: build twice after a resx edit, and commit the Designer.
-  - `main` has no `QuickMail/Resources` folder until l10n/main merges into it.
 - **Dutch file.** `QuickMail/Resources/Strings.nl.resx`. Every entry has
   `<comment>Translates: <English></comment>`, recording the English the Dutch was made from.
   `EveryTranslatedStringStillTranslatesTheCurrentEnglish` fails when the English has changed
@@ -340,7 +338,7 @@ this file and the code win.
   - **Per-window `*TextTests` classes** pin the English word for word and check plurals and the
     pseudo-language.
 
-## Rules for every change on l10n/main
+## Rules for every localization change
 
 - **Same as the rest of the repo:** CLAUDE.md, `.claude/rules/`, 0 warnings with
   `-warnaserror`, an independent code review before merging, and CI green. Merge with
@@ -357,10 +355,12 @@ this file and the code win.
 
 ## How to do each kind of work
 
-### Bring main into l10n/main
+### Bring main into a long-lived translation branch
 
-1. Make a worktree from `origin/l10n/main`, then run `git merge origin/main`.
-2. Conflicts come from XAML and C# where main changed an English literal that l10n/main has
+For a branch such as a new language's. `l10n/main` itself is finished: Dutch work goes to main.
+
+1. Make a worktree from the branch, then run `git merge origin/main`.
+2. Conflicts come from XAML and C# where main changed an English literal that the branch has
    already turned into `{x:Static …}` or `Strings.X`.
    - Keep main's behavior.
    - Put main's new English into Strings.resx: change the existing key's value, or add a key
@@ -373,7 +373,7 @@ this file and the code win.
 4. Build twice, then run `LocalizationTests` and `LocalizedAccessKeyTests`. Where an English
    value changed, `EveryTranslatedStringStillTranslatesTheCurrentEnglish` fails; handle it as
    described under "When English changes" below.
-5. Open a PR into l10n/main, get CI green, and merge with `--merge`.
+5. Open a PR into the branch, get CI green, and merge with `--merge`.
 
 ### Convert a new window or new strings
 
@@ -386,7 +386,7 @@ the reviews of the converted windows.
 rvdstarre.
 - The notes to the translator offered three ways back: a gist, a pull request, or a comment.
 - On #1288 they also said they might edit `Strings.nl.resx` themselves, so expect a fork PR
-  into l10n/main that edits it or the `missing/` files.
+  into main that edits it or the `missing/` files.
 - A fork PR's CI approval and merge need the maintainer in chat.
 - Check its entries before merging: the `Translates:` comment, placeholders, underscores, and
   the pairing and access-key tests.
@@ -481,14 +481,13 @@ rvdstarre.
 Follow the maintainer's test-build standard, `TEST-BUILDS.md` in their projects repo. Read it
 first.
 
-1. **Where it goes.** The version is `<Version>` in `QuickMail/QuickMail.csproj` on l10n/main
-   (0.8.85 on 2026-12-26; main is 0.8.86, so a build made after the next sync goes under
-   `0.8.86\`). Builds from main share that version's folder, so list the folder first, take
+1. **Where it goes.** The version is `<Version>` in `QuickMail/QuickMail.csproj` on main.
+   All of that version's builds share its folder, so list the folder first, take
    the next free `bldNN`, and fail rather than reuse a folder that exists.
-2. **Scan for English first.** Sync main if it has moved. In the vmtest VM (load the vmtest
+2. **Scan for English first.** In the vmtest VM (load the vmtest
    skill), run the app with `--pseudoLocale` and a test profile, open each window, and run
    `scripts/find-english.ps1`. Fix any English left in code first.
-3. **Start the build:** `gh workflow run build-installer.yml --ref l10n/main -f architecture=both`.
+3. **Start the build:** `gh workflow run build-installer.yml --ref main -f architecture=both`.
 4. **Approve signing.** The run waits for the `azure-signing` environment.
    - Get its id with `gh api repos/kellylford/QuickMail/environments/azure-signing --jq .id`.
    - Then approve:
@@ -515,7 +514,7 @@ first.
 1. Write the notes, starting from nl-preview-1's (`docs/localization/nl/nl-preview-1-notes.md`,
    as published).
 2. Have the notes approved.
-3. Create the pre-release `nl-preview-N` on the l10n/main commit that was built, attach the two
+3. Create the pre-release `nl-preview-N` on the commit that was built, attach the two
    portable exes renamed `QuickMail-nl-preview-N-<arch>.exe`, and mark it a pre-release, not
    latest.
 4. Once the maintainer approves its text, post a short thank-you note on #1288 linking the

@@ -448,11 +448,12 @@ public abstract partial class FocusDirectedWindow
 
     /// <summary>
     /// Tab, from the control before the message. It goes back to where the user was in the page, which reports its
-    /// focus, so a screen reader can read from there (#1571). False during an entry, whose own steps come this way too.
+    /// focus, so a screen reader can read from there (#1571). False during an entry, whose own steps come this way too, and
+    /// while a message is on its way: the page is given the keyboard at once, and the message is gone into when it comes.
     /// </summary>
     private bool TabIntoTheMessage()
     {
-        if (_focus.IsEntering || !IsPaneAvailable(Pane.Body)) return false;
+        if (_focus.IsEntering || _focus.IsMessageOnItsWay || !IsPaneAvailable(Pane.Body)) return false;
         _focus.Request(Pane.Body, FocusRequestKind.Return, "Tab into the message");
         return true;
     }

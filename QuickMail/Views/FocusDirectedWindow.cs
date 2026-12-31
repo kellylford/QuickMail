@@ -299,7 +299,7 @@ public abstract partial class FocusDirectedWindow : Window, IFocusSurface, IPark
     }
 
     /// <summary>
-    /// The page has focus and WPF named nothing on the way: a click in it, or Tab. The user went there, so a menu they came
+    /// The page has focus and WPF named nothing on the way: a click in it, or Tab while a message is on its way. The user went there, so a menu they came
     /// from has nothing to give back.
     /// </summary>
     private void NoteThePageTookFocus()

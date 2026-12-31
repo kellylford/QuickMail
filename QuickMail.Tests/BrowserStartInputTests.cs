@@ -195,6 +195,10 @@ public class BrowserStartInputTests
 
         app.WaitUntil(() => speech.Heard.Any(s => s.Category == AnnouncementCategory.Result), () => "nothing was said of it", seconds: 15);
         Assert.Equal("Result: " + Stopped, Assert.Single(speech.TakeOnceQuiet()).ToString());
+        // Trying again fails to start one, which is no longer the same thing.
+        OsInput.PressCtrlKey('4');
+        app.Settle();
+        Assert.Equal("Result: " + CouldNotStart, Assert.Single(speech.TakeOnceQuiet()).ToString());
         app.LetTheBrowserStart();
         var rendered = app.BodiesRendered;
         OsInput.PressCtrlKey('4');
@@ -303,7 +307,7 @@ public class BrowserStartInputTests
         app.Settle();
         connecting.SetResult();
         app.WaitUntil(() => speech.Heard.Any(s => s.Category == AnnouncementCategory.Result), () => "nothing was said of it", seconds: 15);
-        Assert.Equal("Result: " + Stopped, Assert.Single(speech.TakeOnceQuiet()).ToString());
+        Assert.Equal("Result: " + CouldNotStart, Assert.Single(speech.TakeOnceQuiet()).ToString());
         Assert.Equal(app.Messages[1], app.FocusedMessage);
 
         var rendered = app.BodiesRendered;

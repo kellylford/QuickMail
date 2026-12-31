@@ -184,7 +184,7 @@ public partial class MainWindow : IFocusSurface
     }
 
     /// <summary>
-    /// A page focus has not been in is entered from its start, whoever asked, and so is one gone to with F6 or Ctrl+4. A
+    /// A page focus has not been in is entered from its start, whoever asked, and so is one gone to with F6, or with Ctrl+4 from elsewhere. A
     /// Return goes back to where the user was in the page, and has landed when the page says its script is done
     /// (<see cref="FinishReturnToThePage"/>).
     /// </summary>
@@ -202,11 +202,12 @@ public partial class MainWindow : IFocusSurface
 
     /// <summary>
     /// Tab, from the header fields or the attachments. It goes back to where the user was in the page, which reports its
-    /// focus, so a screen reader can read from there (#1571). False during an entry, whose own steps come this way too.
+    /// focus, so a screen reader can read from there (#1571). False during an entry, whose own steps come this way too, and
+    /// while a message is on its way: the page is given the keyboard at once, and the message is gone into when it comes.
     /// </summary>
     private bool TabIntoTheMessage()
     {
-        if (_focus.IsEntering || !IsPaneAvailable(Pane.Body)) return false;
+        if (_focus.IsEntering || _focus.IsMessageOnItsWay || !IsPaneAvailable(Pane.Body)) return false;
         _focus.Request(Pane.Body, FocusRequestKind.Return, "Tab into the message");
         return true;
     }
@@ -387,13 +388,14 @@ public partial class MainWindow : IFocusSurface
 
     /// <summary>
     /// There is no browser to show the message in. Focus that was going to it goes elsewhere, and the user is told. One that
-    /// worked before, here or in the message's own window, has stopped (#1573).
+    /// was working, here or in the window the message was moved from, has stopped (#1573).
     /// </summary>
     private void ReportNotShown(MailMessageDetail detail, int renderVersion)
     {
         _notShown = detail;
         _focus.RenderFailed(renderVersion);
-        SayNotShown(_hasBrowserRun ? MessageViewStopped : Strings.MainWindow_MessageNoBrowser);
+        SayNotShown(_wasBrowserWorking ? MessageViewStopped : Strings.MainWindow_MessageNoBrowser);
+        _wasBrowserWorking = false;
     }
 
     /// <summary>
@@ -405,10 +407,14 @@ public partial class MainWindow : IFocusSurface
         _notShown = detail;
         _focus.PageLost(renderVersion);
         SayNotShown(MessageViewStopped);
+        _wasBrowserWorking = false;
     }
 
-    /// <summary>A browser has shown messages, or has at least started, since QuickMail did.</summary>
-    private bool _hasBrowserRun;
+    /// <summary>
+    /// The browser started and has not failed since. Once its end has been said, one that can't be started again is
+    /// reported as that, and not as having stopped once more.
+    /// </summary>
+    private bool _wasBrowserWorking;
 
     private string MessageViewStopped
     {
@@ -956,7 +962,7 @@ public partial class MainWindow : IFocusSurface
         Dispatcher.InvokeAsync(CheckMenuHasClosed, DispatcherPriority.Input);
 
     /// <summary>
-    /// The page has focus and WPF named nothing on the way: a click in it, or Tab. The user went there, so a menu or the
+    /// The page has focus and WPF named nothing on the way: a click in it, or Tab while a message is on its way. The user went there, so a menu or the
     /// toolbar they came from has nothing to give back.
     /// </summary>
     private void NoteThePageTookFocus()
