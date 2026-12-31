@@ -3,7 +3,11 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 using QuickMail.Helpers;
+using QuickMail.Models;
+using QuickMail.Resources;
+using QuickMail.Views;
 
 namespace QuickMail.Controls;
 
@@ -33,9 +37,10 @@ public enum DateTimeFieldKind
 /// with Value and RangeValue providers. All three announced correctly, so the one that invents
 /// nothing wins: replacing <see cref="TextBox.Text"/> raises the UIA value-change event that
 /// screen readers already act on, and the field keeps every editing affordance a real edit field
-/// has. Do not add a custom peer or a QuickMail announcement here — neither is needed, and a
+/// has. Do not add a custom peer, or a QuickMail announcement of a value — neither is needed, and a
 /// programmatic announcement would be filtered by the user's announcement settings while the
-/// native value change is not.
+/// native value change is not. The one announcement is for text that was refused (#1596): the field
+/// goes back to what it was as focus leaves it, so nothing native says so.
 ///
 /// Because implicit styles key on the exact type, the app theme dictionaries carry a one-line
 /// <c>BasedOn</c> style for this type; without it a TextBox subclass renders unthemed.
@@ -187,7 +192,7 @@ public class DateTimeField : TextBox
         {
             // Commit before Enter reaches the default Save button, so a save triggered from this
             // field uses what the user just typed. A value that will not parse blocks the save
-            // instead: the text reverts to the last good value, which is both visible and spoken,
+            // instead: the text reverts to the last good value, which is both visible and spoken (SayRefused),
             // and pressing Enter again then saves the appointment the field actually holds.
             if (!Commit()) e.Handled = true;
             return;
@@ -316,6 +321,7 @@ public class DateTimeField : TextBox
         {
             if (AllowEmpty) { Value = null; return true; }
             RefreshText();
+            SayRefused(wasBlank: true);
             return false;
         }
 
@@ -328,6 +334,7 @@ public class DateTimeField : TextBox
                 return true;
             }
             RefreshText();
+            SayRefused(wasBlank: false);
             return false;
         }
 
@@ -339,11 +346,34 @@ public class DateTimeField : TextBox
         if (!parsed)
         {
             RefreshText();
+            SayRefused(wasBlank: false);
             return false;
         }
 
         Value = result;
         RefreshText();   // normalises "8/3" to the field's full display form
         return true;
+    }
+
+    /// <summary>
+    /// Says that what was typed was not used, and what the field holds. On a later turn, behind the name of the field that
+    /// focus has gone to. Not when the window has closed or been left, as with Cancel.
+    /// </summary>
+    private void SayRefused(bool wasBlank)
+    {
+        var kept = FormatValue();
+        var text = (wasBlank, Kind) switch
+        {
+            (true, _)                           => StringsHelper.Format(Strings.DateField_NotBlank, kept),
+            (_, DateTimeFieldKind.Time)         => StringsHelper.Format(Strings.DateField_TimeNotUnderstood, kept),
+            (_, DateTimeFieldKind.Number)       => StringsHelper.Format(Strings.DateField_NumberNotUnderstood, kept),
+            _ when kept.Length == 0             => Strings.DateField_NotUnderstoodBlank,
+            _                                   => StringsHelper.Format(Strings.DateField_NotUnderstood, kept),
+        };
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (IsVisible && Window.GetWindow(this) is { IsActive: true })
+                AccessibilityHelper.Announce(this, text, category: AnnouncementCategory.Result);
+        }, DispatcherPriority.ContextIdle);
     }
 }

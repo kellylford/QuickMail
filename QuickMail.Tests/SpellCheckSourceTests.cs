@@ -397,4 +397,29 @@ public class SpellCheckSourceTests
         var source = new RichTextBoxSpellSource(box, SpellCheckRegion.Body);
         Assert.Contains("recieve", source.MoveToNextError()!.Word, StringComparison.Ordinal);
     }
+
+    /// <summary>The Fwd: that QuickMail adds is passed over, and the rest of the subject is checked (#1595).</summary>
+    [StaTheory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(12)]
+    public void ASubjectsPrefixIsNotAMisspelling(int caret)
+    {
+        var box = MakeSpellCheckedTextBox("Fwd: Fwd: recieve", caret);
+        if (!EngineAvailable(box)) return;
+
+        var source = new TextBoxSpellSource(box, SpellCheckRegion.Subject);
+
+        Assert.Equal("recieve", source.MoveToNextError()!.Word);
+        Assert.Null(source.MoveToNextError());
+    }
+
+    [StaFact]
+    public void FwdInTheBodyIsStillChecked()
+    {
+        var box = MakeSpellCheckedTextBox("Fwd: hello");
+        if (!EngineAvailable(box)) return;
+
+        Assert.Equal("Fwd", new TextBoxSpellSource(box, SpellCheckRegion.Body).MoveToNextError()!.Word);
+    }
 }

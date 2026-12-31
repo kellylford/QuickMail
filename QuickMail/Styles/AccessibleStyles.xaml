@@ -31,6 +31,26 @@
         </Setter>
     </Style>
 
+    <!-- The same ring drawn around a control that is only as tall as its text, and not inside it, where the
+         halo covers the top and bottom of the letters (#1597). -->
+    <Style x:Key="FocusVisualAround">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Grid Margin="-5">
+                        <Rectangle StrokeThickness="{DynamicResource Theme.FocusHaloThickness}"
+                                   Stroke="{DynamicResource Theme.WindowBackground}"
+                                   SnapsToDevicePixels="True"/>
+                        <Rectangle StrokeThickness="{DynamicResource Theme.FocusThickness}"
+                                   Stroke="{DynamicResource Theme.FocusIndicator}"
+                                   StrokeDashArray="2 1"
+                                   SnapsToDevicePixels="True"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Apply focus visual globally -->
     <Style TargetType="Button">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisual}"/>
@@ -39,7 +59,7 @@
     </Style>
 
     <Style TargetType="CheckBox">
-        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisual}"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisualAround}"/>
     </Style>
 
     <Style TargetType="ListViewItem">

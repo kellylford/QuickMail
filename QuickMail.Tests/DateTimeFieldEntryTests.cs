@@ -228,4 +228,61 @@ public class DateTimeFieldEntryTests
         Assert.Equal(0, field.SelectionLength);
         Assert.Equal(field.Text.Length, field.CaretIndex);
     }
+
+    // ── Text that is refused (#1596) ────────────────────────────────────────
+
+    /// <summary>What was typed is put back as focus leaves, so nothing else would say that it was not used.</summary>
+    [StaTheory]
+    [InlineData("StartDateField", "flurb", "That date wasn't understood. The date is still Thursday, July 16, 2026.")]
+    [InlineData("StartTimeField", "flurb", "That time wasn't understood. The time is still 9:03 AM.")]
+    [InlineData("StartDateField", "", "This can't be blank. It is still Thursday, July 16, 2026.")]
+    public void ARefusedEntryIsSaid(string name, string typed, string expected)
+    {
+        using var editor = new Editor();
+        using var speech = new SpeechRecorder(System.Windows.Threading.Dispatcher.CurrentDispatcher);
+        var field = editor.Field<DateTimeField>(name);
+        InputTestWindow.PumpUntil(() => editor.Window.IsActive);
+        field.Focus();
+        field.Text = typed;
+
+        TabAway(field);
+
+        Assert.True(InputTestWindow.PumpUntil(() => speech.Heard.Count > 0), "nothing was said");
+        // AM and PM can follow a narrow no-break space.
+        Assert.Equal("Result: " + expected, Assert.Single(speech.Heard).ToString().Replace('\u202F', ' '));
+    }
+
+    [StaFact]
+    public void AnEntryThatIsUnderstoodSaysNothing()
+    {
+        using var editor = new Editor();
+        using var speech = new SpeechRecorder(System.Windows.Threading.Dispatcher.CurrentDispatcher);
+        var field = editor.Field<DateTimeField>("StartDateField");
+        InputTestWindow.PumpUntil(() => editor.Window.IsActive);
+        field.Focus();
+        Type(field, "8/3");
+
+        TabAway(field);
+        InputTestWindow.PumpUntil(() => speech.Heard.Count > 0, 500);
+
+        Assert.Empty(speech.Heard);
+        Assert.Equal("Monday, August 3, 2026", field.Text);
+    }
+
+    /// <summary>With Cancel, the window has gone by then.</summary>
+    [StaFact]
+    public void NothingIsSaidOfAWindowThatHasClosed()
+    {
+        using var editor = new Editor();
+        using var speech = new SpeechRecorder(System.Windows.Threading.Dispatcher.CurrentDispatcher);
+        var field = editor.Field<DateTimeField>("StartDateField");
+        field.Focus();
+        field.Text = "flurb";
+
+        TabAway(field);
+        editor.Window.Close();
+        InputTestWindow.PumpUntil(() => speech.Heard.Count > 0, 500);
+
+        Assert.Empty(speech.Heard);
+    }
 }

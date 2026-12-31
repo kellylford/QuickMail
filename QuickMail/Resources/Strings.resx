@@ -18476,6 +18476,26 @@
     <value>To: {0}</value>
     <comment>Sent in mail: a line above the original in a forwarded message, under QuotedOriginal_ForwardedMessage. {0} is the recipients. Translate it together with QuotedOriginal_Attribution.</comment>
   </data>
+  <data name="DateField_NotUnderstood" xml:space="preserve">
+    <value>That date wasn't understood. The date is still {0}.</value>
+    <comment>Spoken when what was typed in a date field is not a date, and the field has gone back to what it was. {0} is that date, such as Monday, August 3, 2026.</comment>
+  </data>
+  <data name="DateField_NotUnderstoodBlank" xml:space="preserve">
+    <value>That date wasn't understood. The date is still blank.</value>
+    <comment>Spoken when what was typed in a date field is not a date, and the field has gone back to being empty.</comment>
+  </data>
+  <data name="DateField_TimeNotUnderstood" xml:space="preserve">
+    <value>That time wasn't understood. The time is still {0}.</value>
+    <comment>Spoken when what was typed in a time field is not a time, and the field has gone back to what it was. {0} is that time, such as 9:00 AM.</comment>
+  </data>
+  <data name="DateField_NumberNotUnderstood" xml:space="preserve">
+    <value>That number wasn't understood. The number is still {0}.</value>
+    <comment>Spoken when what was typed in a number field is not a number, and the field has gone back to what it was. {0} is that number.</comment>
+  </data>
+  <data name="DateField_NotBlank" xml:space="preserve">
+    <value>This can't be blank. It is still {0}.</value>
+    <comment>Spoken when a date, time or number field was emptied, which it can't be, and it has gone back to what it was. {0} is that date, time or number.</comment>
+  </data>
   <data name="DateWords_Today" xml:space="preserve">
     <value>today</value>
     <comment>Not shown: the word people can type in a date field for today. You can give more than one, separated by commas; put the most common first. Lower case. The English words keep working too.</comment>
