@@ -27,18 +27,6 @@
     <value>QuickMail usará el nuevo idioma la próxima vez que se inicie.</value>
     <comment>Translates: QuickMail uses the new language the next time it starts.</comment>
   </data>
-  <data name="Tabs_Opened" xml:space="preserve">
-    <value>Pestaña abierta: {0}. {1}</value>
-    <comment>Translates: Opened tab: {0}. {1}</comment>
-  </data>
-  <data name="Tabs_OpenCount_One" xml:space="preserve">
-    <value>{0} pestaña abierta.</value>
-    <comment>Translates: {0} tab open.</comment>
-  </data>
-  <data name="Tabs_OpenCount_Other" xml:space="preserve">
-    <value>{0} pestañas abiertas.</value>
-    <comment>Translates: {0} tabs open.</comment>
-  </data>
   <data name="Common_Cancel" xml:space="preserve">
     <value>Cancelar</value>
     <comment>Translates: Cancel</comment>
@@ -2575,17 +2563,9 @@
     <value>Cargando imágenes.</value>
     <comment>Translates: Loading pictures.</comment>
   </data>
-  <data name="MainWindow_EscapeReturnsToListHint" xml:space="preserve">
-    <value>Presione Escape para volver a la lista de mensajes.</value>
-    <comment>Translates: Press Escape to return to message list.</comment>
-  </data>
   <data name="MainWindow_NoAttachments" xml:space="preserve">
     <value>No hay archivos adjuntos.</value>
     <comment>Translates: No attachments.</comment>
-  </data>
-  <data name="MainWindow_StatusBarSpoken" xml:space="preserve">
-    <value>Barra de estado: {0}</value>
-    <comment>Translates: Status bar: {0}</comment>
   </data>
   <data name="MainWindow_CustomAnnouncementsOn" xml:space="preserve">
     <value>Anuncios personalizados activados.</value>
@@ -18310,5 +18290,109 @@
   <data name="Gesture_SpaceKey" xml:space="preserve">
     <value>Barra espaciadora</value>
     <comment>Translates: Space</comment>
+  </data>
+  <data name="Certificate_Explanation" xml:space="preserve">
+    <value>QuickMail no se conectó porque no pudo comprobar si se ha revocado el certificado del servidor. La causa puede ser el análisis del correo de un antivirus o una red que bloquee la comprobación. Pruebe a desactivar el análisis del correo en su programa antivirus o pruebe con otra red.</value>
+    <comment>Translates: QuickMail did not connect because it could not check whether the server's certificate has been revoked. Antivirus mail scanning or a network that blocks the check may be the cause. Try turning off mail scanning in your antivirus program, or try another network.</comment>
+  </data>
+  <data name="Certificate_ShortReason" xml:space="preserve">
+    <value>no se pudo comprobar el certificado del servidor</value>
+    <comment>Translates: could not check the server's certificate</comment>
+  </data>
+  <data name="Certificate_ShortSentence" xml:space="preserve">
+    <value>QuickMail no pudo comprobar el certificado del servidor.</value>
+    <comment>Translates: QuickMail could not check the server's certificate.</comment>
+  </data>
+  <data name="Certificate_ForAccounts" xml:space="preserve">
+    <value>{0} En {1}: {2}</value>
+    <comment>Translates: {0} For {1}, {2}</comment>
+  </data>
+  <data name="Certificate_ListAnd" xml:space="preserve">
+    <value>{0} y {1}</value>
+    <comment>Translates: {0} and {1}</comment>
+  </data>
+  <data name="Outbox_WaitingToSendCertificate" xml:space="preserve">
+    <value>En espera de envío: no se pudo comprobar el certificado del servidor</value>
+    <comment>Translates: Waiting to send: could not check the server's certificate</comment>
+  </data>
+  <data name="Outbox_WaitingToUploadDraftCertificate" xml:space="preserve">
+    <value>En espera de subir el borrador: no se pudo comprobar el certificado del servidor</value>
+    <comment>Translates: Waiting to upload draft: could not check the server's certificate</comment>
+  </data>
+  <data name="AccountEditor_TestResultBoth" xml:space="preserve">
+    <value>{0} y SMTP: {1}</value>
+    <comment>Translates: {0} and SMTP: {1}</comment>
+  </data>
+  <data name="ComposeVm_DraftSavedLocallyNotConnected" xml:space="preserve">
+    <value>Borrador guardado en este equipo. Se subirá cuando QuickMail pueda conectarse.</value>
+    <comment>Translates: Draft saved on this computer. It will upload when QuickMail can connect.</comment>
+  </data>
+  <data name="ComposeVm_QueuedNotConnected" xml:space="preserve">
+    <value>Mensaje en cola. Se enviará cuando QuickMail pueda conectarse.</value>
+    <comment>Translates: Message queued. It will be sent when QuickMail can connect.</comment>
+  </data>
+  <data name="MainVmParts_OutboxDeferredNotConnected" xml:space="preserve">
+    <value>La Bandeja de salida no pudo conectarse. Lo intentará de nuevo más tarde.</value>
+    <comment>Translates: The Outbox could not connect. It will try again later.</comment>
+  </data>
+  <data name="MainVm_MessageLeftTheList" xml:space="preserve">
+    <value>No se puede mostrar el mensaje. Ya no está en la lista.</value>
+    <comment>Translates: The message can't be shown. It is no longer in the list.</comment>
+  </data>
+  <data name="MainVm_NotAsFilesClipboard" xml:space="preserve">
+    <value>Se pueden pegar en una carpeta, pero no como archivos: otro programa está usando el Portapapeles.</value>
+    <comment>Translates: They can be pasted into a folder, but not as files: the clipboard is in use by another program.</comment>
+  </data>
+  <data name="MainVm_PasteClipboardBusy" xml:space="preserve">
+    <value>Otro programa está usando el Portapapeles. Intente pegar de nuevo.</value>
+    <comment>Translates: Another program is using the clipboard. Try pasting again.</comment>
+  </data>
+  <data name="MainWindow_MessageStillLoading" xml:space="preserve">
+    <value>El mensaje todavía se está cargando.</value>
+    <comment>Translates: The message is still loading.</comment>
+  </data>
+  <data name="MainWindow_MessageNoBrowser" xml:space="preserve">
+    <value>No se puede mostrar el mensaje. QuickMail no pudo iniciar su navegador integrado.</value>
+    <comment>Translates: The message can't be shown. QuickMail could not start its browser.</comment>
+  </data>
+  <data name="MainWindow_MessageViewStopped" xml:space="preserve">
+    <value>La vista del mensaje dejó de funcionar.</value>
+    <comment>Translates: The message view stopped working.</comment>
+  </data>
+  <data name="MainWindow_MessageViewStoppedPressKey" xml:space="preserve">
+    <value>La vista del mensaje dejó de funcionar. Presione {0} para mostrar el mensaje de nuevo.</value>
+    <comment>Translates: The message view stopped working. Press {0} to show the message again.</comment>
+  </data>
+  <data name="MainWindow_CmdViewFocusMessage" xml:space="preserve">
+    <value>Ir al mensaje</value>
+    <comment>Translates: Focus Message</comment>
+  </data>
+  <data name="MessageWindow_MessageViewStopped" xml:space="preserve">
+    <value>La vista del mensaje dejó de funcionar. Para mostrar el mensaje de nuevo, en la Paleta de comandos elija Mostrar el mensaje de nuevo.</value>
+    <comment>Translates: The message view stopped working. To show the message again, choose Show Message Again in the command palette.</comment>
+  </data>
+  <data name="MessageWindow_CmdShowMessageAgain" xml:space="preserve">
+    <value>Mostrar el mensaje de nuevo</value>
+    <comment>Translates: Show Message Again</comment>
+  </data>
+  <data name="MessageWindow_CmdShowMessageAgainDesc" xml:space="preserve">
+    <value>Volver a intentar mostrar un mensaje que no se pudo cargar o mostrar</value>
+    <comment>Translates: Try again to show a message that could not be loaded or shown</comment>
+  </data>
+  <data name="MessageWindow_NoMoreMessages" xml:space="preserve">
+    <value>No hay más mensajes.</value>
+    <comment>Translates: No more messages.</comment>
+  </data>
+  <data name="About_Contributors" xml:space="preserve">
+    <value>Colaboradores</value>
+    <comment>Translates: Contributors</comment>
+  </data>
+  <data name="About_ContributorRole" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>Translates: {0} ({1})</comment>
+  </data>
+  <data name="About_RoleDutchTranslation" xml:space="preserve">
+    <value>Traducción al neerlandés</value>
+    <comment>Translates: Dutch translation</comment>
   </data>
 </root>
