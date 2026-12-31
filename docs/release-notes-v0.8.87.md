@@ -16,6 +16,9 @@
 ## Fixed
 
 - Typing a month and a day, such as "August 3", in a date field now gives that day whatever the Windows regional format is. Where the day is written first, as in the Netherlands and the UK, it gave August 1, 2003. (#1586)
+- Pressing Tab from the Date field or the attachments into an open message now lets a screen reader read the message from there. It used to say nothing, and Down Arrow did not read either. (#1571)
+- Ctrl+4 pressed inside a message now brings back reading there if your screen reader has lost its place in the message. (#1571)
+- When Move to Main Window can't show the message because the message view stopped, QuickMail now always says so and that Ctrl+4 shows the message again. It sometimes said that it could not start its browser. (#1573)
 
 ## Thank You to Contributors
 

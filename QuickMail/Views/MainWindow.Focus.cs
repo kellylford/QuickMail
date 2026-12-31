@@ -201,6 +201,17 @@ public partial class MainWindow : IFocusSurface
     }
 
     /// <summary>
+    /// Tab, from the header fields or the attachments. It goes back to where the user was in the page, which reports its
+    /// focus, so a screen reader can read from there (#1571). False during an entry, whose own steps come this way too.
+    /// </summary>
+    private bool TabIntoTheMessage()
+    {
+        if (_focus.IsEntering || !IsPaneAvailable(Pane.Body)) return false;
+        _focus.Request(Pane.Body, FocusRequestKind.Return, "Tab into the message");
+        return true;
+    }
+
+    /// <summary>
     /// Gives the page the keyboard at once, so that a second F6 goes on from the message, and puts focus on its first text
     /// when it is ready (see <see cref="MessageOpenFocusPolicy"/>). Nothing is announced: the page has focus, and a screen
     /// reader reads it.
@@ -374,12 +385,15 @@ public partial class MainWindow : IFocusSurface
         bool IsOver() => renderVersion != _messageBodyRenderVersion || !_vm.IsMessageOpen;
     }
 
-    /// <summary>There is no browser to show the message in. Focus that was going to it goes elsewhere, and the user is told.</summary>
+    /// <summary>
+    /// There is no browser to show the message in. Focus that was going to it goes elsewhere, and the user is told. One that
+    /// worked before, here or in the message's own window, has stopped (#1573).
+    /// </summary>
     private void ReportNotShown(MailMessageDetail detail, int renderVersion)
     {
         _notShown = detail;
         _focus.RenderFailed(renderVersion);
-        SayNotShown(Strings.MainWindow_MessageNoBrowser);
+        SayNotShown(_hasBrowserRun ? MessageViewStopped : Strings.MainWindow_MessageNoBrowser);
     }
 
     /// <summary>
@@ -390,11 +404,22 @@ public partial class MainWindow : IFocusSurface
     {
         _notShown = detail;
         _focus.PageLost(renderVersion);
-        // The key can be changed in Settings, or have been taken away.
-        var key = _registry.GetGestureText("view.focusMessage");
-        SayNotShown(key.Length > 0
-            ? StringsHelper.Format(Strings.MainWindow_MessageViewStoppedPressKey, key)
-            : Strings.MainWindow_MessageViewStopped);
+        SayNotShown(MessageViewStopped);
+    }
+
+    /// <summary>A browser has shown messages, or has at least started, since QuickMail did.</summary>
+    private bool _hasBrowserRun;
+
+    private string MessageViewStopped
+    {
+        get
+        {
+            // The key can be changed in Settings, or have been taken away.
+            var key = _registry.GetGestureText("view.focusMessage");
+            return key.Length > 0
+                ? StringsHelper.Format(Strings.MainWindow_MessageViewStoppedPressKey, key)
+                : Strings.MainWindow_MessageViewStopped;
+        }
     }
 
     /// <summary>The user is in another program. What is said now could be missed.</summary>
@@ -562,8 +587,9 @@ public partial class MainWindow : IFocusSurface
     private void FocusStatusBar() => GoToPane(Pane.StatusBar, "go to the status bar");
 
     /// <summary>
-    /// Ctrl+4. From inside the message it does nothing: going in again would lose the user's place. While a message is on
-    /// its way it goes there when it has come. When its page could not be shown, this tries again.
+    /// Ctrl+4. From inside the message it stays at the user's place there, and the page reports its focus again, for a
+    /// screen reader that has lost it (#1571). While a message is on its way it goes there when it has come. When its page
+    /// could not be shown, this tries again.
     /// </summary>
     private void FocusMessage()
     {
@@ -575,6 +601,11 @@ public partial class MainWindow : IFocusSurface
         else if (CanGoTo(Pane.Body))
         {
             if (_focus.IsMessageOnItsWay) LeaveMenuToWaitForTheMessage();
+            else if (FocusedPane == Pane.Body)
+            {
+                _focus.Request(Pane.Body, FocusRequestKind.Return, "go to the message, from the message");
+                return;
+            }
             GoToPane(Pane.Body, "go to the message");
         }
         else AccessibilityHelper.Announce(this, Strings.MainWindow_NoMessageOpen, interrupt: true, category: AnnouncementCategory.Result);

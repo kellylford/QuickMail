@@ -329,6 +329,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // stayed false while the user was on a link, and Shift+F10 "repaired" focus to the message list.
         // The control raises GotFocus on itself whenever its browser takes focus, however it got there.
         MessageBody.GotFocus += MessageBody_GotFocus;
+        MessageBody.EnteringFromStart = TabIntoTheMessage;
         // And a third (#1469): a click in the page from another pane. That GotFocus comes while WPF still names
         // the control being left, so it settles nothing; WPF then reports focus lost, to nothing. A turn later
         // Windows can say whether the browser has it.
@@ -4426,6 +4427,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         KeyboardNavigation.SetIsTabStop(fresh, true);
         fresh.GotFocus += MessageBody_GotFocus;
         fresh.GotKeyboardFocus += MessageBody_GotKeyboardFocus;
+        fresh.EnteringFromStart = TabIntoTheMessage;
         UnregisterName(ended.Name);
         RegisterName(fresh.Name, fresh);
         MessageBody = fresh;
@@ -4446,6 +4448,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             if (_webViewEnvironment == null) return false;
             var body = MessageBody;
             await body.EnsureCoreWebView2Async(_webViewEnvironment);
+            _hasBrowserRun = true;
             // First, so that a browser that ends during the rest of this is replaced too.
             if (ReadingPaneConnected is { } connecting) await connecting(false);
             body.CoreWebView2.ProcessFailed += (_, args) =>
@@ -4983,8 +4986,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     // When the WebView2 host receives WPF keyboard focus (F6, Enter on a message, a programmatic
     // Focus()), push focus into the HTML document body so the user can read/navigate content. Tab
-    // from a header field does not come through here: WPF tabs into the WebView2 with TabInto, which
-    // puts the browser on its first focusable element without giving the host keyboard focus.
+    // from a header field does not come through here: see TabIntoTheMessage.
     private async void MessageBody_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
         // The director's entry raised this, moving focus to the host, and decides when the page is ready;
@@ -6651,6 +6653,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // The message on show, which Previous and Next may have changed since the window opened.
             if (!vm.IsInMailbox || vm.ShownMessage is not { } showing) return;
             movedHere = true;
+            _hasBrowserRun |= win.BrowserHasHadFocus;
             movedMessageIsOnShow = _vm.OpenMessageTab(showing, vm.MessageDetail);
         };
         win.Closing += (_, _) =>

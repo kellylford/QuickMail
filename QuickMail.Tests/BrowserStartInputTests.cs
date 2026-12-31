@@ -176,6 +176,32 @@ public class BrowserStartInputTests
         Assert.Equal(rendered, app.BodiesRendered);
     });
 
+    /// <summary>
+    /// The browser the message was in goes as the message moves, so the main window can't start one in it. It has stopped,
+    /// and Ctrl+4 shows the message, so that is what is said (#1573).
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void MoveToMainWindowThatLosesTheBrowserSaysHowToShowTheMessage() => RunInWindowMode(app =>
+    {
+        app.ReadInTabs([], MessageOpenMode.Window);
+        PressEnterOn(app, app.Messages[1]);
+        app.WaitUntil(() => app.IsAMessageWindowsBodyOpen, () => "setup: the message window did not open its message", seconds: 30);
+        app.Settle();
+        app.HoldTheBrowserStart().SetException(new InvalidOperationException("the browser has gone"));
+        using var speech = Listen(app);
+
+        app.MoveTheMessageToTheMainWindow();
+
+        app.WaitUntil(() => speech.Heard.Any(s => s.Category == AnnouncementCategory.Result), () => "nothing was said of it", seconds: 15);
+        Assert.Equal("Result: " + Stopped, Assert.Single(speech.TakeOnceQuiet()).ToString());
+        app.LetTheBrowserStart();
+        var rendered = app.BodiesRendered;
+        OsInput.PressCtrlKey('4');
+        app.WaitForABody(rendered);
+        CheckInTheMessage(app);
+    });
+
     // ── A browser that crashes ──────────────────────────────────────────────
 
     /// <summary>
@@ -277,7 +303,7 @@ public class BrowserStartInputTests
         app.Settle();
         connecting.SetResult();
         app.WaitUntil(() => speech.Heard.Any(s => s.Category == AnnouncementCategory.Result), () => "nothing was said of it", seconds: 15);
-        Assert.Equal("Result: " + CouldNotStart, Assert.Single(speech.TakeOnceQuiet()).ToString());
+        Assert.Equal("Result: " + Stopped, Assert.Single(speech.TakeOnceQuiet()).ToString());
         Assert.Equal(app.Messages[1], app.FocusedMessage);
 
         var rendered = app.BodiesRendered;

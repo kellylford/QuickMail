@@ -181,6 +181,35 @@ public partial class MessageWindowFocusInputTests
         CheckEndReachesThePage(app);
     });
 
+    // ── Tab into the message ────────────────────────────────────────────────
+
+    /// <summary>The page reports its focus, which a screen reader needs to read from there (#1571).</summary>
+    [StaTheory(Skip = InputTests.SkipReason,
+               SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TabFromTheLastFieldGoesIntoTheMessage(bool fromAttachments) => MouseClickInputTests.Run(app =>
+    {
+        if (fromAttachments) app.AttachAFileToEveryMessage();
+        Open(app, 1);
+        InThePage(app, MessageReturnInputTests.Prepare);
+        using var speech = Listen(app);
+        OsInput.PressKey(OsInput.VK_TAB, shift: true);
+        app.WaitUntil(() => Where(app) == "Header", () => "setup: Shift+Tab went to " + Where(app));
+        app.Settle();
+        Assert.Equal(fromAttachments, FocusedName(app) != "DateField");
+        InThePage(app, "window.seen=[];");
+
+        OsInput.PressKey(OsInput.VK_TAB);
+
+        app.WaitUntil(() => Where(app) == "Body", () => "Tab went to " + Where(app));
+        app.WaitUntil(() => InThePage(app, "seen.join()") == "\"P,BODY\"", () => "the page reported " + InThePage(app, "seen.join()"));
+        app.Settle();
+        Assert.Equal("\"P,BODY\"", InThePage(app, "seen.join()"));
+        CheckNothingSaid(speech, "Tab into the message");
+        CheckEndReachesThePage(app);
+    });
+
     // ── Escape ──────────────────────────────────────────────────────────────
 
     [StaTheory(Skip = InputTests.SkipReason,

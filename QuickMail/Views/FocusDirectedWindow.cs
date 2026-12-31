@@ -268,12 +268,14 @@ public abstract partial class FocusDirectedWindow : Window, IFocusSurface, IPark
     {
         body.GotFocus += MessageBody_GotFocus;
         body.GotKeyboardFocus += MessageBody_GotKeyboardFocus;
+        body.EnteringFromStart = TabIntoTheMessage;
     }
 
     private void StopFollowingFocusIn(MessageBodyWebView body)
     {
         body.GotFocus -= MessageBody_GotFocus;
         body.GotKeyboardFocus -= MessageBody_GotKeyboardFocus;
+        body.EnteringFromStart = null;
     }
 
     /// <summary>The control raises GotFocus on itself whenever its browser takes focus, however it got there (#1244).</summary>

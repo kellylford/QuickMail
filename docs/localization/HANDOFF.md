@@ -22,9 +22,10 @@ this file and the code win.
 
 ## Decisions already made (don't reopen them)
 
-- **Branch:** all localization work happens on the long-lived branch **`l10n/main`**, never on
-  `main`.
-  - Work PRs target `l10n/main` and are squash-merged.
+- **Branch:** since 2026-12-31 the translation is in **`main`**, and work on it goes there like
+  any other. Before that it was all on the long-lived branch **`l10n/main`**, which the rest of
+  this file often names.
+  - Work PRs are squash-merged.
   - Syncs from `main` merge as real merge commits (`gh pr merge --merge`).
 - **Dutch ships only when it's complete**: every window converted, and no Dutch and English
   mixed. For strings added later, see "Decided before Dutch ships". The July 2026 attempt (#194-#197) was reverted because English kept leaking into
@@ -185,8 +186,10 @@ this file and the code win.
 
 ## State on 2026-12-31
 
-- **0.8.87 starts with Dutch** (decided 2026-12-31): 0.8.86 shipped in English only, and l10n/main
-  merges into main before any other 0.8.87 work.
+- **Dutch is in main** as the first work of 0.8.87 (#1587, merged 2026-12-31). 0.8.86 shipped in
+  English only.
+- **The translator was told** on 2026-12-31 (comment 8262011636 on #1288, copy in
+  `replies/2026-12-31-1288-in-main.md`). Nothing was asked for.
 - **`main` sync:** l10n/main has main as of 0.8.86 (f74d499f), branch `l10n/sync-main-086`.
   - 26 strings are new and have no Dutch yet; the reply lines and date words above add 12. They are in `docs/localization/nl/missing/`, and
     show in English until they do.
@@ -520,8 +523,7 @@ first.
 
 ## Next steps, in order
 
-1. **Merge l10n/main into main**, as the first work of 0.8.87, with a merge commit
-   (branch `l10n/into-main-087`).
+1. Done: l10n/main is merged into main (#1587).
 2. When the translator sends more Dutch, map it (above), regenerate the missing list, and ask
    the maintainer whether to make a test build.
 3. No question to the translator is open. The note of 2026-12-22 (comment 7962252971, copy in
@@ -544,8 +546,7 @@ first.
      - #1311, the English "no description" marker the code matches on.
    - **#1310:** `ContentCulture` covers part of it: sent HTML follows the language chosen in
      Settings. A separate setting for outgoing mail, and a choice for one message, are still
-     to do, so it stays open when l10n/main merges into
-     main.
+     to do, so it stays open.
 5. Make a test build from main and run acceptance testing on it in both languages before 0.8.87
    is released.
 
