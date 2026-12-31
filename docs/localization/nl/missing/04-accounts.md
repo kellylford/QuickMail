@@ -4,4 +4,4 @@
 
 - {0} and SMTP: {1} →   `AccountEditor_TestResultBoth`
   - Placeholders stay as they are: {0} is IMAP or POP3; {1} is AccountEditor_ProbeFailed with the reason.
-  - Context: Test Connection result, in place of AccountEditor_TestResult when both servers failed for the same reason. {0} is IMAP or POP3; {1} is AccountEditor_ProbeFailed with the reason.
+  - Context: Test Connection result, in place of AccountEditor_TestResult when the certificates of both servers could not be checked. {0} is IMAP or POP3; {1} is AccountEditor_ProbeFailed with the reason.

@@ -4462,7 +4462,7 @@
   </data>
   <data name="MainVm_MessageLoaded" xml:space="preserve">
     <value>Message loaded.</value>
-    <comment>Status line after a message opens.</comment>
+    <comment>Status line after a message opens. Also spoken, in the main window and the message window, when focus does not go into the message.</comment>
   </data>
   <data name="MainVm_MessageLoadCancelled" xml:space="preserve">
     <value>Message load cancelled.</value>
@@ -18378,19 +18378,19 @@
   </data>
   <data name="AccountEditor_TestResultBoth" xml:space="preserve">
     <value>{0} and SMTP: {1}</value>
-    <comment>Test Connection result, in place of AccountEditor_TestResult when both servers failed for the same reason. {0} is IMAP or POP3; {1} is AccountEditor_ProbeFailed with the reason.</comment>
+    <comment>Test Connection result, in place of AccountEditor_TestResult when the certificates of both servers could not be checked. {0} is IMAP or POP3; {1} is AccountEditor_ProbeFailed with the reason.</comment>
   </data>
   <data name="ComposeVm_DraftSavedLocallyNotConnected" xml:space="preserve">
     <value>Draft saved on this computer. It will upload when QuickMail can connect.</value>
-    <comment>Compose window, status line: in place of ComposeVm_DraftSavedLocally when the computer is online but QuickMail could not connect to the server.</comment>
+    <comment>Compose window, status line: in place of ComposeVm_DraftSavedLocally when the server's certificate could not be checked. Certificate_ShortSentence follows.</comment>
   </data>
   <data name="ComposeVm_QueuedNotConnected" xml:space="preserve">
     <value>Message queued. It will be sent when QuickMail can connect.</value>
-    <comment>Compose window, status line: in place of ComposeVm_Queued when the computer is online but QuickMail could not connect to the server. Certificate_Explanation follows.</comment>
+    <comment>Compose window, status line: in place of ComposeVm_Queued when the server's certificate could not be checked. Certificate_Explanation follows.</comment>
   </data>
   <data name="MainVmParts_OutboxDeferredNotConnected" xml:space="preserve">
     <value>The Outbox could not connect. It will try again later.</value>
-    <comment>Status line and spoken, after Send Outbox Now: in place of MainVmParts_OutboxDeferred when the server's certificate could not be checked. Certificate_Explanation follows.</comment>
+    <comment>Status line and spoken, after Send Outbox Now or Send and Receive: in place of MainVmParts_OutboxDeferred when the server's certificate could not be checked. Certificate_Explanation follows.</comment>
   </data>
   <data name="MainVm_MessageLeftTheList" xml:space="preserve">
     <value>The message can't be shown. It is no longer in the list.</value>
