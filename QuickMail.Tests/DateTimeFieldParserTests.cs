@@ -352,6 +352,43 @@ public class DateTimeFieldParserTests
         Assert.Equal(new DateTime(2026, 9, 3), result.Date);
     }
 
+    // .NET reads "August 3" as August 2003 where the day is written first (#1586).
+    [Theory]
+    [InlineData("en-US", "en-US")]
+    [InlineData("en-GB", "en-US")]
+    [InlineData("nl-NL", "nl-NL")]
+    [InlineData("nl-NL", "en-US")]
+    [InlineData("de-DE", "en-US")]
+    public void AMonthAndADayMeanThatDayInEveryRegion(string region, string ui)
+    {
+        foreach (var text in new[] { "August 3", "aug 3", "Aug. 3", "3 August", "3 aug", "August 3, 2026", "3 August 2026" })
+            Assert.Equal(new DateTime(2026, 8, 3) + Current.TimeOfDay, Read(region, ui, text));
+    }
+
+    [Theory]
+    [InlineData("nl-NL", "en-US", "augustus 3", "2026-08-03")]
+    [InlineData("en-US", "nl-NL", "augustus 3", "2026-08-03")]
+    [InlineData("en-US", "nl-NL", "3 mei", "2026-05-03")]
+    [InlineData("nl-NL", "nl-NL", "mrt 14", "2026-03-14")]
+    [InlineData("nl-NL", "nl-NL", "Sept 14", "2026-09-14")]
+    [InlineData("nl-NL", "nl-NL", "August 2027", "2027-08-01")]   // four digits are the year
+    [InlineData("en-US", "en-US", "February 30", null)]
+    [InlineData("nl-NL", "nl-NL", "August 45", null)]
+    public void MonthNamesWorkInTheRegionsAndTheAppsLanguage(string region, string ui, string text, string? expected) =>
+        Assert.Equal(expected is null ? null : DateTime.Parse(expected, Inv) + Current.TimeOfDay, Read(region, ui, text));
+
+    private static DateTime? Read(string region, string ui, string text)
+    {
+        var before = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(ui);
+        try
+        {
+            return DateTimeFieldParser.TryParseDate(text, Current, Today, out var result, CultureInfo.GetCultureInfo(region))
+                ? result : null;
+        }
+        finally { CultureInfo.CurrentUICulture = before; }
+    }
+
     // ---------------------------------------------------------------- the app's language (#1313)
 
     // Today is Thursday, July 16. The names of the days are .NET's Dutch ones.

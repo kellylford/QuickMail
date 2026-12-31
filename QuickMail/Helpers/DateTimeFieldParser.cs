@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using QuickMail.Resources;
 
 namespace QuickMail.Helpers;
@@ -161,6 +162,15 @@ public static class DateTimeFieldParser
             return true;
         }
 
+        // A month's name and a day, in either order. Handled before TryParse, which reads "August 3" as
+        // August 2003 wherever the region writes the day first (#1586).
+        if (TryParseMonthAndDay(trimmed, culture, out var month, out day))
+        {
+            if (day < 1 || day > DateTime.DaysInMonth(today.Year, month)) return false;
+            result = new DateTime(today.Year, month, day) + time;
+            return true;
+        }
+
         if (DateTime.TryParse(trimmed, culture, DateTimeStyles.None, out var parsed))
         {
             result = parsed.Date + time;
@@ -168,6 +178,44 @@ public static class DateTimeFieldParser
         }
 
         return false;
+    }
+
+    private static readonly Regex MonthThenDay = new(@"^(\p{L}+)\.?\s*,?\s*([0-9]{1,2})$", RegexOptions.CultureInvariant);
+    private static readonly Regex DayThenMonth = new(@"^([0-9]{1,2})\.?\s*(\p{L}+)\.?$", RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Splits "August 3" or "3 Aug" into a month and a day, with the month's name in the region's language, the
+    /// app's language or English. The day isn't checked against the month.
+    /// </summary>
+    private static bool TryParseMonthAndDay(string text, CultureInfo region, out int month, out int day)
+    {
+        month = day = 0;
+        string name, digits;
+        if (MonthThenDay.Match(text) is { Success: true } first)
+            (name, digits) = (first.Groups[1].Value, first.Groups[2].Value);
+        else if (DayThenMonth.Match(text) is { Success: true } second)
+            (digits, name) = (second.Groups[1].Value, second.Groups[2].Value);
+        else return false;
+
+        month = MonthNamed(name, region);
+        if (month == 0) month = MonthNamed(name, CultureInfo.CurrentUICulture);
+        if (month == 0 && name.Length >= 3)   // English by its first letters, as the days are ("sept")
+            month = 1 + Array.FindIndex(CultureInfo.InvariantCulture.DateTimeFormat.MonthNames,
+                m => m.StartsWith(name, StringComparison.OrdinalIgnoreCase));
+        return month != 0 && TryDigits(digits, out day);
+    }
+
+    /// <summary>The month called <paramref name="name"/> in the culture, in full or abbreviated, or 0.</summary>
+    private static int MonthNamed(string name, CultureInfo culture)
+    {
+        var format = culture.DateTimeFormat;
+        foreach (var names in new[] { format.MonthNames, format.MonthGenitiveNames, format.AbbreviatedMonthNames, format.AbbreviatedMonthGenitiveNames })
+        {
+            var index = Array.FindIndex(names, m => m.Length > 0
+                && string.Equals(m.TrimEnd('.'), name, StringComparison.OrdinalIgnoreCase));
+            if (index >= 0) return index + 1;
+        }
+        return 0;
     }
 
     /// <summary>

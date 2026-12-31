@@ -12,6 +12,10 @@
 
 - The lines QuickMail adds above the original message in a reply or a forward, such as "On (date), (sender) wrote:", follow QuickMail's language once they are translated. They are in English until then. "Re:" and "Fwd:" stay the same in every language. (#1313)
 
+## Fixed
+
+- Typing a month and a day, such as "August 3", in an appointment's date field now gives that day whatever the Windows regional format is. Where the day is written first, as in the Netherlands and the UK, it gave August 1, 2003. (#1586)
+
 ## Thank You to Contributors
 
 Thanks to everyone who has contributed to QuickMail: André Polykanine, douglawlor, Muntazir Fadhel, serrebidev, Timothy Spaulding and valiant8086 for their code, and Robbert van der Starre for the Dutch translation (#1288). Thank you, too, to everyone who reports bugs and suggests features.
