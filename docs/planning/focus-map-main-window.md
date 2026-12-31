@@ -5,12 +5,13 @@ Part 2, on dialogs, is `focus-map-dialogs.md`.
 
 **What was read.** This branch: 0.8.85 plus the held 0.8.86 fixes. Line numbers are for this branch. Where 0.8.85 was checked and differs, the text says so.
 
-**How it was read.** From source only. No app was started and no test was run. Speech in quotes is text the code sends. It isn't proof that a screen reader speaks it.
+**How it was read, then walked.** The map was first written from source only. Section 5 was then walked by keyboard in a test VM, with NVDA and with JAWS, on a build of this branch's app code. Mail was formatted HTML in a local test account. Focus was judged by what the next key did, and the window was never brought to the front between keys. Counts such as "2 of 2" are tries. Speech in quotes in the tables is text the code sends. Findings say whether it was heard.
 
 **Labels.**
 
 - *Inferred*: worked out from the code, not stated by it.
-- *Walk*: needs a check in a VM.
+- **Confirmed**, **Wrong**, **Not settled**: what the walk showed, with the evidence.
+- **Not walked**: from reading only.
 
 **Short names for files.** `MW` is `Views/MainWindow.xaml.cs`, `MWX` is `Views/MainWindow.xaml`, `MsgW` is `Views/MessageWindow.xaml.cs`, `VM` is `ViewModels/MainViewModel.cs`. All are under `QuickMail/`.
 
@@ -23,20 +24,26 @@ Part 2, on dialogs, is `focus-map-dialogs.md`.
 - **F6 from a place it doesn't know** counts as being on the toolbar (MW:6171). Header fields, the attachment list and the Clear search button are such places. From them F6 goes to the account list and Shift+F6 goes to the status bar.
 - **Ctrl+1 to Ctrl+9 change meaning** when the tab strip is showing. They pick tabs instead of panes (MW:2785-2830). The strip always shows in Tab mode. In other modes it shows while a message tab is open. Ctrl+Alt+1, 2 and 3 always go to panes.
 - **Most moves say nothing of their own.** The screen reader reads the control that gets focus. The tables list only what QuickMail adds.
-- **Announcements are raised on the window.** Ones raised while focus is in the message page may be dropped (#329, #1416). *Walk.*
-- **Tab order**: account list, folder tree, message list or calendar, then the stops with no TabIndex in document order: tab strip, header fields, attachments, body, search controls, status bar. *Inferred from the TabIndex values; walk.*
+- **Announcements are raised on the window.** Ones raised while focus is in the message page are often dropped with NVDA and mostly heard with JAWS. See finding 25.
+- **Tab order, walked.** Both readers got the same order.
+  - No message open: account list, folder tree, message list, and around.
+  - Message open: the same, then Subject, From, To, Cc, Date, attachments if any, body, each link in the body, and around.
+  - Search open: after the list come the Clear search button and the search box. F6 visits the search box before the list instead.
+  - Tab mode, list showing: account list, folder tree, list, tab strip. With a message showing, the strip comes after the folder tree, then the header fields, attachments and body. The list isn't in the order.
+  - Tab never reaches the toolbar or the status bar. From either one, Tab goes to the account list and Shift+Tab goes to the message list.
+  - Shift+Tab from the account list lands on the last link in the message, not at its start.
 
 ### Main window: places that are the same in all three modes
 
 | Place | Ways in | Where focus lands | What QuickMail says | Ways out | Where you land |
 |---|---|---|---|---|---|
 | Menu bar | Alt, F10, Alt+letter. Not in the Tab order (MWX:495) | The menu | Nothing | Escape, or running a command | Back where you were. From a message, `ReturnToBodyAfterMenu` (MW:2508) |
-| Toolbar | F6, Ctrl+0 | First button, New Message. Not the button last used (MW:6179) | Nothing | Tab, F6, Escape | Tab: next pane. Escape: closes an open message, see finding 13 |
+| Toolbar | F6, Ctrl+0 | First button, New Message. Not the button last used (MW:6179) | Nothing | Tab, F6, Escape | Tab: account list. Escape: closes an open message, see finding 13 |
 | Account list | F6, Tab, Ctrl+1 (no strip), Ctrl+Alt+1 | Selected account | Nothing | Tab, F6 | Folder tree |
 | Folder tree | F6, Tab, Ctrl+2 (no strip), Ctrl+Y, Ctrl+Alt+2, Shift+Tab from the list, Escape from the calendar | From another pane: the open folder. From a menu or another window: the item you were on (MW:3292, #1278) | "Folders are still loading." from the commands (MW:3009). From F6, nothing | Tab, F6, Enter on a folder | Message list |
 | Search box | Ctrl+Shift+S. F6 or Tab once open | The edit box | "Search box. Type to filter messages." (MW:1201) | Escape, Down, F6 | Message list. Escape also clears the search |
 | Calendar pane | Ctrl+Shift+C, F6, Tab, Enter on Calendar in the tree | The list or month grid | The calendar's own text. Search adds "Search appointments. Type to filter." (MW:3927) | Escape, F6 | Folder tree. If a search is active, the first Escape only clears it |
-| Status bar | F6, Ctrl+9 (no strip), Tab | First region | "Status bar: …" (MW:5805), as well as what the screen reader reads | F6, Tab | Toolbar. Left and Right move between regions, but skip the update button (MW:5874) |
+| Status bar | F6, Ctrl+9 (no strip). Not Tab | First region | "Status bar: …" (MW:5805), as well as what the screen reader reads | F6, Tab | F6: toolbar. Tab: account list. Left and Right move between regions, and wrap. They skip the update button (MW:5874) |
 
 ### Main window: places that differ by mode
 
@@ -48,9 +55,10 @@ Part 2, on dialogs, is `focus-map-dialogs.md`.
 | Message list, ways out | Enter opens in the pane below. Ctrl+Enter opens a window | Enter opens a tab. Ctrl+Enter opens a window | Enter opens a window |
 | **Grouped trees** | As the list. Lands on the kept item, by message, then group, then position (`GroupedPlace`) | Same | Same |
 | **Tab strip, ways in** | Only while a message tab is open: F6, Tab, Focus Tab Strip | Always there: F6, Tab, Focus Tab Strip | As Reading pane mode |
+| Tab strip, where it lands | F6: the strip itself, so no tab name is read. Tab: the current tab ("Messages, 1 of 2") | Same | Same |
 | Tab strip, what is said | "Ctrl+Tab for next tab, Ctrl+Shift+Tab for previous, Ctrl+W to close." (MW:8394). It leaves out Enter and the arrow keys | Same | Same |
 | Tab strip, inside | Left and Right move between tabs and close buttons without showing them (#1523). Enter shows the tab | Same | Same |
-| **Header fields** (Subject, From, To, Cc, Date) | Tab from the list. Shift+Tab from the body lands on the last one. Not an F6 stop, no key of its own | Same, and the list is hidden | Not shown |
+| **Header fields** (Subject, From, To, Cc, Date) | Tab from the list. Shift+Tab from the body lands on the attachment list if there is one, else on Date. Not an F6 stop, no key of its own | Same, and the list is hidden | Not shown |
 | **Attachment list** | Alt+A, or Tab after the Date field. "No attachments." if empty (MW:5430) | Same | Not shown |
 | **Message body, ways in** | Enter on a message, F6, Tab from the header fields | Enter, F6, Tab, Ctrl+Tab, Ctrl+number | None in the main window |
 | Body, where it lands | On open: start of the text. F6 back: the element the page kept, else the start | Same. Changing tabs renders again, so the place is lost | Not applicable |
@@ -65,13 +73,13 @@ These are the same whichever mode opened them.
 | Place | Ways in | Where focus lands | What QuickMail says | Ways out | Where you land |
 |---|---|---|---|---|---|
 | Menu bar | Alt, F10, Alt+letter | The menu | Nothing | Escape | The message, if you came from it (MsgW:951) |
-| Toolbar | F6, Shift+Tab from Subject | First enabled button | Nothing | Tab, F6 | Subject |
+| Toolbar | F6, Shift+Tab from Subject, Tab from the end of the body | First enabled button | Nothing | Tab, F6 | Subject. Shift+Tab: the last link in the body |
 | Header fields | F6 lands on Subject. Tab goes through the rest | Subject | Nothing | F6, Tab | Body by F6, next field by Tab |
 | Attachment list | Alt+A, Tab | The list | "No attachments." if empty | Tab | Body |
-| Message body | Opening, F6, Tab, Alt+Left, Alt+Right | Start of the text on open | On open: "Message body. {subject}" (MsgW:893). By F6: nothing | F6, Shift+Tab, Escape | Toolbar, last header field, or the window closes |
+| Message body | Opening, F6, Tab, Alt+Left, Alt+Right | Start of the text on open | On open: "Message body. {subject}" (MsgW:893). By F6: nothing | F6, Shift+Tab, Escape | Toolbar, attachment list or last header field, or the window closes |
 | Status bar | None. It can't take focus | Not applicable | Not applicable | Not applicable | Not applicable |
 
-F6 here has three stops: toolbar, Subject, body (MsgW:1056).
+F6 here has three stops: toolbar, Subject, body (MsgW:1056). Tab goes around: body, its links, toolbar, Subject to Date, attachments, body.
 
 ## 2. Transitions
 
@@ -91,7 +99,7 @@ F6 here has three stops: toolbar, Subject, body (MsgW:1056).
 | Action | What happens to focus |
 |---|---|
 | Delete, archive or move from the list | Moves to the next surviving row before the rows go (#667, #670) |
-| Same, while reading in the main window | The message closes and focus goes to the list. It never opens the next message |
+| Same, while reading in the main window | The message closes and focus goes to the next row in the list. It never opens the next message. With JAWS, Delete does nothing here, see finding 44 |
 | Delete or archive in a message window | The window closes. Focus to the main window's list (MW:8025). If archiving is refused, the window stays and says so |
 | Next or previous message, main window | No command. Alt+Up and Alt+Down go to unread rows, only in the list, and don't open them |
 | Next or previous message, message window | Alt+Left and Alt+Right. Focus always goes to the body. At either end, nothing happens and nothing is said (MsgW:1173) |
@@ -105,15 +113,15 @@ F6 here has three stops: toolbar, Subject, body (MsgW:1056).
 | Action | What happens to focus |
 |---|---|
 | Alt+Tab from the list and back | Selected row, set again (MW:5720) |
-| Alt+Tab from the message and back | The place in the message, if the same message is open. Otherwise the list (MW:5727). This is the held fix |
+| Alt+Tab from the message and back | The place in the message, if the same message is open. Otherwise the list (MW:5727). This is the held fix. Focus always came back. For where reading starts, see finding 40 |
 | Alt+Tab from any other pane | Left to WPF |
-| Menu or toolbar from a message | Back to the place in the message |
+| Menu or toolbar from a message | Back to the place in the message. From an open menu that takes two Escapes: the first leaves focus on the menu bar, as in other Windows menus |
 | Command palette from a message | Back to the message (MW:2930-2987), unless the command moved focus |
 | Reply closed or sent | Back to the window that opened it, if the reply was the active window (`ReturnToOpener`, MW:1021). Then as for Alt+Tab |
 | Message window closed | The main window. Two moves are queued, see section 3 |
 | List refills | The row is kept. Focus moves only if it was in the list. Skipped while a menu or the toolbar has focus, or a message is open (MW:597-785) |
 | App start | The message list, once loaded. A quiet start waits until the window is first activated (#770, #939) |
-| Restore from the tray | Goes through the same activation code as Alt+Tab |
+| Restore from the tray | Goes through the same activation code as Alt+Tab. Focus returns to the message, but see finding 39 |
 
 ### Changing Message Open Mode in Settings
 
@@ -123,9 +131,9 @@ Nothing is announced about the change in any case. The code is VM:3207-3231 and 
 |---|---|
 | Window to Reading pane or Tab | **The message pane's browser never starts** until QuickMail restarts. See finding 1 |
 | Reading pane to Tab or Window | An open message closes. Focus returns to the list if it was in the message |
-| Tab to Reading pane | All tabs close. A message on show can stay on show (*inferred*) |
+| Tab to Reading pane | All tabs close, the message closes, and focus goes to the list (2 of 2) |
 | Tab to Window | All tabs close and the message closes. Focus to the list |
-| Reading pane to Tab, with a message tab already open | That tab may stay chosen with no message showing (*inferred; walk*) |
+| Reading pane to Tab, with a message tab already open | The message closes and its tab stays in the strip. Ctrl+2 then does nothing, silently (2 of 2 with each reader). See finding 41 |
 
 ## 3. Mechanisms
 
@@ -215,7 +223,7 @@ Message window, 7: `_webViewReady` (32), `_renderVersion` (33), `_f6FocusStop` (
 
 ### Where two of them can decide the same move
 
-1. **Escape in the message.** The window's key handler has a branch for Tab mode (MW:2875). The page's own relay always calls `CloseReadingPane` (MW:4851). Which one runs depends on which sees the key. They don't do the same thing. In Tab mode `CloseReadingPane` shows the list but leaves the message's tab as the active one, because `LeaveTabOpen` does nothing outside Reading pane mode (VM:1965). Choosing that tab again would then do nothing. *Inferred; walk.*
+1. **Escape in the message.** The window's key handler has a branch for Tab mode (MW:2875). The page's own relay always calls `CloseReadingPane` (MW:4851). Which one runs depends on which sees the key. They don't do the same thing. In Tab mode `CloseReadingPane` shows the list but leaves the message's tab as the active one, because `LeaveTabOpen` does nothing outside Reading pane mode (VM:1965). Choosing that tab again would then do nothing. **Wrong:** Escape kept the tab and Ctrl+2 showed the message again, 12 of 12 with NVDA and the same with JAWS.
 2. **Coming back from a menu or toolbar.** WPF's restore, `ReturnToBodyAfterMenu`, `GiveFocusBackAfterTheBar` and `OnActivated` can all act.
 3. **Closing a message window.** The Closed handler queues a move to the list (MW:8158-8199) with no check that the main window is active. `OnActivated` queues its own. Both are at Input priority.
 4. **Coming back to the window.** `OnActivated` tests four flags in order before it asks `ActivationFocusPolicy` (MW:5685).
@@ -241,53 +249,55 @@ Message window, 7: `_webViewReady` (32), `_renderVersion` (33), `_f6FocusStop` (
 
 ## 4. Findings
 
-"Reading" means the code settles it. "Walk" means a VM check is needed to know what the user gets.
+Each finding ends with what the walk showed. Findings 37 on came from the walk itself.
 
 ### Messages that don't appear, or can't be reached
 
-1. **Switching from Window mode to Reading pane or Tab doesn't work until a restart.** The code that starts the browser waits for a change notice on `MessageOpenMode` (MW:565). That property never sends one (VM:1813, set at VM:2254 and VM:3208). Enter then opens a pane with header fields and an empty body. Focus stays on the list. The status bar says "Message loaded." F6 has no body stop. 0.8.85 has the same code. *Reading; walk to confirm.*
-2. **A message opened from a calendar event isn't displayed, and focus doesn't move to it.** `OpenCalendarSourceMessage` (VM:14125) runs the select command and nothing else. Only three places render a message (MW:1113, 7568, 7703), and this path reaches none of them. Its comment says it follows Message Open Mode. It doesn't. *Reading; walk.*
-3. **Move to Main Window in Window mode shows a blank message** (#1554). It's the same missing browser as finding 1. Already confirmed there.
-4. **A message window that fails to load says nothing.** The error is only logged (MsgW:611). The main window at least writes to the status bar. *Reading.*
+1. **Switching from Window mode to Reading pane or Tab doesn't work until a restart.** The code that starts the browser waits for a change notice on `MessageOpenMode` (MW:565). That property never sends one (VM:1813, set at VM:2254 and VM:3208). Enter then opens a pane with header fields and an empty body. Focus stays on the list. The status bar says "Message loaded." F6 has no body stop. 0.8.85 has the same code. **Confirmed**, 2 of 2 with each reader. After Enter only "Message loaded." is heard, Down moves to the next message in the list, and F6 has no body stop. Going from Window to Tab is worse (1 of 1 each): the list is hidden, focus is on the bare window, and Down is silent.
+2. **A message opened from a calendar event isn't displayed, and focus doesn't move to it.** `OpenCalendarSourceMessage` (VM:14125) runs the select command and nothing else. Only three places render a message (MW:1113, 7568, 7703), and this path reaches none of them. Its comment says it follows Message Open Mode. It doesn't. **Confirmed**, 2 of 2 in each mode with each reader. "Opening message. Delta planning." and "Message loaded." are heard, and focus stays on the event. In Reading pane and Tab modes F6 gains a stop holding an empty page, which JAWS reads as "about:blank" and NVDA reads as nothing. In Window mode no window opens. Escape clears it.
+3. **Move to Main Window in Window mode shows a blank message** (#1554). It's the same missing browser as finding 1. **Confirmed there.** Not walked again.
+4. **A message window that fails to load says nothing.** The error is only logged (MsgW:611). The main window at least writes to the status bar. **Not walked.**
 
 ### No way in, or no way to learn it
 
-5. **Turning on the reading pane tells the user nothing.** The pane stays hidden until a message is opened. Settings says messages open "when you press Enter or select one" (`SettingsDialog.xaml`:846-879). Selecting one doesn't open it. *Reading.*
-6. **No key goes straight to the message or its header fields.** F6 reaches the body. The header fields are reached only by Tab or Shift+Tab. In a message window, Subject is an F6 stop. *Reading.*
-7. **Focus Tab Strip's key doesn't work while a message is selected.** Ctrl+Shift+T also belongs to Create Rule from Message, which is registered first (VM:3475, MW:1710). `KEYBOARD-SHORTCUTS.md` lists both (lines 44 and 114). *Reading; walk.*
-8. **A message window's "Message 3 of 47" can't be reached.** Its status bar takes no focus and isn't an F6 stop. *Reading.*
-9. **There's no next or previous message command while reading in the main window.** Alt+Left and Alt+Right work only in message windows. *Reading.*
+5. **Turning on the reading pane tells the user nothing.** The pane stays hidden until a message is opened. Settings says messages open "when you press Enter or select one" (`SettingsDialog.xaml`:846-879). Selecting one doesn't open it. **Confirmed.** Nothing was heard after saving, and nothing changed until Enter was pressed on a message.
+6. **No key goes straight to the message or its header fields.** F6 reaches the body. The header fields are reached only by Tab or Shift+Tab. In a message window, Subject is an F6 stop. **Confirmed.** Neither F6 nor any key tried reached the header fields without Tab.
+7. **Focus Tab Strip's key doesn't work while a message is selected.** Ctrl+Shift+T also belongs to Create Rule from Message, which is registered first (VM:3475, MW:1710). `KEYBOARD-SHORTCUTS.md` lists both (lines 44 and 114). **Confirmed**, 3 of 3 with each reader. Rules Manager opens with New rule on top. Two Escapes return to where it was pressed.
+8. **A message window's "Message 3 of 47" can't be reached.** Its status bar takes no focus and isn't an F6 stop. **Confirmed**, both readers. Neither F6 nor a full circuit of Tab reaches it.
+9. **There's no next or previous message command while reading in the main window.** Alt+Left and Alt+Right work only in message windows. **Not walked.**
 
 ### The same action landing differently
 
-10. **Ctrl+1, 2, 3 and 9 change meaning with the tab strip.** In Reading pane mode, opening one tab changes them. Nothing says so at the time. *Reading.*
-11. **Tab numbers don't match.** Ctrl+Tab says "Tab 1 of 2" and counts only message tabs (VM:2047). Ctrl+number counts the message list as tab 1. So "Tab 1" is Ctrl+2. "Tab moved to position N" counts the list too (VM:2090). *Reading.*
-12. **Escape and Ctrl+W differ by mode.** In Reading pane mode both close the message. In Tab mode Escape keeps the tab. In a window both close the window. *Reading.*
-13. **Escape from any pane closes an open message.** From the folder tree, toolbar or status bar it closes the message and moves to the list (MW:2883). That includes the search box: the window's handler sees the key first, so Escape closes the message and doesn't clear the search. *Reading; walk the search box.*
-14. **F6 from the header fields goes to the account list,** not to the body right below (MW:6171). Shift+F6 goes to the status bar. *Reading; walk.*
-15. **F6 in a message window goes by its last count.** After Tab or Alt+A, F6 may go somewhere other than the next part (MsgW:1056). *Reading; walk.*
-16. **F6 to the body speaks in the main window and is silent in a message window** (MW:5196, MsgW:1056). *Reading.*
-17. **Closing a message window returns to the message it was opened from,** not the one last read with Alt+Left or Alt+Right. *Inferred; walk.*
-18. **Closing a message window after an Alt+Tab trip may bring up another program.** Replies have `ReturnToOpener`. Message windows don't. *Inferred; walk.*
-19. **After arrowing to another folder, Tab to the list and Shift+Tab back lands on the open folder,** not the one arrowed to (MW:3292, #1219). *Reading.*
+10. **Ctrl+1, 2, 3 and 9 change meaning with the tab strip.** In Reading pane mode, opening one tab changes them. Nothing says so at the time. **Confirmed.** After Settings changed the mode the same keys chose tabs, and they chose panes again once the last tab closed. Nothing was said either time.
+11. **Tab numbers don't match.** Ctrl+Tab says "Tab 1 of 2" and counts only message tabs (VM:2047). Ctrl+number counts the message list as tab 1. So "Tab 1" is Ctrl+2. "Tab moved to position N" counts the list too (VM:2090). **Confirmed.** Ctrl+Tab says "Tab 1 of 2" for the message Ctrl+2 opens. JAWS spoke it 6 of 6, NVDA 0 of 6. Ctrl+number says no tab number with either.
+12. **Escape and Ctrl+W differ by mode.** In Reading pane mode both close the message. In Tab mode Escape keeps the tab. In a window both close the window. **Confirmed.** With JAWS, Ctrl+W did not close the message tab at all. See finding 42.
+13. **Escape from any pane closes an open message.** From the folder tree, toolbar or status bar it closes the message and moves to the list (MW:2883). That includes the search box: the window's handler sees the key first, so Escape closes the message and doesn't clear the search. **Confirmed**, 2 of 2 with each reader from the folder tree, account list, toolbar, status bar and search box. From the search box the first Escape closes the message and keeps the search text. Going back to the box and pressing Escape again clears the search.
+14. **F6 from the header fields goes to the account list,** not to the body right below (MW:6171). Shift+F6 goes to the status bar. **Confirmed**, 2 of 2 with each reader, both directions.
+15. **F6 in a message window goes by its last count.** After Tab or Alt+A, F6 may go somewhere other than the next part (MsgW:1056). **Confirmed**, 2 of 2 with each reader. After Tab from the body to the toolbar, F6 stays on the same button, silently. After Alt+A, F6 goes to the toolbar or to Subject, depending on the last F6 stop.
+16. **F6 to the body speaks in the main window and is silent in a message window** (MW:5196, MsgW:1056). **Confirmed.** Nothing from QuickMail is heard in a message window with either reader. In the main window it varies with both (JAWS 8 of 18). See finding 25.
+17. **Closing a message window returns to the message it was opened from,** not the one last read with Alt+Left or Alt+Right. **Confirmed**, 2 of 2 with NVDA and 3 of 3 with JAWS.
+18. **Closing a message window after an Alt+Tab trip may bring up another program.** Replies have `ReturnToOpener`. Message windows don't. **Wrong.** After a trip to Notepad and back, Escape brought the main window to the front 3 of 3 with each reader. NVDA said "Untitled - Notepad" first in 2 of its 3.
+19. **After arrowing to another folder, Tab to the list and Shift+Tab back lands on the open folder,** not the one arrowed to (MW:3292, #1219). **Confirmed**, 1 of 1 with each reader.
 
 ### Moves and keys that say nothing
 
-20. **Changing Message Open Mode is silent,** even when it closes a message or every tab (VM:3207-3231). *Reading.*
-21. **Alt+Left and Alt+Right at the first or last message do nothing, silently** (MsgW:1173). *Reading.*
-22. **Ctrl+number past the last tab, and Close Other Tabs, say nothing** (VM:2068, VM:2104). *Reading.*
-23. **Ctrl+Alt+3 in the calendar probably does nothing.** `FocusMessageListPane` has no calendar case (MW:7852). F6 works. *Inferred; walk.*
-24. **Some dialogs opened while reading may not return to the message.** Report Bug (MW:6036), Sound Tutorial (6072), Admin Consent (6095) and Theme Manager (9780) save WPF's focused element, which is nothing while the page has focus. *Inferred; walk.*
-25. **Announcements made while focus is in the message may be lost.** They include "Message body. {subject}" and the Escape hint (MW:5196-5197), "No attachments." (5430), Load Pictures (5094), plain text view (5975), and the tab announcements (397-402). *Walk.*
+20. **Changing Message Open Mode is silent,** even when it closes a message or every tab (VM:3207-3231). **Confirmed**, both readers, every change tried.
+21. **Alt+Left and Alt+Right at the first or last message do nothing, silently** (MsgW:1173). **Confirmed**, both readers. JAWS says "Back", which is its own name for the key.
+22. **Ctrl+number past the last tab, and Close Other Tabs, say nothing** (VM:2068, VM:2104). **Confirmed**, both readers. Focus stays where it was.
+23. **Ctrl+Alt+3 in the calendar probably does nothing.** `FocusMessageListPane` has no calendar case (MW:7852). F6 works. **Confirmed**, both readers. From the event list, folder tree and account list, Ctrl+Alt+3 does nothing, silently. Ctrl+3 is the same. F6 works.
+24. **Some dialogs opened while reading may not return to the message.** Report Bug (MW:6036), Sound Tutorial (6072), Admin Consent (6095) and Theme Manager (9780) save WPF's focused element, which is nothing while the page has focus. **Wrong.** Focus returned to the message 2 of 2 with each reader from Report a Bug, Theme Manager, Sound Tutorial, Admin Consent and Settings. With JAWS the reading place was usually lost, as it is after Alt+Tab. See finding 40.
+25. **Announcements made while focus is in the message may be lost.** They include "Message body. {subject}" and the Escape hint (MW:5196-5197), "No attachments." (5430), Load Pictures (5094), plain text view (5975), and the tab announcements (397-402). **Confirmed, and it depends on the reader.** On Enter in the main window, JAWS spoke "Message body" and the hint 74 of 74 times. NVDA spoke "Message body" 23 of 72 and the hint 22 of 72. On F6 back to the message, JAWS spoke them 8 of 18 and NVDA 2 of 16 in one set of runs, but 6 of 6 in another. In a message window "Message body" was heard 17 of 17 with JAWS and 10 of 17 with NVDA. With NVDA, "No attachments." and the Load Pictures reply were lost 2 of 2 each; JAWS spoke both 2 of 2. The plain text message was heard 2 of 2 with each reader.
 
 ### Announcements that are false or repeated
 
-26. **"Message loaded." over an empty body** (VM:7001), in finding 1. *Reading.*
-27. **"No account added. Press Enter here to add one…"** is said even if focus fell back to the empty Accounts list (MW:7452-7466). *Reading; walk.*
-28. **The Escape hint repeats on every F6 to the message** (MW:5197). *Reading.*
-29. **The status bar may be read twice,** once by QuickMail and once by the screen reader (MW:5805). *Inferred; walk.*
+26. **"Message loaded." over an empty body** (VM:7001), in finding 1. **Confirmed**, both readers.
+27. **"No account added. Press Enter here to add one…"** is said even if focus fell back to the empty Accounts list (MW:7452-7466). **Not settled.** In a maximized window, focus went to the Manage email accounts button and Enter opened Add Account, so the message was true: 4 of 4 with each reader. A window narrow enough to hide the button was not tried.
+28. **The Escape hint repeats on every F6 to the message** (MW:5197). **Confirmed** with JAWS, though not every time (8 of 18). NVDA varies, as in finding 25.
+29. **The status bar may be read twice,** once by QuickMail and once by the screen reader (MW:5805). **Confirmed**, 2 of 2 with each reader. The status text is read by the screen reader and again in "Status bar: …". Right goes status, connection, rules button, and wraps.
 
 ### Where the docs disagree with the code
+
+These come from reading. **Not walked** one by one, but the F6 and Tab orders heard agree with 30, 33 and 36.
 
 30. **`USER-GUIDE.md` 627-632** lists four F6 panes and calls the fourth "the currently selected message". The code has up to eight stops, and the reading pane shows only an opened message.
 31. **`USER-GUIDE.md` 634-641** gives Ctrl+1, 2, 3 and 9 with no word about the tab strip. The exception comes some 2,600 lines later.
@@ -297,7 +307,21 @@ Message window, 7: `_webViewReady` (32), `_renderVersion` (33), `_f6FocusStop` (
 35. **`KEYBOARD-SHORTCUTS.md` 22** says Escape closes the reading pane, with no note for Tab mode. Alt+Left and Alt+Right in message windows aren't listed.
 36. **The keyboard tutorial** (`TutorialViewModel.cs`:44-47) says F6 cycles "through all panes" including the reading pane. It doesn't say a message must be open, and leaves out the search box and tab strip.
 
+### Found by the walk
+
+37. **With NVDA, the first message opened after QuickMail starts is usually silent.** In Reading pane mode "Message body…" may be said, but the message isn't read and Down does nothing. This happened in 15 of 18 first openings, including 6 of 6 with nothing else touching focus, so **it varies**. F6 around and back, Alt+Tab, or opening and closing a menu or dialog wakes it. The second message was read 6 of 6. JAWS read the first one every time.
+38. **The first message in Tab mode or in a window can be silent too.** In Tab mode with NVDA, 1 of 6 read normally. The other 5 read the whole message as one line on the first Down, then line by line. JAWS read 6 of 6. In a message window, the first one was silent in 2 of 5 runs with NVDA and in 4 of 6 with JAWS. Tab to a link woke it.
+39. **With NVDA, restoring from the tray while reading leaves the message silent**, 6 of 6. F6 around, or Alt+Tab away and back, wakes it at the right place. Escape works. With JAWS the message was read, 6 of 6, but from its heading instead of the place left.
+40. **With JAWS, coming back to a message usually starts reading at its heading.** Focus is in the message, but Down reads the line after the heading, not the one after the place left. With nothing else touching focus: Alt+Tab 6 of 6, palette 3 of 3, reply 2 of 3. The menu lost it 5 of 6, the toolbar 1 of 2, and the dialogs in finding 24, 8 of 10. **It varies**: some later returns to the same message kept the place, 4 of 4. NVDA kept it every time. In Edge, on the same machine, JAWS kept the place after Alt+Tab 4 of 4 with much the same page, so this isn't how JAWS treats every web page.
+41. **A message tab can be left with nothing in it.** Open a tab in Reading pane mode, then change to Tab mode. The message closes, the tab stays, and Ctrl+2 does nothing, silently. 2 of 2 with each reader.
+42. **With JAWS, Ctrl+W from the message doesn't close its tab.** Nothing is said and the message stays, every try. With JAWS's pass key command first, Ctrl+W closed it (1 of 1), so JAWS keeps the key. NVDA closes it every time. In Edge, on the same machine, JAWS passed Ctrl+W to the page and the tab closed (2 of 2), so this isn't how JAWS treats every web page.
+43. **F6 to the tab strip doesn't say which tab is current.** It lands on the strip's list, not on a tab, so the shortcut hint and "Open message tabs" are read with no tab name. Tab lands on the current tab. Both readers.
+44. **With JAWS, Delete does nothing while reading a message.** Nothing is said and the message stays, 2 of 2. With NVDA it closes the message and lands on the next row, 2 of 2. The same key in another app's web page wasn't compared.
+45. **Delete from the list and new mail keep focus where it should be.** Delete moved to the next row, and new mail kept the row, the message and the toolbar, 2 of 2 each with each reader.
+
 ## 5. Steps to walk in the VM
+
+All 18 steps were walked with both readers. Not covered: a load that fails (4), the no-command check in the main window (9), a narrow window at first start (27), and the docs one by one (30 to 36). Archive and move were not tried in step 6, only Delete.
 
 Use formatted HTML mail. Run each step with JAWS and with NVDA. Prove focus by pressing a key and seeing what it does. Don't bring the window to the front between keys.
 
