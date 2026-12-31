@@ -50,9 +50,9 @@ public class DateTimeFieldEntryTests
         public EventEditorViewModel Vm { get; }
         public EventEditorWindow Window { get; }
 
-        public Editor()
+        public Editor(string culture = "en-US")
         {
-            Thread.CurrentThread.CurrentCulture = new CultureInfo("en-US");
+            Thread.CurrentThread.CurrentCulture = new CultureInfo(culture);
             WpfTestHost.EnsureStyles("AccessibleStyles", "ThemedControls");
             Vm = new EventEditorViewModel(Start);
             Window = new EventEditorWindow(Vm);
@@ -267,6 +267,64 @@ public class DateTimeFieldEntryTests
 
         Assert.Empty(speech.Heard);
         Assert.Equal("Monday, August 3, 2026", field.Text);
+    }
+
+    /// <summary>
+    /// These formats write a date or a time that the parser can't read back. A field that was only passed
+    /// through is not an entry, so nothing is refused.
+    /// </summary>
+    [StaTheory]
+    [InlineData("ja-JP", "StartDateField")]
+    [InlineData("zh-CN", "StartDateField")]
+    [InlineData("fr-CA", "StartTimeField")]
+    [InlineData("ko-KR", "StartTimeField")]
+    public void PassingThroughAFieldSaysNothing(string culture, string name)
+    {
+        using var editor = new Editor(culture);
+        using var speech = new SpeechRecorder(System.Windows.Threading.Dispatcher.CurrentDispatcher);
+        var field = editor.Field<DateTimeField>(name);
+        InputTestWindow.PumpUntil(() => editor.Window.IsActive);
+        field.Focus();
+        var (text, value) = (field.Text, field.Value);
+
+        Assert.False(PressEnter(field), "Enter was refused");
+        TabAway(field);
+        InputTestWindow.PumpUntil(() => speech.Heard.Count > 0, 500);
+
+        Assert.Empty(speech.Heard);
+        Assert.Equal(text, field.Text);
+        Assert.Equal(value, field.Value);
+    }
+
+    /// <summary>Enter does not save on a refused entry, and says so once. The next Enter is free to save.</summary>
+    [StaTheory]
+    [InlineData("StartDateField")]
+    [InlineData("StartTimeField")]
+    public void EnterOnARefusedEntryIsStoppedAndSaidOnce(string name)
+    {
+        using var editor = new Editor();
+        using var speech = new SpeechRecorder(System.Windows.Threading.Dispatcher.CurrentDispatcher);
+        var field = editor.Field<DateTimeField>(name);
+        InputTestWindow.PumpUntil(() => editor.Window.IsActive);
+        field.Focus();
+        field.Text = "flurb";
+
+        Assert.True(PressEnter(field), "Enter was let through to Save");
+        Assert.True(InputTestWindow.PumpUntil(() => speech.Heard.Count > 0), "nothing was said");
+        Assert.False(PressEnter(field), "the second Enter was refused");
+        TabAway(field);
+        InputTestWindow.PumpUntil(() => speech.Heard.Count > 1, 500);
+
+        Assert.Single(speech.Heard);
+    }
+
+    /// <summary>Presses Enter in the field alone, and returns whether the field kept it from the window.</summary>
+    private static bool PressEnter(DateTimeField field)
+    {
+        var press = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(field)!, 0, Key.Enter)
+        { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+        field.RaiseEvent(press);
+        return press.Handled;
     }
 
     /// <summary>With Cancel, the window has gone by then.</summary>

@@ -348,7 +348,7 @@ internal sealed class TextBoxSpellSource : ISpellCheckSource
 
                         // Nor is the Re: or Fwd: that QuickMail puts before a subject (#1595).
                         if (Region == SpellCheckRegion.Subject
-                            && errStart < Helpers.SpellingTokens.SubjectPrefixLength(text))
+                            && errStart + errLen <= Helpers.SpellingTokens.SubjectPrefixLength(text))
                         {
                             _scanIndex = errStart + errLen;
                             continue;

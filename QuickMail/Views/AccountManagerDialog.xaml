@@ -109,7 +109,8 @@
 
         <!-- Edit form -->
         <ScrollViewer Grid.Column="1" Grid.Row="0" Margin="10,0,0,0" VerticalScrollBarVisibility="Auto">
-            <StackPanel IsEnabled="{Binding IsEditing}">
+            <!-- The side margin leaves room for the focus ring, which the scroll viewer would cut off (#1597). -->
+            <StackPanel IsEnabled="{Binding IsEditing}" Margin="5,0">
 
                 <TextBlock Text="{x:Static res:Strings.AccountManager_SettingsHeading}" FontWeight="SemiBold" Margin="0,0,0,8"/>
 

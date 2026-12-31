@@ -144,7 +144,8 @@
             <ScrollViewer x:Name="OptionsPanel"
                           Grid.Row="0" Grid.RowSpan="2" Grid.Column="2"
                           VerticalScrollBarVisibility="Auto">
-                <StackPanel>
+                <!-- The side margin leaves room for the focus ring, which the scroll viewer would cut off (#1597). -->
+                <StackPanel Margin="5,0">
                     <TextBlock Text="{x:Static res:Strings.RowFields_FieldOptions}" FontWeight="SemiBold" Margin="0,0,0,4"/>
 
                     <!-- Shown only for state fields (unread, attachments, replied…), and available

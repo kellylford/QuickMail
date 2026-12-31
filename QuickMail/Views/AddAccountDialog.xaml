@@ -35,7 +35,8 @@
         </Grid.RowDefinitions>
 
         <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
-            <StackPanel>
+            <!-- The side margin leaves room for the focus ring, which the scroll viewer would cut off (#1597). -->
+            <StackPanel Margin="5,0">
 
                 <!-- Provider first: choosing it fills in every server setting below, which is what
                      keeps the Advanced expander closed for the common cases. -->

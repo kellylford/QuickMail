@@ -414,6 +414,16 @@ public class SpellCheckSourceTests
         Assert.Null(source.MoveToNextError());
     }
 
+    /// <summary>With no space, the engine gives the prefix and the word as one error.</summary>
+    [StaFact]
+    public void AMisspellingAgainstTheSubjectsPrefixIsStillFound()
+    {
+        var box = MakeSpellCheckedTextBox("Fwd:recieve");
+        if (!EngineAvailable(box)) return;
+
+        Assert.EndsWith("recieve", new TextBoxSpellSource(box, SpellCheckRegion.Subject).MoveToNextError()!.Word);
+    }
+
     [StaFact]
     public void FwdInTheBodyIsStillChecked()
     {

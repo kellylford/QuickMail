@@ -45,7 +45,7 @@
                     <DataTemplate>
                         <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}"
                                   Content="{Binding Name}"
-                                  Margin="0,4"/>
+                                  Margin="5,4"/>
                     </DataTemplate>
                 </views:FieldCheckList.ItemTemplate>
             </views:FieldCheckList>

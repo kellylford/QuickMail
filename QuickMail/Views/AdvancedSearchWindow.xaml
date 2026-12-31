@@ -49,7 +49,8 @@
                    FontWeight="SemiBold"/>
 
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-            <StackPanel>
+            <!-- The side margin leaves room for the focus ring, which the scroll viewer would cut off (#1597). -->
+            <StackPanel Margin="5,0">
                 <Grid x:Name="FieldsPanel">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>

@@ -278,11 +278,10 @@ public class DateTimeField : TextBox
         //
         // Without this the field is entered with the caret parked after "Thursday, July 16, 2026"
         // and nothing selected, so typing a date appends to the formatted one: "8/3" becomes
-        // "Thursday, July 16, 20268/3", which parses as nothing, and Commit quietly puts the old
+        // "Thursday, July 16, 20268/3", which parses as nothing, and Commit puts the old
         // value back. The field reads as if it ignores typing until the user selects the text
         // themselves, and — worse — an appointment then saves on a date they did not enter
-        // (issues #570 and #519). Nothing is announced either, because the reverted text equals
-        // the text already there, so RefreshText finds no change and raises no UIA value change.
+        // (issues #570 and #519).
         //
         // Selecting the value is what a formatted value field does everywhere: the editor's own
         // Title box does it on open, and FocusField does it when a refused save sends focus back
@@ -324,6 +323,11 @@ public class DateTimeField : TextBox
             SayRefused(wasBlank: true);
             return false;
         }
+
+        // Nothing was typed. The field's own text is not parsed: in many regional formats, Japanese dates and
+        // Canadian French times among them, the parser can't read it back, and a field that was only passed
+        // through would be refused.
+        if (text == FormatValue().Trim()) return true;
 
         if (Kind == DateTimeFieldKind.Number)
         {

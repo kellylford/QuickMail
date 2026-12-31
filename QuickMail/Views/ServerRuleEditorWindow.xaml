@@ -55,7 +55,8 @@
 
         <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto"
                       Focusable="False" KeyboardNavigation.TabNavigation="Continue">
-            <StackPanel x:Name="FieldsPanel">
+            <!-- The side margin leaves room for the focus ring, which the scroll viewer would cut off (#1597). -->
+            <StackPanel x:Name="FieldsPanel" Margin="5,0">
                 <TextBlock Text="{x:Static res:Strings.ServerRule_RuleName}" Style="{StaticResource SectionHeader}" Margin="0,0,0,4"/>
                 <TextBox x:Name="NameBox" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
                          Style="{StaticResource EditorTextBox}" AutomationProperties.Name="{x:Static res:Strings.ServerRule_RuleName}"/>
