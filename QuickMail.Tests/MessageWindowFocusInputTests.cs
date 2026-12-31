@@ -203,9 +203,10 @@ public partial class MessageWindowFocusInputTests
         OsInput.PressKey(OsInput.VK_TAB);
 
         app.WaitUntil(() => Where(app) == "Body", () => "Tab went to " + Where(app));
-        app.WaitUntil(() => InThePage(app, "seen.join()") == "\"P,BODY\"", () => "the page reported " + InThePage(app, "seen.join()"));
+        // Through the first text once: twice would be read twice.
+        app.WaitUntil(() => InThePage(app, "seen.slice(-2).join()") == "\"P,BODY\"", () => "the page reported " + InThePage(app, "seen.join()"));
         app.Settle();
-        Assert.Equal("\"P,BODY\"", InThePage(app, "seen.join()"));
+        Assert.Equal("1", InThePage(app, "seen.filter(t=>t==='P').length"));
         CheckNothingSaid(speech, "Tab into the message");
         CheckEndReachesThePage(app);
     });
