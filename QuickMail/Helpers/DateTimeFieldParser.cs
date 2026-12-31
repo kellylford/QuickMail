@@ -110,7 +110,8 @@ public static class DateTimeFieldParser
     /// <summary>
     /// Parses free-typed text for a date field.
     ///
-    /// Accepts absolute dates in the given culture ("8/3", "8/3/2026", "Aug 3", "2026-08-03"),
+    /// Accepts absolute dates in the given culture ("8/3", "8/3/2026", "2026-08-03"), a month's name
+    /// and a day in either order ("Aug 3", "3 August") in the region's language, the app's or English,
     /// the words "today" / "tomorrow" / "yesterday" and weekday names ("fri", "next tuesday"), in
     /// English and in the app's language (#1313), and
     /// signed offsets ("+7", "-3", "+2w", "+1m", "+1y") where a bare number counts days.
@@ -173,6 +174,7 @@ public static class DateTimeFieldParser
 
         if (DateTime.TryParse(trimmed, culture, DateTimeStyles.None, out var parsed))
         {
+            if (TookTheDayForAYear(trimmed, parsed, culture)) return false;
             result = parsed.Date + time;
             return true;
         }
@@ -180,8 +182,8 @@ public static class DateTimeFieldParser
         return false;
     }
 
-    private static readonly Regex MonthThenDay = new(@"^(\p{L}+)\.?\s*,?\s*([0-9]{1,2})$", RegexOptions.CultureInvariant);
-    private static readonly Regex DayThenMonth = new(@"^([0-9]{1,2})\.?\s*(\p{L}+)\.?$", RegexOptions.CultureInvariant);
+    private static readonly Regex MonthThenDay = new(@"^([\p{L}\p{M}]+)\.?[\s,/-]*([0-9]{1,2})\.?$", RegexOptions.CultureInvariant);
+    private static readonly Regex DayThenMonth = new(@"^([0-9]{1,2})\.?[\s/-]*([\p{L}\p{M}]+)\.?$", RegexOptions.CultureInvariant);
 
     /// <summary>
     /// Splits "August 3" or "3 Aug" into a month and a day, with the month's name in the region's language, the
@@ -205,10 +207,29 @@ public static class DateTimeFieldParser
         return month != 0 && TryDigits(digits, out day);
     }
 
-    /// <summary>The month called <paramref name="name"/> in the culture, in full or abbreviated, or 0.</summary>
+    /// <summary>
+    /// Whether .NET read the only number in a date with words in it, as in "Friday August 3", as the year. Leaving
+    /// the field as it was is better than a date in 2003 (#1586).
+    /// </summary>
+    private static bool TookTheDayForAYear(string text, DateTime parsed, CultureInfo culture)
+    {
+        var numbers = Regex.Matches(text, "[0-9]+");
+        if (numbers.Count != 1 || numbers[0].Length > 2 || !Regex.IsMatch(text, @"\p{L}")) return false;
+        // Read as the day, the date has that day in it, and is in the current year by the clock .NET used.
+        var calendar = culture.DateTimeFormat.Calendar;
+        return !TryDigits(numbers[0].Value, out var day) || calendar.GetDayOfMonth(parsed) != day
+            || calendar.GetYear(parsed) != calendar.GetYear(DateTime.Now);
+    }
+
+    /// <summary>
+    /// The month called <paramref name="name"/> in the culture, in full or abbreviated, or 0. Also 0 where the
+    /// culture's months aren't the Gregorian ones, as in Iran and Saudi Arabia: TryParse reads those.
+    /// </summary>
     private static int MonthNamed(string name, CultureInfo culture)
     {
         var format = culture.DateTimeFormat;
+        if (format.Calendar is not (GregorianCalendar or ThaiBuddhistCalendar or JapaneseCalendar or TaiwanCalendar or KoreanCalendar))
+            return 0;
         foreach (var names in new[] { format.MonthNames, format.MonthGenitiveNames, format.AbbreviatedMonthNames, format.AbbreviatedMonthGenitiveNames })
         {
             var index = Array.FindIndex(names, m => m.Length > 0
