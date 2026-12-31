@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -221,7 +222,7 @@ public sealed class OutboxService : IOutboxService, IDisposable
                         break;
                     case Outcome.Deferred:
                         deferred++;
-                        revocationNotChecked |= item.LastError == CertificateRevocation.ShortSentence;
+                        revocationNotChecked |= item.LastError == CertificateRevocation.StoredReason;
                         break;
                     case Outcome.AwaitingSignIn: awaitingSignIn++; break;
                     default:                    skipped++;  break;
@@ -304,7 +305,7 @@ public sealed class OutboxService : IOutboxService, IDisposable
         {
             if (ConnectionFailure.IsConnectionFailure(ex, token))
             {
-                item.LastError = CertificateRevocation.IsCause(ex) ? CertificateRevocation.ShortSentence : ex.Message;
+                item.LastError = CertificateRevocation.IsCause(ex) ? CertificateRevocation.StoredReason : ex.Message;
                 if (force)
                 {
                     // The user asked and the network was not there. That is not a strike against the
@@ -474,7 +475,7 @@ public sealed class OutboxService : IOutboxService, IDisposable
     private void ThrowIfUnavailable()
     {
         if (!IsAvailable)
-            throw new InvalidOperationException("The Outbox is not available in --online mode: there is no local store to keep the message in.");
+            throw new InvalidOperationException(Strings.Outbox_OnlineMode);
     }
 
     private void RaiseChanged()

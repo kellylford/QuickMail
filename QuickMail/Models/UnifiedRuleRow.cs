@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using QuickMail.Resources;
 
 namespace QuickMail.Models;
 
@@ -71,16 +72,16 @@ public sealed class UnifiedRuleRow
     {
         get
         {
-            var name = string.IsNullOrWhiteSpace(Name) ? "Unnamed rule" : Name;
-            var where = RunsWhere == RuleRunsWhere.Server ? "on server" : "on client";
-            var state = IsEnabled ? "enabled" : "disabled";
+            var name = string.IsNullOrWhiteSpace(Name) ? Strings.RulesVm_UnnamedRule : Name;
+            var where = RunsWhere == RuleRunsWhere.Server ? Strings.RulesVm_RowOnServer : Strings.RulesVm_RowOnClient;
+            var state = IsEnabled ? Strings.RulesVm_StateEnabled : Strings.RulesVm_StateDisabled;
             // "Show field labels in the rules list" (RuleListShowFieldLabels): off reads the values run
             // together, on prefixes each with its field name, mirroring the client window's "Rule …".
             var head = _showFieldLabels
-                ? $"Rule {name}, runs {where}, status {state}"
-                : $"{name}, {where}, {state}";
+                ? StringsHelper.Format(Strings.RulesVm_RowLabeled, name, where, state)
+                : StringsHelper.Format(Strings.RulesVm_Row, name, where, state);
             var summary = RunsWhere == RuleRunsWhere.Server ? Server!.OneLineSummary() : ClientSummary();
-            return string.IsNullOrEmpty(summary) ? head : $"{head}. {summary}";
+            return string.IsNullOrEmpty(summary) ? head : StringsHelper.Format(Strings.RulesVm_RowWithSummary, head, summary);
         }
     }
 
@@ -96,11 +97,11 @@ public sealed class UnifiedRuleRow
         {
             if (RunsWhere == RuleRunsWhere.Server) return Server!.DetailText();
 
-            var name = string.IsNullOrWhiteSpace(Name) ? "Unnamed rule" : Name;
+            var name = string.IsNullOrWhiteSpace(Name) ? Strings.RulesVm_UnnamedRule : Name;
             var sb = new StringBuilder();
-            sb.AppendLine($"{name} ({(IsEnabled ? "enabled" : "disabled")})");
-            AppendSection(sb, "Applies when:", ClientConditions(Client!), "all messages");
-            AppendSection(sb, "Does:", ClientActions(), "nothing");
+            sb.AppendLine(StringsHelper.Format(Strings.RulesVm_DetailHeading, name, IsEnabled ? Strings.RulesVm_StateEnabled : Strings.RulesVm_StateDisabled));
+            ServerRuleModel.AppendSection(sb, Strings.RulesVm_DetailAppliesWhen, ClientConditions(Client!), Strings.RulesVm_DetailAppliesToAll);
+            ServerRuleModel.AppendSection(sb, Strings.RulesVm_DetailDoes, ClientActions(), Strings.RulesVm_DetailDoesNothing);
             return sb.ToString().TrimEnd();
         }
     }
@@ -111,9 +112,8 @@ public sealed class UnifiedRuleRow
     {
         var conditions = ClientConditions(Client!);
         var actions = ClientActions();
-        var lhs = conditions.Count == 0 ? "All messages" : "If " + string.Join(" and ", conditions);
-        var rhs = actions.Count == 0 ? "do nothing" : string.Join(", ", actions);
-        return $"{lhs} → {rhs}";
+        var rhs = actions.Count == 0 ? Strings.RulesVm_SummaryDoNothing : string.Join(Strings.RulesVm_ListSeparator, actions);
+        return ServerRuleModel.Summary(conditions, rhs);
     }
 
     private static List<string> ClientConditions(MailRule r)
@@ -129,17 +129,17 @@ public sealed class UnifiedRuleRow
         // name, or a fragment such as "@acme", is still matched as text the sender contains, so a row holding any
         // such value keeps saying "from contains".
         if (r.FromValues() is { Count: > 0 } from)
-            conditions.Add(from.All(Helpers.AddressMatch.IsWhole) ? $"from {Quoted(from)}" : $"from contains {Quoted(from)}");
+            conditions.Add(StringsHelper.Format(from.All(Helpers.AddressMatch.IsWhole) ? Strings.RulesVm_CondFrom : Strings.RulesVm_CondFromContains, Quoted(from)));
         if (r.UseSenderCondition && !string.IsNullOrWhiteSpace(r.SenderContains))
-            conditions.Add($"sender contains '{r.SenderContains}'");
+            conditions.Add(StringsHelper.Format(Strings.RulesVm_CondSenderContains, r.SenderContains));
         if (r.ToValues() is { Count: > 0 } to)
-            conditions.Add(to.All(Helpers.AddressMatch.IsWhole) ? $"sent to {Quoted(to)}" : $"to or cc contains {Quoted(to)}");
+            conditions.Add(StringsHelper.Format(to.All(Helpers.AddressMatch.IsWhole) ? Strings.RulesVm_CondSentTo : Strings.RulesVm_CondToOrCcContains, Quoted(to)));
         if (r.UseSubjectCondition && !string.IsNullOrWhiteSpace(r.SubjectContains))
-            conditions.Add(r.SubjectAlsoMatchesBody
-                ? $"subject or body contains '{r.SubjectContains}'"
-                : $"subject contains '{r.SubjectContains}'");
-        if (r.UseBodyCondition && !string.IsNullOrWhiteSpace(r.BodyContains)) conditions.Add($"body contains '{r.BodyContains}'");
-        if (r.MustHaveAttachments) conditions.Add("has attachments");
+            conditions.Add(StringsHelper.Format(r.SubjectAlsoMatchesBody
+                ? Strings.RulesVm_CondSubjectOrBodyContains
+                : Strings.RulesVm_CondSubjectContains, r.SubjectContains));
+        if (r.UseBodyCondition && !string.IsNullOrWhiteSpace(r.BodyContains)) conditions.Add(StringsHelper.Format(Strings.RulesVm_CondBodyContains, r.BodyContains));
+        if (r.MustHaveAttachments) conditions.Add(Strings.RulesVm_CondHasAttachments);
         return conditions;
     }
 
@@ -151,8 +151,8 @@ public sealed class UnifiedRuleRow
     /// </summary>
     private static string Quoted(IReadOnlyList<string> values)
         => values.Count == 1
-            ? $"'{values[0]}'"
-            : "any of " + string.Join(", ", values.Select(v => $"'{v}'"));
+            ? StringsHelper.Format(Strings.RulesVm_QuotedValue, values[0])
+            : StringsHelper.Format(Strings.RulesVm_AnyOf, string.Join(Strings.RulesVm_ListSeparator, values.Select(v => StringsHelper.Format(Strings.RulesVm_QuotedValue, v))));
 
     /// <summary>What the rule does, in the order it does it.</summary>
     private List<string> ClientActions()
@@ -160,11 +160,11 @@ public sealed class UnifiedRuleRow
         var r = Client!;
         return r.AllActions().Select(action => action switch
         {
-            RuleAction.MarkAsRead => "mark as read",
-            RuleAction.MarkAsUnread => "mark as unread",
-            RuleAction.CopyToFolder => $"copy to {Folder(_copyFolderDisplay, r.CopyTargetFolder)}",
-            RuleAction.MoveToFolder => $"move to {Folder(_targetFolderDisplay, r.TargetFolder)}",
-            RuleAction.Delete => "move to Trash",
+            RuleAction.MarkAsRead => Strings.RulesVm_ActMarkAsRead,
+            RuleAction.MarkAsUnread => Strings.RulesVm_ActMarkAsUnread,
+            RuleAction.CopyToFolder => StringsHelper.Format(Strings.RulesVm_ActCopyTo, Folder(_copyFolderDisplay, r.CopyTargetFolder)),
+            RuleAction.MoveToFolder => StringsHelper.Format(Strings.RulesVm_ActMoveTo, Folder(_targetFolderDisplay, r.TargetFolder)),
+            RuleAction.Delete => Strings.RulesVm_ActMoveToTrash,
             RuleAction.PlaySound => SoundName(r.Sound),
             _ => action.ToString(),
         }).ToList();
@@ -172,8 +172,8 @@ public sealed class UnifiedRuleRow
         // The default is the scheme's "A rule matched" sound, which differs from scheme to scheme (#932).
         static string SoundName(string? stored) =>
             SoundRef.TryParse(stored, out var sound) && sound.Kind != SoundRefKind.None && !SoundCatalog.IsDefaultRuleSound(sound)
-                ? "play sound " + sound.DisplayName
-                : "play the default sound";
+                ? StringsHelper.Format(Strings.RulesVm_ActPlaySound, sound.DisplayName)
+                : Strings.RulesVm_ActPlayDefaultSound;
 
         // Prefer the VM-resolved folder name. Fall back to the raw folder only when it is readable (IMAP,
         // whose folder is the folder path); an opaque Graph id that didn't resolve (folder not cached, or its
@@ -181,24 +181,8 @@ public sealed class UnifiedRuleRow
         // rule renders an unresolved target.
         string Folder(string? display, string? raw)
             => !string.IsNullOrWhiteSpace(display) ? display
-             : _folderIsOpaque ? "another folder"
+             : _folderIsOpaque ? Strings.RulesVm_AnotherFolder
              : !string.IsNullOrWhiteSpace(raw) ? raw
-             : "a folder";
-    }
-
-    // Mirrors ServerRuleModel.AppendSection so the client detail pane reads with the same shape: a
-    // non-empty section is the header on its own line then one item per line (";"-separated, none
-    // trailing); an empty section is "header emptyText" on one line ("Applies when: all messages").
-    private static void AppendSection(StringBuilder sb, string header, List<string> items, string emptyText)
-    {
-        if (items.Count == 0)
-        {
-            sb.AppendLine($"{header} {emptyText}");
-            return;
-        }
-
-        sb.AppendLine(header);
-        for (var i = 0; i < items.Count; i++)
-            sb.AppendLine(i < items.Count - 1 ? $"{items[i]};" : items[i]);
+             : Strings.RulesVm_AFolder;
     }
 }

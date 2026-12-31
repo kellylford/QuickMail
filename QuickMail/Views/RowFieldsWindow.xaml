@@ -5,8 +5,9 @@
         xmlns:views="clr-namespace:QuickMail.Views"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:res="clr-namespace:QuickMail.Resources"
         mc:Ignorable="d"
-        Title="Message List Fields"
+        Title="{x:Static res:Strings.RowFields_Title}"
         Width="620" Height="500"
         MinWidth="480" MinHeight="400"
         WindowStartupLocation="CenterOwner"
@@ -27,31 +28,31 @@
                 KeyboardNavigation.TabNavigation="Continue">
             <WrapPanel HorizontalAlignment="Right">
                 <Button x:Name="MoveUpButton"
-                        Content="Move _Up"
+                        Content="{x:Static res:Strings.RowFields_MoveUp}"
                         Command="{Binding MoveUpCommand}"
                         MinWidth="90" Margin="0,2,6,2"
-                        AutomationProperties.Name="Move up"/>
+                        AutomationProperties.Name="{x:Static res:Strings.RowFields_MoveUpName}"/>
                 <Button x:Name="MoveDownButton"
-                        Content="Move _Down"
+                        Content="{x:Static res:Strings.RowFields_MoveDown}"
                         Command="{Binding MoveDownCommand}"
                         MinWidth="90" Margin="0,2,6,2"
-                        AutomationProperties.Name="Move down"/>
+                        AutomationProperties.Name="{x:Static res:Strings.RowFields_MoveDownName}"/>
                 <Button x:Name="ResetButton"
-                        Content="_Reset to Defaults"
+                        Content="{x:Static res:Strings.RowFields_Reset}"
                         Command="{Binding ResetDefaultsCommand}"
                         MinWidth="130" Margin="0,2,6,2"
-                        AutomationProperties.Name="Reset to defaults"/>
+                        AutomationProperties.Name="{x:Static res:Strings.RowFields_ResetName}"/>
                 <Button x:Name="CloseButton"
-                        Content="Close"
+                        Content="{x:Static res:Strings.RowFields_Close}"
                         MinWidth="80" Margin="0,2,0,2"
-                        AutomationProperties.Name="Close"/>
+                        AutomationProperties.Name="{x:Static res:Strings.RowFields_Close}"/>
             </WrapPanel>
         </Border>
 
         <!-- Spoken preview -->
         <Border DockPanel.Dock="Bottom" Padding="8,4,8,0">
             <StackPanel>
-                <TextBlock Text="Spoken preview" FontWeight="SemiBold" Margin="0,0,0,2"/>
+                <TextBlock Text="{x:Static res:Strings.RowFields_SpokenPreview}" FontWeight="SemiBold" Margin="0,0,0,2"/>
                 <!-- IsReadOnlyCaretVisible + AcceptsReturn: without the caret a read-only TextBox
                      has no insertion point to move, so the content is only ever reachable as a
                      single value and lines past the first cannot be read (#558). This is the same
@@ -64,7 +65,7 @@
                          TextWrapping="Wrap"
                          MinHeight="44"
                          VerticalScrollBarVisibility="Auto"
-                         AutomationProperties.Name="Spoken preview"/>
+                         AutomationProperties.Name="{x:Static res:Strings.RowFields_SpokenPreview}"/>
             </StackPanel>
         </Border>
 
@@ -73,12 +74,12 @@
             <StackPanel>
                 <!-- Label, not TextBlock: Target both carries the access key to the control and
                      associates the two so the control reports this as its name. -->
-                <Label Content="_Row type" Target="{Binding ElementName=RowTypeList}"
+                <Label Content="{x:Static res:Strings.RowFields_RowType}" Target="{Binding ElementName=RowTypeList}"
                        Padding="0" FontWeight="SemiBold" Margin="0,0,0,2"/>
                 <ComboBox x:Name="RowTypeList"
                           ItemsSource="{Binding RowKinds}"
                           SelectedItem="{Binding SelectedRowKind, Mode=TwoWay}"
-                          AutomationProperties.Name="Row type"/>
+                          AutomationProperties.Name="{x:Static res:Strings.RowFields_RowTypeName}"/>
             </StackPanel>
         </Border>
 
@@ -96,7 +97,7 @@
 
             <Label x:Name="FieldsLabel"
                    Grid.Row="0" Grid.Column="0"
-                   Content="_Fields, in spoken order"
+                   Content="{x:Static res:Strings.RowFields_Fields}"
                    Target="{Binding ElementName=FieldList}"
                    Padding="0" FontWeight="SemiBold" Margin="0,0,0,2"/>
 
@@ -123,7 +124,7 @@
                                       Margin="4"
                                       KeyboardNavigation.TabNavigation="Once"
                                       KeyboardNavigation.DirectionalNavigation="Contained"
-                                      AutomationProperties.Name="Fields">
+                                      AutomationProperties.Name="{x:Static res:Strings.RowFields_FieldsName}">
                     <views:FieldCheckList.ItemTemplate>
                         <DataTemplate>
                             <CheckBox IsChecked="{Binding Enabled, Mode=TwoWay}"
@@ -144,7 +145,7 @@
                           Grid.Row="0" Grid.RowSpan="2" Grid.Column="2"
                           VerticalScrollBarVisibility="Auto">
                 <StackPanel>
-                    <TextBlock Text="Field options" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                    <TextBlock Text="{x:Static res:Strings.RowFields_FieldOptions}" FontWeight="SemiBold" Margin="0,0,0,4"/>
 
                     <!-- Shown only for state fields (unread, attachments, replied…), and available
                          only while that field is turned on: RowSpeechBuilder skips a disabled field
@@ -155,7 +156,7 @@
                                 KeyboardNavigation.TabNavigation="Once"
                                 KeyboardNavigation.DirectionalNavigation="Cycle"
                                 helpers:RadioGroupNavigation.SelectionFollowsFocus="True"
-                                AutomationProperties.Name="When to speak">
+                                AutomationProperties.Name="{x:Static res:Strings.RowFields_WhenToSpeakName}">
                         <StackPanel.Style>
                             <Style TargetType="StackPanel">
                                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -166,18 +167,18 @@
                                 </Style.Triggers>
                             </Style>
                         </StackPanel.Style>
-                        <RadioButton Content="Speak only when true"
+                        <RadioButton Content="{x:Static res:Strings.RowFields_SpeakWhenTrue}"
                                      GroupName="SpeakMode"
                                      IsChecked="{Binding SpeakWhenTrue, Mode=TwoWay}"
                                      Margin="0,0,0,2"
-                                     AutomationProperties.Name="Speak only when true"/>
-                        <RadioButton Content="Always speak"
+                                     AutomationProperties.Name="{x:Static res:Strings.RowFields_SpeakWhenTrue}"/>
+                        <RadioButton Content="{x:Static res:Strings.RowFields_SpeakAlways}"
                                      GroupName="SpeakMode"
                                      IsChecked="{Binding SpeakAlways, Mode=TwoWay}"
-                                     AutomationProperties.Name="Always speak"/>
+                                     AutomationProperties.Name="{x:Static res:Strings.RowFields_SpeakAlways}"/>
                     </StackPanel>
 
-                    <TextBlock Text="This field is always spoken when it is turned on."
+                    <TextBlock Text="{x:Static res:Strings.RowFields_AlwaysSpokenNote}"
                                TextWrapping="Wrap"
                                Foreground="{DynamicResource Theme.TextSecondary}"
                                FontSize="{DynamicResource Theme.FontSizeSmall}">
@@ -195,14 +196,14 @@
 
                     <!-- #807. The word this field says. Saved a moment after typing pauses (Delay), so the
                          preview and the rows behind the window follow without a save on every keystroke. -->
-                    <Label Content="Spo_ken as" Target="{Binding ElementName=WordBox}"
+                    <Label Content="{x:Static res:Strings.RowFields_SpokenAs}" Target="{Binding ElementName=WordBox}"
                            Padding="0" FontWeight="SemiBold" Margin="0,10,0,2"/>
                     <TextBox x:Name="WordBox"
                              Text="{Binding SelectedField.Word, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Delay=300}"
                              IsEnabled="{Binding HasSelection}"
                              MaxLength="40"
-                             AutomationProperties.Name="Spoken as"/>
-                    <TextBlock Text="For this field, the word is its label, said only while Speak field labels is on."
+                             AutomationProperties.Name="{x:Static res:Strings.RowFields_SpokenAsName}"/>
+                    <TextBlock Text="{x:Static res:Strings.RowFields_LabelWordNote}"
                                TextWrapping="Wrap"
                                Margin="0,2,0,0"
                                Foreground="{DynamicResource Theme.TextSecondary}"
@@ -231,20 +232,20 @@
                                 </Style.Triggers>
                             </Style>
                         </StackPanel.Style>
-                        <Label Content="Wh_en off, spoken as" Target="{Binding ElementName=FalseWordBox}"
+                        <Label Content="{x:Static res:Strings.RowFields_FalseWord}" Target="{Binding ElementName=FalseWordBox}"
                                Padding="0" FontWeight="SemiBold" Margin="0,8,0,2"/>
                         <TextBox x:Name="FalseWordBox"
                                  Text="{Binding SelectedField.FalseWord, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Delay=300}"
                                  MaxLength="40"
-                                 AutomationProperties.Name="When off, spoken as"/>
+                                 AutomationProperties.Name="{x:Static res:Strings.RowFields_FalseWordName}"/>
                     </StackPanel>
 
                     <Button x:Name="DefaultWordButton"
-                            Content="Default _word"
+                            Content="{x:Static res:Strings.RowFields_DefaultWord}"
                             Command="{Binding RestoreDefaultWordCommand}"
                             HorizontalAlignment="Left" Margin="0,6,0,0" Padding="10,2"
-                            AutomationProperties.Name="Default word"/>
-                    <TextBlock Text="An empty box says nothing for that word: a count then says just its number."
+                            AutomationProperties.Name="{x:Static res:Strings.RowFields_DefaultWordName}"/>
+                    <TextBlock Text="{x:Static res:Strings.RowFields_EmptyWordNote}"
                                TextWrapping="Wrap"
                                Margin="0,2,0,0"
                                Foreground="{DynamicResource Theme.TextSecondary}"
@@ -265,7 +266,7 @@
                              Background="Transparent"
                              Margin="0,8,0,0"
                              FontSize="{DynamicResource Theme.FontSizeSmall}"
-                             AutomationProperties.Name="About this field">
+                             AutomationProperties.Name="{x:Static res:Strings.RowFields_AboutFieldName}">
                         <TextBox.Style>
                             <Style TargetType="TextBox">
                                 <Setter Property="Visibility" Value="Visible"/>
@@ -280,10 +281,10 @@
 
                     <Separator Margin="0,12,0,8"/>
 
-                    <CheckBox Content="Speak field _labels"
+                    <CheckBox Content="{x:Static res:Strings.RowFields_SpeakFieldLabels}"
                               IsChecked="{Binding ShowFieldLabels, Mode=TwoWay}"
-                              AutomationProperties.Name="Speak field labels"/>
-                    <TextBlock Text="Applies to all row types. States and counts are never labelled — they already say what they are."
+                              AutomationProperties.Name="{x:Static res:Strings.RowFields_SpeakFieldLabelsName}"/>
+                    <TextBlock Text="{x:Static res:Strings.RowFields_LabelsNote}"
                                TextWrapping="Wrap"
                                Margin="0,2,0,0"
                                Foreground="{DynamicResource Theme.TextSecondary}"
@@ -291,14 +292,14 @@
 
                     <!-- #802. A ComboBox rather than radio buttons: one tab stop, and the arrow
                          keys choose as they move, with no group wiring to get wrong (#441). -->
-                    <Label Content="_Between fields" Target="{Binding ElementName=SeparatorList}"
+                    <Label Content="{x:Static res:Strings.RowFields_BetweenFields}" Target="{Binding ElementName=SeparatorList}"
                            Padding="0" FontWeight="SemiBold" Margin="0,12,0,2"/>
                     <ComboBox x:Name="SeparatorList"
                               ItemsSource="{Binding Separators}"
                               SelectedItem="{Binding SelectedSeparator, Mode=TwoWay}"
                               HorizontalAlignment="Left" MinWidth="140"
-                              AutomationProperties.Name="Between fields"/>
-                    <TextBlock Text="Applies to all row types. Only Period also ends the row with a period. Punctuation inside a field is never changed."
+                              AutomationProperties.Name="{x:Static res:Strings.RowFields_BetweenFieldsName}"/>
+                    <TextBlock Text="{x:Static res:Strings.RowFields_SeparatorNote}"
                                TextWrapping="Wrap"
                                Margin="0,2,0,0"
                                Foreground="{DynamicResource Theme.TextSecondary}"

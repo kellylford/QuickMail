@@ -13,6 +13,7 @@ using QuickMail.Helpers;
 using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.ViewModels;
+using QuickMail.Resources;
 
 namespace QuickMail.Views;
 
@@ -21,7 +22,7 @@ public abstract partial class FocusDirectedWindow
 {
     // ── The browser ─────────────────────────────────────────────────────────
 
-    private const string NoBrowser = "The message can't be shown. QuickMail could not start its browser.";
+    private static string NoBrowser => Strings.MainWindow_MessageNoBrowser;
 
     /// <summary>The one start of the browser that everything needing it waits for. Null until it is first needed.</summary>
     private Task<bool>? _browserStart;
@@ -246,8 +247,8 @@ public abstract partial class FocusDirectedWindow
 
     private protected bool IsMessageNotShown => _notShown is not null && ReferenceEquals(_notShown, MessageOnShow);
 
-    /// <summary>How to show a message again whose browser has stopped, as a sentence.</summary>
-    private protected abstract string HowToShowTheMessageAgain { get; }
+    /// <summary>Said when the browser has stopped: that it has, and how to show the message again.</summary>
+    private protected abstract string MessageViewStopped { get; }
 
     /// <summary>The message as a whole document, which carries render <paramref name="renderVersion"/>'s token.</summary>
     private protected abstract Task<string> BuildPageAsync(MailMessageDetail detail, int renderVersion);
@@ -337,7 +338,7 @@ public abstract partial class FocusDirectedWindow
         {
             LogService.Log("MessageWindow.RenderMessage", ex);
             // One whose browser has gone is reported as that, once the browser says so.
-            if (!IsOver() && IsBrowserRunning) ReportNotShown(detail, renderVersion, $"Failed to load message: {ex.Message}");
+            if (!IsOver() && IsBrowserRunning) ReportNotShown(detail, renderVersion, StringsHelper.Format(Strings.MainVm_FailedToLoadMessage, ex.Message));
             return false;
         }
         NoteItHasArrived(hasPage: true);
@@ -402,7 +403,7 @@ public abstract partial class FocusDirectedWindow
         _notShown = detail;
         NoteItHasArrived(hasPage: false);
         _focus.PageLost(renderVersion);
-        SayOnceTheUserIsHere("The message view stopped working. " + HowToShowTheMessageAgain);
+        SayOnceTheUserIsHere(MessageViewStopped);
     }
 
     /// <summary>Why there is no message to read, to be said when the user is in this window again.</summary>

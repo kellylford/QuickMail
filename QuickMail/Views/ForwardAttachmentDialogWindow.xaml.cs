@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.ViewModels;
 
 namespace QuickMail.Views;
@@ -61,8 +62,14 @@ public partial class ForwardAttachmentDialogWindow : Window
     {
         MessageBox.Show(
             this,
-            $"File name: {attachment.FileName}\nSize: {attachment.FileSizeDisplay}\nType: {attachment.ContentType}",
-            "Attachment Properties",
+            PropertiesText(attachment),
+            Strings.ForwardAttachment_PropertiesTitle,
             MessageBoxButton.OK);
     }
+
+    /// <summary>One line per fact; each line is its own string because a resx value holds no line break.</summary>
+    internal static string PropertiesText(AttachmentModel attachment) => string.Join("\n",
+        StringsHelper.Format(Strings.ForwardAttachment_PropertiesFileName, attachment.FileName),
+        StringsHelper.Format(Strings.ForwardAttachment_PropertiesSize, attachment.FileSizeDisplay),
+        StringsHelper.Format(Strings.ForwardAttachment_PropertiesType, attachment.ContentType));
 }

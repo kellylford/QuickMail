@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -40,8 +41,7 @@ public sealed class ICloudContactSource : IProviderContactSource
     {
         var password = _credentials.GetPassword(account.Id);
         if (string.IsNullOrEmpty(password))
-            throw new InvalidOperationException(
-                $"no app-specific password saved for {account.Username} — re-enter it in Manage Accounts.");
+            throw new InvalidOperationException(StringsHelper.Format(Strings.ICloudContacts_NoPassword, account.Username));
 
         // AuthUsername, not Username: CardDAV is HTTP Basic auth built from this and the
         // app-specific password, so it is an authentication identity exactly like the IMAP and SMTP

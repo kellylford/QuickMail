@@ -502,14 +502,14 @@ public class Pop3LocalFolderTests
 
         var refusal = vm.FolderCrudRefusal(
             new MailFolderModel { AccountId = pop.Id, FullName = "Trash", DisplayName = "Trash", Kind = SpecialFolderKind.Trash },
-            "deleted");
+            MainViewModel.FolderCrudAction.Delete);
         Assert.Equal("Trash is one of the four built-in folders of a POP3 account, so it cannot be deleted.", refusal);
 
         // The user's own folders on the same account, and an IMAP account's special folders (the
         // server answers for those), are not refused here.
         Assert.Null(vm.FolderCrudRefusal(
-            new MailFolderModel { AccountId = pop.Id, FullName = "folder-x", DisplayName = "Lists", ParentId = "" }, "deleted"));
+            new MailFolderModel { AccountId = pop.Id, FullName = "folder-x", DisplayName = "Lists", ParentId = "" }, MainViewModel.FolderCrudAction.Delete));
         Assert.Null(vm.FolderCrudRefusal(
-            new MailFolderModel { AccountId = imap.Id, FullName = "Trash", DisplayName = "Trash", Kind = SpecialFolderKind.Trash }, "moved"));
+            new MailFolderModel { AccountId = imap.Id, FullName = "Trash", DisplayName = "Trash", Kind = SpecialFolderKind.Trash }, MainViewModel.FolderCrudAction.Move));
     }
 }

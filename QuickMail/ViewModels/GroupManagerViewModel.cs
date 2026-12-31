@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -183,7 +184,7 @@ public partial class GroupManagerViewModel : ObservableObject
         }
         catch (DuplicateGroupNameException)
         {
-            Announce($"A group named '{newName}' already exists. Choose a different name.", AnnouncementCategory.Result);
+            Announce(StringsHelper.Format(Strings.Groups_NameExists, newName), AnnouncementCategory.Result);
             return;
         }
         catch (ArgumentException) { return; }
@@ -192,7 +193,7 @@ public partial class GroupManagerViewModel : ObservableObject
         await ReloadGroupsAsync();
         SelectedGroup = Groups.FirstOrDefault(x => x.Id == g.Id);
         RenameFinished?.Invoke();
-        Announce($"Renamed group to '{newName}'", AnnouncementCategory.Result);
+        Announce(StringsHelper.Format(Strings.Groups_Renamed, newName), AnnouncementCategory.Result);
         GroupsChanged?.Invoke();
     }
 
@@ -202,14 +203,7 @@ public partial class GroupManagerViewModel : ObservableObject
     private async Task DeleteSelectedCoreAsync()
     {
         if (SelectedGroup is not { } g) return;
-        var memberCount = g.ResolvedMemberCount;
-        var body = memberCount switch
-        {
-            0 => $"Delete group '{g.Name}'? It is empty.",
-            1 => $"Delete group '{g.Name}'? Its 1 member will not be deleted.",
-            _ => $"Delete group '{g.Name}'? Its {memberCount} members will not be deleted.",
-        };
-        var ok = await RequestConfirmAsync("Confirm", body);
+        var ok = await RequestConfirmAsync(Strings.Groups_ConfirmTitle, g.DeleteQuestion);
         if (!ok) return;
         await _contactService.DeleteGroupAsync(g.Id);
         if (_renamingGroupId == g.Id) CancelRename();
@@ -224,7 +218,7 @@ public partial class GroupManagerViewModel : ObservableObject
             Groups.Remove(row);
         }
         GroupDeleted?.Invoke();
-        Announce("Group deleted", AnnouncementCategory.Result);
+        Announce(Strings.GroupManagerVm_GroupDeleted, AnnouncementCategory.Result);
         GroupsChanged?.Invoke();
     }
 
@@ -235,7 +229,7 @@ public partial class GroupManagerViewModel : ObservableObject
         await _contactService.AddMemberAsync(g.Id, contact.Id);
         await ReloadGroupsAsync();
         SelectedGroup = Groups.FirstOrDefault(x => x.Id == g.Id);
-        Announce($"Added {contact.Display} to {g.Name}", AnnouncementCategory.Result);
+        Announce(StringsHelper.Format(Strings.Groups_AddedMember, contact.Display, g.Name), AnnouncementCategory.Result);
         GroupsChanged?.Invoke();
     }
 
@@ -246,7 +240,7 @@ public partial class GroupManagerViewModel : ObservableObject
         await _contactService.RemoveMemberAsync(g.Id, contact.Id);
         await ReloadGroupsAsync();
         SelectedGroup = Groups.FirstOrDefault(x => x.Id == g.Id);
-        Announce($"Removed {contact.Display} from {g.Name}", AnnouncementCategory.Result);
+        Announce(StringsHelper.Format(Strings.Groups_RemovedMember, contact.Display, g.Name), AnnouncementCategory.Result);
         GroupsChanged?.Invoke();
     }
 
@@ -265,14 +259,14 @@ public partial class GroupManagerViewModel : ObservableObject
             await _contactService.RemoveMemberAsync(g.Id, contact.Id);
             await ReloadGroupsAsync();
             SelectedGroup = Groups.FirstOrDefault(x => x.Id == g.Id);
-            Announce($"Removed {contact.Display} from {g.Name}", AnnouncementCategory.Result);
+            Announce(StringsHelper.Format(Strings.Groups_RemovedMember, contact.Display, g.Name), AnnouncementCategory.Result);
         }
         else
         {
             await _contactService.AddMemberAsync(g.Id, contact.Id);
             await ReloadGroupsAsync();
             SelectedGroup = Groups.FirstOrDefault(x => x.Id == g.Id);
-            Announce($"Added {contact.Display} to {g.Name}", AnnouncementCategory.Result);
+            Announce(StringsHelper.Format(Strings.Groups_AddedMember, contact.Display, g.Name), AnnouncementCategory.Result);
         }
         GroupsChanged?.Invoke();
     }
@@ -288,7 +282,7 @@ public partial class GroupManagerViewModel : ObservableObject
         try { id = await _contactService.CreateGroupAsync(name); }
         catch (DuplicateGroupNameException)
         {
-            Announce($"A group named '{name}' already exists. Choose a different name.", AnnouncementCategory.Result);
+            Announce(StringsHelper.Format(Strings.Groups_NameExists, name), AnnouncementCategory.Result);
             return;
         }
         catch (ArgumentException) { return; }
@@ -296,7 +290,7 @@ public partial class GroupManagerViewModel : ObservableObject
         NewName = string.Empty;
         await ReloadGroupsAsync();
         SelectedGroup = Groups.FirstOrDefault(x => x.Id == id);
-        Announce($"Group '{name}' created", AnnouncementCategory.Result);
+        Announce(StringsHelper.Format(Strings.Groups_Created, name), AnnouncementCategory.Result);
         GroupsChanged?.Invoke();
     }
 

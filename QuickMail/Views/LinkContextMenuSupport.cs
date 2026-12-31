@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Microsoft.Web.WebView2.Core;
 using QuickMail.Helpers;
 using QuickMail.Services;
+using QuickMail.Resources;
 
 namespace QuickMail.Views;
 
@@ -270,20 +271,20 @@ public static class LinkContextMenuSupport
 
         var items = new List<MenuEntry>
         {
-            new("Open", ctx =>
+            new(Strings.LinkMenu_Open, ctx =>
                 // Exactly what pressing Enter on the link does, report included: an email link opens
                 // QuickMail's compose window, anything else goes to Windows, a failure says "Could not
                 // open the link." and a success reports empty so a retry retires the earlier notice.
                 MailtoLink.Activate(link.Href, ctx.ComposeTo, ctx.OpenExternal ?? ExternalUriPolicy.TryOpenExternal, ctx.Report)),
-            new("Copy Address", ctx => Copy(ctx, CopiedAddress(link.Href), "Link address")),
+            new(Strings.LinkMenu_CopyAddress, ctx => Copy(ctx, CopiedAddress(link.Href), Strings.LinkMenu_CouldNotCopyAddress)),
         };
 
         if (HasDistinctText(link))
-            items.Add(new("Copy Text", ctx => Copy(ctx, link.Text, "Link text")));
+            items.Add(new(Strings.LinkMenu_CopyText, ctx => Copy(ctx, link.Text, Strings.LinkMenu_CouldNotCopyText)));
 
         if (MailtoRecipient(link.Href) is { } recipient)
             // Only the address, as the item's name says; Open takes the subject too.
-            items.Add(new("New Message to This Address", ctx =>
+            items.Add(new(Strings.LinkMenu_NewMessageToAddress, ctx =>
                 MailtoLink.Report(ctx.ComposeTo(new MailtoRequest(recipient, null)), ctx.Report)));
 
         return items;
@@ -486,7 +487,7 @@ public static class LinkContextMenuSupport
         (text.Length == 0
             ? ""
             : "s.__qmPending=setTimeout(function(){s.__qmPending=0;" +
-              "if(s.isConnected)s.textContent=" + JsonSerializer.Serialize("QuickMail: " + text) + ";}," +
+              "if(s.isConnected)s.textContent=" + JsonSerializer.Serialize(StringsHelper.Format(Strings.LinkMenu_StatusLine, text)) + ";}," +
               RewriteDelayMs.ToString(System.Globalization.CultureInfo.InvariantCulture) + ");") +
         "})();";
 
@@ -511,11 +512,9 @@ public static class LinkContextMenuSupport
     /// "Could not copy…" — the only statement about the copy anywhere, and no longer true. Silence
     /// has no other way to retract.
     /// </summary>
-    private static void Copy(MenuContext ctx, string text, string what)
+    private static void Copy(MenuContext ctx, string text, string failure)
     {
-        ctx.Report(ctx.Clipboard.SetText(text)
-            ? string.Empty
-            : $"Could not copy the {what.ToLowerInvariant()}.");
+        ctx.Report(ctx.Clipboard.SetText(text) ? string.Empty : failure);
     }
 
     private static CoreWebView2ContextMenuItem Item(CoreWebView2Environment environment,

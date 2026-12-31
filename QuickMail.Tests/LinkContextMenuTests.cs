@@ -593,7 +593,7 @@ public class LinkContextMenuTests
     }
 
     private static string Source(string relativePath) =>
-        File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail",
+        XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail",
                                       relativePath.Replace('/', Path.DirectorySeparatorChar)));
 
     private static string RepoRoot()

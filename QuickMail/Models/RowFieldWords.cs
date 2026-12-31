@@ -21,9 +21,9 @@ public static class RowFieldWords
     public static string DefaultWord(RowFieldDef def) => def.Format switch
     {
         RowFieldFormat.State         => def.TrueWord ?? string.Empty,
-        RowFieldFormat.Count         => "messages",
-        RowFieldFormat.UnreadCount   => "unread",
-        RowFieldFormat.UnreadOfTotal => "unread",
+        RowFieldFormat.Count         => Resources.Strings.RowField_UnitMessages,
+        RowFieldFormat.UnreadCount   => Resources.Strings.RowField_UnitUnread,
+        RowFieldFormat.UnreadOfTotal => Resources.Strings.RowField_UnitUnread,
         _                            => def.SpokenLabel,
     };
 

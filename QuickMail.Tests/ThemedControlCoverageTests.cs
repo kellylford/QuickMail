@@ -67,7 +67,7 @@ public class ThemedControlCoverageTests
             var dir = Path.Combine(root, "QuickMail", sub);
             if (!Directory.Exists(dir)) continue;
             foreach (var file in Directory.EnumerateFiles(dir, "*.xaml"))
-            foreach (Match m in ElementName.Matches(File.ReadAllText(file)))
+            foreach (Match m in ElementName.Matches(XamlSource.ReadAllText(file)))
             {
                 var name = m.Groups["name"].Value;
                 if (wpfTypes.ContainsKey(name))
@@ -81,7 +81,7 @@ public class ThemedControlCoverageTests
     private static HashSet<string> ImplicitlyStyledTypeNames(string root)
     {
         var path = Path.Combine(root, "QuickMail", "Styles", "ThemedControls.xaml");
-        var doc = XDocument.Load(path);
+        var doc = XamlSource.Load(path);
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
 
         var styled = new HashSet<string>(StringComparer.Ordinal);
@@ -131,7 +131,7 @@ public class ThemedControlCoverageTests
         var missing = new List<string>();
         foreach (var file in Directory.EnumerateFiles(Path.Combine(root!, "QuickMail", "Views"), "*.xaml"))
         {
-            var doc = XDocument.Load(file);
+            var doc = XamlSource.Load(file);
             if (doc.Root?.Name.LocalName != "Window") continue;
             var background = doc.Root.Attribute("Background")?.Value;
             // Borderless overlays (command palette, tab list) are transparent at
@@ -184,7 +184,7 @@ public class ThemedControlCoverageTests
         var violations = new List<string>();
         foreach (var file in xamlFiles)
         {
-            var doc = XDocument.Load(file);
+            var doc = XamlSource.Load(file);
             foreach (var listView in doc.Descendants().Where(e => e.Name.LocalName == "ListView"))
             {
                 var hasGridView = listView.Descendants().Any(e => e.Name.LocalName == "GridView");
@@ -257,7 +257,7 @@ public class ThemedControlCoverageTests
         var violations = new List<string>();
         foreach (var file in xamlFiles)
         {
-            var doc = XDocument.Load(file);
+            var doc = XamlSource.Load(file);
             foreach (var holder in doc.Descendants()
                          .Where(e => e.Name.LocalName.EndsWith(".ItemContainerStyle", StringComparison.Ordinal)))
             foreach (var style in holder.Elements().Where(e => e.Name.LocalName == "Style"))

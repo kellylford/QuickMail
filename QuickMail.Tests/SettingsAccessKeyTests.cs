@@ -13,7 +13,8 @@ namespace QuickMail.Tests;
 /// that shared a letter broke the turn: the heading sends focus into its group, and the next press starts
 /// over at the heading, so Alt+A stuck on "Confirm before emptying trash". The headings have no access
 /// keys now, no letter is shared with Save or Cancel, and no letter repeats inside one group. Read from
-/// the XAML source.
+/// the XAML source, with each Strings reference put back as its English (<see cref="XamlSource"/>). The
+/// Dutch letters are checked by LocalizedAccessKeyTests.
 /// </summary>
 public class SettingsAccessKeyTests
 {
@@ -113,7 +114,7 @@ public class SettingsAccessKeyTests
     }
 
     private static XDocument Document() =>
-        XDocument.Load(Path.Combine(RepoRoot(), "QuickMail", "Views", "SettingsDialog.xaml"));
+        XamlSource.Load(Path.Combine(RepoRoot(), "QuickMail", "Views", "SettingsDialog.xaml"));
 
     private static string RepoRoot()
     {

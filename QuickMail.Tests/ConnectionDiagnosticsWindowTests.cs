@@ -74,7 +74,7 @@ public class ConnectionDiagnosticsWindowTests
 
             // "All accounts" plus one entry per account.
             Assert.Equal(3, vm.FilterOptions.Count);
-            Assert.Equal("All accounts", vm.FilterOptions[0]);
+            Assert.Equal("All accounts", vm.FilterOptions[0].Label);
         }
         finally { window.Close(); }
     }

@@ -9,6 +9,7 @@ using MailKit;
 using MailKit.Net.Imap;
 using MailKit.Net.Smtp;
 using MailKit.Security;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -19,7 +20,7 @@ namespace QuickMail.Services;
 /// </summary>
 public sealed class AccountNotConnectedException : InvalidOperationException
 {
-    public AccountNotConnectedException() : base("Account is not connected.") { }
+    public AccountNotConnectedException() : base(Strings.MailService_NotConnected) { }
     public AccountNotConnectedException(string message) : base(message) { }
     public AccountNotConnectedException(string message, Exception innerException) : base(message, innerException) { }
     public AccountNotConnectedException(Guid accountId) : base($"Account {accountId} is not connected.")

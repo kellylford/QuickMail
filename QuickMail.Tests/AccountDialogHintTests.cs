@@ -340,7 +340,7 @@ public class AccountDialogHintTests
         Assert.NotNull(dir);
         var path = Path.Combine(dir!.FullName, "QuickMail", "Views", fileName);
         Assert.True(File.Exists(path), $"could not locate {fileName} (looked at {path})");
-        return File.ReadAllText(path);
+        return XamlSource.ReadAllText(path);
     }
 
     // A negative assertion, so unlike the behaviour tests above it cannot be satisfied by deleting
@@ -362,11 +362,13 @@ public class AccountDialogHintTests
     [InlineData("AccountManagerDialog.xaml")]
     public void NoAutomationNameIsASentence(string fileName)
     {
+        // ReadView reads through XamlSource, so a name moved into Strings.resx (#1313) is checked by
+        // its English text, not by the {x:Static} reference, which would pass whatever it said.
         var xaml = ReadView(fileName);
 
         var offenders = System.Text.RegularExpressions.Regex
             .Matches(xaml, @"AutomationProperties\.Name=""([^""]*)""")
-            .Select(m => m.Groups[1].Value)
+            .Select(m => System.Net.WebUtility.HtmlDecode(m.Groups[1].Value))
             .Where(v => v.Contains(". ", StringComparison.Ordinal) || v.EndsWith('.'))
             .ToList();
 

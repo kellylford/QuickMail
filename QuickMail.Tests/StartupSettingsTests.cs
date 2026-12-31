@@ -66,6 +66,8 @@ public class StartupSettingsTests
 
         Assert.Equal("AllInboxes", vm.StartupFolder);
         Assert.Equal(string.Empty, vm.StartupFolderAccount);
+        // Its name is worded when shown, never stored in the language of the run that chose it.
+        Assert.Equal(string.Empty, vm.StartupFolderLabel);
         Assert.Equal("All Inboxes", vm.StartupFolderDisplay);
     }
 

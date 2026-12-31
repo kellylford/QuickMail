@@ -32,7 +32,7 @@ public class UiTextMatchesCodeTests
     }
 
     private static string Source(string folder, string sub, string file) =>
-        File.ReadAllText(Path.Combine(RepoRoot(), folder, sub, file));
+        XamlSource.ReadAllText(Path.Combine(RepoRoot(), folder, sub, file));
 
     // ── 1. Ctrl+Enter ────────────────────────────────────────────────────────────
 

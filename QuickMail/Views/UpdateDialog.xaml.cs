@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Navigation;
+using QuickMail.Resources;
 
 namespace QuickMail.Views;
 
@@ -24,9 +25,7 @@ public partial class UpdateDialog : Window
     {
         _restartToUpdate = restartToUpdate;
         InitializeComponent();
-        MessageText.Text =
-            $"Version {version} of QuickMail is available and will be installed automatically " +
-            "the next time QuickMail starts.";
+        MessageText.Text = StringsHelper.Format(Strings.Update_Message, version);
         WhatsNewLink.NavigateUri = new Uri(whatsNewUrl);
         Loaded += (_, _) => RestartButton.Focus();
         Closed += (_, _) => { _restartCts.Cancel(); _restartCts.Dispose(); };

@@ -12,6 +12,7 @@ using System.Windows.Threading;
 using QuickMail.Controls;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.Views;
@@ -40,12 +41,12 @@ internal sealed class AddressSuggestion
 
     /// <summary>Dimmed second line shown below the primary text.</summary>
     public string SecondaryText => IsGroup
-        ? $"{Group!.ResolvedMemberCount} member{(Group!.ResolvedMemberCount == 1 ? "" : "s")} — group"
-        : IsRecent ? $"{Contact!.EmailAddress} — sent to before" : Contact!.EmailAddress;
+        ? StringsHelper.Count(Group!.ResolvedMemberCount, Strings.ComposeAddress_GroupMembers_One, Strings.ComposeAddress_GroupMembers_Other)
+        : IsRecent ? StringsHelper.Format(Strings.ComposeAddress_SentToBefore, Contact!.EmailAddress) : Contact!.EmailAddress;
 
     /// <summary>Full accessible name read by the screen reader for the list item.</summary>
     public string Display => IsGroup
-        ? $"{Group!.Name}, group, {Group!.ResolvedMemberCount} member{(Group!.ResolvedMemberCount == 1 ? "" : "s")}"
+        ? StringsHelper.Count(Group!.ResolvedMemberCount, Strings.ComposeAddress_GroupName_One, Strings.ComposeAddress_GroupName_Other, Group!.Name)
         : string.IsNullOrWhiteSpace(Contact!.DisplayName)
             ? Contact.EmailAddress
             : $"{Contact.DisplayName} {Contact.EmailAddress}";
@@ -587,7 +588,7 @@ internal sealed class AddressSuggestionController : IDisposable
     /// </summary>
     internal static string AnnouncementFor(IReadOnlyList<AddressSuggestion> suggestions, string typed)
     {
-        var count = suggestions.Count == 1 ? "1 suggestion" : $"{suggestions.Count} suggestions";
+        var count = StringsHelper.Count(suggestions.Count, Strings.ComposeAddress_Suggestions_One, Strings.ComposeAddress_Suggestions_Other);
         return AddressSuggestionRanking.TabTakesFirst(suggestions, typed)
             ? $"{suggestions[0].Display}, {count}"
             : count;
@@ -762,11 +763,12 @@ internal sealed class AddressSuggestionController : IDisposable
     }
 
     /// <summary>What is said when one address goes into a field: "ann@example.com added in To field".</summary>
-    internal static string InsertedAnnouncement(string email, string fieldName) => $"{email.Trim()} added in {fieldName} field";
+    internal static string InsertedAnnouncement(string email, string fieldName) =>
+        StringsHelper.Format(Strings.ComposeAddress_Inserted, email.Trim(), fieldName);
 
     /// <summary>What is said when a group's members go into a field: "3 addresses from group 'Team' added in To field".</summary>
     internal static string GroupInsertedAnnouncement(int count, string groupName, string fieldName) =>
-        $"{(count == 1 ? "1 address" : $"{count} addresses")} from group '{groupName}' added in {fieldName} field";
+        StringsHelper.Count(count, Strings.ComposeAddress_GroupInserted_One, Strings.ComposeAddress_GroupInserted_Other, groupName, fieldName);
 
     /// <summary>
     /// Expands a group into its members' addresses, most recently used first. The first member
@@ -782,7 +784,7 @@ internal sealed class AddressSuggestionController : IDisposable
         catch (Exception ex)
         {
             LogService.Log($"AddressSuggestions: could not load the members of group '{group.Name}'", ex);
-            AccessibilityHelper.Announce(_owner, $"Couldn't add the members of group '{group.Name}'.",
+            AccessibilityHelper.Announce(_owner, StringsHelper.Format(Strings.ComposeAddress_CouldNotAddGroup, group.Name),
                 category: AnnouncementCategory.Result);
             return;
         }

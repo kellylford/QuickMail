@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.Views;
@@ -17,18 +18,76 @@ internal interface IParksMessageBodyFocus
 }
 
 /// <summary>
+/// A window a failure report can name. Each has whole sentences of its own (#1313): a name such as
+/// "reply window" put into a sentence can't be translated, since other languages inflect it or need
+/// different words around it.
+/// </summary>
+internal enum ReportedWindow
+{
+    Message,
+    CommandPalette,
+    SoundTutorial,
+    RulesManager,
+    NewMessage,
+    Reply,
+    Forward,
+    Draft,
+    Template,
+}
+
+/// <summary>
 /// Tells the user that something they asked for failed (#1123): a window that could not open, or a
 /// command that threw. A standard error message box, owned by the window the user is in and shown
 /// through <see cref="SafeModal"/>. The caller logs the failure first.
 /// </summary>
 internal static class FailureReport
 {
-    public const string CommandFailed = "QuickMail couldn't finish that command.";
+    public static string CommandFailed => Strings.FailureReport_CommandFailed;
 
-    public static string WindowFailed(string what) => $"QuickMail couldn't open the {what}.";
+    /// <summary>The headline for a window that could not open.</summary>
+    public static string WindowFailed(ReportedWindow window) => window switch
+    {
+        ReportedWindow.Message        => Strings.FailureReport_CouldNotOpenMessage,
+        ReportedWindow.CommandPalette => Strings.FailureReport_CouldNotOpenCommandPalette,
+        ReportedWindow.SoundTutorial  => Strings.FailureReport_CouldNotOpenSoundTutorial,
+        ReportedWindow.RulesManager   => Strings.FailureReport_CouldNotOpenRulesManager,
+        ReportedWindow.Reply          => Strings.FailureReport_CouldNotOpenReply,
+        ReportedWindow.Forward        => Strings.FailureReport_CouldNotOpenForward,
+        ReportedWindow.Draft          => Strings.FailureReport_CouldNotOpenDraft,
+        ReportedWindow.Template       => Strings.FailureReport_CouldNotOpenTemplate,
+        _                             => Strings.FailureReport_CouldNotOpenNewMessage,
+    };
 
-    public static string WindowOpenedWithError(string what) =>
-        $"The {what} opened, but something went wrong while it was opening.";
+    /// <summary>The headline for a window that was on screen before something went wrong.</summary>
+    public static string WindowOpenedWithError(ReportedWindow window) => window switch
+    {
+        ReportedWindow.Message        => Strings.FailureReport_OpenedWithErrorMessage,
+        ReportedWindow.CommandPalette => Strings.FailureReport_OpenedWithErrorCommandPalette,
+        ReportedWindow.SoundTutorial  => Strings.FailureReport_OpenedWithErrorSoundTutorial,
+        ReportedWindow.RulesManager   => Strings.FailureReport_OpenedWithErrorRulesManager,
+        ReportedWindow.Reply          => Strings.FailureReport_OpenedWithErrorReply,
+        ReportedWindow.Forward        => Strings.FailureReport_OpenedWithErrorForward,
+        ReportedWindow.Draft          => Strings.FailureReport_OpenedWithErrorDraft,
+        ReportedWindow.Template       => Strings.FailureReport_OpenedWithErrorTemplate,
+        _                             => Strings.FailureReport_OpenedWithErrorNewMessage,
+    };
+
+    /// <summary>
+    /// The window as quickmail.log and <see cref="Helpers.WindowOpenGuard"/> name it. English whatever the UI
+    /// language: the log is read with bug reports.
+    /// </summary>
+    public static string LogName(ReportedWindow window) => window switch
+    {
+        ReportedWindow.Message        => "message",
+        ReportedWindow.CommandPalette => "command palette",
+        ReportedWindow.SoundTutorial  => "sound tutorial",
+        ReportedWindow.RulesManager   => "Rules Manager",
+        ReportedWindow.Reply          => "reply window",
+        ReportedWindow.Forward        => "forward window",
+        ReportedWindow.Draft          => "draft window",
+        ReportedWindow.Template       => "template window",
+        _                             => "new message window",
+    };
 
     /// <summary>Shows the report. In a ui-probe run, which is unattended, exits with code 3 instead.</summary>
     public static void Show(string headline, Exception ex, Window? owner)
@@ -71,7 +130,7 @@ internal static class FailureReport
         var text = headline + Environment.NewLine + Environment.NewLine + $"{cause.GetType().Name}: {cause.Message}";
         if (LogService.Enabled || LogService.DebugMode)
             text += Environment.NewLine + Environment.NewLine +
-                    "The details are in this file:" + Environment.NewLine + LogService.LogFilePath;
+                    Strings.FailureReport_DetailsInFile + Environment.NewLine + LogService.LogFilePath;
         return text;
     }
 

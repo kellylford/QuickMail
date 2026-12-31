@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -52,6 +53,9 @@ public class ThemeStore
             using var reader = new StreamReader(stream);
             var theme = ThemeDefinition.Parse(reader.ReadToEnd());
             theme.IsBuiltIn = true;
+            // Shown in the UI language, chosen by id; the theme files keep the English, which is
+            // what an import compares a new theme's name with as well (ThemeService.ImportTheme).
+            theme.Name = ThemeService.BuiltInThemeName(theme.Id) ?? theme.Name;
             list.Add(theme);
         }
         _builtIns = list;
@@ -143,9 +147,7 @@ public class ThemeStore
     {
         var length = new FileInfo(path).Length;
         if (length > ThemeDefinition.MaxFileBytes)
-            throw new ThemeFormatException(
-                $"The theme file is too large ({length / 1024} KB). " +
-                $"Theme files must be under {ThemeDefinition.MaxFileBytes / 1024} KB.");
+            throw new ThemeFormatException(StringsHelper.Format(Strings.ThemeStore_TooLarge, length / 1024, ThemeDefinition.MaxFileBytes / 1024));
         return File.ReadAllText(path);
     }
 }

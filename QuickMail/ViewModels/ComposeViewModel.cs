@@ -12,6 +12,7 @@ using CommunityToolkit.Mvvm.Input;
 using MimeKit;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -51,22 +52,16 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         {
             var kindLabel = ComposeKind switch
             {
-                ComposeKind.Reply        => "Reply",
-                ComposeKind.ReplyAll     => "Reply All",
-                ComposeKind.Forward      => "Forward",
-                ComposeKind.EditDraft    => "Draft",
-                ComposeKind.NewDraft     => "Draft",
-                ComposeKind.EditTemplate => "Edit Template",
-                _                        => "New Message",
+                ComposeKind.Reply        => Strings.ComposeVm_KindReply,
+                ComposeKind.ReplyAll     => Strings.ComposeVm_KindReplyAll,
+                ComposeKind.Forward      => Strings.ComposeVm_KindForward,
+                ComposeKind.EditDraft    => Strings.ComposeVm_KindDraft,
+                ComposeKind.NewDraft     => Strings.ComposeVm_KindDraft,
+                ComposeKind.EditTemplate => Strings.ComposeVm_KindEditTemplate,
+                _                        => Strings.ComposeVm_KindNewMessage,
             };
             var lead = string.IsNullOrWhiteSpace(Subject) ? kindLabel : Subject.Trim();
-            var mode = CurrentMode switch
-            {
-                ComposeMode.Markdown => "Markdown",
-                ComposeMode.Html     => "HTML",
-                _                    => "Plain Text",
-            };
-            return $"{lead} - {mode} - QuickMail";
+            return StringsHelper.Format(Strings.ComposeVm_WindowTitle, lead, ModeName(CurrentMode));
         }
     }
     [ObservableProperty] private string _body = string.Empty;
@@ -620,24 +615,24 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         if (account == null)
         {
             LastSaveOutcome = DraftSaveOutcome.Failed;
-            SetStatusOutcome("Please select a sender account.");
+            SetStatusOutcome(Strings.ComposeVm_SelectSender);
             return;
         }
 
         if (CurrentMessageBytes() > 25_000_000)
         {
             LastSaveOutcome = DraftSaveOutcome.Failed;
-            SetStatusOutcome("Total attachment size exceeds 25 MB. Please remove some attachments.");
+            SetStatusOutcome(Strings.ComposeVm_TooLarge);
             return;
         }
 
         IsBusy = true;
-        SetProgress("Saving draft…");
+        SetProgress(Strings.ComposeVm_SavingDraft);
         try
         {
             await SaveDraftCoreAsync(account, "manual");
             LastSaveOutcome = DraftSaveOutcome.SavedToServer;
-            SetStatusOutcome("Draft saved.");
+            SetStatusOutcome(Strings.ComposeVm_DraftSaved);
         }
         catch (Exception ex)
         {
@@ -651,15 +646,15 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             {
                 LastSaveOutcome = DraftSaveOutcome.SavedLocally;
                 SetStatusOutcome(CertificateRevocation.IsCause(ex) || _connectivity?.IsRevocationNotChecked(account.Id) == true
-                    ? CertificateRevocation.AddReason("Draft saved on this computer. It will upload when QuickMail can connect.", isCause: true)
-                    : "Draft saved on this computer. It will upload when you're online.");
+                    ? CertificateRevocation.AddReason(Strings.ComposeVm_DraftSavedLocallyNotConnected, isCause: true)
+                    : Strings.ComposeVm_DraftSavedLocally);
             }
             else
             {
                 LastSaveOutcome = DraftSaveOutcome.Failed;
                 SetStatusOutcome(ex is DraftFolderMissingException
-                    ? "No Drafts folder found on this account."
-                    : $"Save draft failed: {ex.Message}");
+                    ? Strings.ComposeVm_NoDraftsFolder
+                    : StringsHelper.Format(Strings.ComposeVm_SaveDraftFailed, ex.Message));
             }
         }
         finally
@@ -779,7 +774,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         _ = SettleCopiesAsync();
         _isDirty = false;
         RememberRecipients(compose);
-        SetStatusOutcome(queuedMessage ?? "Message queued. It will be sent when you're online.");
+        SetStatusOutcome(queuedMessage ?? Strings.ComposeVm_Queued);
         _sounds?.Play(SoundEvent.MessageQueued);
         CloseRequested?.Invoke();
         return true;
@@ -787,7 +782,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
 
     /// <summary>What the user is told when a message from a disconnected shared mailbox is queued (#614).</summary>
     internal static string SharedMailboxQueuedMessage(AccountModel account)
-        => $"Message queued. It will be sent when {account.AccountLabel} is connected again.";
+        => StringsHelper.Format(Strings.ComposeVm_QueuedUntilConnected, account.AccountLabel);
 
     /// <summary>
     /// What the user is told when a message is queued because the server's certificate could not be
@@ -795,7 +790,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     /// who is online.
     /// </summary>
     private static string? RevocationQueuedMessage(bool isCause) =>
-        isCause ? CertificateRevocation.Explain("Message queued. It will be sent when QuickMail can connect.", isCause: true) : null;
+        isCause ? CertificateRevocation.Explain(Strings.ComposeVm_QueuedNotConnected, isCause: true) : null;
 
     /// <summary>How long a draft save's cancellation token runs before it fires. Settable for tests.</summary>
     internal TimeSpan DraftSaveTimeout { get; set; } = TimeSpan.FromSeconds(30);
@@ -898,8 +893,9 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                 }
                 LogService.Log($"{tag}: no answer {sw.ElapsedMilliseconds} ms after it started, though its "
                     + $"{DraftSaveTimeout.TotalSeconds:0}-second timeout had fired; abandoned so later saves can run");
-                throw new TimeoutException(
-                    $"Saving the draft did not finish within {(DraftSaveTimeout + DraftSaveAbandonGrace).TotalSeconds:0} seconds.");
+                // Its message reaches the status line through ComposeVm_SaveDraftFailed.
+                throw new TimeoutException(StringsHelper.Format(Strings.ComposeVm_DraftSaveTimedOut,
+                    (DraftSaveTimeout + DraftSaveAbandonGrace).TotalSeconds));
             }
 
             DraftUpload result;
@@ -1207,11 +1203,11 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                 _lastAutoSaveSkip = ex.Message;
                 LogService.Log("AutoSaveAsync: checking whether to save failed", ex);
             }
-            AutoSaveText = "Auto-save failed";
+            AutoSaveText = Strings.ComposeVm_AutoSaveFailedShort;
             if (!_autoSaveFailureAnnounced)
             {
                 _autoSaveFailureAnnounced = true;
-                AutoSaveFailed?.Invoke("Auto-save failed. Your draft is not saved to the server.");
+                AutoSaveFailed?.Invoke(Strings.ComposeVm_AutoSaveFailed);
             }
             return;
         }
@@ -1236,7 +1232,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         {
             // Settling drops a row only auto-save wrote, which this copy supersedes; never the user's (#1349).
             await SaveDraftCoreAsync(account, "auto", autoSaveCts.Token);
-            AutoSaveText = $"Auto-saved {DateTime.Now:t}";
+            AutoSaveText = StringsHelper.Format(Strings.ComposeVm_AutoSaved, DateTime.Now);
             _autoSaveFailureAnnounced = false;
             // _localAutoSaveNoticed is deliberately not reset (#901): on a connection that comes
             // and goes it was said again after every server save, in the middle of editing.
@@ -1253,19 +1249,19 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             if (_stage == DraftStage.Editing && !autoSaveCts.IsCancellationRequested
                 && ShouldKeepLocally(ex) && await TryKeepDraftLocallyAsync(account, auto: true))
             {
-                AutoSaveText = $"Kept on this computer {DateTime.Now:t}";
+                AutoSaveText = StringsHelper.Format(Strings.ComposeVm_KeptLocally, DateTime.Now);
                 if (!_localAutoSaveNoticed)
                 {
                     _localAutoSaveNoticed = true;
-                    AutoSaveNotice?.Invoke("Auto-save is keeping your draft on this computer until you're online.");
+                    AutoSaveNotice?.Invoke(Strings.ComposeVm_AutoSaveKeepingLocally);
                 }
                 return;
             }
-            AutoSaveText = "Auto-save failed";
+            AutoSaveText = Strings.ComposeVm_AutoSaveFailedShort;
             if (!_autoSaveFailureAnnounced)
             {
                 _autoSaveFailureAnnounced = true;
-                AutoSaveFailed?.Invoke("Auto-save failed. Your draft is not saved to the server.");
+                AutoSaveFailed?.Invoke(Strings.ComposeVm_AutoSaveFailed);
             }
         }
         finally
@@ -1308,7 +1304,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         if (_sendInProgress || _isSent) return;
         if (IsBusy)
         {
-            SetStatusOutcome("Still saving the draft. Try sending again in a moment.");
+            SetStatusOutcome(Strings.ComposeVm_StillSaving);
             return;
         }
         _sendInProgress = true;
@@ -1326,20 +1322,20 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     {
         if (string.IsNullOrWhiteSpace(To))
         {
-            SetStatusOutcome("Please enter at least one recipient.");
+            SetStatusOutcome(Strings.ComposeVm_EnterRecipient);
             return;
         }
 
         var account = SenderAccount;
         if (account == null)
         {
-            SetStatusOutcome("Please select a sender account.");
+            SetStatusOutcome(Strings.ComposeVm_SelectSender);
             return;
         }
 
         if (CurrentMessageBytes() > 25_000_000)
         {
-            SetStatusOutcome("Total attachment size exceeds 25 MB. Please remove some attachments.");
+            SetStatusOutcome(Strings.ComposeVm_TooLarge);
             return;
         }
 
@@ -1349,15 +1345,14 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         // sender that explains nothing. Say what is actually wrong, and where to fix it. (#396)
         if (!EmailAddressValidator.IsValid(account.Username))
         {
-            SetStatusOutcome($"\"{account.Username}\" is not a valid email address, so this message has no " +
-                       "valid sender. Fix the email address for this account in Manage Accounts.");
+            SetStatusOutcome(StringsHelper.Format(Strings.ComposeVm_InvalidSender, account.Username));
             return;
         }
 
         var password = _credentials.GetPassword(account.Id);
         if (string.IsNullOrEmpty(password) && account.AuthType == Models.AuthType.Password)
         {
-            SetStatusOutcome("No password stored for this account.");
+            SetStatusOutcome(Strings.ComposeVm_NoPassword);
             return;
         }
 
@@ -1366,11 +1361,11 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         try
         {
             if ((ConfirmBeforeSendProvider?.Invoke() ?? ConfirmBeforeSend) && SendConfirmationRequested?.Invoke(
-                    "Send this message now? If the account is offline, it will be queued to send when connected.",
-                    "Confirm Send") != true)
+                    Strings.ComposeVm_ConfirmSendQuestion,
+                    Strings.ComposeVm_ConfirmSendTitle) != true)
                 return;
 
-            SetProgress("Sending…");
+            SetProgress(Strings.ComposeVm_Sending);
             var compose = BuildComposeModel(account.Id, forSending: true);
 
             // A shared mailbox sends through its parent's sign-in (#31), so while it is disconnected
@@ -1398,7 +1393,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                 // Thirty seconds with the app online is a slow upload, not an outage: a large
                 // attachment on a thin uplink. Queuing it would say "when you're online" to someone
                 // who is, and could send twice if the server had already taken the data.
-                SetStatusOutcome("Send timed out after 30 seconds. Try again.");
+                SetStatusOutcome(Strings.ComposeVm_SendTimedOut);
                 _sounds?.Play(SoundEvent.SendFailed);
                 return;
             }
@@ -1420,7 +1415,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             _isSent = true;
             _stage = DraftStage.Sent;
             RememberRecipients(compose);
-            SetStatusOutcome("Message sent.");
+            SetStatusOutcome(Strings.ComposeVm_MessageSent);
             _sounds?.Play(SoundEvent.MessageSent);
             await ForgetLocalCopyAsync();
 
@@ -1449,7 +1444,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
-            SetStatusOutcome($"Send failed: {CertificateRevocation.Message(ex)}");
+            SetStatusOutcome(StringsHelper.Format(Strings.ComposeVm_SendFailed, CertificateRevocation.Message(ex)));
             _sounds?.Play(SoundEvent.SendFailed);
         }
         finally
@@ -1464,11 +1459,14 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     // ── Compose modes ──────────────────────────────────────────────────────────
 
     /// <summary>Status-bar label for the active mode, e.g. "Mode: Markdown".</summary>
-    public string ModeDisplay => "Mode: " + CurrentMode switch
+    public string ModeDisplay => StringsHelper.Format(Strings.ComposeVm_ModeDisplay, ModeName(CurrentMode));
+
+    /// <summary>A mode's name, as the Compose mode box shows it.</summary>
+    internal static string ModeName(ComposeMode mode) => mode switch
     {
-        ComposeMode.Markdown => "Markdown",
-        ComposeMode.Html     => "HTML",
-        _                    => "Plain Text",
+        ComposeMode.Markdown => Strings.Compose_ModeMarkdown,
+        ComposeMode.Html     => Strings.Compose_ModeHtml,
+        _                    => Strings.Compose_ModePlainText,
     };
 
     /// <summary>
@@ -1517,10 +1515,9 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             // Plain text cannot hold a picture; say how many will go (#729).
             var pictures = ReferencedInlineImages().Count;
             var message = pictures == 0
-                ? "Formatting will be lost when switching to Plain Text. Continue?"
-                : $"Formatting will be lost when switching to Plain Text, and {pictures} " +
-                  $"{(pictures == 1 ? "picture" : "pictures")} will be removed from the message. Continue?";
-            var confirmed = ConfirmationRequested?.Invoke(message, "Switch to Plain Text") ?? true;
+                ? Strings.ComposeVm_FormattingLost
+                : StringsHelper.Count(pictures, Strings.ComposeVm_FormattingAndPicturesLost_One, Strings.ComposeVm_FormattingAndPicturesLost_Other);
+            var confirmed = ConfirmationRequested?.Invoke(message, Strings.ComposeVm_SwitchToPlainTextTitle) ?? true;
             if (!confirmed) return false;
         }
 
@@ -1706,7 +1703,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             InsertTextIntoEditorRequested(body);
         else if (CurrentMode != ComposeMode.Html)
             Body += body;
-        SetStatusOutcome($"Template '{template.Title}' inserted.");
+        SetStatusOutcome(StringsHelper.Format(Strings.ComposeVm_TemplateInserted, template.Title));
     }
 
     [RelayCommand]
@@ -1718,19 +1715,19 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             : Body;
         if (string.IsNullOrWhiteSpace(templateBody))
         {
-            SetStatusOutcome("Nothing to save — body is empty.");
+            SetStatusOutcome(Strings.ComposeVm_NothingToSave);
             return;
         }
 
         var template = new MessageTemplate
         {
-            Title = Subject.Trim().Length > 0 ? Subject.Trim() : "Untitled",
+            Title = Subject.Trim().Length > 0 ? Subject.Trim() : Strings.ComposeVm_Untitled,
             Subject = Subject,
             Body = templateBody
         };
 
         await _templateService.AddAsync(template);
-        SetStatusOutcome($"Template saved as '{template.Title}'.");
+        SetStatusOutcome(StringsHelper.Format(Strings.ComposeVm_TemplateSaved, template.Title));
     }
 
     /// <summary>
@@ -1783,9 +1780,9 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             if (count == 0) return string.Empty;
             var totalBytes = Attachments.Sum(a => a.FileSize);
             var totalDisplay = totalBytes >= 1_048_576
-                ? $"{totalBytes / 1_048_576.0:F1} MB"
-                : $"{totalBytes / 1_024.0:F0} KB";
-            return $"{count} file{(count == 1 ? "" : "s")}, {totalDisplay} of 25 MB limit";
+                ? StringsHelper.Format(Strings.ComposeVm_SizeMegabytes, totalBytes / 1_048_576.0)
+                : StringsHelper.Format(Strings.ComposeVm_SizeKilobytes, totalBytes / 1_024.0);
+            return StringsHelper.Count(count, Strings.ComposeVm_AttachmentSummary_One, Strings.ComposeVm_AttachmentSummary_Other, totalDisplay);
         }
     }
 
@@ -1804,8 +1801,8 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             // If the View hasn't wired a confirmation handler, treat that as deny so
             // we never silently open something potentially dangerous.
             var confirmed = ConfirmationRequested?.Invoke(
-                $"'{safeFileName}' is an executable file type. Opening it could be dangerous. Continue?",
-                "Security Warning") ?? false;
+                StringsHelper.Format(Strings.ComposeVm_ExecutableWarning, safeFileName),
+                Strings.ComposeVm_SecurityWarningTitle) ?? false;
             if (!confirmed) return;
         }
 
@@ -1964,7 +1961,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         var total = Attachments.Sum(a => a.FileSize) + _inlineImages.Values.Sum(i => i.FileSize);
         if (total <= Helpers.ImageProcessing.LargeMessageBytes) return;
         _largeMessageWarned = true;
-        SetStatusOutcome("This message is now over 10 MB. Some mail servers refuse messages that large.");
+        SetStatusOutcome(Strings.ComposeVm_LargeMessage);
     }
 
     /// <summary>
@@ -2008,7 +2005,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             ? detail.Subject
             : $"Re: {detail.Subject}";
 
-        var attribution = $"\n\nOn {detail.Date.ToLocalTime():f}, {detail.From} wrote:\n";
+        var attribution = $"\n\n{QuotedOriginalText.Attribution(detail)}\n";
 
         // Fall back to HTML→text conversion when the message has no plain-text part.
         // HTML-only messages otherwise reply with an empty quote — the attribution
@@ -2047,13 +2044,12 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     private static string BuildReplyHtmlBlock(MailMessageDetail detail)
     {
         var body = StripHtmlWrappers(detail.HtmlBody);
-        var date = detail.Date.ToLocalTime().ToString("f");
         // Two empty lines above the attribution, as the plain-text reply has ("\n\n"), so what the
         // user writes is not pressed against "On … wrote:" (#1130).
         return $"""
             <p></p>
             <p></p>
-            <p>On {WebUtility.HtmlEncode(date)}, {WebUtility.HtmlEncode(detail.From)} wrote:</p>
+            <p>{WebUtility.HtmlEncode(QuotedOriginalText.Attribution(detail))}</p>
             <blockquote>
             {body}
             </blockquote>
@@ -2103,11 +2099,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             ? detail.Subject
             : $"Fwd: {detail.Subject}";
 
-        var header = $"\n\n---------- Forwarded message ----------\n"
-                   + $"From: {detail.From}\n"
-                   + $"Date: {detail.Date.ToLocalTime():f}\n"
-                   + $"Subject: {detail.Subject}\n"
-                   + $"To: {detail.To}\n\n";
+        var header = $"\n\n{string.Join('\n', QuotedOriginalText.ForwardHeader(detail))}\n\n";
 
         // Fall back to HTML→text conversion when the message has no plain-text part.
         var plainBody = string.IsNullOrEmpty(detail.PlainTextBody) && !string.IsNullOrEmpty(detail.HtmlBody)
@@ -2139,17 +2131,13 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     {
         // Strip outer html/head/body wrappers so we don't nest them inside the blockquote.
         var body = StripHtmlWrappers(detail.HtmlBody);
-        var date = detail.Date.ToLocalTime().ToString("f");
+        var header = string.Join("<br />\n  ", QuotedOriginalText.ForwardHeader(detail).Select(WebUtility.HtmlEncode));
         // Two empty lines above the header, as the plain-text forward has ("\n\n") (#1130).
         return $"""
             <p>&#160;</p>
             <p>&#160;</p>
             <div>
-              <p>---------- Forwarded message ----------<br />
-              From: {WebUtility.HtmlEncode(detail.From)}<br />
-              Date: {WebUtility.HtmlEncode(date)}<br />
-              Subject: {WebUtility.HtmlEncode(detail.Subject)}<br />
-              To: {WebUtility.HtmlEncode(detail.To)}</p>
+              <p>{header}</p>
             </div>
             <blockquote style="border-left: 2px solid #ccc; padding-left: 8px; margin-left: 4px;">
             {body}

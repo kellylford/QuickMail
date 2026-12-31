@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using MimeKit;
+using QuickMail.Resources;
 
 namespace QuickMail.Models;
 
@@ -49,17 +50,18 @@ public sealed class EventAttendee
     /// <summary>The response as the details pane says it.</summary>
     public string ResponseText => Response switch
     {
-        AttendeeResponse.Accepted  => "accepted",
-        AttendeeResponse.Tentative => "tentative",
-        AttendeeResponse.Declined  => "declined",
-        _                          => "no reply",
+        AttendeeResponse.Accepted  => Strings.EventAttendee_Accepted,
+        AttendeeResponse.Tentative => Strings.EventAttendee_Tentative,
+        AttendeeResponse.Declined  => Strings.EventAttendee_Declined,
+        _                          => Strings.EventAttendee_NoReply,
     };
 
-    public override string ToString() => IsResource
-        ? $"{DisplayName} (room, {ResponseText})"
-        : Kind == AttendeeKind.Optional
-            ? $"{DisplayName} (optional, {ResponseText})"
-            : $"{DisplayName} ({ResponseText})";
+    /// <summary>How the details pane lists this person. Shown only; invitations sent out name people by <see cref="DisplayName"/>.</summary>
+    public override string ToString() => StringsHelper.Format(
+        IsResource ? Strings.EventAttendee_Room
+        : Kind == AttendeeKind.Optional ? Strings.EventAttendee_Optional
+        : Strings.EventAttendee_Required,
+        DisplayName, ResponseText);
 
     /// <summary>Same person: addresses compare case-insensitively.</summary>
     public bool IsSameAddress(string? email)

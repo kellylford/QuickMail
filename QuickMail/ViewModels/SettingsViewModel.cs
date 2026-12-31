@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -218,10 +219,10 @@ public partial class SettingsViewModel : ObservableObject
             OnPropertyChanged(nameof(ScreenshotCaptureEnabled));
             DiagnosticsAnnouncementRequested?.Invoke(
                 actual != value
-                    ? "Screenshot capture could not be turned on. Check the log for details."
+                    ? Strings.SettingsVm_ScreenshotCaptureFailed
                     : actual
-                        ? "Screenshot capture on. QuickMail is saving screen images to disk this session."
-                        : "Screenshot capture off.");
+                        ? Strings.SettingsVm_ScreenshotCaptureOn
+                        : Strings.SettingsVm_ScreenshotCaptureOff);
         }
     }
 
@@ -284,8 +285,10 @@ public partial class SettingsViewModel : ObservableObject
 
     // ── Appearance ─────────────────────────────────────────────────────────────────
 
-    /// <summary>Sentinel shown in the font ComboBox for "use the theme's font".</summary>
-    public const string ThemeDefaultFontLabel = "(Theme default)";
+    /// <summary>Sentinel shown in the font ComboBox for "use the theme's font". Compared only within one
+    /// Settings session and never saved (an empty font family is), so reading it in the UI language,
+    /// which is fixed before Settings can open, is safe.</summary>
+    public static string ThemeDefaultFontLabel => Strings.SettingsVm_ThemeDefaultFont;
 
     /// <summary>One row of the theme ComboBox — id + display name only, no UI types.</summary>
     public sealed record ThemeOption(string Id, string Name)
@@ -401,9 +404,11 @@ public partial class SettingsViewModel : ObservableObject
     public Func<MailFolderModel?>? PickStartupFolderRequested { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StartupFolderDisplay))]
     private string _startupFolder = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StartupFolderDisplay))]
     private string _startupFolderAccount = string.Empty;
 
     /// <summary>Read-only text of the current choice. "All Mail" stands for "nothing configured",
@@ -413,7 +418,22 @@ public partial class SettingsViewModel : ObservableObject
     private string _startupFolderLabel = string.Empty;
 
     public string StartupFolderDisplay =>
-        string.IsNullOrWhiteSpace(StartupFolderLabel) ? "All Mail" : StartupFolderLabel;
+        string.IsNullOrWhiteSpace(StartupFolder) ? Strings.MainVm_AllMail
+        : StartupFolderMigration.ShownLabel(StartupFolder, StartupFolderAccount, StartupFolderLabel,
+                                            FoldersOf?.Invoke(StartupFolderAccount));
+
+    /// <summary>
+    /// An account's folders as the folder tree has them, by the account id config.ini stores, or
+    /// null when they aren't loaded (<see cref="MainViewModel.FoldersOf(string?)"/>). The startup
+    /// folder is shown by the name the tree gives it, so a special folder reads in the UI language;
+    /// without it, it keeps its stored name, but for the Inbox.
+    /// </summary>
+    public Func<string?, IReadOnlyList<MailFolderModel>?>? FoldersOf
+    {
+        get => _foldersOf;
+        set { _foldersOf = value; OnPropertyChanged(nameof(StartupFolderDisplay)); }
+    }
+    private Func<string?, IReadOnlyList<MailFolderModel>?>? _foldersOf;
 
     [RelayCommand]
     private void ChooseStartupFolder()
@@ -429,7 +449,8 @@ public partial class SettingsViewModel : ObservableObject
 
         StartupFolder        = isVirtual ? folder.FullName[1..] : folder.FullName;
         StartupFolderAccount = isVirtual ? string.Empty : folder.AccountId.ToString();
-        StartupFolderLabel   = folder.DisplayName;
+        // A virtual folder is worded when shown (StartupFolderMigration.ShownLabel), as migration stores it.
+        StartupFolderLabel   = isVirtual ? string.Empty : folder.DisplayName;
     }
 
     [RelayCommand]
@@ -439,6 +460,28 @@ public partial class SettingsViewModel : ObservableObject
         StartupFolderAccount = string.Empty;
         StartupFolderLabel   = string.Empty;
     }
+
+    // ── Language (#1313) ──────────────────────────────────────────────────────
+
+    /// <summary>"Same as Windows", then each available language by its own name.</summary>
+    public IReadOnlyList<LanguageOption> LanguageOptions { get; } = BuildLanguageOptions(UiLanguage.Available, System.Globalization.CultureInfo.CurrentUICulture);
+
+    /// <summary>
+    /// The Language group shows only once there is a language to choose besides English. Until a
+    /// translation is reviewed, a box offering only "Same as Windows" and "English" would be a
+    /// choice with nothing behind it.
+    /// </summary>
+    public bool ShowLanguageSetting => ShowsLanguageSetting(LanguageOptions);
+
+    internal static bool ShowsLanguageSetting(IReadOnlyList<LanguageOption> options) => options.Count > 2;
+
+    /// <summary>The chosen language tag, or <see cref="UiLanguage.FollowWindows"/>.</summary>
+    [ObservableProperty]
+    private string _selectedLanguage = UiLanguage.FollowWindows;
+
+    internal static IReadOnlyList<LanguageOption> BuildLanguageOptions(IReadOnlyList<string> available, System.Globalization.CultureInfo ui) =>
+        [new LanguageOption(UiLanguage.FollowWindows, Resources.Strings.Settings_LanguageFollowWindows),
+         .. available.Select(tag => new LanguageOption(tag, UiLanguage.ListedName(tag, ui)))];
 
     // ── Saving messages (#728) ────────────────────────────────────────────────
 
@@ -457,7 +500,7 @@ public partial class SettingsViewModel : ObservableObject
     private string _saveMessageFolder = string.Empty;
 
     public string SaveMessageFolderDisplay =>
-        string.IsNullOrWhiteSpace(SaveMessageFolder) ? "Documents" : SaveMessageFolder;
+        string.IsNullOrWhiteSpace(SaveMessageFolder) ? Strings.SettingsVm_SaveFolderDocuments : SaveMessageFolder;
 
     /// <summary>
     /// Asks the View for a folder (the Windows folder dialog), starting at the given one. Returns the
@@ -576,6 +619,7 @@ public partial class SettingsViewModel : ObservableObject
         CalendarReminderMinutes          = cfg.CalendarReminderMinutes;
         ConfirmEmptyTrash                = cfg.ConfirmEmptyTrash;
         RecentFolderCount                = cfg.RecentFolderCount;
+        SelectedLanguage                 = UiLanguage.Normalize(cfg.UILanguage, UiLanguage.Available);
         SaveMessageFormat                = MessageSaveFormats.FromConfigValue(cfg.SaveMessageFormat);
         SaveMessageFolder                = cfg.SaveMessageFolder;
         NotifyOnNewMail                  = cfg.NotifyOnNewMail;
@@ -680,6 +724,7 @@ public partial class SettingsViewModel : ObservableObject
         cfg.CalendarReminderMinutes          = Math.Clamp(CalendarReminderMinutes, 1, 1440);
         cfg.ConfirmEmptyTrash                = ConfirmEmptyTrash;
         cfg.RecentFolderCount                = Math.Clamp(RecentFolderCount, 0, ConfigModel.RecentFolderLimit);
+        cfg.UILanguage                       = UiLanguage.Normalize(SelectedLanguage, UiLanguage.Available);
         cfg.SaveMessageFormat                = MessageSaveFormats.ToConfigValue(SaveMessageFormat);
         cfg.SaveMessageFolder                = SaveMessageFolder.Trim();
         cfg.NotifyOnNewMail                  = NotifyOnNewMail;
@@ -804,7 +849,7 @@ public partial class SettingsViewModel : ObservableObject
     {
         0 => string.Empty,
         1 => titles[0],
-        _ => $"{string.Join(", ", titles.Take(titles.Count - 1))} and {titles[^1]}",
+        _ => StringsHelper.Format(Strings.SettingsVm_TitlesAnd, string.Join(", ", titles.Take(titles.Count - 1)), titles[^1]),
     };
 
     /// <summary>The first of <see cref="FindConflicts"/>, or null when the key is free.</summary>
@@ -854,8 +899,8 @@ public partial class SettingsViewModel : ObservableObject
                     other.SetNoKey();
             }
             changes.Add(string.IsNullOrEmpty(other.ActiveGesture)
-                ? $"{other.Title} now has no shortcut"
-                : $"{other.Title} is back on {other.ActiveGesture}");
+                ? StringsHelper.Format(Strings.SettingsVm_ShortcutTakenAway, other.Title)
+                : StringsHelper.Format(Strings.SettingsVm_ShortcutBackToDefault, other.Title, other.ActiveGesture));
         }
         return changes;
     }
@@ -887,7 +932,7 @@ public partial class SettingsViewModel : ObservableObject
         {
             get
             {
-                var gesture = string.IsNullOrEmpty(ActiveGesture) ? "no shortcut" : ActiveGesture;
+                var gesture = string.IsNullOrEmpty(ActiveGesture) ? Strings.SettingsVm_NoShortcut : ActiveGesture;
                 return $"{Title}, {Category}, {gesture}";
             }
         }
@@ -955,7 +1000,8 @@ public partial class SettingsViewModel : ObservableObject
 
         private void UpdateCustomGesture()
         {
-            CustomGesture = GestureHelper.Format(_customKey, _customModifiers);
+            // Shown in the list and spoken; ToBinding writes the stored, English form.
+            CustomGesture = GestureHelper.FormatForDisplay(_customKey, _customModifiers);
         }
 
         /// <summary>True when this key is what runs the command now: the user's key, or the default when there is no override.</summary>
@@ -1004,7 +1050,7 @@ public partial class SettingsViewModel : ObservableObject
         LaunchAtSignIn = state == LaunchAtSignInState.On;
         _launchAtSignInAsLoaded = LaunchAtSignIn;
         LaunchAtSignInHelp = state == LaunchAtSignInState.DisabledInWindows
-            ? "Turned off in Windows startup apps settings, so Windows will not start QuickMail. Checking this turns it back on."
+            ? Strings.SettingsVm_LaunchAtSignInDisabledInWindows
             : "";
     }
 

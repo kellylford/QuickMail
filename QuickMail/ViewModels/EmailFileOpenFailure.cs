@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using QuickMail.Resources;
 
 namespace QuickMail.ViewModels;
 
@@ -17,7 +18,7 @@ public sealed record EmailFileOpenFailure(string FilePath, string Reason)
     public string FileName => Path.GetFileName(FilePath);
 
     /// <summary>What the box says.</summary>
-    public string Message => $"QuickMail couldn't open {FileName}. {Reason}";
+    public string Message => StringsHelper.Format(Strings.EmailFile_CouldNotOpen, FileName, Reason);
 
     /// <summary>The box's title.</summary>
     public const string Caption = "QuickMail";
@@ -32,13 +33,13 @@ public sealed record EmailFileOpenFailure(string FilePath, string Reason)
     /// </summary>
     public static string ReasonFor(Exception ex) => ex switch
     {
-        FileNotFoundException or DirectoryNotFoundException or DriveNotFoundException =>"The file could not be found.",
-        UnauthorizedAccessException => "Access to the file was denied.",
-        IOException io when io.HResult is SharingViolation or LockViolation => "The file is in use by another program.",
-        ArgumentException or NotSupportedException => "The file name is not valid.",
-        _ => "The file could not be read.",
+        FileNotFoundException or DirectoryNotFoundException or DriveNotFoundException => Strings.EmailFile_NotFound,
+        UnauthorizedAccessException => Strings.EmailFile_AccessDenied,
+        IOException io when io.HResult is SharingViolation or LockViolation => Strings.EmailFile_InUse,
+        ArgumentException or NotSupportedException => Strings.EmailFile_NameNotValid,
+        _ => Strings.EmailFile_CouldNotRead,
     };
 
     /// <summary>For a failure after the file was read that is none of the above.</summary>
-    public const string UnexpectedReason = "The file could not be opened.";
+    public static string UnexpectedReason => Strings.EmailFile_CouldNotOpenUnexpected;
 }

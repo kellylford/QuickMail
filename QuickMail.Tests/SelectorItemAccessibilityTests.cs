@@ -189,7 +189,7 @@ public class SelectorItemAccessibilityTests
         // Sounds tab in Settings (#912).
         Assert.Equal("Arrived", new SoundChoice("builtin:arrived", "Arrived").ToString());
         Assert.Equal("40%", new SoundVolumeOption(40).ToString());
-        Assert.Equal("Soft bell", new SoundPack("softbell", "Soft bell").ToString());
+        Assert.Equal("Soft bell", new SoundPack("softbell").ToString());
         // Sound scheme gallery list (#937).
         var galleryEntry = new QuickMail.Services.SoundGalleryEntry("rain", "Rain", "Pat", "", "CC0-1.0", "rain.qmsounds", 1, new string('0', 64), 3);
         Assert.Equal($"Rain, by Pat. 3 of {SoundCatalog.Events.Count} events have a sound.", galleryEntry.ToString());
@@ -206,10 +206,13 @@ public class SelectorItemAccessibilityTests
         Assert.Equal("New mail: None", new SoundEventRow(SoundCatalog.Info(SoundEvent.NewMail), new SoundChoice("none", "None")).ToString());
         // Save format combo in Settings (#728).
         Assert.Equal("Web page (.html)", new MessageSaveFormatOption(MessageSaveFormat.Html, "Web page (.html)").ToString());
+        Assert.Equal("Nederlands", new LanguageOption("nl", "Nederlands").ToString());
 
         // Unified rules manager: the account picker (AccountCombo) and the merged rules list
         // (RulesListBox) — neither has a DisplayMemberPath/ItemTemplate, so ToString() drives the name.
         Assert.Equal("Work", new AccountOption { DisplayName = "Work" }.ToString());
+        // The Connection Diagnostics event filter.
+        Assert.Equal("All accounts", new EventFilterOption(null, "All accounts").ToString());
         var unifiedRow = UnifiedRuleRow.ForClient(new MailRule { Name = "Newsletter", AccountId = System.Guid.NewGuid() });
         Assert.Equal(unifiedRow.RowText, unifiedRow.ToString());
         Assert.Contains("Newsletter", unifiedRow.ToString());
@@ -286,8 +289,9 @@ public class SelectorItemAccessibilityTests
         Assert.Contains("SocketError=TimedOut", evt.ToString());
 
         // Advanced Search (#717): the Read state and Flag drop-downs, and the account check boxes.
-        Assert.Equal("Unread", AdvancedSearchViewModel.ReadChoices[1].ToString());
-        Assert.Equal("Flagged", AdvancedSearchViewModel.FlagChoices[1].ToString());
+        var search = new AdvancedSearchViewModel([], null);
+        Assert.Equal("Unread", search.ReadOptions[1].ToString());
+        Assert.Equal("Flagged", search.FlagOptions[1].ToString());
         Assert.Equal("Work", new AdvancedSearchAccount(Guid.NewGuid(), "Work", isChosen: true).ToString());
 
         // Settings export and import (#507): the export categories, the import preview's account rows,
@@ -637,7 +641,7 @@ public class SelectorItemAccessibilityTests
         while (dir is not null && !System.IO.File.Exists(System.IO.Path.Combine(dir, "QuickMail", "Views", "MainWindow.xaml")))
             dir = System.IO.Path.GetDirectoryName(dir);
         Assert.NotNull(dir);
-        var xaml = System.Xml.Linq.XDocument.Load(System.IO.Path.Combine(dir, "QuickMail", "Views", "MainWindow.xaml"));
+        var xaml = XamlSource.Load(System.IO.Path.Combine(dir, "QuickMail", "Views", "MainWindow.xaml"));
         System.Xml.Linq.XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         var list = xaml.Descendants().Single(e => (string?)e.Attribute(x + "Name") == "MessageList");
         Assert.Equal("False", (string?)list.Attribute("IsTextSearchEnabled"));
@@ -658,7 +662,7 @@ public class SelectorItemAccessibilityTests
             new GroupModel { Name = "Alpha" }.ToString(),
             new ContactModel { DisplayName = "Alpha", EmailAddress = "alpha@example.com" }.ToString(),
             new ProviderCatalog().Other.ToString(),
-            AdvancedSearchViewModel.ReadChoices[0].ToString(),
+            new AdvancedSearchViewModel([], null).ReadOptions[0].ToString(),
             // Bound to both Importance ComboBoxes in the rule editor (#682).
             ServerRuleEditorViewModel.ImportanceOptions[0].ToString(),
             new AdvancedSearchAccount(Guid.NewGuid(), "Alpha", isChosen: true).ToString(),

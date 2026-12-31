@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -52,8 +53,8 @@ public partial class TemplatePickerViewModel : ObservableObject
             var count = Templates.Count;
             var q = SearchText?.Trim();
             if (string.IsNullOrEmpty(q))
-                return $"{count} template{(count == 1 ? "" : "s")}";
-            return $"{count} template{(count == 1 ? "" : "s")} matching '{q}'";
+                return StringsHelper.Count(count, Strings.TemplatePickerVm_Count_One, Strings.TemplatePickerVm_Count_Other);
+            return StringsHelper.Count(count, Strings.TemplatePickerVm_CountMatching_One, Strings.TemplatePickerVm_CountMatching_Other, q);
         }
     }
 }

@@ -5,7 +5,8 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
-    branches: [main]
+    # l10n/main: the localization branch (#1313), so its PRs get the same checks.
+    branches: [main, l10n/main]
   workflow_dispatch:
 
 # Read-only by default; each job asks for exactly what it needs below.
@@ -87,6 +88,21 @@ jobs:
           # excluded from the artifact (upload-artifact skips hidden paths by default).
           include-hidden-files: true
           retention-days: 7
+
+  # Lists the strings each translation doesn't have yet, on the run's summary page (#1313). They show in
+  # English until they are translated, so a missing one never fails the run.
+  translations:
+    if: github.ref_type != 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: List the strings with no translation
+        run: |
+          set -o pipefail
+          python3 -I scripts/l10n-missing-summary.py | tee -a "$GITHUB_STEP_SUMMARY"
 
   # A fresh clone must build with no setup step (#859): QuickMail.csproj's
   # WriteCredentialPlaceholders target writes whichever credential partial is missing. On

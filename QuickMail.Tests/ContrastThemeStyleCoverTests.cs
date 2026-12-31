@@ -36,7 +36,7 @@ public class ContrastThemeStyleCoverTests
             .Select(m => m.Groups[1].Value)
             .ToHashSet(StringComparer.Ordinal);
 
-    private static string Style(string name) => File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Styles", name + ".xaml"));
+    private static string Style(string name) => XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Styles", name + ".xaml"));
 
     [Fact]
     public void EveryTypeThemedControlsStyles_IsStyledInTheAlwaysLoadedDictionary()
@@ -66,7 +66,7 @@ public class ContrastThemeStyleCoverTests
         var used = new List<string>();
         foreach (var file in SourceFiles(root))
         {
-            var text = File.ReadAllText(file);
+            var text = XamlSource.ReadAllText(file);
             foreach (var key in themedOnly)
                 if (Regex.IsMatch(text, @"(StaticResource|DynamicResource)\s+(ResourceKey=)?" + Regex.Escape(key) + @"\b")
                     || text.Contains("\"" + key + "\"", StringComparison.Ordinal))
@@ -90,7 +90,7 @@ public class ContrastThemeStyleCoverTests
         var styled = ImplicitTypes(Style("AccessibleStyles"));
         var missing = new List<string>();
         foreach (var file in SourceFiles(root).Where(f => f.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase)))
-            foreach (Match m in TypeLookup.Matches(File.ReadAllText(file)))
+            foreach (Match m in TypeLookup.Matches(XamlSource.ReadAllText(file)))
                 if (!styled.Contains(m.Groups[1].Value))
                     missing.Add($"{Path.GetFileName(file)}: {m.Groups[1].Value}");
 
@@ -106,7 +106,7 @@ public class ContrastThemeStyleCoverTests
     [Fact]
     public void ThePatternsSeeTheRealFiles()
     {
-        var mainWindow = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml"));
+        var mainWindow = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml"));
         Assert.Contains(TypeLookup.Matches(mainWindow), m => m.Groups[1].Value == "ListView");
 
         var accessible = ImplicitTypes(Style("AccessibleStyles"));

@@ -676,7 +676,7 @@ public class LaunchAtSignInDialogTests
     {
         // WPF cycles between duplicate access keys instead of activating, so a collision costs the
         // user the keystroke entirely. Dialog-wide: Save and Cancel (tab headers take no access key).
-        var xaml = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "SettingsDialog.xaml"));
+        var xaml = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "SettingsDialog.xaml"));
 
         var start = xaml.IndexOf("<TabItem Header=\"Startup\"", StringComparison.Ordinal);
         Assert.True(start >= 0, "Startup tab not found");

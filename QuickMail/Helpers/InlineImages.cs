@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using MimeKit;
 using QuickMail.Models;
 using QuickMail.Services;
+using QuickMail.Resources;
 
 namespace QuickMail.Helpers;
 
@@ -178,7 +179,7 @@ public static partial class InlineImages
         private void Check(int adding)
         {
             if (Length + adding > maxBytes)
-                throw new InvalidDataException($"The message is larger than {maxBytes / (1024 * 1024)} MB; its pictures are not downloaded.");
+                throw new InvalidDataException(StringsHelper.Format(Strings.InlineImages_TooLarge, maxBytes / (1024 * 1024)));
         }
     }
 }

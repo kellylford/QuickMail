@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:QuickMail.Views"
+        xmlns:res="clr-namespace:QuickMail.Resources"
         Title="{Binding Title}"
         AutomationProperties.Name="{Binding Title}"
         Width="520" Height="620"
@@ -55,14 +56,14 @@
         <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto"
                       Focusable="False" KeyboardNavigation.TabNavigation="Continue">
             <StackPanel x:Name="FieldsPanel">
-                <TextBlock Text="Rule name" Style="{StaticResource SectionHeader}" Margin="0,0,0,4"/>
+                <TextBlock Text="{x:Static res:Strings.ServerRule_RuleName}" Style="{StaticResource SectionHeader}" Margin="0,0,0,4"/>
                 <TextBox x:Name="NameBox" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
-                         Style="{StaticResource EditorTextBox}" AutomationProperties.Name="Rule name"/>
+                         Style="{StaticResource EditorTextBox}" AutomationProperties.Name="{x:Static res:Strings.ServerRule_RuleName}"/>
                 <TextBlock Text="{Binding NameError}" Foreground="{DynamicResource Theme.Error}"
                            TextWrapping="Wrap" KeyboardNavigation.IsTabStop="False"/>
 
-                <CheckBox Content="Enabled" IsChecked="{Binding IsEnabled}"
-                          Style="{StaticResource EditorCheckBox}" AutomationProperties.Name="Rule enabled"/>
+                <CheckBox Content="{x:Static res:Strings.ServerRule_Enabled}" IsChecked="{Binding IsEnabled}"
+                          Style="{StaticResource EditorCheckBox}" AutomationProperties.Name="{x:Static res:Strings.ServerRule_EnabledName}"/>
 
                 <!-- Why some options are turned off (#682). A disabled control leaves the Tab order, so
                      without this the server-only options do not read as unavailable — they simply are not
@@ -112,7 +113,7 @@
                 </TextBlock>
 
                 <!-- Common conditions -->
-                <TextBlock Text="Apply when a message matches" Style="{StaticResource SectionHeader}"/>
+                <TextBlock Text="{x:Static res:Strings.ServerRule_MatchHeader}" Style="{StaticResource SectionHeader}"/>
                 <Separator/>
 
                 <!-- Each free-text condition is switched on by its own checkbox (#665): without one,
@@ -128,48 +129,48 @@
                      switched on. The address list was in Advanced while Sender contains was all that was
                      prefilled (#682), and now holds the condition in use. Its label says what it means: a
                      message from any one of the addresses matches. -->
-                <CheckBox Content="Sender contains" IsChecked="{Binding UseSenderContains}"
+                <CheckBox Content="{x:Static res:Strings.ServerRule_SenderContains}" IsChecked="{Binding UseSenderContains}"
                           Style="{StaticResource EditorCheckBox}"/>
                 <TextBox Text="{Binding SenderContains, UpdateSourceTrigger=PropertyChanged}"
                          Style="{StaticResource EditorTextBox}"
                          IsReadOnly="{Binding UseSenderContains, Converter={StaticResource InverseBoolConverter}, FallbackValue=True}"
                          IsTabStop="{Binding UseSenderContains}"
-                         AutomationProperties.Name="Sender contains"/>
+                         AutomationProperties.Name="{x:Static res:Strings.ServerRule_SenderContains}"/>
 
-                <CheckBox Content="From any of these addresses (comma-separated)" IsChecked="{Binding UseFromAddresses}"
+                <CheckBox Content="{x:Static res:Strings.ServerRule_FromAddresses}" IsChecked="{Binding UseFromAddresses}"
                           Style="{StaticResource EditorCheckBox}"/>
                 <TextBox Text="{Binding FromAddresses, UpdateSourceTrigger=PropertyChanged}"
                          Style="{StaticResource EditorTextBox}"
                          IsReadOnly="{Binding UseFromAddresses, Converter={StaticResource InverseBoolConverter}, FallbackValue=True}"
                          IsTabStop="{Binding UseFromAddresses}"
-                         AutomationProperties.Name="From any of these addresses"/>
+                         AutomationProperties.Name="{x:Static res:Strings.ServerRule_FromAddressesName}"/>
 
                 <!-- Who the message was sent to, beside who it was from. It sat in Advanced, collapsed for a new rule,
                      where it read as missing altogether. It matches the To and Cc lines, as Outlook's "Sent to" does
                      (and so a Microsoft server rule's), and the label says so. -->
-                <CheckBox Content="Sent to any of these addresses, in To or Cc (comma-separated)" IsChecked="{Binding UseSentToAddresses}"
+                <CheckBox Content="{x:Static res:Strings.ServerRule_SentTo}" IsChecked="{Binding UseSentToAddresses}"
                           Style="{StaticResource EditorCheckBox}"/>
                 <TextBox Text="{Binding SentToAddresses, UpdateSourceTrigger=PropertyChanged}"
                          Style="{StaticResource EditorTextBox}"
                          IsReadOnly="{Binding UseSentToAddresses, Converter={StaticResource InverseBoolConverter}, FallbackValue=True}"
                          IsTabStop="{Binding UseSentToAddresses}"
-                         AutomationProperties.Name="Sent to any of these addresses"/>
+                         AutomationProperties.Name="{x:Static res:Strings.ServerRule_SentToName}"/>
 
-                <CheckBox Content="Subject contains" IsChecked="{Binding UseSubjectContains}"
+                <CheckBox Content="{x:Static res:Strings.ServerRule_SubjectContains}" IsChecked="{Binding UseSubjectContains}"
                           Style="{StaticResource EditorCheckBox}"/>
                 <TextBox Text="{Binding SubjectContains, UpdateSourceTrigger=PropertyChanged}"
                          Style="{StaticResource EditorTextBox}"
                          IsReadOnly="{Binding UseSubjectContains, Converter={StaticResource InverseBoolConverter}, FallbackValue=True}"
                          IsTabStop="{Binding UseSubjectContains}"
-                         AutomationProperties.Name="Subject contains"/>
+                         AutomationProperties.Name="{x:Static res:Strings.ServerRule_SubjectContains}"/>
 
                 <!-- Common actions -->
-                <TextBlock Text="Then do this" Style="{StaticResource SectionHeader}"/>
+                <TextBlock Text="{x:Static res:Strings.ServerRule_ActionsHeader}" Style="{StaticResource SectionHeader}"/>
                 <Separator/>
 
-                <CheckBox Content="Move to folder" IsChecked="{Binding MoveToFolder}"
-                          Style="{StaticResource EditorCheckBox}" AutomationProperties.Name="Move to folder"/>
-                <Button Content="{Binding MoveToFolderName, TargetNullValue=Choose folder…, FallbackValue=Choose folder…}"
+                <CheckBox Content="{x:Static res:Strings.ServerRule_MoveToFolder}" IsChecked="{Binding MoveToFolder}"
+                          Style="{StaticResource EditorCheckBox}" AutomationProperties.Name="{x:Static res:Strings.ServerRule_MoveToFolder}"/>
+                <Button Content="{Binding MoveToFolderName, TargetNullValue={x:Static res:Strings.ServerRule_ChooseFolder}, FallbackValue={x:Static res:Strings.ServerRule_ChooseFolder}}"
                         Command="{Binding PickFolderCommand}" HorizontalAlignment="Left"
                         Padding="8,3" Margin="0,0,0,8" AutomationProperties.Name="{Binding MoveToFolderButtonName}"/>
 
@@ -178,7 +179,7 @@
                      notice that the rule went client-side is a Result announcement a user may have turned off.
                      Turned off while editing a server-side rule, unless that rule already marks read, so the
                      user can clear it (VM.CanMarkAsRead). -->
-                <CheckBox Content="Mark as read (client-side only)" IsChecked="{Binding MarkAsRead}"
+                <CheckBox Content="{x:Static res:Strings.ServerRule_MarkAsRead}" IsChecked="{Binding MarkAsRead}"
                           IsEnabled="{Binding CanMarkAsRead}"
                           Style="{StaticResource EditorCheckBox}"/>
 
@@ -187,16 +188,16 @@
                      below, which has NO Name so its parenthetical IS spoken — that one names a consequence
                      (the rule becomes client-side) that nothing else reliably delivers. The two differ
                      deliberately (#550); don't "fix" either to match the other. -->
-                <CheckBox Content="Delete (move to Deleted Items)" IsChecked="{Binding Delete}"
-                          Style="{StaticResource EditorCheckBox}" AutomationProperties.Name="Delete"/>
+                <CheckBox Content="{x:Static res:Strings.ServerRule_Delete}" IsChecked="{Binding Delete}"
+                          Style="{StaticResource EditorCheckBox}" AutomationProperties.Name="{x:Static res:Strings.ServerRule_DeleteName}"/>
 
                 <!-- Client-only, with no AutomationProperties.Name for the same reason as Mark as read above. -->
-                <CheckBox Content="Play a sound (client-side only)" IsChecked="{Binding PlaySound}"
+                <CheckBox Content="{x:Static res:Strings.ServerRule_PlaySound}" IsChecked="{Binding PlaySound}"
                           IsEnabled="{Binding CanPlaySound}"
                           Style="{StaticResource EditorCheckBox}"/>
-                <Label Content="Sound:" Target="{Binding ElementName=RuleSoundCombo}" Padding="0,0,0,2" Margin="20,0,0,0"
+                <Label Content="{x:Static res:Strings.ServerRule_SoundLabel}" Target="{Binding ElementName=RuleSoundCombo}" Padding="0,0,0,2" Margin="20,0,0,0"
                        IsEnabled="{Binding IsPlaySoundSelected}"/>
-                <ComboBox x:Name="RuleSoundCombo" AutomationProperties.Name="Sound"
+                <ComboBox x:Name="RuleSoundCombo" AutomationProperties.Name="{x:Static res:Strings.ServerRule_SoundName}"
                           Style="{StaticResource EditorComboBox}"
                           ItemsSource="{Binding RuleSoundChoices}"
                           SelectedItem="{Binding SelectedRuleSound, Mode=TwoWay}"
@@ -204,60 +205,60 @@
                           IsEnabled="{Binding IsPlaySoundSelected}"
                           HorizontalAlignment="Left" MinWidth="200" Margin="20,0,0,6"/>
                 <StackPanel Orientation="Horizontal" Margin="20,0,0,8">
-                    <Button Content="Preview Sound" Padding="8,3" Margin="0,0,8,0"
+                    <Button Content="{x:Static res:Strings.ServerRule_PreviewSound}" Padding="8,3" Margin="0,0,8,0"
                             Command="{Binding PreviewRuleSoundCommand}"
                             IsEnabled="{Binding IsPlaySoundSelected}"/>
-                    <Button x:Name="ChooseRuleSoundButton" Content="Choose Sound File…" Padding="8,3"
+                    <Button x:Name="ChooseRuleSoundButton" Content="{x:Static res:Strings.ServerRule_ChooseSoundFile}" Padding="8,3"
                             Click="ChooseRuleSoundButton_Click"
                             IsEnabled="{Binding IsPlaySoundSelected}"/>
                 </StackPanel>
                 <TextBlock Text="{Binding RuleSoundMessage}" TextWrapping="Wrap" Margin="20,0,0,8"
                            Visibility="{Binding HasRuleSoundMessage, Converter={StaticResource BoolToVisibility}}"/>
 
-                <CheckBox Content="Stop processing more rules" IsChecked="{Binding StopProcessingRules}"
+                <CheckBox Content="{x:Static res:Strings.ServerRule_StopProcessing}" IsChecked="{Binding StopProcessingRules}"
                           IsEnabled="{Binding CanUseServerOnlyOptions}"
-                          Style="{StaticResource EditorCheckBox}" AutomationProperties.Name="Stop processing more rules"/>
+                          Style="{StaticResource EditorCheckBox}" AutomationProperties.Name="{x:Static res:Strings.ServerRule_StopProcessing}"/>
 
                 <!-- Advanced: less-common conditions/actions. Collapsed for a new rule; auto-expanded
                      when editing a rule that already uses any field inside (VM.IsAdvancedExpanded). -->
-                <Expander Header="Advanced conditions &amp; actions" Margin="0,14,0,0"
+                <Expander Header="{x:Static res:Strings.ServerRule_Advanced}" Margin="0,14,0,0"
                           IsExpanded="{Binding IsAdvancedExpanded}"
-                          AutomationProperties.Name="Advanced conditions and actions">
+                          AutomationProperties.Name="{x:Static res:Strings.ServerRule_AdvancedName}">
                     <StackPanel Margin="0,6,0,0">
-                        <TextBlock Text="More conditions" Style="{StaticResource SectionHeader}" Margin="0,0,0,4"/>
+                        <TextBlock Text="{x:Static res:Strings.ServerRule_MoreConditions}" Style="{StaticResource SectionHeader}" Margin="0,0,0,4"/>
 
-                        <CheckBox Content="Subject or body contains" IsChecked="{Binding UseBodyOrSubjectContains}"
+                        <CheckBox Content="{x:Static res:Strings.ServerRule_BodyOrSubjectContains}" IsChecked="{Binding UseBodyOrSubjectContains}"
                                   Style="{StaticResource EditorCheckBox}"/>
                         <TextBox Text="{Binding BodyOrSubjectContains, UpdateSourceTrigger=PropertyChanged}"
                                  Style="{StaticResource EditorTextBox}"
                                  IsReadOnly="{Binding UseBodyOrSubjectContains, Converter={StaticResource InverseBoolConverter}, FallbackValue=True}"
                                  IsTabStop="{Binding UseBodyOrSubjectContains}"
-                                 AutomationProperties.Name="Subject or body contains"/>
+                                 AutomationProperties.Name="{x:Static res:Strings.ServerRule_BodyOrSubjectContains}"/>
 
-                        <CheckBox Content="Body contains" IsChecked="{Binding UseBodyContains}"
+                        <CheckBox Content="{x:Static res:Strings.ServerRule_BodyContains}" IsChecked="{Binding UseBodyContains}"
                                   Style="{StaticResource EditorCheckBox}"/>
                         <TextBox Text="{Binding BodyContains, UpdateSourceTrigger=PropertyChanged}"
                                  Style="{StaticResource EditorTextBox}"
                                  IsReadOnly="{Binding UseBodyContains, Converter={StaticResource InverseBoolConverter}, FallbackValue=True}"
                                  IsTabStop="{Binding UseBodyContains}"
-                                 AutomationProperties.Name="Body contains"/>
+                                 AutomationProperties.Name="{x:Static res:Strings.ServerRule_BodyContains}"/>
 
-                        <CheckBox Content="Sent to me" IsChecked="{Binding SentToMe}"
+                        <CheckBox Content="{x:Static res:Strings.ServerRule_SentToMe}" IsChecked="{Binding SentToMe}"
                                   IsEnabled="{Binding CanUseServerOnlyOptions}"
-                                  Style="{StaticResource EditorCheckBox}" AutomationProperties.Name="Sent to me"/>
-                        <CheckBox Content="Sent only to me" IsChecked="{Binding SentOnlyToMe}"
+                                  Style="{StaticResource EditorCheckBox}" AutomationProperties.Name="{x:Static res:Strings.ServerRule_SentToMe}"/>
+                        <CheckBox Content="{x:Static res:Strings.ServerRule_SentOnlyToMe}" IsChecked="{Binding SentOnlyToMe}"
                                   IsEnabled="{Binding CanUseServerOnlyOptions}"
-                                  Style="{StaticResource EditorCheckBox}" AutomationProperties.Name="Sent only to me"/>
-                        <CheckBox Content="Has attachments" IsChecked="{Binding HasAttachments}"
-                                  Style="{StaticResource EditorCheckBox}" AutomationProperties.Name="Has attachments"/>
+                                  Style="{StaticResource EditorCheckBox}" AutomationProperties.Name="{x:Static res:Strings.ServerRule_SentOnlyToMe}"/>
+                        <CheckBox Content="{x:Static res:Strings.ServerRule_HasAttachments}" IsChecked="{Binding HasAttachments}"
+                                  Style="{StaticResource EditorCheckBox}" AutomationProperties.Name="{x:Static res:Strings.ServerRule_HasAttachments}"/>
 
-                        <TextBlock Text="Importance is" Style="{StaticResource FieldLabel}" IsEnabled="{Binding CanUseServerOnlyOptions}"/>
+                        <TextBlock Text="{x:Static res:Strings.ServerRule_ImportanceIs}" Style="{StaticResource FieldLabel}" IsEnabled="{Binding CanUseServerOnlyOptions}"/>
                         <ComboBox ItemsSource="{Binding ImportanceOptions}"
                                   SelectedItem="{Binding SelectedImportance}"
                                   IsEnabled="{Binding CanUseServerOnlyOptions}"
-                                  Style="{StaticResource EditorComboBox}" AutomationProperties.Name="Importance is"/>
+                                  Style="{StaticResource EditorComboBox}" AutomationProperties.Name="{x:Static res:Strings.ServerRule_ImportanceIs}"/>
 
-                        <TextBlock Text="More actions" Style="{StaticResource SectionHeader}"/>
+                        <TextBlock Text="{x:Static res:Strings.ServerRule_MoreActions}" Style="{StaticResource SectionHeader}"/>
 
                         <!-- Client-only action: Microsoft 365 server rules can't mark unread, so using
                              this forces the rule to be client-side. No AutomationProperties.Name, so the
@@ -265,26 +266,26 @@
                              is a Result announcement a user may have turned off, which would leave this
                              qualifier the only place a screen-reader user learns it. See Delete above. -->
                         <!-- Turned off while editing a server-side rule, which can't mark mail unread (#684). -->
-                        <CheckBox Content="Mark as unread (client-side only)" IsChecked="{Binding MarkAsUnread}"
+                        <CheckBox Content="{x:Static res:Strings.ServerRule_MarkAsUnread}" IsChecked="{Binding MarkAsUnread}"
                                   IsEnabled="{Binding CanMarkAsUnread}"
                                   Style="{StaticResource EditorCheckBox}"/>
 
-                        <CheckBox Content="Copy to folder" IsChecked="{Binding CopyToFolder}"
-                                  Style="{StaticResource EditorCheckBox}" AutomationProperties.Name="Copy to folder"/>
-                        <Button Content="{Binding CopyToFolderName, TargetNullValue=Choose folder…, FallbackValue=Choose folder…}"
+                        <CheckBox Content="{x:Static res:Strings.ServerRule_CopyToFolder}" IsChecked="{Binding CopyToFolder}"
+                                  Style="{StaticResource EditorCheckBox}" AutomationProperties.Name="{x:Static res:Strings.ServerRule_CopyToFolder}"/>
+                        <Button Content="{Binding CopyToFolderName, TargetNullValue={x:Static res:Strings.ServerRule_ChooseFolder}, FallbackValue={x:Static res:Strings.ServerRule_ChooseFolder}}"
                                 Command="{Binding PickCopyFolderCommand}" HorizontalAlignment="Left"
                                 Padding="8,3" Margin="0,0,0,8" AutomationProperties.Name="{Binding CopyToFolderButtonName}"/>
 
-                        <TextBlock Text="Set importance to" Style="{StaticResource FieldLabel}" IsEnabled="{Binding CanUseServerOnlyOptions}"/>
+                        <TextBlock Text="{x:Static res:Strings.ServerRule_SetImportance}" Style="{StaticResource FieldLabel}" IsEnabled="{Binding CanUseServerOnlyOptions}"/>
                         <ComboBox ItemsSource="{Binding ImportanceOptions}"
                                   SelectedItem="{Binding SelectedMarkImportance}"
                                   IsEnabled="{Binding CanUseServerOnlyOptions}"
-                                  Style="{StaticResource EditorComboBox}" AutomationProperties.Name="Set importance to"/>
+                                  Style="{StaticResource EditorComboBox}" AutomationProperties.Name="{x:Static res:Strings.ServerRule_SetImportance}"/>
 
-                        <TextBlock Text="Forward to (comma-separated)" Style="{StaticResource FieldLabel}" IsEnabled="{Binding CanUseServerOnlyOptions}"/>
+                        <TextBlock Text="{x:Static res:Strings.ServerRule_ForwardTo}" Style="{StaticResource FieldLabel}" IsEnabled="{Binding CanUseServerOnlyOptions}"/>
                         <TextBox Text="{Binding ForwardTo, UpdateSourceTrigger=PropertyChanged}"
                                  IsEnabled="{Binding CanUseServerOnlyOptions}"
-                                 Style="{StaticResource EditorTextBox}" AutomationProperties.Name="Forward to"/>
+                                 Style="{StaticResource EditorTextBox}" AutomationProperties.Name="{x:Static res:Strings.ServerRule_ForwardToName}"/>
                     </StackPanel>
                 </Expander>
 
@@ -301,10 +302,10 @@
             <TextBlock Text="{Binding SaveError}" Foreground="{DynamicResource Theme.Error}"
                        TextWrapping="Wrap" Margin="0,0,0,6" KeyboardNavigation.IsTabStop="False"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="Save" Command="{Binding SaveCommand}" IsDefault="True"
-                        MinWidth="80" Margin="0,0,8,0" AutomationProperties.Name="Save rule"/>
-                <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True"
-                        MinWidth="80" AutomationProperties.Name="Cancel"/>
+                <Button Content="{x:Static res:Strings.ServerRule_Save}" Command="{Binding SaveCommand}" IsDefault="True"
+                        MinWidth="80" Margin="0,0,8,0" AutomationProperties.Name="{x:Static res:Strings.ServerRule_SaveName}"/>
+                <Button Content="{x:Static res:Strings.Common_Cancel}" Command="{Binding CancelCommand}" IsCancel="True"
+                        MinWidth="80" AutomationProperties.Name="{x:Static res:Strings.Common_Cancel}"/>
             </StackPanel>
         </StackPanel>
     </Grid>

@@ -11,6 +11,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.Views;
@@ -142,8 +143,8 @@ public partial class ComposeWindow
 
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Insert Image",
-            Filter = ImageProcessing.OpenFileFilter,
+            Title = Strings.Compose_InsertImageTitle,
+            Filter = $"{Strings.Compose_PicturesFileType} ({ImageProcessing.OpenFilePatterns})|{ImageProcessing.OpenFilePatterns}|{Strings.Compose_AllFilesType} (*.*)|*.*",
             Multiselect = true,
         };
         if (dialog.ShowDialog(this) != true)
@@ -161,9 +162,8 @@ public partial class ComposeWindow
     private void OfferToAttachInstead()
     {
         var answer = MessageBox.Show(this,
-            "Pictures can go in the message body only in Markdown or HTML mode. " +
-            "Attach the picture as a file instead?",
-            "Insert Image", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            Strings.Compose_AttachPictureInstead,
+            Strings.Compose_InsertImageTitle, MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (answer == MessageBoxResult.Yes)
             _vm.AddAttachmentsCommand.Execute(null);
         else
@@ -181,7 +181,7 @@ public partial class ComposeWindow
             {
                 if (new FileInfo(path).Length > ImageProcessing.MaxFileBytes)
                 {
-                    AccessibilityHelper.Announce(this, $"{name} is too large to put in a message.",
+                    AccessibilityHelper.Announce(this, StringsHelper.Format(Strings.Compose_ImageFileTooLarge, name),
                         category: AnnouncementCategory.Result);
                     continue;
                 }
@@ -189,7 +189,7 @@ public partial class ComposeWindow
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                AccessibilityHelper.Announce(this, $"Could not read {name}.",
+                AccessibilityHelper.Announce(this, StringsHelper.Format(Strings.Compose_CouldNotRead, name),
                     category: AnnouncementCategory.Result);
                 continue;
             }
@@ -204,8 +204,8 @@ public partial class ComposeWindow
             else
                 AccessibilityHelper.Announce(this,
                     rejection == ImageRejection.TooLarge
-                        ? $"{name} has too many pixels to put in a message."
-                        : $"{name} is not a picture QuickMail can read.",
+                        ? StringsHelper.Format(Strings.Compose_ImageTooManyPixels, name)
+                        : StringsHelper.Format(Strings.Compose_NotAPicture, name),
                     category: AnnouncementCategory.Result);
         }
         ShowNextImageDialog();
@@ -224,7 +224,7 @@ public partial class ComposeWindow
         var (image, name) = _pendingImages.Dequeue();
 
         var dialog = new ImageDescriptionDialog(
-            $"{name}, {image.PixelWidth} by {image.PixelHeight} pixels",
+            StringsHelper.Format(Strings.Compose_PictureSizeFor, name, image.PixelWidth, image.PixelHeight),
             existing: null, offerShrinkFromWidth: image.PixelWidth) { Owner = this };
         _imageDialog = dialog;
         dialog.Completed += result =>
@@ -252,7 +252,7 @@ public partial class ComposeWindow
             catch (Exception ex)
             {
                 LogService.Log($"Compose: shrinking '{name}' failed", ex);
-                AnnounceFormatting($"Could not shrink {name}. It was not inserted");
+                AnnounceFormatting(StringsHelper.Format(Strings.Compose_CouldNotShrink, name));
                 return;
             }
         }
@@ -283,7 +283,7 @@ public partial class ComposeWindow
             _vm.MarkBodyDirty();
         }
 
-        AnnounceFormatting(result.Decorative ? "Decorative image inserted" : "Image inserted");
+        AnnounceFormatting(result.Decorative ? Strings.Compose_DecorativeImageInserted : Strings.Compose_ImageInserted);
     }
 
     // ── Image Properties ─────────────────────────────────────────────────────
@@ -306,7 +306,7 @@ public partial class ComposeWindow
         var element = ImageAtCaret();
         if (element?.Tag is not ComposeImage info)
         {
-            AnnounceFormatting("No image at the cursor");
+            AnnounceFormatting(Strings.Compose_NoImageAtCursor);
             return;
         }
 
@@ -322,7 +322,7 @@ public partial class ComposeWindow
             // while it was open. Never report a change to a picture that is no longer there.
             if (_vm.CurrentMode != ComposeMode.Html || !IsInEditor(element))
             {
-                AnnounceFormatting("That image is no longer in the message");
+                AnnounceFormatting(Strings.Compose_ImageGone);
                 return;
             }
             if (result.Remove)
@@ -337,12 +337,12 @@ public partial class ComposeWindow
                 }
                 finally { RichBodyBox.EndChange(); }
                 _vm.MarkBodyDirty();
-                AnnounceFormatting("Image removed");
+                AnnounceFormatting(Strings.Compose_ImageRemoved);
                 return;
             }
             RichTextDocumentConverter.UpdateImage(element, info with { Alt = result.Alt });
             _vm.MarkBodyDirty();
-            AnnounceFormatting(result.Decorative ? "Marked as decorative" : "Description changed");
+            AnnounceFormatting(result.Decorative ? Strings.Compose_MarkedDecorative : Strings.Compose_DescriptionChanged);
         };
         dialog.Show();
     }
@@ -357,8 +357,8 @@ public partial class ComposeWindow
 
     private static string DescribeForContext(ComposeImage info) =>
         info.Width is > 0 && info.Height is > 0
-            ? $"Picture, {info.Width} by {info.Height} pixels"
-            : "Picture";
+            ? StringsHelper.Format(Strings.Compose_PictureSize, info.Width, info.Height)
+            : Strings.Compose_Picture;
 
     /// <summary>The picture just after the caret, else just before it; null when there is none.</summary>
     internal InlineUIContainer? ImageAtCaret()
@@ -394,7 +394,7 @@ public partial class ComposeWindow
         var match = MarkdownImage().Matches(text).FirstOrDefault(m => caret >= m.Index && caret <= m.Index + m.Length);
         if (match is null)
         {
-            AnnounceFormatting("No image at the cursor");
+            AnnounceFormatting(Strings.Compose_NoImageAtCursor);
             return;
         }
 
@@ -402,7 +402,7 @@ public partial class ComposeWindow
         if (alt.Length == 0 && match.Groups[3].Value == RichTextDocumentConverter.NoDescriptionTitle)
             alt = null; // undescribed, not decorative
         var info = new ComposeImage(match.Groups[2].Value, alt);
-        var dialog = new ImageDescriptionDialog("Picture", existing: info) { Owner = this };
+        var dialog = new ImageDescriptionDialog(Strings.Compose_Picture, existing: info) { Owner = this };
         _imageDialog = dialog;
         dialog.Completed += result =>
         {
@@ -418,8 +418,8 @@ public partial class ComposeWindow
             BodyBox.Select(match.Index, match.Length);
             BodyBox.SelectedText = replacement;
             BodyBox.Select(match.Index + replacement.Length, 0);
-            AnnounceFormatting(result.Remove ? "Image removed"
-                : result.Decorative ? "Marked as decorative" : "Description changed");
+            AnnounceFormatting(result.Remove ? Strings.Compose_ImageRemoved
+                : result.Decorative ? Strings.Compose_MarkedDecorative : Strings.Compose_DescriptionChanged);
         };
         dialog.Show();
     }
@@ -449,7 +449,7 @@ public partial class ComposeWindow
         int added = _vm.Attachments.Count - before;
         if (added > 0)
             AccessibilityHelper.Announce(this,
-                added == 1 ? "1 file attached" : $"{added} files attached",
+                StringsHelper.Count(added, Strings.Compose_FilesAttached_One, Strings.Compose_FilesAttached_Other),
                 category: AnnouncementCategory.Result);
     }
 
@@ -467,7 +467,7 @@ public partial class ComposeWindow
             if (!Clipboard.ContainsImage() || Clipboard.ContainsText()) return false;
             var bitmap = Clipboard.GetImage();
             if (bitmap is null) return false;
-            QueueImage(ImageProcessing.FromBitmap(bitmap), "Pasted picture");
+            QueueImage(ImageProcessing.FromBitmap(bitmap), Strings.Compose_PastedPicture);
             return true;
         }
         catch (System.Runtime.InteropServices.COMException)
@@ -496,7 +496,7 @@ public partial class ComposeWindow
             && data.GetData(DataFormats.Bitmap) is System.Windows.Media.Imaging.BitmapSource bitmap)
         {
             e.CancelCommand();
-            QueueImage(ImageProcessing.FromBitmap(bitmap), "Pasted picture");
+            QueueImage(ImageProcessing.FromBitmap(bitmap), Strings.Compose_PastedPicture);
         }
     }
 
@@ -562,7 +562,7 @@ public partial class ComposeWindow
             selection.Start.CompareTo(p.ElementEnd) < 0 && selection.End.CompareTo(p.ElementStart) > 0);
         if (!hasPicture) return;
         e.CancelCommand();
-        AnnounceFormatting("Pictures cannot be copied or cut yet. To move a picture, remove it and insert it again");
+        AnnounceFormatting(Strings.Compose_PicturesCannotBeCopied);
     }
 
     private void Editor_PreviewDragOver(object sender, DragEventArgs e)

@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using QuickMail.Resources;
 
 namespace QuickMail.Helpers;
 
@@ -109,7 +110,8 @@ public static class DateTimeFieldParser
     /// Parses free-typed text for a date field.
     ///
     /// Accepts absolute dates in the given culture ("8/3", "8/3/2026", "Aug 3", "2026-08-03"),
-    /// the words "today" / "tomorrow" / "yesterday", weekday names ("fri", "next tuesday"), and
+    /// the words "today" / "tomorrow" / "yesterday" and weekday names ("fri", "next tuesday"), in
+    /// English and in the app's language (#1313), and
     /// signed offsets ("+7", "-3", "+2w", "+1m", "+1y") where a bare number counts days.
     ///
     /// <paramref name="current"/>'s time of day is carried onto the result, so typing "8/3" into
@@ -176,7 +178,7 @@ public static class DateTimeFieldParser
     private static bool LooksLikeTimeOnly(string text, CultureInfo culture)
     {
         var lower = text.Trim().ToLowerInvariant();
-        if (lower is "noon" or "midday" or "midnight") return true;
+        if (IsNoon(lower) || IsMidnight(lower)) return true;
 
         var separator = culture.DateTimeFormat.TimeSeparator;
         if (lower.Contains(':') || (separator.Length > 0 && separator != ":" && lower.Contains(separator)))
@@ -198,21 +200,27 @@ public static class DateTimeFieldParser
         result = today.Date;
         var lower = text.ToLowerInvariant();
 
-        switch (lower)
+        if (lower is "today" || IsOneOf(lower, Strings.DateWords_Today)) return true;
+        if (lower is "tomorrow" or "tom" || IsOneOf(lower, Strings.DateWords_Tomorrow))
         {
-            case "today": return true;
-            case "tomorrow" or "tom": result = today.Date.AddDays(1); return true;
-            case "yesterday" or "yest": result = today.Date.AddDays(-1); return true;
+            result = today.Date.AddDays(1);
+            return true;
+        }
+        if (lower is "yesterday" or "yest" || IsOneOf(lower, Strings.DateWords_Yesterday))
+        {
+            result = today.Date.AddDays(-1);
+            return true;
         }
 
         // "next tuesday" skips today even when today is a Tuesday; a bare "tuesday" does not. That
         // split is the common reading: "tuesday" said on a Tuesday means today, "next tuesday"
         // never does.
         var skipToday = false;
-        if (lower.StartsWith("next ", StringComparison.Ordinal))
+        var space = lower.IndexOf(' ', StringComparison.Ordinal);
+        if (space > 0 && (lower[..space] is "next" || IsOneOf(lower[..space], Strings.DateWords_Next)))
         {
             skipToday = true;
-            lower = lower[5..].Trim();
+            lower = lower[(space + 1)..].Trim();
         }
 
         if (!TryParseWeekday(lower, out var target)) return false;
@@ -225,9 +233,10 @@ public static class DateTimeFieldParser
 
     private static bool TryParseWeekday(string lower, out DayOfWeek day)
     {
-        // Matched against the invariant English names only. The abbreviations users actually type
-        // ("tue", "thurs") are not the culture's abbreviated names in every locale, and a field
-        // that accepts "tue" on one machine and not another is worse than one that never does.
+        // English names always, by their first letters: the abbreviations users actually type ("tue",
+        // "thurs") are not the culture's abbreviated names in every locale, and a field that accepts
+        // "tue" on one machine and not another is worse than one that never does. Then the names in
+        // the app's language, by their first letters or as .NET abbreviates them ("di").
         foreach (DayOfWeek candidate in Enum.GetValues<DayOfWeek>())
         {
             var name = candidate.ToString().ToLowerInvariant();
@@ -237,9 +246,32 @@ public static class DateTimeFieldParser
                 return true;
             }
         }
+        var culture = CultureInfo.CurrentUICulture;
+        var names = culture.DateTimeFormat;
+        foreach (DayOfWeek candidate in Enum.GetValues<DayOfWeek>())
+        {
+            if ((lower.Length >= 3 && names.GetDayName(candidate).ToLower(culture).StartsWith(lower, StringComparison.Ordinal))
+                || lower == names.GetAbbreviatedDayName(candidate).ToLower(culture).TrimEnd('.'))
+            {
+                day = candidate;
+                return true;
+            }
+        }
         day = default;
         return false;
     }
+
+    /// <summary>Whether <paramref name="lower"/> is in <paramref name="words"/>, a translated list separated by commas.</summary>
+    internal static bool IsOneOf(string lower, string words)
+    {
+        foreach (var word in words.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+            if (string.Equals(lower, word, StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+
+    private static bool IsNoon(string lower) => lower is "noon" or "midday" || IsOneOf(lower, Strings.DateWords_Noon);
+
+    private static bool IsMidnight(string lower) => lower is "midnight" || IsOneOf(lower, Strings.DateWords_Midnight);
 
     private static bool TryParseDateOffset(string text, DateTime current, out DateTime result)
     {
@@ -309,11 +341,12 @@ public static class DateTimeFieldParser
         result = default;
         var lower = text.Trim().ToLowerInvariant();
 
-        switch (lower)
+        if (IsNoon(lower))
         {
-            case "noon" or "midday": result = TimeSpan.FromHours(12); return true;
-            case "midnight": result = TimeSpan.Zero; return true;
+            result = TimeSpan.FromHours(12);
+            return true;
         }
+        if (IsMidnight(lower)) return true;
 
         // Peel off the meridiem first — as the culture's designators, as plain AM/PM, and as the
         // bare "a"/"p" shorthand that makes "9p" two keystrokes instead of five.

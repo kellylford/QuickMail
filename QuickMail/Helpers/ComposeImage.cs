@@ -1,3 +1,5 @@
+using QuickMail.Resources;
+
 namespace QuickMail.Helpers;
 
 /// <summary>
@@ -21,8 +23,8 @@ public sealed record ComposeImage(string Src, string? Alt, int? Width = null, in
     /// </summary>
     public string AccessibleName => Alt switch
     {
-        null => "Image with no description",
-        { Length: 0 } => "Decorative image",
+        null => Strings.ComposeImage_NoDescription,
+        { Length: 0 } => Strings.ComposeImage_Decorative,
         _ => Alt,
     };
 

@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows.Input;
 using System.Xml.Linq;
 using QuickMail.Helpers;
+using QuickMail.Resources;
 using Xunit;
 
 namespace QuickMail.Tests;
@@ -40,8 +42,7 @@ public class ShortcutExposureTests
         // WPF's own editing commands on the compose Edit menu; WPF draws these keys itself.
         ["Ctrl+Z"] = "Undo", ["Ctrl+Y"] = "Redo", ["Ctrl+X"] = "Cut",
         ["Ctrl+C"] = "Copy", ["Ctrl+V"] = "Paste", ["Ctrl+A"] = "Select All",
-        // The compose From and Subject boxes: their labels' access keys.
-        ["Alt+M"] = "From label", ["Alt+U"] = "Subject label",
+        // The compose From and Subject boxes' keys are set in code from their labels' access keys (#1313).
     };
 
     /// <summary>Tooltips allowed to spell out a key because no single command owns it.</summary>
@@ -126,6 +127,10 @@ public class ShortcutExposureTests
             e => e.Attribute(XName.Get("CommandShortcut.Id", HelpersNs))?.Value == "mail.reply");
         Assert.Contains("compose.heading3", RegisteredIds(Windows["ComposeWindow.xaml"]));
         Assert.Contains("settings.open", RegisteredIds(Windows["MainWindow.xaml"]));
+        // Titles read from Strings.resx: without them the by-name check passes on nothing.
+        var mainTitles = RegisteredTitles(Windows["MainWindow.xaml"]);
+        Assert.True(mainTitles.Count > 50, $"Only {mainTitles.Count} main window command titles were found.");
+        Assert.Equal("view.focusFolders", mainTitles.GetValueOrDefault(Normalize(Strings.MainWindow_CmdViewFocusFolders)));
     }
 
     /// <summary>
@@ -399,13 +404,20 @@ public class ShortcutExposureTests
         var titles = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var source in sources)
         {
-            var text = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", source));
+            var text = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", source));
             foreach (Match m in Regex.Matches(text, @"new CommandDefinition\((.*?)\)\);", RegexOptions.Singleline))
             {
                 var id = Regex.Match(m.Groups[1].Value, @"id:\s*""([^""]+)""");
-                var title = Regex.Match(m.Groups[1].Value, @"title:\s*""([^""]+)""");
-                if (id.Success && title.Success)
-                    titles[Normalize(title.Groups[1].Value)] = id.Groups[1].Value;
+                if (!id.Success) continue;
+                // A title is a literal, or (once localized) a Strings key read here in English.
+                var literal = Regex.Match(m.Groups[1].Value, @"title:\s*""([^""]+)""");
+                var key = Regex.Match(m.Groups[1].Value, @"title:\s*Strings\.(\w+)");
+                var title = literal.Success ? literal.Groups[1].Value
+                    : key.Success ? Strings.ResourceManager.GetString(key.Groups[1].Value, CultureInfo.InvariantCulture)
+                        ?? throw new InvalidDataException($"Strings.resx has no {key.Groups[1].Value}.")
+                    : null;
+                if (title is not null)
+                    titles[Normalize(title)] = id.Groups[1].Value;
             }
         }
         return titles;
@@ -426,7 +438,7 @@ public class ShortcutExposureTests
         var defaults = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var source in sources)
         {
-            var text = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", source));
+            var text = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", source));
             foreach (Match m in Regex.Matches(text, @"new CommandDefinition\((.*?)\)\);", RegexOptions.Singleline))
             {
                 var args = m.Groups[1].Value;
@@ -454,14 +466,14 @@ public class ShortcutExposureTests
     }
 
     private static IEnumerable<XElement> Elements(string xamlFile) =>
-        XDocument.Load(Path.Combine(RepoRoot(), "QuickMail", "Views", xamlFile)).Descendants();
+        XamlSource.Load(Path.Combine(RepoRoot(), "QuickMail", "Views", xamlFile)).Descendants();
 
     private static HashSet<string> RegisteredIds(IEnumerable<string> sources)
     {
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var source in sources)
         {
-            var text = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", source));
+            var text = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", source));
             foreach (Match m in Regex.Matches(text, @"id:\s*""([^""]+)"""))
                 ids.Add(m.Groups[1].Value);
             // Compose registers its six heading commands in a loop: id: $"compose.heading{level}".

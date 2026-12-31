@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
+using QuickMail.Resources;
 
 namespace QuickMail.Models;
 
@@ -53,7 +54,7 @@ public class GroupModel
     /// no members must still say which group it is (#649).
     /// </summary>
     [JsonIgnore]
-    public string Display => $"{Name}, {MemberSummary}";
+    public string Display => StringsHelper.Format(Strings.Groups_Display, Name, MemberSummary);
 
     /// <summary>
     /// <see cref="Display"/> without the name: "7 members", "3 members (1 missing)",
@@ -65,11 +66,25 @@ public class GroupModel
         get
         {
             var count = ResolvedMemberCount == 0
-                ? "no members"
-                : $"{ResolvedMemberCount} member{(ResolvedMemberCount == 1 ? "" : "s")}";
-            return MissingContactCount > 0 ? $"{count} ({MissingContactCount} missing)" : count;
+                ? Strings.Groups_NoMembers
+                : StringsHelper.Count(ResolvedMemberCount, Strings.Groups_MemberCount_One, Strings.Groups_MemberCount_Other);
+            return MissingContactCount > 0
+                ? StringsHelper.Count(MissingContactCount,
+                    Strings.Groups_MemberCountMissing_One, Strings.Groups_MemberCountMissing_Other, count)
+                : count;
         }
     }
+
+    /// <summary>
+    /// The question asked before this group is deleted, in the address book and the Group Manager.
+    /// An empty group has its own sentence: "Its 0 members will not be deleted" would answer a
+    /// question nobody asked.
+    /// </summary>
+    [JsonIgnore]
+    public string DeleteQuestion => ResolvedMemberCount == 0
+        ? StringsHelper.Format(Strings.Groups_DeleteEmpty, Name)
+        : StringsHelper.Count(ResolvedMemberCount,
+            Strings.Groups_DeleteWithMembers_One, Strings.Groups_DeleteWithMembers_Other, Name);
 
     // A screen reader reads a data-bound Selector item's UIA Name from ToString()
     // (DisplayMemberPath="Display" only sets the visual). Without this the Groups

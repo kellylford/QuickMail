@@ -32,7 +32,7 @@ public class RadioGroupWiringTests
     [MemberData(nameof(RadioGroupSites))]
     public void RadioGroup_ContainerDeclaresSelectionFollowsFocus(string xamlFile, string groupName)
     {
-        var xaml = XDocument.Load(Path.Combine(RepoRoot(), "QuickMail", "Views", xamlFile));
+        var xaml = XamlSource.Load(Path.Combine(RepoRoot(), "QuickMail", "Views", xamlFile));
 
         var buttons = xaml.Descendants()
             .Where(e => e.Name.LocalName == "RadioButton"
@@ -65,7 +65,7 @@ public class RadioGroupWiringTests
         // made in their own software. A Checked handler was added in f71f86f to compensate for
         // choices going unannounced; the real fault was that arrowing moved focus without selecting
         // anything (#441), and that is fixed. Do not reintroduce one here.
-        var xaml = XDocument.Load(Path.Combine(RepoRoot(), "QuickMail", "Views", "SettingsDialog.xaml"));
+        var xaml = XamlSource.Load(Path.Combine(RepoRoot(), "QuickMail", "Views", "SettingsDialog.xaml"));
 
         var announcing = xaml.Descendants()
             .Where(e => e.Name.LocalName == "RadioButton" && e.Attribute("Checked") != null)

@@ -342,6 +342,7 @@ public class ConfigService : IConfigService
                         if (int.TryParse(value, out var rfc))
                             config.RecentFolderCount = Math.Clamp(rfc, 0, ConfigModel.RecentFolderLimit);
                         break;
+                    case "uilanguage":           config.UILanguage           = UiLanguage.Normalize(value, UiLanguage.Available); break;
                     case "savemessageformat":    config.SaveMessageFormat    = MessageSaveFormats.ToConfigValue(MessageSaveFormats.FromConfigValue(value)); break;
                     case "savemessagefolder":    config.SaveMessageFolder    = value; break;
                     case "lastsaveasfolder":     config.LastSaveAsFolder     = value; break;
@@ -854,6 +855,11 @@ public class ConfigService : IConfigService
         sb.AppendLine($"# offer, 0 to {ConfigModel.RecentFolderLimit}. 0 turns the submenus off. Default {ConfigModel.DefaultRecentFolderCount}.");
         sb.AppendLine();
 
+        sb.AppendLine($"UILanguage = {UiLanguage.Normalize(config.UILanguage, UiLanguage.Available)}");
+        sb.AppendLine("# The language QuickMail is shown in. Empty follows the Windows display language.");
+        sb.AppendLine($"# Values: empty, {string.Join(", ", UiLanguage.Available)}. Takes effect at the next start.");
+        sb.AppendLine();
+
         sb.AppendLine($"SaveMessageFormat = {MessageSaveFormats.ToConfigValue(MessageSaveFormats.FromConfigValue(config.SaveMessageFormat))}");
         sb.AppendLine("# The format Save (Ctrl+S) writes, and the type Save As starts on.");
         sb.AppendLine("# Values: eml (the original message), txt, html, pdf. Default eml.");
@@ -1204,7 +1210,7 @@ public class ConfigService : IConfigService
             sb.AppendLine($"[sounds.{scheme.Id}]");
             if (scheme.IsBuiltIn)
             {
-                sb.AppendLine($"# Changes to the {scheme.Name} sound scheme. Values: none, builtin:<name>,");
+                sb.AppendLine($"# Changes to the {scheme.NameInFiles} sound scheme. Values: none, builtin:<name>,");
                 sb.AppendLine($"# builtin:<pack>/<name>, custom:<file in the sounds\\{SoundCatalog.SchemeFolderName(scheme.Id)} folder>.");
             }
             else if (isOwn)

@@ -1,8 +1,9 @@
 <Window x:Class="QuickMail.Views.ForwardAttachmentDialogWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Include Attachments"
-        AutomationProperties.Name="Include Attachments"
+        xmlns:res="clr-namespace:QuickMail.Resources"
+        Title="{x:Static res:Strings.ForwardAttachment_Title}"
+        AutomationProperties.Name="{x:Static res:Strings.ForwardAttachment_Title}"
         Height="320" Width="440"
         MinHeight="200" MinWidth="300"
         WindowStartupLocation="CenterOwner"
@@ -25,7 +26,7 @@
                       Focusable="False" Margin="0,0,0,10">
             <ItemsControl x:Name="AttachmentList"
                           ItemsSource="{Binding Items}"
-                          AutomationProperties.Name="Attachments"
+                          AutomationProperties.Name="{x:Static res:Strings.ForwardAttachment_ListName}"
                           Focusable="False">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
@@ -48,13 +49,13 @@
         <StackPanel Grid.Row="1" x:Name="ButtonPanel"
                     Orientation="Horizontal" HorizontalAlignment="Right">
             <Button x:Name="ForwardButton"
-                    Content="_Forward"
+                    Content="{x:Static res:Strings.ForwardAttachment_Forward}"
                     IsDefault="True"
                     MinWidth="80"
                     Margin="0,0,6,0"
                     Command="{Binding IncludeSelectedCommand}"/>
             <Button x:Name="CancelButton"
-                    Content="_Cancel"
+                    Content="{x:Static res:Strings.ForwardAttachment_Cancel}"
                     IsCancel="True"
                     MinWidth="75"
                     Command="{Binding CancelCommand}"/>

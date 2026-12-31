@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -42,7 +43,18 @@ public sealed class ConnectionAccountRow : ObservableObject
     /// A screen reader reads a list item's accessible name from ToString(), not from the item
     /// template, so the whole row has to be here (see the accessibility checklist in CLAUDE.md).
     /// </summary>
-    public override string ToString() => $"{Label}, {StatusText}. {VerdictText}";
+    public override string ToString() => StringsHelper.Format(Strings.DiagnosticsVm_RowName, Label, StatusText, VerdictText);
+}
+
+/// <summary>
+/// One choice in the journal's account filter. The filter matches on <see cref="Account"/>, never on
+/// the label, so the translated "All accounts" cannot be taken for an account of that name, nor an
+/// account of that name for every account. Selector-bound, so <see cref="ToString"/> is what a screen
+/// reader reads.
+/// </summary>
+public sealed record EventFilterOption(string? Account, string Label)
+{
+    public override string ToString() => Label;
 }
 
 /// <summary>
@@ -58,11 +70,20 @@ public sealed partial class ConnectionDiagnosticsViewModel : ObservableObject
     [ObservableProperty]
     private ConnectionAccountRow? _selectedAccount;
 
-    /// <summary>The unfiltered choice. A named constant because three places compare against it.</summary>
-    public const string AllAccountsFilter = "All accounts";
-
+    /// <summary>The journal filter's selection. Null, as a ComboBox rebuild briefly makes it, means unfiltered.</summary>
     [ObservableProperty]
-    private string _eventFilter = AllAccountsFilter;
+    [NotifyPropertyChangedFor(nameof(EventFilter))]
+    private EventFilterOption? _selectedFilter;
+
+    /// <summary>
+    /// The account the journal is filtered to, or null for every account. Setting an account that is
+    /// not in the list selects every account.
+    /// </summary>
+    public string? EventFilter
+    {
+        get => SelectedFilter?.Account;
+        set => SelectedFilter = FilterOptions.FirstOrDefault(o => value != null && o.Account == value) ?? FilterOptions.FirstOrDefault();
+    }
 
     [NotifyCanExecuteChangedFor(nameof(TestAccountCommand))]
     [ObservableProperty]
@@ -71,8 +92,8 @@ public sealed partial class ConnectionDiagnosticsViewModel : ObservableObject
     public ObservableCollection<ConnectionAccountRow> Accounts { get; } = new();
     public ObservableCollection<ConnectionEvent> Events { get; } = new();
 
-    /// <summary>Account labels plus "All accounts", for the journal filter.</summary>
-    public ObservableCollection<string> FilterOptions { get; } = new();
+    /// <summary>"All accounts", then one choice per account, for the journal filter.</summary>
+    public ObservableCollection<EventFilterOption> FilterOptions { get; } = new();
 
     /// <summary>
     /// Raised when the VM has text for the clipboard. The View owns the clipboard —
@@ -113,11 +134,11 @@ public sealed partial class ConnectionDiagnosticsViewModel : ObservableObject
         Accounts.Clear();
 
         // Rebuilding FilterOptions drops the ComboBox's SelectedItem, and the TwoWay binding writes
-        // that null straight back into EventFilter. Left alone, the journal then filters on a null
+        // that null straight back into SelectedFilter. Left alone, the journal then filters on a null
         // account name, empties itself, and rejects every subsequent live event — so pressing
         // Refresh during an incident blanks the very log the user opened the window to read.
         FilterOptions.Clear();
-        FilterOptions.Add(AllAccountsFilter);
+        FilterOptions.Add(new EventFilterOption(null, Strings.DiagnosticsVm_AllAccounts));
 
         foreach (var account in accounts)
         {
@@ -131,30 +152,28 @@ public sealed partial class ConnectionDiagnosticsViewModel : ObservableObject
             };
             UpdateRow(row, account);
             Accounts.Add(row);
-            FilterOptions.Add(account.AccountLabel);
+            FilterOptions.Add(new EventFilterOption(account.AccountLabel, account.AccountLabel));
         }
 
         SelectedAccount = Accounts.FirstOrDefault(r => r.Id == previousSelection) ?? Accounts.FirstOrDefault();
 
         // Restore the filter (falling back to "All accounts" if that account is gone). Assigning it
-        // re-runs ReloadEvents via OnEventFilterChanged; assign unconditionally so the ComboBox ends
+        // re-runs ReloadEvents via OnSelectedFilterChanged; assign unconditionally so the ComboBox ends
         // up with a real selection rather than a null one.
-        EventFilter = previousFilter != null && FilterOptions.Contains(previousFilter)
-            ? previousFilter
-            : AllAccountsFilter;
+        EventFilter = previousFilter;
         ReloadEvents();
     }
 
     private void UpdateRow(ConnectionAccountRow row, AccountModel account)
     {
-        row.StatusText = account.IsConnected ? "connected" : "disconnected";
+        row.StatusText = account.IsConnected ? Strings.DiagnosticsVm_Connected : Strings.DiagnosticsVm_Disconnected;
 
         var verdict = _probe?.LastResultFor(account.Id);
         var at      = _probe?.LastResultAtFor(account.Id);
 
         if (verdict == null)
         {
-            row.VerdictText = "Not yet tested.";
+            row.VerdictText = Strings.DiagnosticsVm_NotYetTested;
             return;
         }
 
@@ -163,7 +182,7 @@ public sealed partial class ConnectionDiagnosticsViewModel : ObservableObject
         // first live run flag a healthy Microsoft account as broken.
         if (verdict.Inconclusive)
         {
-            row.VerdictText = $"Cannot be tested ({verdict.Detail}).";
+            row.VerdictText = StringsHelper.Format(Strings.DiagnosticsVm_CannotBeTested, verdict.Detail);
             return;
         }
 
@@ -172,10 +191,10 @@ public sealed partial class ConnectionDiagnosticsViewModel : ObservableObject
         var time = at is { } when ? Helpers.RegionalDates.LongTime(when) : string.Empty;
         row.VerdictText = (account.IsConnected, verdict.Reachable) switch
         {
-            (false, true)  => $"Server answered normally at {time}. The disconnected status is wrong.",
-            (false, false) => $"Confirmed unreachable at {time}: {verdict.Detail}",
-            (true,  true)  => $"Confirmed reachable at {time}.",
-            (true,  false) => $"Shown as connected but the server did not answer at {time}: {verdict.Detail}",
+            (false, true)  => StringsHelper.Format(Strings.DiagnosticsVm_AnsweredShownDisconnected, time),
+            (false, false) => StringsHelper.Format(Strings.DiagnosticsVm_ConfirmedUnreachable, time, verdict.Detail),
+            (true,  true)  => StringsHelper.Format(Strings.DiagnosticsVm_ConfirmedReachable, time),
+            (true,  false) => StringsHelper.Format(Strings.DiagnosticsVm_NoAnswerShownConnected, time, verdict.Detail),
         };
     }
 
@@ -205,10 +224,10 @@ public sealed partial class ConnectionDiagnosticsViewModel : ObservableObject
     public void ReloadEvents()
     {
         var all = ConnectionJournal.Snapshot();
-        // Treat null/blank as unfiltered: a transient null from a ComboBox rebuild must never be
-        // read as "show me events whose account is null", which matches nothing.
-        var filter = string.IsNullOrEmpty(EventFilter) ? AllAccountsFilter : EventFilter;
-        var filtered = filter == AllAccountsFilter
+        // Treat null as unfiltered: a transient null from a ComboBox rebuild must never be read as
+        // "show me events whose account is null", which matches nothing.
+        var filter = EventFilter;
+        var filtered = filter == null
             ? all
             : all.Where(e => e.Account == filter).ToList();
 
@@ -216,14 +235,12 @@ public sealed partial class ConnectionDiagnosticsViewModel : ObservableObject
         foreach (var e in filtered.Reverse()) Events.Add(e);
     }
 
-    partial void OnEventFilterChanged(string value) => ReloadEvents();
+    partial void OnSelectedFilterChanged(EventFilterOption? value) => ReloadEvents();
 
     /// <summary>Appends one live event if it passes the current filter.</summary>
     public void AppendEvent(ConnectionEvent evt)
     {
-        if (!string.IsNullOrEmpty(EventFilter)
-            && EventFilter != AllAccountsFilter
-            && evt.Account != EventFilter) return;
+        if (EventFilter is { } filter && evt.Account != filter) return;
 
         Events.Insert(0, evt);
         // Keep the visible list bounded; the file and the report hold the full history.
@@ -248,13 +265,13 @@ public sealed partial class ConnectionDiagnosticsViewModel : ObservableObject
         if (!ConnectionJournal.Enabled)
         {
             AnnounceRequested?.Invoke(
-                "Connection diagnostics have been turned off. Turn them back on in Settings, Advanced, to test an account.",
+                Strings.DiagnosticsVm_TurnedOff,
                 AnnouncementCategory.Result);
             return;
         }
 
         IsTesting = true;
-        AnnounceRequested?.Invoke($"Testing {row.Label}.", AnnouncementCategory.Status);
+        AnnounceRequested?.Invoke(StringsHelper.Format(Strings.DiagnosticsVm_Testing, row.Label), AnnouncementCategory.Status);
         try
         {
             using var fallback = new CancellationTokenSource(TimeSpan.FromSeconds(45));
@@ -265,27 +282,27 @@ public sealed partial class ConnectionDiagnosticsViewModel : ObservableObject
 
             var shownDisconnected = !_accountsSource().FirstOrDefault(a => a.Id == row.Id)?.IsConnected ?? false;
             var spoken = result.Inconclusive
-                ? $"{row.Label} cannot be tested. {result.Detail}"
+                ? StringsHelper.Format(Strings.DiagnosticsVm_SpokenCannotBeTested, row.Label, result.Detail)
                 : (shownDisconnected, result.Reachable) switch
                 {
-                    (true, true)   => $"{row.Label} is reachable. The disconnected status is incorrect.",
-                    (true, false)  => $"{row.Label} is not reachable. {result.Detail}",
-                    (false, true)  => $"{row.Label} is reachable.",
-                    (false, false) => $"{row.Label} did not answer. {result.Detail}",
+                    (true, true)   => StringsHelper.Format(Strings.DiagnosticsVm_ReachableShownDisconnected, row.Label),
+                    (true, false)  => StringsHelper.Format(Strings.DiagnosticsVm_NotReachable, row.Label, result.Detail),
+                    (false, true)  => StringsHelper.Format(Strings.DiagnosticsVm_Reachable, row.Label),
+                    (false, false) => StringsHelper.Format(Strings.DiagnosticsVm_DidNotAnswer, row.Label, result.Detail),
                 };
             AnnounceRequested?.Invoke(spoken, AnnouncementCategory.Result);
         }
         catch (OperationCanceledException)
         {
             AnnounceRequested?.Invoke(
-                $"The test of {row.Label} timed out after 45 seconds.", AnnouncementCategory.Result);
+                StringsHelper.Format(Strings.DiagnosticsVm_TimedOut, row.Label), AnnouncementCategory.Result);
         }
         catch (Exception ex)
         {
             ConnectionJournal.RecordError(
                 ConnectionEventKind.Probe, row.Label, row.Host, "manual-test-failed", ex);
             AnnounceRequested?.Invoke(
-                $"The test of {row.Label} could not run. {ex.Message}", AnnouncementCategory.Result);
+                StringsHelper.Format(Strings.DiagnosticsVm_CouldNotRun, row.Label, ex.Message), AnnouncementCategory.Result);
         }
         finally
         {
@@ -302,7 +319,7 @@ public sealed partial class ConnectionDiagnosticsViewModel : ObservableObject
         // Count what the report actually contains, not what the filtered list happens to show —
         // with a per-account filter active those two differ.
         AnnounceRequested?.Invoke(
-            $"Report copied. {ConnectionJournal.Snapshot().Count} events.", AnnouncementCategory.Result);
+            ReportCopiedText(ConnectionJournal.Snapshot().Count), AnnouncementCategory.Result);
     }
 
     [RelayCommand]
@@ -312,9 +329,15 @@ public sealed partial class ConnectionDiagnosticsViewModel : ObservableObject
     private void RefreshNow()
     {
         Refresh();
-        AnnounceRequested?.Invoke("Refreshed.", AnnouncementCategory.Result);
+        AnnounceRequested?.Invoke(Strings.DiagnosticsVm_Refreshed, AnnouncementCategory.Result);
     }
 
+    /// <summary>Said when the report is copied; the count is the events in the report.</summary>
+    internal static string ReportCopiedText(int events) =>
+        StringsHelper.Count(events, Strings.DiagnosticsVm_ReportCopied_One, Strings.DiagnosticsVm_ReportCopied_Other);
+
+    // The report stays in English, in every language: it is written to be sent in for support and
+    // read beside the journal's own English lines and the probe's summary.
     private string BuildReport()
     {
         var accounts = _accountsSource();

@@ -82,7 +82,7 @@ public class MessageBodyNavigationSafetyTests
     {
         var detail = new MailMessageDetail { Subject = "s", HtmlBody = NestedLink(8) };
         var page = MessageExport.BuildHtmlDocument(detail, new MessageSaveContext("a", "Inbox", null, DateTimeOffset.Now));
-        var main = page[page.IndexOf("<main>", StringComparison.Ordinal)..];
+        var main = page[page.IndexOf("<main lang=\"en\">", StringComparison.Ordinal)..];
         Assert.DoesNotMatch(new Regex(@"<link(?=[\s/>]|$)", RegexOptions.IgnoreCase), main);
         Assert.Contains("could not be kept", main);
     }

@@ -2,12 +2,17 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
 /// <summary>
 /// The built-in provider table. Values are lifted verbatim from the host autofill that used to be
 /// hardcoded in AddAccountViewModel, so existing accounts keep working unchanged.
+///
+/// <para>Names and app-password hints come from Strings.resx when this type is first used, so the UI
+/// language has to be applied before that: App.OnStartup applies it before it builds the catalog
+/// (#1313).</para>
 /// </summary>
 public sealed class ProviderCatalog : IProviderCatalog
 {
@@ -30,7 +35,7 @@ public sealed class ProviderCatalog : IProviderCatalog
 
     private static readonly MailProvider GmailProvider = new(
         Id: GmailId,
-        DisplayName: "Gmail",
+        DisplayName: Strings.Providers_Gmail,
         Domains: ["gmail.com", "googlemail.com"],
         ImapHost: "imap.gmail.com", ImapPort: 993, ImapUseSsl: true,
         SmtpHost: "smtp.gmail.com", SmtpPort: 587, SmtpUseSsl: false,
@@ -40,8 +45,7 @@ public sealed class ProviderCatalog : IProviderCatalog
         DefaultAuthType: AuthType.Password,
         SupportsOAuth: true,
         DefaultBackend: BackendKind.ImapSmtp,
-        AppPasswordHint: "Gmail requires an app password, not your Google account password. "
-                       + "Turn on 2-Step Verification first, then create a 16-character app password.",
+        AppPasswordHint: Strings.Providers_GmailAppPasswordHint,
         AppPasswordUrl: "https://myaccount.google.com/apppasswords",
         // POP3 also has to be switched on in Gmail's own settings before it answers (#128).
         Pop3Host: "pop.gmail.com", Pop3Port: 995);
@@ -60,7 +64,7 @@ public sealed class ProviderCatalog : IProviderCatalog
     /// </summary>
     private static readonly MailProvider GmailOAuthProvider = new(
         Id: GmailOAuthId,
-        DisplayName: "Gmail (sign in with Google)",
+        DisplayName: Strings.Providers_GmailGoogleSignIn,
         Domains: ["gmail.com", "googlemail.com"],
         ImapHost: "imap.gmail.com", ImapPort: 993, ImapUseSsl: true,
         SmtpHost: "smtp.gmail.com", SmtpPort: 587, SmtpUseSsl: false,
@@ -73,7 +77,7 @@ public sealed class ProviderCatalog : IProviderCatalog
 
     private static readonly MailProvider MicrosoftProvider = new(
         Id: MicrosoftId,
-        DisplayName: "Outlook.com / Microsoft 365",
+        DisplayName: Strings.Providers_Microsoft,
         Domains: ["outlook.com", "hotmail.com", "live.com", "msn.com", "passport.com"],
         ImapHost: "outlook.office365.com", ImapPort: 993, ImapUseSsl: true,
         SmtpHost: "smtp-mail.outlook.com", SmtpPort: 587, SmtpUseSsl: false,
@@ -88,36 +92,34 @@ public sealed class ProviderCatalog : IProviderCatalog
 
     private static readonly MailProvider YahooProvider = new(
         Id: YahooId,
-        DisplayName: "Yahoo Mail",
+        DisplayName: Strings.Providers_Yahoo,
         Domains: ["yahoo.com", "yahoo.co.uk", "yahoo.ca", "yahoo.com.au", "ymail.com", "rocketmail.com"],
         ImapHost: "imap.mail.yahoo.com", ImapPort: 993, ImapUseSsl: true,
         SmtpHost: "smtp.mail.yahoo.com", SmtpPort: 587, SmtpUseSsl: false,
         DefaultAuthType: AuthType.Password,
         SupportsOAuth: false,
         DefaultBackend: BackendKind.ImapSmtp,
-        AppPasswordHint: "Yahoo requires an app password, not your Yahoo account password. "
-                       + "Generate one under Account Security, App passwords.",
+        AppPasswordHint: Strings.Providers_YahooAppPasswordHint,
         AppPasswordUrl: "https://login.yahoo.com/account/security",
         Pop3Host: "pop.mail.yahoo.com", Pop3Port: 995);
 
     private static readonly MailProvider ICloudProvider = new(
         Id: ICloudId,
-        DisplayName: "iCloud Mail",
+        DisplayName: Strings.Providers_ICloud,
         Domains: ["icloud.com", "me.com", "mac.com"],
         ImapHost: "imap.mail.me.com", ImapPort: 993, ImapUseSsl: true,
         SmtpHost: "smtp.mail.me.com", SmtpPort: 587, SmtpUseSsl: false,
         DefaultAuthType: AuthType.Password,
         SupportsOAuth: false,
         DefaultBackend: BackendKind.ImapSmtp,
-        AppPasswordHint: "iCloud requires an app-specific password, not your Apple ID password. "
-                       + "Generate one under Sign-In & Security, App-Specific Passwords.",
+        AppPasswordHint: Strings.Providers_ICloudAppPasswordHint,
         AppPasswordUrl: "https://appleid.apple.com");
     // No Pop3Host on purpose: iCloud Mail serves IMAP only, so pre-filling a POP3 host here would
     // hand the user a server that does not answer.
 
     private static readonly MailProvider OtherProvider = new(
         Id: OtherId,
-        DisplayName: "Other (enter settings manually)",
+        DisplayName: Strings.Providers_Other,
         Domains: [],
         ImapHost: string.Empty, ImapPort: 993, ImapUseSsl: true,
         SmtpHost: string.Empty, SmtpPort: 587, SmtpUseSsl: false,

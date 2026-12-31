@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
+using QuickMail.Resources;
 
 namespace QuickMail.Models;
 
@@ -55,7 +56,7 @@ public class ContactModel
     /// by <c>AddressBookViewModel</c> on load; never serialized.
     /// </summary>
     [JsonIgnore]
-    public string SourceLabel { get; set; } = "Local address book";
+    public string SourceLabel { get; set; } = Strings.AddressBookVm_LocalAddressBook;
 
     /// <summary>
     /// Composed accessible name for the contact row (name, email, source), honoring the

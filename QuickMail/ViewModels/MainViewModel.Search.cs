@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -64,9 +65,12 @@ public partial class MainViewModel
     /// <summary>The matcher whose answer belongs to a reload, and so must not move the user when it comes.</summary>
     private MessageSearchMatcher? _matcherKeepingPlace;
 
+    // What a folder: condition is matched against: the row's stamped location (in the UI language)
+    // and the folder's stored name as well as its shown one, one per line, so "folder:inbox" still
+    // finds the Inbox when it reads "Postvak IN", and a search saved in one language keeps working
+    // in another.
     private string SearchFolderNameFor(MailMessageSummary msg)
     {
-        if (!string.IsNullOrEmpty(msg.FolderDisplayName)) return msg.FolderDisplayName;
         // Built once per query, on first use: a folder: condition asks for every message on screen.
         if (_searchFolderNames == null)
         {
@@ -74,10 +78,32 @@ public partial class MainViewModel
             foreach (var (accountId, folders) in _cachedFolders)
                 foreach (var f in folders)
                     if (!string.IsNullOrEmpty(f.DisplayName))
-                        _searchFolderNames[(accountId, f.FullName)] = f.DisplayName;
+                        _searchFolderNames[(accountId, f.FullName)] = FolderSearchNames(f);
         }
-        return _searchFolderNames.TryGetValue((msg.AccountId, msg.FolderName), out var name) ? name : msg.FolderName;
+        return FolderSearchText(msg, _searchFolderNames);
     }
+
+    /// <summary>A folder's names for a folder: condition: its stored name, and its shown name when that differs.</summary>
+    internal static string FolderSearchNames(MailFolderModel folder) =>
+        string.Equals(folder.ShownName, folder.DisplayName, StringComparison.Ordinal)
+            ? folder.DisplayName
+            : folder.DisplayName + "\n" + folder.ShownName;
+
+    /// <summary>
+    /// The text a folder: condition is matched against for <paramref name="msg"/>: its stamped location,
+    /// if any, and its folder's names from <paramref name="folderNames"/> (else its raw folder name),
+    /// one per line so no match spans two of them.
+    /// </summary>
+    internal static string FolderSearchText(MailMessageSummary msg, IReadOnlyDictionary<(Guid, string), string> folderNames)
+    {
+        var names = folderNames.TryGetValue((msg.AccountId, msg.FolderName), out var n) ? n : msg.FolderName;
+        return string.IsNullOrEmpty(msg.FolderDisplayName) ? names : msg.FolderDisplayName + "\n" + names;
+    }
+
+    // The server search picks the folders to search by either name, as the local folder: match does.
+    private static bool FolderMatchesSearchName(MailFolderModel folder, string name) =>
+        folder.DisplayName.Contains(name, StringComparison.OrdinalIgnoreCase)
+        || folder.ShownName.Contains(name, StringComparison.OrdinalIgnoreCase);
 
     private string SearchAccountNameFor(MailMessageSummary msg)
     {
@@ -182,7 +208,7 @@ public partial class MainViewModel
         FullName = SearchResultsPrefix
             + Uri.EscapeDataString(string.Join(",", accountIds))
             + "|" + Uri.EscapeDataString(query),
-        DisplayName = $"Search results: {query}",
+        DisplayName = StringsHelper.Format(Strings.MainVmParts_SearchResultsFolder, query),
     };
 
     internal static bool TryGetSearchResultsFromSentinel(string? fullName, out string query, out List<Guid> accountIds)
@@ -266,7 +292,7 @@ public partial class MainViewModel
         {
             // Replaces the local count in the status bar before its announcement is due: otherwise "No messages
             // found." is spoken while the servers are still being asked, and then contradicted.
-            StatusText = "Searching the server…";
+            StatusText = Strings.MainVmParts_SearchingServer;
             try
             {
                 server = await SearchServerTooAsync();
@@ -274,7 +300,7 @@ public partial class MainViewModel
             catch (Exception ex)
             {
                 LogService.Log("Advanced search: asking the servers failed", ex);
-                server = new ServerSearchOutcome(0, ["the server"], 1);
+                server = new ServerSearchOutcome(0, [Strings.MainVmParts_SearchTheServer], 1);
             }
             // Abandoned only if the user has left the results; otherwise (a refresh, or a search already running
             // from the results bar) what this computer found is real and is reported, and the server's part is
@@ -291,7 +317,7 @@ public partial class MainViewModel
             // Whatever the server path left in the status bar ("Searching the server…" when it returned early or
             // threw), the count is what belongs there now.
             var shown = Messages.Count;
-            StatusText = shown == 0 ? "No messages found." : $"{shown} {(shown == 1 ? "message" : "messages")} found.";
+            StatusText = shown == 0 ? Strings.MainVmParts_NoMessagesFound : StringsHelper.Count(shown, Strings.MainVmParts_MessagesFound_One, Strings.MainVmParts_MessagesFound_Other);
         }
 
         var found = Messages.Count;
@@ -322,7 +348,7 @@ public partial class MainViewModel
     {
         ClearSearch();
         var n = Messages.Count;
-        return $"Search cleared. {n} {(n == 1 ? "message" : "messages")}.";
+        return StringsHelper.Count(n, Strings.MainWindow_SearchClearedMessages_One, Strings.MainWindow_SearchClearedMessages_Other);
     }
 
     /// <summary>Closes Search Results and goes back to the folder the search started from (All Mail if none).</summary>
@@ -358,7 +384,7 @@ public partial class MainViewModel
         var loadVersion = Interlocked.Increment(ref _folderLoadVersion);
         var expectedFolder = SelectedFolder;
         ClearMessagesUnlessReloading();
-        StatusText = "Searching…";
+        StatusText = Strings.MainVmParts_Searching;
         IsBusy = true;
 
         _folderCts?.Cancel();
@@ -406,21 +432,21 @@ public partial class MainViewModel
             await ResolveFlagNamesAsync(found);
             SetMessages(found);
             var n = Messages.Count;
-            StatusText = n == 0 ? "No messages found." : $"{n} {(n == 1 ? "message" : "messages")} found.";
+            StatusText = n == 0 ? Strings.MainVmParts_NoMessagesFound : StringsHelper.Count(n, Strings.MainVmParts_MessagesFound_One, Strings.MainVmParts_MessagesFound_Other);
         }
         catch (OperationCanceledException)
         {
             if (loadVersion == _folderLoadVersion)
             {
                 _searchResultsFailed = true;
-                StatusText = "Search cancelled.";
+                StatusText = Strings.MainVmParts_SearchCancelled;
             }
         }
         catch (Exception ex)
         {
             LogService.Log("Search results failed", ex);
             _searchResultsFailed = true;
-            StatusText = "Could not search.";
+            StatusText = Strings.MainVmParts_SearchFailed;
         }
         finally
         {
@@ -489,7 +515,7 @@ public partial class MainViewModel
                 var folders = _cachedFolders.TryGetValue(account.Id, out var cached)
                     ? cached.Where(f => !f.IsHeader && !string.IsNullOrEmpty(f.FullName))
                             .Where(f => query.Folders.Count == 0
-                                || query.Folders.Any(n => f.DisplayName.Contains(n, StringComparison.OrdinalIgnoreCase)))
+                                || query.Folders.Any(n => FolderMatchesSearchName(f, n)))
                             .Select(f => f.FullName)
                             .ToList()
                     : [];
@@ -555,7 +581,7 @@ public partial class MainViewModel
             RebuildActiveGroupView();
         }
         var n = Messages.Count;
-        StatusText = $"{n} {(n == 1 ? "message" : "messages")} found.";
+        StatusText = StringsHelper.Count(n, Strings.MainVmParts_MessagesFound_One, Strings.MainVmParts_MessagesFound_Other);
         // Change Search should reopen with the server box checked, however the server came to be asked.
         _searchResultsAskedServer = true;
         return new ServerSearchOutcome(added.Count, failed, targets.Count);

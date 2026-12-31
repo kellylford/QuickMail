@@ -15,6 +15,7 @@ using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 using QuickMail.ViewModels;
 
@@ -98,8 +99,7 @@ public partial class MessageWindow : FocusDirectedWindow
         : ReferenceEquals(part, MessageHeader) ? Pane.Header
         : Pane.Nowhere;
 
-    private protected override string HowToShowTheMessageAgain =>
-        "To show the message again, choose Show Message Again in the command palette.";
+    private protected override string MessageViewStopped => Strings.MessageWindow_MessageViewStopped;
 
     public MessageWindow(
         MessageWindowViewModel vm,
@@ -207,121 +207,121 @@ public partial class MessageWindow : FocusDirectedWindow
     {
         // New Message (#1350), as in the main window and Outlook's message window.
         _localRegistry.Register(new CommandDefinition(
-            id: "message.newMessage", category: "Mail", title: "New Message",
+            id: "message.newMessage", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdNewMessage,
             execute: () => _vm.NewMessageCommand.Execute(null),
             defaultKey: Key.N, defaultModifiers: ModifierKeys.Control));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "message.reply", category: "Mail", title: "Reply",
+            id: "message.reply", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdReply,
             execute: () => _vm.ReplyCommand.Execute(null),
             defaultKey: Key.R, defaultModifiers: ModifierKeys.Control));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "message.replyAll", category: "Mail", title: "Reply All",
+            id: "message.replyAll", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdReplyAll,
             execute: () => _vm.ReplyAllCommand.Execute(null),
             defaultKey: Key.R, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "message.forward", category: "Mail", title: "Forward",
+            id: "message.forward", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdForward,
             execute: () => _vm.ForwardCommand.Execute(null),
             defaultKey: Key.F, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         // Edit as New Message (#1151), for any message, an opened .eml file included. No default key,
         // as on the main window; a key assigned there to mail.editAsNew is carried over (MainCommandIds).
         _localRegistry.Register(new CommandDefinition(
-            id: "message.editAsNew", category: "Mail", title: "Edit as New Message",
-            description: "Start a new message with this message's recipients, subject, body and attachments",
+            id: "message.editAsNew", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdEditAsNewMessage,
+            description: Strings.MainVm_CmdEditAsNewMessageDescription,
             execute: () => _vm.EditAsNewMessageCommand.Execute(null)));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "message.delete", category: "Mail", title: "Delete",
+            id: "message.delete", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailDelete,
             execute: () => _vm.DeleteMessageCommand.Execute(null),
             defaultKey: Key.Delete, defaultModifiers: ModifierKeys.None,
             isAvailable: () => _vm.IsInMailbox));
 
         // The main window's Move to Archive, on this window's message (#1010).
         _localRegistry.Register(new CommandDefinition(
-            id: "message.archive", category: "Mail", title: "Move to Archive",
+            id: "message.archive", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailArchive,
             execute: () => _vm.ArchiveMessageCommand.Execute(null),
             defaultKey: Key.M, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: () => _vm.IsInMailbox));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "message.markRead", category: "Mail", title: "Mark as Read",
+            id: "message.markRead", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailMarkRead,
             execute: () => _vm.MarkReadCommand.Execute(null),
             defaultKey: Key.Q, defaultModifiers: ModifierKeys.Control,
             isAvailable: () => _vm.IsInMailbox));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "message.markUnread", category: "Mail", title: "Mark as Unread",
+            id: "message.markUnread", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailMarkUnread,
             execute: () => _vm.MarkUnreadCommand.Execute(null),
             defaultKey: Key.U, defaultModifiers: ModifierKeys.Control,
             isAvailable: () => _vm.IsInMailbox));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "message.grabAddresses", category: "Contacts", title: "Grab Addresses from Message",
+            id: "message.grabAddresses", category: Strings.Commands_CategoryContacts, title: Strings.MainWindow_CmdContactsGrabAddresses,
             execute: () => _vm.GrabAddressesCommand.Execute(null),
             defaultKey: Key.G, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         // The main window's gestures for the same two actions. Neither was here, so a message read in
         // its own window could not become a rule, nor could the Rules Manager be reached from it.
         _localRegistry.Register(new CommandDefinition(
-            id: "message.createRule", category: "Mail", title: "Create Rule from Message",
+            id: "message.createRule", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdCreateRuleFromMessage,
             execute: () => _vm.CreateRuleFromMessageCommand.Execute(null),
             defaultKey: Key.T, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: () => _vm.IsInMailbox));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "window.manageRules", category: "Mail", title: "Manage Rules",
+            id: "window.manageRules", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdManageRules,
             execute: () => _vm.ManageRulesCommand.Execute(null),
             defaultKey: Key.L, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "window.togglePlainText", category: "View", title: "Toggle Plain Text View",
+            id: "window.togglePlainText", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdViewTogglePlainText,
             execute: TogglePlainTextView,
             defaultKey: Key.H, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "window.loadPictures", category: "View", title: "Load Pictures",
+            id: "window.loadPictures", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdViewLoadPictures,
             execute: LoadWebPictures,
             defaultKey: Key.U, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "window.previousMessage", category: "Mail", title: "Previous Message",
+            id: "window.previousMessage", category: Strings.Commands_CategoryMail, title: Strings.MessageWindow_CmdPreviousMessage,
             execute: () => _vm.PreviousMessageCommand.Execute(null),
             defaultKey: Key.Left, defaultModifiers: ModifierKeys.Alt,
             isAvailable: () => _vm.CanNavigatePrevious));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "window.nextMessage", category: "Mail", title: "Next Message",
+            id: "window.nextMessage", category: Strings.Commands_CategoryMail, title: Strings.MessageWindow_CmdNextMessage,
             execute: () => _vm.NextMessageCommand.Execute(null),
             defaultKey: Key.Right, defaultModifiers: ModifierKeys.Alt,
             isAvailable: () => _vm.CanNavigateNext));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "window.focusAttachments", category: "View", title: "Focus Attachment List",
+            id: "window.focusAttachments", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdViewFocusAttachments,
             execute: FocusAttachmentList,
             defaultKey: Key.A, defaultModifiers: ModifierKeys.Alt));
 
         // For a message that did not load, or whose browser stopped or could not start. No key: the main window's Ctrl+4
         // goes to a pane, and Ctrl and a number does nothing here.
         _localRegistry.Register(new CommandDefinition(
-            id: "window.showMessageAgain", category: "View", title: "Show Message Again",
-            description: "Try again to show a message that could not be loaded or shown",
+            id: "window.showMessageAgain", category: Strings.Commands_CategoryView, title: Strings.MessageWindow_CmdShowMessageAgain,
+            description: Strings.MessageWindow_CmdShowMessageAgainDesc,
             execute: () => (_vm.MessageDetail is { } detail ? ShowMessageAsync(detail, "show the message again") : LoadSelectedMessageAsync())
                 .LogFaults("show the message again"),
             isAvailable: () => IsMessageNotShown || (_vm is { MessageDetail: null, IsLoading: false, SelectedMessage: not null })));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "window.moveToMainWindow", category: "View", title: "Move to Main Window",
+            id: "window.moveToMainWindow", category: Strings.Commands_CategoryView, title: Strings.MessageWindow_CmdMoveToMainWindow,
             execute: () => _vm.MoveToMainWindowCommand.Execute(null),
             isAvailable: () => _vm.IsInMailbox));
 
         // Copy attachments to the Windows clipboard as files (#929). Scoped to the attachment list,
         // so Ctrl+C anywhere else in this window keeps copying text.
         _localRegistry.Register(new CommandDefinition(
-            id: "message.copyAttachment", category: "Mail", title: "Copy Attachment",
-            description: "Copy the selected attachment, to paste into Explorer or a message",
+            id: "message.copyAttachment", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailCopyAttachment,
+            description: Strings.MainWindow_CmdMailCopyAttachmentDesc,
             execute: async () =>
             {
                 if (AttachmentList.SelectedItem is AttachmentModel att)
@@ -331,27 +331,27 @@ public partial class MessageWindow : FocusDirectedWindow
             isAvailable: () => AttachmentList.IsKeyboardFocusWithin && AttachmentList.SelectedItem is AttachmentModel));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "message.copyAllAttachments", category: "Mail", title: "Copy All Attachments",
-            description: "Copy every attachment of this message, to paste into Explorer or a message",
+            id: "message.copyAllAttachments", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailCopyAllAttachments,
+            description: Strings.MessageWindow_CmdCopyAllAttachmentsDesc,
             execute: async () => await _vm.CopyAllAttachmentsCommand.ExecuteAsync(null),
             isAvailable: () => _vm.MessageDetail?.Attachments.Count > 0));
 
         // Save, Save As and Print (#728) - the same gestures as the main window's. The work is routed
         // back to MainViewModel (SaveAction and friends), with this window's own dialogs (SaveUi).
         _localRegistry.Register(new CommandDefinition(
-            id: "message.save", category: "Mail", title: "Save",
-            description: "Save this message in your default format and folder, without asking",
+            id: "message.save", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailSave,
+            description: Strings.MessageWindow_CmdSaveDesc,
             execute: () => _vm.SaveMessageCommand.Execute(null),
             defaultKey: Key.S, defaultModifiers: ModifierKeys.Control));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "message.saveAs", category: "Mail", title: "Save As…",
-            description: "Choose where to save this message, and in which format",
+            id: "message.saveAs", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailSaveAs,
+            description: Strings.MessageWindow_CmdSaveAsDesc,
             execute: () => _vm.SaveMessageAsCommand.Execute(null),
             defaultKey: Key.F12, defaultModifiers: ModifierKeys.None));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "message.print", category: "Mail", title: "Print…",
+            id: "message.print", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailPrint,
             execute: () => _vm.PrintMessageCommand.Execute(null),
             defaultKey: Key.P, defaultModifiers: ModifierKeys.Control));
 
@@ -361,8 +361,8 @@ public partial class MessageWindow : FocusDirectedWindow
         // WatchToggleRequested) rather than done here: the watch list is one thing, and the main
         // window has rows and a possibly-open watched folder to keep in step with it.
         _localRegistry.Register(new CommandDefinition(
-            id: "window.toggleWatch", category: "Mail", title: "Watch Conversation",
-            description: "Watch or unwatch this message's conversation",
+            id: "window.toggleWatch", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdWatchConversation,
+            description: Strings.MessageWindow_CmdWatchConversationDesc,
             execute: RequestWatchToggle,
             defaultKey: Key.W, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             // Any open message, a blank subject included: the main window's toggle says why a
@@ -375,22 +375,22 @@ public partial class MessageWindow : FocusDirectedWindow
         // Category "Mail" matches mail.acceptInvite and friends in MainViewModel: the same three
         // actions must not group differently depending on which palette the user opened.
         _localRegistry.Register(new CommandDefinition(
-            id: "window.acceptInvite", category: "Mail", title: "Accept Invitation",
+            id: "window.acceptInvite", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdAcceptInvitation,
             execute: () => RespondToInvite(InviteResponse.Accept),
             isAvailable: CanRespondToInvite));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "window.tentativeInvite", category: "Mail", title: "Tentatively Accept Invitation",
+            id: "window.tentativeInvite", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdTentativelyAcceptInvitation,
             execute: () => RespondToInvite(InviteResponse.Tentative),
             isAvailable: CanRespondToInvite));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "window.declineInvite", category: "Mail", title: "Decline Invitation",
+            id: "window.declineInvite", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdDeclineInvitation,
             execute: () => RespondToInvite(InviteResponse.Decline),
             isAvailable: CanRespondToInvite));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "window.close", category: "View", title: "Close Window",
+            id: "window.close", category: Strings.Commands_CategoryView, title: Strings.MessageWindow_CmdCloseWindow,
             execute: Close,
             defaultKey: Key.W, defaultModifiers: ModifierKeys.Control));
     }
@@ -647,7 +647,7 @@ public partial class MessageWindow : FocusDirectedWindow
             ct.ThrowIfCancellationRequested();
             if (detail == null)
             {
-                ReportNotLoaded("This message is not available offline.");
+                ReportNotLoaded(Strings.MainVm_MessageNotOffline);
                 return;
             }
 
@@ -664,7 +664,7 @@ public partial class MessageWindow : FocusDirectedWindow
         {
             LogService.Log("MessageWindow.LoadSelectedMessageAsync", ex);
             await MenusHaveClosedAsync();
-            if (!ct.IsCancellationRequested) ReportNotLoaded($"Failed to load message: {ex.Message}");
+            if (!ct.IsCancellationRequested) ReportNotLoaded(StringsHelper.Format(Strings.MainVm_FailedToLoadMessage, ex.Message));
         }
         finally
         {
@@ -744,17 +744,17 @@ public partial class MessageWindow : FocusDirectedWindow
     {
         string text;
         if (_vm.WhyNoMessage is not null || _vm.MessageDetail is not { } detail)
-            text = _vm.WhyNoMessage ?? "No message is open.";
+            text = _vm.WhyNoMessage ?? Strings.MainWindow_NoMessageOpen;
         else if (ReadAsPlainText())
-            text = "Pictures are not shown in plain text view.";
+            text = Strings.MainWindow_PicturesNotInPlainText;
         else if ((_configService?.Load().LoadWebPictures ?? false) || _webPictures.IsAllowedFor(detail))
-            text = "Pictures from the web are already shown.";
+            text = Strings.MainWindow_PicturesAlreadyShown;
         else if (_blockedWebPictures == 0)
-            text = "This message has no pictures from the web.";
+            text = Strings.MainWindow_NoWebPictures;
         else
         {
             _webPictures.Allow(detail);
-            RenderAgainAndSayAsync(detail, "Loading pictures.").LogFaults("load pictures");
+            RenderAgainAndSayAsync(detail, Strings.MainWindow_LoadingPictures).LogFaults("load pictures");
             return;
         }
         SayWhereFocusIs(text);
@@ -853,7 +853,7 @@ public partial class MessageWindow : FocusDirectedWindow
         cfg.ReadAsPlainText = !cfg.ReadAsPlainText;
         _configService.Save(cfg);
 
-        var msg = cfg.ReadAsPlainText ? "Plain text view on." : "Plain text view off.";
+        var msg = cfg.ReadAsPlainText ? Strings.MainWindow_PlainTextViewOn : Strings.MainWindow_PlainTextViewOff;
         if (_vm.MessageDetail is { } detail) RenderAgainAndSayAsync(detail, msg).LogFaults("change the plain text view");
         else SayWhereFocusIs(msg);
     }
@@ -941,7 +941,7 @@ public partial class MessageWindow : FocusDirectedWindow
         {
             // The key only: the menu item and the button for it are unavailable then, which says as much.
             if (!e.IsRepeat && command.Id is "window.previousMessage" or "window.nextMessage" && command.IsAvailable?.Invoke() == false)
-                RelayCommandFromBody(() => SayWhereFocusIs("No more messages."));
+                RelayCommandFromBody(() => SayWhereFocusIs(Strings.MessageWindow_NoMoreMessages));
             e.Handled = DispatchRegistryGesture(command, key, mod,
                 ReferenceEquals(e.OriginalSource, MessageBody) ? RelayCommandFromBody : null);
         }
@@ -1020,8 +1020,8 @@ public partial class MessageWindow : FocusDirectedWindow
         Dispatcher.InvokeAsync(() =>
         {
             if (!BodyKeyRelay.CanRun(this)) return;
-            WindowOpenGuard.Run("command palette", OpenCommandPalette,
-                (ex, _) => FailureReport.Show(FailureReport.WindowFailed("command palette"), ex, this));
+            WindowOpenGuard.Run(FailureReport.LogName(ReportedWindow.CommandPalette), OpenCommandPalette,
+                (ex, _) => FailureReport.Show(FailureReport.WindowFailed(ReportedWindow.CommandPalette), ex, this));
         }, DispatcherPriority.Input);
 
     private void OpenCommandPalette()

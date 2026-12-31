@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using QuickMail.Services;
+using QuickMail.Resources;
 
 namespace QuickMail.Helpers;
 
@@ -65,7 +66,7 @@ public static class MailtoLink
     public const int MaxRawSubjectLength = 64 * 1024;
 
     /// <summary>What a link that cannot be opened reports, from Enter and from the link menu alike.</summary>
-    public const string CouldNotOpenText = "Could not open the link.";
+    public static string CouldNotOpenText => Strings.MarkdownPreview_CouldNotOpenLink;
 
     /// <summary>
     /// Reports whether a link opened, the one rule every way of opening a link follows:

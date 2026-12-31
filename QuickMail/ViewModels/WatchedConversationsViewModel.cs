@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -30,6 +31,7 @@ public sealed partial class WatchRow : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CountText))]
     [NotifyPropertyChangedFor(nameof(DisplayText))]
+    [NotifyPropertyChangedFor(nameof(DetailText))]
     private int? _messageCount;
 
     public WatchRow(WatchedConversation watch)
@@ -40,12 +42,15 @@ public sealed partial class WatchRow : ObservableObject
         _label            = string.IsNullOrWhiteSpace(watch.Label) ? watch.NormalizedSubject : watch.Label;
     }
 
-    public string CountText => MessageCount switch
-    {
-        null => "count unavailable",
-        1    => "1 message",
-        _    => $"{MessageCount} messages",
-    };
+    public string CountText => MessageCount is { } count
+        ? StringsHelper.Count(count, Strings.WatchedConversationsVm_MessageCount_One, Strings.WatchedConversationsVm_MessageCount_Other)
+        : Strings.WatchedConversationsVm_CountUnavailable;
+
+    /// <summary>
+    /// The row's second line on screen. One string rather than runs in the template, so a
+    /// translation can order the count and the date its own way.
+    /// </summary>
+    public string DetailText => StringsHelper.Format(Strings.WatchedConversationsVm_RowDetail, CountText, WatchedSince);
 
     public string WatchedSince => Helpers.RegionalDates.ShortDate(CreatedUtc.ToLocalTime().DateTime);
 
@@ -54,7 +59,7 @@ public sealed partial class WatchRow : ObservableObject
     /// from <see cref="ToString"/>, not from the template or DisplayMemberPath, so this is the
     /// single source for both — see SelectorItemAccessibilityTests.
     /// </summary>
-    public string DisplayText => $"{Label}, {CountText}, watched {WatchedSince}";
+    public string DisplayText => StringsHelper.Format(Strings.WatchedConversationsVm_Row, Label, CountText, WatchedSince);
 
     public override string ToString() => DisplayText;
 }
@@ -137,8 +142,8 @@ public partial class WatchedConversationsViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(IsEmpty));
         Status = Watches.Count == 0
-            ? "No watched conversations. Press Ctrl+Shift+W on a message to watch its conversation."
-            : $"{Watches.Count} watched {(Watches.Count == 1 ? "conversation" : "conversations")}.";
+            ? Strings.WatchedConversationsVm_None
+            : StringsHelper.Count(Watches.Count, Strings.WatchedConversationsVm_Count_One, Strings.WatchedConversationsVm_Count_Other);
     }
 
     /// <summary>
@@ -193,7 +198,7 @@ public partial class WatchedConversationsViewModel : ObservableObject
             // The list is a snapshot and this window is modeless, so Ctrl+Shift+W behind it can
             // unwatch a row that is still on screen. Say so and re-sync rather than doing nothing
             // visible, which reads as a dead key.
-            Announce("That conversation is no longer watched.", AnnouncementCategory.Result);
+            Announce(Strings.WatchedConversationsVm_NoLongerWatched, AnnouncementCategory.Result);
             Reload();
             return;
         }
@@ -206,7 +211,7 @@ public partial class WatchedConversationsViewModel : ObservableObject
             : Watches[Math.Min(index, Watches.Count - 1)];
 
         UpdateStatus();
-        Announce($"Stopped watching: {row.Label}", AnnouncementCategory.Result);
+        Announce(StringsHelper.Format(Strings.WatchedConversationsVm_Stopped, row.Label), AnnouncementCategory.Result);
         // The main window owns the watch-derived UI state (row stamps, and the watched folder's
         // membership if it is open behind this modeless window). Tell it, exactly as the message
         // window's toggle does, so there is still one place that reacts to a watch changing.
@@ -235,7 +240,7 @@ public partial class WatchedConversationsViewModel : ObservableObject
             // The watch went away while the edit was open.
             IsRenaming  = false;
             RenameError = string.Empty;
-            Announce("That conversation is no longer watched.", AnnouncementCategory.Result);
+            Announce(Strings.WatchedConversationsVm_NoLongerWatched, AnnouncementCategory.Result);
             Reload();
             return;
         }
@@ -243,8 +248,8 @@ public partial class WatchedConversationsViewModel : ObservableObject
         var trimmed = (EditLabel ?? string.Empty).Trim();
         if (trimmed.Length == 0)
         {
-            RenameError = "A label cannot be empty.";
-            Announce("A label cannot be empty.", AnnouncementCategory.Result);
+            RenameError = Strings.WatchedConversationsVm_LabelEmpty;
+            Announce(Strings.WatchedConversationsVm_LabelEmpty, AnnouncementCategory.Result);
             return;
         }
 
@@ -254,7 +259,7 @@ public partial class WatchedConversationsViewModel : ObservableObject
         row.Label   = trimmed;
         IsRenaming  = false;
         RenameError = string.Empty;
-        Announce($"Renamed to {trimmed}", AnnouncementCategory.Result);
+        Announce(StringsHelper.Format(Strings.WatchedConversationsVm_Renamed, trimmed), AnnouncementCategory.Result);
     }
 
     [RelayCommand]
@@ -274,7 +279,7 @@ public partial class WatchedConversationsViewModel : ObservableObject
         // list and leaving the user to work out why.
         if (row.MessageCount == 0)
         {
-            Announce("That conversation has no cached messages.", AnnouncementCategory.Result);
+            Announce(Strings.WatchedConversationsVm_NoCachedMessages, AnnouncementCategory.Result);
             return;
         }
 

@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -82,7 +83,7 @@ public partial class FlagManagerViewModel : ObservableObject
         catch (Exception ex)
         {
             LogService.Log("FlagManager: saving a flag color failed", ex);
-            AnnouncementRequested?.Invoke("The flag color could not be saved", AnnouncementCategory.Result);
+            AnnouncementRequested?.Invoke(Strings.FlagManagerVm_ColorNotSaved, AnnouncementCategory.Result);
         }
     }
 
@@ -135,11 +136,12 @@ public partial class FlagManagerViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanAddFlagNow))]
     private async Task AddFlag()
     {
-        const string baseName = "New Flag";
-        var name = baseName;
+        // The new flag's name is the user's from here on, like a new folder's: worded in the UI
+        // language once, then saved and renamed as their own.
+        var name = Strings.FlagManagerVm_NewFlagName;
         int n = 2;
         while (Flags.Any(f => f.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
-            name = $"{baseName} {n++}";
+            name = StringsHelper.Format(Strings.FlagManagerVm_NewFlagNameNumbered, n++);
 
         var newFlag = new FlagDefinition
         {
@@ -161,14 +163,14 @@ public partial class FlagManagerViewModel : ObservableObject
         if (SelectedFlag == null || SelectedFlag.IsBuiltIn) return;
         var name = SelectedFlag.Name;
         bool confirmed = ConfirmDeleteRequested == null
-            || await ConfirmDeleteRequested($"Delete the flag \"{name}\"?", "Delete Flag");
+            || await ConfirmDeleteRequested(StringsHelper.Format(Strings.FlagManagerVm_DeleteQuestion, name), Strings.FlagManagerVm_DeleteTitle);
         if (!confirmed) return;
 
         int idx = Flags.IndexOf(SelectedFlag);
         Flags.Remove(SelectedFlag);
         SelectedFlag = Flags.Count > 0 ? Flags[Math.Min(idx, Flags.Count - 1)] : null;
         await SaveAsync();
-        AnnouncementRequested?.Invoke($"Deleted flag {name}", AnnouncementCategory.Result);
+        AnnouncementRequested?.Invoke(StringsHelper.Format(Strings.FlagManagerVm_Deleted, name), AnnouncementCategory.Result);
     }
 
     [RelayCommand(CanExecute = nameof(CanRenameNow))]
@@ -188,24 +190,24 @@ public partial class FlagManagerViewModel : ObservableObject
         var trimmed = EditName.Trim();
         if (string.IsNullOrEmpty(trimmed))
         {
-            RenameError = "Name cannot be empty.";
+            RenameError = Strings.FlagManagerVm_NameEmpty;
             return;
         }
         if (trimmed.Length > MaxNameLength)
         {
-            RenameError = $"Name must be {MaxNameLength} characters or fewer.";
+            RenameError = StringsHelper.Count(MaxNameLength, Strings.FlagManagerVm_NameTooLong_One, Strings.FlagManagerVm_NameTooLong_Other);
             return;
         }
         if (Flags.Any(f => f != SelectedFlag && f.Name.Equals(trimmed, StringComparison.OrdinalIgnoreCase)))
         {
-            RenameError = $"\"{trimmed}\" is already in use.";
+            RenameError = StringsHelper.Format(Strings.FlagManagerVm_NameInUse, trimmed);
             return;
         }
         SelectedFlag.Name = trimmed;
         IsRenaming = false;
         RenameError = string.Empty;
         await SaveAsync();
-        AnnouncementRequested?.Invoke($"Flag renamed to {trimmed}", AnnouncementCategory.Result);
+        AnnouncementRequested?.Invoke(StringsHelper.Format(Strings.FlagManagerVm_Renamed, trimmed), AnnouncementCategory.Result);
     }
 
     [RelayCommand]
@@ -254,7 +256,7 @@ public partial class FlagManagerViewModel : ObservableObject
         await _flagService.SetKDefaultFlagAsync(SelectedFlag.Id);
         KDefaultId = SelectedFlag.Id;
         AnnouncementRequested?.Invoke(
-            $"{SelectedFlag.Name} is now the default flag for K",
+            StringsHelper.Format(Strings.FlagManagerVm_DefaultForK, SelectedFlag.Name),
             AnnouncementCategory.Result);
     }
 

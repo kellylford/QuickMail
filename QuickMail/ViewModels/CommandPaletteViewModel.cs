@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -53,12 +54,15 @@ public partial class CommandPaletteViewModel : ObservableObject
     {
         get
         {
-            if (FilteredCommands.Count == 0) return "No matching commands";
+            if (FilteredCommands.Count == 0) return Strings.CommandPalette_NoMatchingCommands;
 
             var index = SelectedCommand is null ? 0 : FilteredCommands.IndexOf(SelectedCommand);
             if (index < 0) index = 0;
 
-            return $"{FilteredCommands[index].Title}, {index + 1} of {FilteredCommands.Count}";
+            // The count picks the plural form; the title and the position fill in after it.
+            return StringsHelper.Count(FilteredCommands.Count,
+                Strings.CommandPaletteVm_ActiveSummary_One, Strings.CommandPaletteVm_ActiveSummary_Other,
+                FilteredCommands[index].Title, index + 1);
         }
     }
 

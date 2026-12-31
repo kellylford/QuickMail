@@ -1448,4 +1448,25 @@ public sealed class SoundSchemeServiceTests : IDisposable
         Assert.Equal("builtin:glass/sent", imported.Events["MessageSent"]);
         Assert.StartsWith("Saved the sound scheme Glass", vm.SoundSchemeMessage, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void SettingsExportWritesABuiltInSchemeUnderItsEnglishNameInAnyLanguage()
+    {
+        // The file is read on other computers in other languages (#1313).
+        using var service = Service(Folder("vm-export-pseudo"));
+        var file = Path.Combine(_root, "out-pseudo.qmsounds");
+        string? suggested = null;
+        AccountsTextTests.With(QuickMail.Helpers.UiLanguage.PseudoLocale, () =>
+        {
+            var vm = new SettingsViewModel(_config, new StubCommandRegistry(), sounds: service);
+            vm.SelectedSoundScheme = vm.SoundSchemes.Single(s => s.Id == "softbell");
+            Assert.NotEqual("Soft bell", vm.SelectedSoundScheme.Name);
+            vm.PickSchemeExportPathRequested = name => { suggested = name; return file; };
+            vm.ExportSchemeCommand.Execute(null);
+            return 0;
+        });
+
+        Assert.Equal("Soft bell.qmsounds", suggested);
+        Assert.Equal("Soft bell", SoundSchemeFile.Import(file, service, Scheme).Name);
+    }
 }

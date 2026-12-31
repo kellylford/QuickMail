@@ -21,7 +21,7 @@ public class GroupTreeContextMenuTests
     [InlineData("MessageList", "MessageContextMenu")]
     public void EachMessagePanelDeclaresAContextMenu(string panel, string menu)
     {
-        var xaml = File.ReadAllText(XamlPath());
+        var xaml = XamlSource.ReadAllText(XamlPath());
         var start = Regex.Match(xaml, $@"x:Name=""{panel}""");
         Assert.True(start.Success, $"{panel} not found in MainWindow.xaml.");
 

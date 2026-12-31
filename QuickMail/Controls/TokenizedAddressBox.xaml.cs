@@ -9,6 +9,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Views;
 
 namespace QuickMail.Controls;
@@ -305,7 +306,7 @@ public partial class TokenizedAddressBox : UserControl
     }
 
     private static string ChipAccessibleName(AddressChipModel chip) =>
-        chip.IsInvalid ? $"Unrecognized: {chip.FullAddress}" : chip.FullAddress;
+        chip.IsInvalid ? StringsHelper.Format(Strings.ComposeAddress_Unrecognized, chip.FullAddress) : chip.FullAddress;
 
     private Button CreateChipButton(AddressChipModel chip, int index)
     {
@@ -391,7 +392,7 @@ public partial class TokenizedAddressBox : UserControl
             SetChipSelected(i, true);
         }
         AccessibilityHelper.Announce(this,
-            $"{_chips.Count} address{(_chips.Count == 1 ? "" : "es")} selected.",
+            StringsHelper.Count(_chips.Count, Strings.ComposeAddress_Selected_One, Strings.ComposeAddress_Selected_Other),
             category: AnnouncementCategory.Result);
     }
 
@@ -415,17 +416,17 @@ public partial class TokenizedAddressBox : UserControl
     {
         var menu = new ContextMenu();
 
-        var copy = new MenuItem { Header = "Copy _Address" };
+        var copy = new MenuItem { Header = Strings.ComposeAddress_CopyMenu };
         copy.Click += (_, _) => Clipboard.SetText(chip.Serialize());
 
-        var addToBook = new MenuItem { Header = "Add to Address _Book" };
+        var addToBook = new MenuItem { Header = Strings.ComposeAddress_AddToAddressBookMenu };
         addToBook.Click += async (_, _) =>
         {
             if (AddToContactsRequested != null)
                 await AddToContactsRequested(chip.DisplayName, chip.EmailAddress);
         };
 
-        var remove = new MenuItem { Header = "_Remove" };
+        var remove = new MenuItem { Header = Strings.ComposeAddress_RemoveMenu };
         remove.Click += (_, _) => RemoveChipAt((int)btn.Tag);
 
         menu.Items.Add(copy);

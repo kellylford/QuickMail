@@ -2,6 +2,7 @@ using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.ViewModels;
 
@@ -36,7 +37,7 @@ public partial class GoToDateViewModel : ObservableObject
     {
         if (SelectedDate is not { } date)
         {
-            AnnouncementRequested?.Invoke("Choose a date first.", AnnouncementCategory.Result);
+            AnnouncementRequested?.Invoke(Strings.GoToDateVm_ChooseDate, AnnouncementCategory.Result);
             return;
         }
         Saved?.Invoke(date.Date);

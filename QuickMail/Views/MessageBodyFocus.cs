@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using System.Windows.Threading;
+using QuickMail.Resources;
 
 namespace QuickMail.Views;
 
@@ -301,16 +302,18 @@ public static class MessageBodyFocus
 
     /// <summary>
     /// What the reading pane and the message window announce once focus lands: "Message body. Subject".
+    /// Takes the subject as stored; a message with no subject is spoken in the UI language, as its
+    /// title shows it (#1313).
     /// </summary>
     public static string Label(string? subject)
     {
         if (string.IsNullOrWhiteSpace(subject))
-            return "Message body";
+            return Strings.MessageBody_FocusLabel;
 
-        var trimmed = subject.Trim();
+        var trimmed = Helpers.SubjectText.Display(subject).Trim();
         if (trimmed.Length > 120)
             trimmed = trimmed[..120] + "...";
 
-        return $"Message body. {trimmed}";
+        return StringsHelper.Format(Strings.MessageBody_FocusLabelWithSubject, trimmed);
     }
 }

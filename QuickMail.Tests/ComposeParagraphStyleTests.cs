@@ -203,7 +203,7 @@ public class ComposeParagraphStyleTests
     [InlineData("Heading 2", 1, "Heading 2, quote")]
     [InlineData("Bullet list item", 3, "Bullet list item, quote level 3")]
     public void BlockLabel_AddsTheQuote(string label, int depth, string expected) =>
-        Assert.Equal(expected, BlockLabels.WithQuote(label, depth));
+        Assert.Equal(expected, BlockLabels.WithQuote(label, depth, plainParagraph: label == "Normal text"));
 
     // ── The compose window's commands ────────────────────────────────────────
 

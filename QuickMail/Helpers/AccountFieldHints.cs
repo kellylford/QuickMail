@@ -1,3 +1,5 @@
+using QuickMail.Resources;
+
 namespace QuickMail.Helpers;
 
 /// <summary>
@@ -11,34 +13,28 @@ namespace QuickMail.Helpers;
 /// <para>Hints, not <c>AutomationProperties.Name</c>: a name must stay a short label, and delivering
 /// guidance as an <c>AnnouncementCategory.Hint</c> is what keeps the user's announcement preference
 /// in charge of whether they hear it. See the Accessibility Checklist in CLAUDE.md.</para>
+///
+/// <para>Properties, not constants: the text comes from Strings.resx, in the user's language (#1313).</para>
 /// </summary>
 internal static class AccountFieldHints
 {
-    public const string AccountName =
-        "Leave blank to use your email address.";
+    public static string AccountName => Strings.AccountHints_AccountName;
 
-    public const string Password =
-        "Stored in Windows Credential Manager.";
+    public static string Password => Strings.AccountHints_Password;
 
-    public const string LoginUsername =
-        "Leave blank unless your mail server logs in under a different name than your email address.";
+    public static string LoginUsername => Strings.AccountHints_LoginUsername;
 
-    public const string SyncCalendar =
-        "Shows this account's calendar in the Calendar view.";
+    public static string SyncCalendar => Strings.AccountHints_SyncCalendar;
 
     /// <summary>The ports are in the checkbox's visible Content, but an explicit
     /// <c>AutomationProperties.Name</c> OVERRIDES that text — so without this the port guidance would
     /// exist for sighted users only.</summary>
-    public const string SmtpImplicitSsl =
-        "Checked uses port 465. Cleared uses STARTTLS on port 587.";
+    public static string SmtpImplicitSsl => Strings.AccountHints_SmtpImplicitSsl;
 
     /// <summary>POP3 hands the local store the only copy of a message once the server drops it, and
     /// that is what this checkbox decides — the consequence is the point of the control, so it is
     /// spelled out rather than left to a label that must stay short.</summary>
-    public const string Pop3LeaveOnServer =
-        "Cleared, mail is removed from the server once QuickMail has downloaded it, " +
-        "so this computer holds the only copy.";
+    public static string Pop3LeaveOnServer => Strings.AccountHints_Pop3LeaveOnServer;
 
-    public const string Signature =
-        "Added to the end of new messages, replies, and forwards.";
+    public static string Signature => Strings.AccountHints_Signature;
 }

@@ -1,5 +1,6 @@
 using System.Windows.Controls;
 using System.Windows.Documents;
+using QuickMail.Services;
 using QuickMail.Views;
 using Xunit;
 
@@ -41,7 +42,7 @@ public class SpellCheckSourceTests
         var box = MakeSpellCheckedTextBox("I will recieve the pacakge tomorow.");
         if (!EngineAvailable(box)) return;
 
-        var source = new TextBoxSpellSource(box, "body");
+        var source = new TextBoxSpellSource(box, SpellCheckRegion.Body);
 
         Assert.Equal("recieve", source.MoveToNextError()!.Word);
         Assert.Equal("pacakge", source.MoveToNextError()!.Word);
@@ -57,7 +58,7 @@ public class SpellCheckSourceTests
         var box = MakeSpellCheckedTextBox(text, caret: text.IndexOf("then", System.StringComparison.Ordinal));
         if (!EngineAvailable(box)) return;
 
-        var source = new TextBoxSpellSource(box, "body");
+        var source = new TextBoxSpellSource(box, SpellCheckRegion.Body);
 
         // Scan starts at the caret: finds "recieve" first, wraps, finds "pacakge", then exhausts.
         Assert.Equal("recieve", source.MoveToNextError()!.Word);
@@ -71,7 +72,7 @@ public class SpellCheckSourceTests
         var box = MakeSpellCheckedTextBox("recieve the pacakge");
         if (!EngineAvailable(box)) return;
 
-        var source = new TextBoxSpellSource(box, "body");
+        var source = new TextBoxSpellSource(box, SpellCheckRegion.Body);
 
         Assert.Equal("recieve", source.MoveToNextError()!.Word);
         source.ReplaceCurrent("receive");
@@ -89,7 +90,7 @@ public class SpellCheckSourceTests
         var box = MakeSpellCheckedTextBox("First line fine.\r\nSecond line has recieve in it.");
         if (!EngineAvailable(box)) return;
 
-        var source = new TextBoxSpellSource(box, "body");
+        var source = new TextBoxSpellSource(box, SpellCheckRegion.Body);
         Assert.Equal("recieve", source.MoveToNextError()!.Word);
         Assert.Equal("Second line has recieve in it.", source.GetContextLine());
     }
@@ -100,7 +101,7 @@ public class SpellCheckSourceTests
         var box = MakeSpellCheckedTextBox("say recieve now");
         if (!EngineAvailable(box)) return;
 
-        var source = new TextBoxSpellSource(box, "body");
+        var source = new TextBoxSpellSource(box, SpellCheckRegion.Body);
         source.MoveToNextError();
         source.SelectCurrent();
         Assert.Equal("recieve", box.SelectedText);
@@ -121,7 +122,7 @@ public class SpellCheckSourceTests
         if (box.GetNextSpellingErrorPosition(box.Document.ContentStart, LogicalDirection.Forward) == null)
             return;
 
-        var source = new RichTextBoxSpellSource(box, "body");
+        var source = new RichTextBoxSpellSource(box, SpellCheckRegion.Body);
 
         Assert.Equal("recieve", source.MoveToNextError()!.Word);
         source.ReplaceCurrent("receive");
@@ -162,7 +163,7 @@ public class SpellCheckSourceTests
         var box = MakeSpellCheckedTextBox("recieve then fine", caret: 3);   // caret inside "recieve"
         if (!EngineAvailable(box)) return;
 
-        var source = new TextBoxSpellSource(box, "body");
+        var source = new TextBoxSpellSource(box, SpellCheckRegion.Body);
 
         Assert.Equal("recieve", source.MoveToNextError()!.Word);
         // The wrapped pass covers [0, caret) — it must not re-present the word
@@ -185,7 +186,7 @@ public class SpellCheckSourceTests
         if (box.GetNextSpellingErrorPosition(box.Document.ContentStart, LogicalDirection.Forward) == null)
             return;   // engine unavailable on this runner
 
-        var source = new RichTextBoxSpellSource(box, "body");
+        var source = new RichTextBoxSpellSource(box, SpellCheckRegion.Body);
 
         Assert.Equal("recieve", source.MoveToNextError()!.Word);
         Assert.Equal("pacakge", source.MoveToNextError()!.Word);
@@ -302,7 +303,7 @@ public class SpellCheckSourceTests
         var box = MakeSpellCheckedTextBox(AddressText);
         SkipUnlessFlagsInsideAnAddress(box);
 
-        var source = new TextBoxSpellSource(box, "body");
+        var source = new TextBoxSpellSource(box, SpellCheckRegion.Body);
 
         Assert.Equal("teh", source.MoveToNextError()!.Word);
         Assert.Null(source.MoveToNextError());
@@ -314,7 +315,7 @@ public class SpellCheckSourceTests
         var box = MakeSpellCheckedRichTextBox(AddressText);
         SkipUnlessFlagsInsideAnAddress(box);
 
-        var source = new RichTextBoxSpellSource(box, "body");
+        var source = new RichTextBoxSpellSource(box, SpellCheckRegion.Body);
 
         Assert.Equal("teh", source.MoveToNextError()!.Word);
         Assert.Null(source.MoveToNextError());
@@ -379,7 +380,7 @@ public class SpellCheckSourceTests
         int found = SpellScan.FindReportableErrorIndex(box, 0, forward: true);
         Assert.InRange(found, linkText - 1, linkText + "recieve".Length - 1);
 
-        var source = new TextBoxSpellSource(box, "body");
+        var source = new TextBoxSpellSource(box, SpellCheckRegion.Body);
         Assert.Contains("recieve", source.MoveToNextError()!.Word, StringComparison.Ordinal);
     }
 
@@ -393,7 +394,7 @@ public class SpellCheckSourceTests
             "The speller does not flag the text of a Markdown link on this machine.");
 
         Assert.Contains("recieve", SpellScan.FindErrorRange(box, forward: true)?.Range.Text ?? "", StringComparison.Ordinal);
-        var source = new RichTextBoxSpellSource(box, "body");
+        var source = new RichTextBoxSpellSource(box, SpellCheckRegion.Body);
         Assert.Contains("recieve", source.MoveToNextError()!.Word, StringComparison.Ordinal);
     }
 }

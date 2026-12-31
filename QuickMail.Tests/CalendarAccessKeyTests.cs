@@ -16,7 +16,7 @@ public class CalendarAccessKeyTests
     [Fact]
     public void NoCalendarButtonSharesALetterWithATopLevelMenuOrAnotherButton()
     {
-        var xaml = XDocument.Load(MainWindowXaml());
+        var xaml = XamlSource.Load(MainWindowXaml());
         var menus = Named(xaml, "MainMenuBar").Elements()
             .Where(e => e.Name.LocalName == "MenuItem")
             .Select(e => (string)e.Attribute("Header")!).ToList();
@@ -44,7 +44,7 @@ public class CalendarAccessKeyTests
     [InlineData("Month", 'O')]
     public void EachViewKeepsItsNameAndHasALetterInIt(string view, char key)
     {
-        var button = Assert.Single(Named(XDocument.Load(MainWindowXaml()), "CalendarViewGroup").Elements(),
+        var button = Assert.Single(Named(XamlSource.Load(MainWindowXaml()), "CalendarViewGroup").Elements(),
             e => (string?)e.Attribute("AutomationProperties.Name") == view);
         var label = (string)button.Attribute("Content")!;
         Assert.Equal(view, label.Replace("_", "", StringComparison.Ordinal));

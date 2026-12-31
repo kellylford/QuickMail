@@ -1,5 +1,6 @@
 using System;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.Helpers;
@@ -26,6 +27,9 @@ public static class EventCardHtmlBuilder
 
         var theme = themeService?.ResolvedTheme;
         string Color(string token, string fallback) => theme?.ColorOf(token) ?? fallback;
+        // The card's words come from a translation, which may hold a quote or "&"; encoded, they
+        // can't end an attribute or start markup.
+        static string Text(string words) => System.Net.WebUtility.HtmlEncode(words);
         var cardBorder = Color("border", "#D8D4CC");
         var cardBg     = Color("surfaceBackground", "#F5F3EF");
         var cardText   = Color("textPrimary", "#1F2328");
@@ -34,39 +38,39 @@ public static class EventCardHtmlBuilder
         sb.Append($"<div style=\"border:1px solid {cardBorder};border-radius:6px;padding:12px;margin:0 0 16px 0;background:{cardBg};color:{cardText};font-family:Segoe UI,Arial,sans-serif;font-size:13px;line-height:1.45;\" role=\"region\" aria-label=\"");
         sb.Append(System.Net.WebUtility.HtmlEncode(invite.DisplaySummary));
         sb.Append("\">");
-        sb.Append("<div style=\"font-weight:bold;font-size:15px;margin-bottom:8px;\">Event Invitation</div>");
+        sb.Append("<div style=\"font-weight:bold;font-size:15px;margin-bottom:8px;\">" + Text(Strings.EventCard_Title) + "</div>");
 
         // Cancellation notice — shown instead of the accept/decline buttons when
         // the organizer sent METHOD:CANCEL.
         var isCancel = string.Equals(invite.Method, "CANCEL", StringComparison.OrdinalIgnoreCase);
         if (isCancel)
         {
-            sb.Append($"<div style=\"font-weight:bold;color:{Color("error", "#B3261E")};margin-bottom:8px;\">This event has been cancelled by the organizer.</div>");
+            sb.Append($"<div style=\"font-weight:bold;color:{Color("error", "#B3261E")};margin-bottom:8px;\">{Text(Strings.EventCard_Cancelled)}</div>");
         }
 
         if (!string.IsNullOrWhiteSpace(invite.Summary))
         {
-            sb.Append("<div style=\"margin-bottom:4px;\"><strong>Event:</strong> ");
+            sb.Append("<div style=\"margin-bottom:4px;\"><strong>" + Text(Strings.EventCard_Event) + "</strong> ");
             sb.Append(System.Net.WebUtility.HtmlEncode(invite.Summary));
             sb.Append("</div>");
         }
 
         if (!string.IsNullOrWhiteSpace(invite.OrganizerName))
         {
-            sb.Append("<div style=\"margin-bottom:4px;\"><strong>Organizer:</strong> ");
+            sb.Append("<div style=\"margin-bottom:4px;\"><strong>" + Text(Strings.EventCard_Organizer) + "</strong> ");
             sb.Append(System.Net.WebUtility.HtmlEncode(invite.OrganizerName));
             sb.Append("</div>");
         }
         else if (!string.IsNullOrWhiteSpace(invite.Organizer))
         {
-            sb.Append("<div style=\"margin-bottom:4px;\"><strong>Organizer:</strong> ");
+            sb.Append("<div style=\"margin-bottom:4px;\"><strong>" + Text(Strings.EventCard_Organizer) + "</strong> ");
             sb.Append(System.Net.WebUtility.HtmlEncode(invite.Organizer));
             sb.Append("</div>");
         }
 
         if (invite.StartTime.HasValue)
         {
-            sb.Append("<div style=\"margin-bottom:4px;\"><strong>When:</strong> ");
+            sb.Append("<div style=\"margin-bottom:4px;\"><strong>" + Text(Strings.EventCard_When) + "</strong> ");
             sb.Append(System.Net.WebUtility.HtmlEncode(invite.StartTime.Value.ToLocalTime().ToString("f")));
             if (invite.EndTime.HasValue)
             {
@@ -78,7 +82,7 @@ public static class EventCardHtmlBuilder
 
         if (!string.IsNullOrWhiteSpace(invite.Location))
         {
-            sb.Append("<div style=\"margin-bottom:8px;\"><strong>Location:</strong> ");
+            sb.Append("<div style=\"margin-bottom:8px;\"><strong>" + Text(Strings.EventCard_Location) + "</strong> ");
             sb.Append(System.Net.WebUtility.HtmlEncode(invite.Location));
             sb.Append("</div>");
         }
@@ -104,11 +108,11 @@ public static class EventCardHtmlBuilder
             }
 
             sb.Append("<div style=\"margin-top:8px;\">");
-            AppendButton(QuickMailLinks.Build("ics-accept"), "Accept invitation", "Accept",
+            AppendButton(QuickMailLinks.Build("ics-accept"), Text(Strings.EventCard_AcceptName), Text(Strings.EventCard_Accept),
                 Color("success", "#2E6B3E"), Color("successBackground", "#E9F3EC"));
-            AppendButton(QuickMailLinks.Build("ics-tentative"), "Tentatively accept invitation", "Tentative",
+            AppendButton(QuickMailLinks.Build("ics-tentative"), Text(Strings.EventCard_TentativeName), Text(Strings.EventCard_Tentative),
                 Color("warning", "#8A5A00"), Color("warningBackground", "#FBF3E2"));
-            AppendButton(QuickMailLinks.Build("ics-decline"), "Decline invitation", "Decline",
+            AppendButton(QuickMailLinks.Build("ics-decline"), Text(Strings.EventCard_DeclineName), Text(Strings.EventCard_Decline),
                 Color("error", "#B3261E"), Color("errorBackground", "#FBEAE9"), last: true);
             sb.Append("</div>");
 

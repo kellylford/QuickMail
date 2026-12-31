@@ -5,6 +5,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -135,7 +136,7 @@ public partial class ThemeManagerViewModel : ObservableObject
         // must never be silent. Mirrors MainViewModel.ApplyThemeById. Focus stays put.
         if (_themeService.ResolvedTheme.Id == resolvedBefore)
             AnnouncementRequested?.Invoke(
-                $"Theme changed to {_themeService.ConfiguredThemeName}.", AnnouncementCategory.Status);
+                StringsHelper.Format(Strings.MainVm_ThemeChanged, _themeService.ConfiguredThemeName), AnnouncementCategory.Status);
     }
 
     [RelayCommand]
@@ -143,7 +144,7 @@ public partial class ThemeManagerViewModel : ObservableObject
     {
         if (SelectedTheme is null || SelectedTheme.IsSystem) return;
         _pendingNameAction = NameAction.Duplicate;
-        EditName = $"{SelectedTheme.Name} copy";
+        EditName = StringsHelper.Format(Strings.ThemeManagerVm_CopyName, SelectedTheme.Name);
         IsNamePanelOpen = true;
         NameEditStarted?.Invoke(this, EventArgs.Empty);
     }
@@ -180,7 +181,7 @@ public partial class ThemeManagerViewModel : ObservableObject
                     copy.IsBuiltIn = false;
                     _themeService.SaveUserTheme(copy);
                     ReloadThemes(selectId: copy.Id);
-                    AnnouncementRequested?.Invoke($"Theme {name} created.", AnnouncementCategory.Result);
+                    AnnouncementRequested?.Invoke(StringsHelper.Format(Strings.ThemeManagerVm_Created, name), AnnouncementCategory.Result);
                     FocusListItemRequested?.Invoke(copy.Id);
                     break;
                 }
@@ -190,7 +191,7 @@ public partial class ThemeManagerViewModel : ObservableObject
                     renamed.Name = name;
                     _themeService.SaveUserTheme(renamed);
                     ReloadThemes(selectId: renamed.Id);
-                    AnnouncementRequested?.Invoke($"Theme renamed to {name}.", AnnouncementCategory.Result);
+                    AnnouncementRequested?.Invoke(StringsHelper.Format(Strings.ThemeManagerVm_Renamed, name), AnnouncementCategory.Result);
                     FocusListItemRequested?.Invoke(renamed.Id);
                     break;
                 }
@@ -198,7 +199,7 @@ public partial class ThemeManagerViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            ErrorRequested?.Invoke($"The theme could not be saved: {ex.Message}");
+            ErrorRequested?.Invoke(StringsHelper.Format(Strings.ThemeManagerVm_CouldNotSave, ex.Message));
         }
         finally
         {
@@ -222,7 +223,7 @@ public partial class ThemeManagerViewModel : ObservableObject
         if (SelectedTheme is not { IsBuiltIn: false } row) return;
 
         var confirmed = ConfirmDeleteRequested?.Invoke(
-            $"Delete theme {row.Name}? This cannot be undone.", "Delete Theme") ?? false;
+            StringsHelper.Format(Strings.ThemeManagerVm_DeleteQuestion, row.Name), Strings.ThemeManagerVm_DeleteTitle) ?? false;
         if (!confirmed) return;
 
         var index = Themes.IndexOf(row);
@@ -234,7 +235,7 @@ public partial class ThemeManagerViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            ErrorRequested?.Invoke($"The theme could not be deleted: {ex.Message}");
+            ErrorRequested?.Invoke(StringsHelper.Format(Strings.ThemeManagerVm_CouldNotDelete, ex.Message));
             return;
         }
 
@@ -242,7 +243,7 @@ public partial class ThemeManagerViewModel : ObservableObject
         // Land on the next item, or the previous when the deleted one was last.
         if (Themes.Count > 0)
             SelectedTheme = Themes[Math.Min(index, Themes.Count - 1)];
-        AnnouncementRequested?.Invoke("Theme deleted.", AnnouncementCategory.Result);
+        AnnouncementRequested?.Invoke(Strings.ThemeManagerVm_Deleted, AnnouncementCategory.Result);
         if (SelectedTheme != null)
             FocusListItemRequested?.Invoke(SelectedTheme.Id);
     }
@@ -258,11 +259,11 @@ public partial class ThemeManagerViewModel : ObservableObject
         try
         {
             _themeService.ExportTheme(SelectedTheme.Id, path);
-            AnnouncementRequested?.Invoke("Theme exported.", AnnouncementCategory.Result);
+            AnnouncementRequested?.Invoke(Strings.ThemeManagerVm_Exported, AnnouncementCategory.Result);
         }
         catch (Exception ex)
         {
-            ErrorRequested?.Invoke($"The theme could not be exported: {ex.Message}");
+            ErrorRequested?.Invoke(StringsHelper.Format(Strings.ThemeManagerVm_CouldNotExport, ex.Message));
         }
     }
 
@@ -276,7 +277,7 @@ public partial class ThemeManagerViewModel : ObservableObject
         {
             var imported = _themeService.ImportTheme(path);
             ReloadThemes(selectId: imported.Id);
-            AnnouncementRequested?.Invoke($"Theme {imported.Name} imported.", AnnouncementCategory.Result);
+            AnnouncementRequested?.Invoke(StringsHelper.Format(Strings.ThemeManagerVm_Imported, imported.Name), AnnouncementCategory.Result);
             FocusListItemRequested?.Invoke(imported.Id);
         }
         catch (ThemeFormatException ex)
@@ -286,7 +287,7 @@ public partial class ThemeManagerViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            ErrorRequested?.Invoke($"The theme could not be imported: {ex.Message}");
+            ErrorRequested?.Invoke(StringsHelper.Format(Strings.ThemeManagerVm_CouldNotImport, ex.Message));
         }
     }
 
@@ -310,24 +311,22 @@ public partial class ThemeManagerViewModel : ObservableObject
         private bool _isCurrent;
 
         /// <summary>Secondary line under the theme name, e.g. "Built-in · current theme".</summary>
-        public string DetailLabel
+        public string DetailLabel => (IsBuiltIn, IsCurrent) switch
         {
-            get
-            {
-                var kind = IsBuiltIn ? "Built-in" : "Custom";
-                return IsCurrent ? $"{kind} · current theme" : kind;
-            }
-        }
+            (true, true)   => Strings.ThemeManagerVm_DetailBuiltInCurrent,
+            (true, false)  => Strings.ThemeManagerVm_DetailBuiltIn,
+            (false, true)  => Strings.ThemeManagerVm_DetailCustomCurrent,
+            (false, false) => Strings.ThemeManagerVm_DetailCustom,
+        };
 
         /// <summary>List-item label for screen readers: name, kind, current marker.</summary>
-        public string AccessibleName
+        public string AccessibleName => StringsHelper.Format((IsBuiltIn, IsCurrent) switch
         {
-            get
-            {
-                var kind = IsBuiltIn ? "built-in" : "custom";
-                return IsCurrent ? $"{Name}, {kind}, current theme" : $"{Name}, {kind}";
-            }
-        }
+            (true, true)   => Strings.ThemeManagerVm_RowBuiltInCurrent,
+            (true, false)  => Strings.ThemeManagerVm_RowBuiltIn,
+            (false, true)  => Strings.ThemeManagerVm_RowCustomCurrent,
+            (false, false) => Strings.ThemeManagerVm_RowCustom,
+        }, Name);
 
         public ThemeRowViewModel(ThemeDefinition definition, bool isCurrent)
         {

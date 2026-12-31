@@ -1,4 +1,5 @@
 using System.IO;
+using QuickMail.Resources;
 
 namespace QuickMail.Models;
 
@@ -25,15 +26,17 @@ public class AttachmentModel
     public bool IsLoaded => Content != null;
 
     public string AccessibleName =>
-        string.IsNullOrEmpty(FileName) ? "(unnamed attachment)" : $"{FileName}, {FileSizeDisplay}";
+        string.IsNullOrEmpty(FileName) ? Strings.Attachment_Unnamed : $"{FileName}, {FileSizeDisplay}";
 
+    // The number follows the Windows regional format (StringsHelper.Format uses CurrentCulture);
+    // the unit is the UI language's.
     public string FileSizeDisplay
     {
         get
         {
-            if (FileSize >= 1_048_576) return $"{FileSize / 1_048_576.0:F1} MB";
-            if (FileSize >= 1_024)     return $"{FileSize / 1_024.0:F0} KB";
-            return $"{FileSize} B";
+            if (FileSize >= 1_048_576) return StringsHelper.Format(Strings.ComposeVm_SizeMegabytes, FileSize / 1_048_576.0);
+            if (FileSize >= 1_024)     return StringsHelper.Format(Strings.ComposeVm_SizeKilobytes, FileSize / 1_024.0);
+            return StringsHelper.Format(Strings.PropertiesVm_SizeBytes, FileSize);
         }
     }
 

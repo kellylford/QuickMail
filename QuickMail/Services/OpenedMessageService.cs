@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using MimeKit;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -27,7 +28,7 @@ public sealed class OpenedMessageService : IMailService
     /// <summary>The folder name every opened message carries.</summary>
     public const string FolderName = "Opened";
 
-    private const string NotInAMailbox = "This message is not in a mailbox, so it cannot be changed.";
+    private static string NotInAMailbox => Strings.OpenedMessage_NotInAMailbox;
 
     /// <summary>
     /// One opened message: its original bytes, and the message parsed from them once. A part's content is
@@ -80,23 +81,23 @@ public sealed class OpenedMessageService : IMailService
 
     private static MimeMessage Parse(byte[] original)
     {
-        if (original.Length == 0) throw new FormatException("The file is empty.");
+        if (original.Length == 0) throw new FormatException(Strings.OpenedMessage_FileEmpty);
         MimeMessage message;
         try
         {
             using var stream = new MemoryStream(original, writable: false);
             message = MimeMessage.Load(stream);
         }
-        catch (FormatException) { throw new FormatException("The file is not an email message."); }
+        catch (FormatException) { throw new FormatException(Strings.OpenedMessage_NotAnEmail); }
         // The parser is lenient: bytes that are not an email come back as a message with no headers.
-        if (message.Headers.Count == 0) throw new FormatException("The file is not an email message.");
+        if (message.Headers.Count == 0) throw new FormatException(Strings.OpenedMessage_NotAnEmail);
         return message;
     }
 
     private Held HeldFor(string messageId) =>
         _originals.TryGetValue(messageId, out var held)
             ? held
-            : throw new MessageOriginalUnavailableException("The message is no longer open.");
+            : throw new MessageOriginalUnavailableException(Strings.OpenedMessage_NoLongerOpen);
 
     private static async Task<T> WithMessageAsync<T>(Held held, Func<MimeMessage, Task<T>> read, CancellationToken ct)
     {

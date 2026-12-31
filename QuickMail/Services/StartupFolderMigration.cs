@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -63,7 +64,11 @@ public static class StartupFolderMigration
             {
                 config.StartupFolder        = vfk.GetString()!;
                 config.StartupFolderAccount = string.Empty;   // a virtual folder spans every account
-                config.StartupFolderLabel   = VirtualFolderLabel(config.StartupFolder, name);
+                // A known virtual folder is worded when shown (ShownLabel), in the UI language of
+                // that run; only another key keeps the view's own name, which is the user's text.
+                config.StartupFolderLabel   = VirtualFolderName(config.StartupFolder) is null
+                    ? (string.IsNullOrWhiteSpace(name) ? config.StartupFolder : name)
+                    : string.Empty;
                 return true;
             }
 
@@ -134,19 +139,38 @@ public static class StartupFolderMigration
         return result;
     }
 
-    /// <summary>Friendly name for a virtual folder key, falling back to the view's own name.</summary>
-    private static string VirtualFolderLabel(string key, string viewName) => key switch
+    /// <summary>
+    /// A virtual folder's name in the UI language, by its key as config.ini stores it, or null
+    /// for any other key. The same words the folder tree shows for these folders.
+    /// </summary>
+    public static string? VirtualFolderName(string? key) => key switch
     {
-        "AllMail"    => "All Mail",
-        "AllInboxes" => "All Inboxes",
-        "AllDrafts"  => "All Drafts",
-        "AllSent"    => "All Sent",
-        "AllArchive" => "All Archive",
-        "AllTrash"   => "All Trash",
-        "AllFlagged" => "All Flagged",
-        "AllWatched" => "Watched Conversations",
-        _            => string.IsNullOrWhiteSpace(viewName) ? key : viewName,
+        "AllMail"    => Strings.MainVm_AllMail,
+        "AllInboxes" => Strings.MainVm_AllInboxes,
+        "AllDrafts"  => Strings.MainVm_AllDrafts,
+        "AllSent"    => Strings.MainVm_AllSent,
+        "AllArchive" => Strings.MainVm_AllArchive,
+        "AllTrash"   => Strings.MainVm_AllTrash,
+        "AllFlagged" => Strings.MainVm_AllFlagged,
+        "AllWatched" => Strings.MainVm_WatchedConversations,
+        _            => null,
     };
+
+    /// <summary>
+    /// The startup folder as it is shown: a virtual folder by its name in the UI language, whatever
+    /// label was stored with it (earlier versions stored the English name, or the name in the
+    /// language of the run that chose it); an account's Inbox by its name in the UI language, since
+    /// the stored label is English; a folder in <paramref name="accountFolders"/> (that account's
+    /// folders, when they are known) by its name as the folder tree shows it, so a special folder
+    /// reads in the UI language (<see cref="Helpers.FolderPaths.Shown(string?, string, IReadOnlyList{MailFolderModel}?)"/>);
+    /// any other folder by its stored label, else its key.
+    /// </summary>
+    public static string ShownLabel(string? key, string? account, string? label,
+                                    IReadOnlyList<MailFolderModel>? accountFolders = null) =>
+        string.IsNullOrWhiteSpace(account) && VirtualFolderName(key) is { } name ? name
+        : !string.IsNullOrWhiteSpace(account) && Helpers.FolderPaths.IsAppNamedInbox(key, string.IsNullOrWhiteSpace(label) ? Helpers.FolderPaths.InboxStoredName : label) ? Strings.Folder_InboxName
+        : !string.IsNullOrWhiteSpace(account) && !string.IsNullOrWhiteSpace(key) ? Helpers.FolderPaths.Shown(key, string.IsNullOrWhiteSpace(label) ? key : label, accountFolders)
+        : string.IsNullOrWhiteSpace(label) ? key ?? string.Empty : label;
 
     /// <summary>
     /// Reads <c>views.json</c> from the profile, migrates a default view into

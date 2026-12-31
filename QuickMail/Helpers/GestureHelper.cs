@@ -7,6 +7,8 @@ namespace QuickMail.Helpers;
 /// <summary>
 /// Converts between Key+ModifierKeys and human-readable gesture strings like "Ctrl+Shift+8".
 /// Centralizes the formatting logic used by the settings UI, key capture dialog, and file I/O.
+/// Stored gesture strings (<see cref="Format"/>, <see cref="TryParse"/>) are English in every UI
+/// language; only <see cref="FormatForDisplay"/> and <see cref="ToDisplay"/> are worded for it.
 /// </summary>
 public static class GestureHelper
 {
@@ -25,15 +27,54 @@ public static class GestureHelper
         key is Key.Delete or Key.Back or Key.Insert
             || (key >= Key.F1 && key <= Key.F24);
 
-    public static string Format(Key key, ModifierKeys modifiers)
+    /// <summary>
+    /// The gesture as stored: "Ctrl+Space", always in English whatever the UI language, because
+    /// <see cref="TryParse"/> reads it back from config.ini, hotkeys and saved views. Use
+    /// <see cref="FormatForDisplay"/> for text the user sees.
+    /// </summary>
+    public static string Format(Key key, ModifierKeys modifiers) =>
+        Join(key, modifiers, _keyToName.TryGetValue(key, out var name) ? name : key.ToString());
+
+    /// <summary>
+    /// The gesture as shown in menus, tooltips, the command palette, Settings and announcements.
+    /// It is <see cref="Format"/> except that a key with a translated name uses it: Space reads
+    /// "Spatie" in Dutch. Escape, Enter, Delete and the rest stay as they are (the translator's
+    /// choice, #1288). Never store or parse this text; it can't be read back.
+    /// </summary>
+    public static string FormatForDisplay(Key key, ModifierKeys modifiers) =>
+        Join(key, modifiers, DisplayKeyName(key) ?? (_keyToName.TryGetValue(key, out var name) ? name : key.ToString()));
+
+    /// <summary>
+    /// The shown form of a stored gesture string (as <see cref="Format"/> writes it): its key name
+    /// is replaced where the UI language has one. Anything else, including text that isn't a
+    /// gesture, comes back unchanged.
+    /// </summary>
+    public static string ToDisplay(string? gesture)
+    {
+        if (string.IsNullOrEmpty(gesture)) return gesture ?? string.Empty;
+        var plus = gesture.LastIndexOf('+');
+        var keyPart = gesture[(plus + 1)..].Trim();
+        if (!_nameToKey.TryGetValue(keyPart, out var key)) return gesture;
+        var shown = DisplayKeyName(key);
+        return shown is null ? gesture : gesture[..(plus + 1)] + shown;
+    }
+
+    // The translated names of keys, from the UI language's resources; null keeps the stored name.
+    private static string? DisplayKeyName(Key key) => key switch
+    {
+        Key.Space => Resources.Strings.Gesture_SpaceKey,
+        _ => null,
+    };
+
+    private static string Join(Key key, ModifierKeys modifiers, string keyName)
     {
         if (key == Key.None) return string.Empty;
-        var parts = new List<string>(4);
+        var parts = new List<string>(5);
         if ((modifiers & ModifierKeys.Control) != 0) parts.Add("Ctrl");
         if ((modifiers & ModifierKeys.Shift)   != 0) parts.Add("Shift");
         if ((modifiers & ModifierKeys.Alt)     != 0) parts.Add("Alt");
         if ((modifiers & ModifierKeys.Windows) != 0) parts.Add("Win");
-        parts.Add(_keyToName.TryGetValue(key, out var name) ? name : key.ToString());
+        parts.Add(keyName);
         return string.Join("+", parts);
     }
 

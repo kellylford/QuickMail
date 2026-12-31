@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using QuickMail.Resources;
 
 namespace QuickMail.Models;
 
@@ -109,22 +110,26 @@ public sealed class RecurrenceRule
         return rule;
     }
 
-    /// <summary>Short human description, e.g. "Weekly on Tuesday" or "Every 2 weeks".</summary>
+    /// <summary>
+    /// Short human description, e.g. "Weekly on Tuesday" or "Every 2 weeks", in the UI language. Each
+    /// step is a whole template, so a language can put the days, the count or the end date where its
+    /// word order wants them.
+    /// </summary>
     public string Describe()
     {
-        var unit = Frequency switch
+        var head = Frequency switch
         {
-            RecurrenceFrequency.Daily => "day",
-            RecurrenceFrequency.Weekly => "week",
-            RecurrenceFrequency.Monthly => "month",
-            _ => "year",
+            RecurrenceFrequency.Daily   => StringsHelper.Count(Interval, Strings.RecurrenceRule_Days_One, Strings.RecurrenceRule_Days_Other),
+            RecurrenceFrequency.Weekly  => StringsHelper.Count(Interval, Strings.RecurrenceRule_Weeks_One, Strings.RecurrenceRule_Weeks_Other),
+            RecurrenceFrequency.Monthly => StringsHelper.Count(Interval, Strings.RecurrenceRule_Months_One, Strings.RecurrenceRule_Months_Other),
+            _                           => StringsHelper.Count(Interval, Strings.RecurrenceRule_Years_One, Strings.RecurrenceRule_Years_Other),
         };
-        var head = Interval == 1 ? $"{Frequency}" : $"Every {Interval} {unit}s";
         if (Frequency == RecurrenceFrequency.Weekly && ByDay.Count > 0)
-            head += " on " + string.Join(", ", ByDay.OrderBy(d => (int)d)
-                .Select(d => CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(d)));
-        if (Count is int c) head += $", {c} times";
-        else if (Until is DateTime u) head += ", until " + Helpers.RegionalDates.LongDate(u);
+            head = StringsHelper.Format(Strings.RecurrenceRule_OnDays, head,
+                string.Join(Strings.CalendarEvent_FieldSeparator, ByDay.OrderBy(d => (int)d)
+                    .Select(d => CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(d))));
+        if (Count is int c) head = StringsHelper.Count(c, Strings.RecurrenceRule_Times_One, Strings.RecurrenceRule_Times_Other, head);
+        else if (Until is DateTime u) head = StringsHelper.Format(Strings.RecurrenceRule_Until, head, Helpers.RegionalDates.LongDate(u));
         return head;
     }
 }

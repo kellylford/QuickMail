@@ -7,6 +7,7 @@ using System.Windows.Input;
 using Microsoft.Web.WebView2.Core;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.Views;
@@ -103,11 +104,9 @@ public partial class AdminConsentWindow : Window
 
         var text = result.Status switch
         {
-            AdminConsentStatus.Granted =>
-                "Admin consent granted for your organization. Everyone can now sign in without consent prompts.",
-            AdminConsentStatus.Declined =>
-                "Admin consent was not granted. Nothing changed for your organization.",
-            _ => $"Admin consent could not be completed: {result.Error}",
+            AdminConsentStatus.Granted => Strings.AdminConsent_Granted,
+            AdminConsentStatus.Declined => Strings.AdminConsent_Declined,
+            _ => StringsHelper.Format(Strings.AdminConsent_Failed, result.Error),
         };
 
         // Show the outcome and move focus to the (now Close) button, so the result is both visible and,
@@ -115,7 +114,7 @@ public partial class AdminConsentWindow : Window
         // announcement). The browser is collapsed so the stale AAD page isn't left showing behind it.
         StatusText.Text = text;
         ConsentBrowser.Visibility = Visibility.Collapsed;
-        CloseBtn.Content = "_Close";
+        CloseBtn.Content = Strings.AdminConsent_Close;
         AccessibilityHelper.Announce(this, text, category: AnnouncementCategory.Result);
         CloseBtn.Focus();
         Keyboard.Focus(CloseBtn);

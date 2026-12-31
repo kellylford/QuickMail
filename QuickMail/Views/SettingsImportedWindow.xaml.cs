@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 using QuickMail.ViewModels;
 
@@ -44,9 +45,7 @@ public partial class SettingsImportedWindow : Window
     {
         if (_signInHintGiven) return;
         _signInHintGiven = true;
-        AccessibilityHelper.Announce(this,
-            "Your settings arrived without passwords. Choose an account and press Enter to sign in.",
-            category: AnnouncementCategory.Hint);
+        AccessibilityHelper.Announce(this, Strings.SettingsImported_SignInHint, category: AnnouncementCategory.Hint);
     }
 
     private void Copy_Click(object sender, RoutedEventArgs e)
@@ -54,11 +53,11 @@ public partial class SettingsImportedWindow : Window
         try
         {
             Clipboard.SetText(_vm.Report);
-            AccessibilityHelper.Announce(this, "Report copied.", category: AnnouncementCategory.Result);
+            AccessibilityHelper.Announce(this, Strings.SettingsImported_ReportCopied, category: AnnouncementCategory.Result);
         }
         catch (System.Runtime.InteropServices.ExternalException ex)
         {
-            AccessibilityHelper.Announce(this, $"Could not copy the report. {ex.Message}", category: AnnouncementCategory.Result);
+            AccessibilityHelper.Announce(this, StringsHelper.Format(Strings.SettingsImported_CouldNotCopy, ex.Message), category: AnnouncementCategory.Result);
         }
     }
 
@@ -99,12 +98,12 @@ public partial class SettingsImportedWindow : Window
 
     private void RegisterLocalCommands()
     {
-        _localRegistry.Register(new CommandDefinition(id: "settingsImported.signIn", category: "Settings",
-            title: "Sign In", execute: () => { if (_vm.SignInCommand.CanExecute(null)) _vm.SignInCommand.Execute(null); }));
-        _localRegistry.Register(new CommandDefinition(id: "settingsImported.copy", category: "Settings",
-            title: "Copy Report", execute: () => Copy_Click(this, new RoutedEventArgs())));
-        _localRegistry.Register(new CommandDefinition(id: "settingsImported.close", category: "Settings",
-            title: "Close Window", execute: Close));
+        _localRegistry.Register(new CommandDefinition(id: "settingsImported.signIn", category: Strings.Commands_CategorySettings,
+            title: Strings.SettingsImported_CmdSignIn, execute: () => { if (_vm.SignInCommand.CanExecute(null)) _vm.SignInCommand.Execute(null); }));
+        _localRegistry.Register(new CommandDefinition(id: "settingsImported.copy", category: Strings.Commands_CategorySettings,
+            title: Strings.SettingsImported_CmdCopyReport, execute: () => Copy_Click(this, new RoutedEventArgs())));
+        _localRegistry.Register(new CommandDefinition(id: "settingsImported.close", category: Strings.Commands_CategorySettings,
+            title: Strings.SettingsImported_CmdClose, execute: Close));
     }
 
     // F6 ring: report → accounts → sign-in → buttons. The account stops only when there are accounts.

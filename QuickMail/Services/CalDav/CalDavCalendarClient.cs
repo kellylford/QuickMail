@@ -9,6 +9,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Xml.Linq;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -167,18 +168,18 @@ public sealed class CalDavCalendarClient : ICalDavCalendarClient, IDisposable
         var (principalXml, principalReqUri) =
             await SendAsync(PropfindMethod, baseUri, PrincipalBody, depth: "0", username, password, ct);
         var principalHref = ParseInnerHref(principalXml, "current-user-principal")
-            ?? throw new InvalidOperationException("The server did not report an account principal — check the server address.");
+            ?? throw new InvalidOperationException(Strings.CalDav_NoPrincipal);
 
         var (homeXml, homeReqUri) =
             await SendAsync(PropfindMethod, new Uri(principalReqUri, principalHref), HomeSetBody, depth: "0", username, password, ct);
         var homeHref = ParseInnerHref(homeXml, "calendar-home-set")
-            ?? throw new InvalidOperationException("The server did not report a calendar home for this account.");
+            ?? throw new InvalidOperationException(Strings.CalDav_NoCalendarHome);
 
         var (collectionsXml, collectionsReqUri) =
             await SendAsync(PropfindMethod, new Uri(homeReqUri, homeHref), CollectionsBody, depth: "1", username, password, ct);
         var calendars = ParseAllVEventCalendars(collectionsXml);
         if (calendars.Count == 0)
-            throw new InvalidOperationException("No event calendar was found for this account.");
+            throw new InvalidOperationException(Strings.CalDav_NoEventCalendar);
 
         // Resolve each collection href against the host that answered the Depth-1 PROPFIND.
         return calendars
@@ -449,7 +450,7 @@ public sealed class CalDavCalendarClient : ICalDavCalendarClient, IDisposable
             return (await resp.Content.ReadAsStringAsync(ct), uri);
         }
 
-        throw new HttpRequestException("CalDAV request failed: too many redirects.");
+        throw new HttpRequestException(Strings.CalDav_TooManyRedirects);
     }
 
     private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max];

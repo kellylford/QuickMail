@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using S = QuickMail.Resources.Strings;
 
 namespace QuickMail.Models;
 
@@ -52,31 +53,48 @@ public enum RowFieldFormat
 /// <summary>
 /// One field that may appear in a row's spoken string.
 /// </summary>
+/// <remarks>
+/// The words are looked up in the UI language each time they are read (#1313), never kept as
+/// text: the catalog is built once, possibly before the language is applied, and
+/// <c>rowlayout.json</c> stores only ids and the user's own words.
+/// </remarks>
 /// <param name="Id">Stable identifier persisted in <c>rowlayout.json</c>. Never rename one of these.</param>
-/// <param name="DisplayName">Label shown in the Message List Fields chooser.</param>
-/// <param name="SpokenLabel">
-/// Prefix spoken when "Speak field labels" is on. Applies to <see cref="RowFieldFormat.Text"/>
-/// fields only — state and count fields already say what they are ("unread", "3 messages"),
-/// so labelling them produces "Unread: unread".
+/// <param name="Name">The label shown in the Message List Fields chooser (<see cref="DisplayName"/>).</param>
+/// <param name="Label">
+/// The prefix spoken when "Speak field labels" is on (<see cref="SpokenLabel"/>). Applies to
+/// <see cref="RowFieldFormat.Text"/> fields only — state and count fields already say what they
+/// are ("unread", "3 messages"), so labelling them produces "Unread: unread".
 /// </param>
 /// <param name="BindingPath">Property path on the row's item, bound positionally by RowSpeech.</param>
 /// <param name="Format">How the bound value becomes text.</param>
-/// <param name="TrueWord">State fields: the word spoken when the state is true.</param>
-/// <param name="FalseWord">
-/// State fields under <see cref="SpeakMode.Always"/>: the word spoken when the state is false.
-/// Null means the field stays silent when false even in Always mode.
+/// <param name="True">State fields: the word spoken when the state is true (<see cref="TrueWord"/>).</param>
+/// <param name="False">
+/// State fields under <see cref="SpeakMode.Always"/>: the word spoken when the state is false
+/// (<see cref="FalseWord"/>). Null means the field stays silent when false even in Always mode.
 /// </param>
 public sealed record RowFieldDef(
     string Id,
-    string DisplayName,
-    string SpokenLabel,
+    Func<string> Name,
+    Func<string> Label,
     string BindingPath,
     RowFieldFormat Format,
-    string? TrueWord = null,
-    string? FalseWord = null)
+    Func<string>? True = null,
+    Func<string>? False = null)
 {
     /// <summary>True when this field has a <see cref="SpeakMode"/> the user can choose.</summary>
     public bool IsState => Format == RowFieldFormat.State;
+
+    /// <summary>The field's name in the Message List Fields chooser, in the UI language.</summary>
+    public string DisplayName => Name();
+
+    /// <summary>The label said before a text field's value while labels are on, in the UI language.</summary>
+    public string SpokenLabel => Label();
+
+    /// <summary>A state field's word for true, in the UI language; null for other fields.</summary>
+    public string? TrueWord => True?.Invoke();
+
+    /// <summary>A state field's word for false, in the UI language; null when it has none.</summary>
+    public string? FalseWord => False?.Invoke();
 }
 
 /// <summary>
@@ -94,61 +112,69 @@ public static class RowFieldCatalog
 
     private static readonly RowFieldDef[] MessageFields =
     [
-        new("flag",        "Flag",            "Flag",        "FlagLabel",       RowFieldFormat.Text),
+        new("flag",        () => S.RowFieldsVm_FieldFlag,        () => S.RowField_LabelFlag,        "FlagLabel",       RowFieldFormat.Text),
         // One word for four states, by priority: replied > forwarded > unread > read. Off by
         // default since #558 — it cannot say "unread but not read" (it is Text, so it has no
         // SpeakMode), and its priority chain hides unread on a replied or forwarded message.
         // The three fields below say the same things separately and each carry a SpeakMode.
-        new("status",      "Read status (combined)", "Status", "ReadStatusLabel", RowFieldFormat.Text),
-        new("attachments", "Attachments",     "Attachments", "HasAttachments",  RowFieldFormat.State, "attachments"),
-        new("from",        "From",            "From",        "From",            RowFieldFormat.Text),
-        new("subject",     "Subject",         "Subject",     "Subject",         RowFieldFormat.Text),
-        new("preview",     "Preview",         "Preview",     "Preview",         RowFieldFormat.Text),
-        new("date",        "Date",            "Date",        "DateDisplay",     RowFieldFormat.Text),
-        new("unread",      "Unread",          "Read state",  "IsUnread",        RowFieldFormat.State, "unread", "read"),
-        new("replied",     "Replied",         "Replied",     "IsReplied",       RowFieldFormat.State, "replied", "not replied"),
-        new("forwarded",   "Forwarded",       "Forwarded",   "IsForwarded",     RowFieldFormat.State, "forwarded", "not forwarded"),
-        new("to",          "To",              "To",          "To",              RowFieldFormat.Text),
+        new("status",      () => S.RowFieldsVm_FieldStatus,      () => S.RowField_LabelStatus,      "ReadStatusLabel", RowFieldFormat.Text),
+        new("attachments", () => S.RowFieldsVm_FieldAttachments, () => S.RowField_LabelAttachments, "HasAttachments",  RowFieldFormat.State,
+            () => S.RowField_WordAttachments),
+        new("from",        () => S.RowFieldsVm_FieldFrom,        () => S.RowField_LabelFrom,        "From",            RowFieldFormat.Text),
+        new("subject",     () => S.RowFieldsVm_FieldSubject,     () => S.RowField_LabelSubject,     "SubjectDisplay",  RowFieldFormat.Text),
+        new("preview",     () => S.RowFieldsVm_FieldPreview,     () => S.RowField_LabelPreview,     "Preview",         RowFieldFormat.Text),
+        new("date",        () => S.RowFieldsVm_FieldDate,        () => S.RowField_LabelDate,        "DateDisplay",     RowFieldFormat.Text),
+        new("unread",      () => S.RowFieldsVm_FieldUnread,      () => S.RowField_LabelReadState,   "IsUnread",        RowFieldFormat.State,
+            () => S.RowField_WordUnread, () => S.RowField_WordRead),
+        new("replied",     () => S.RowFieldsVm_FieldReplied,     () => S.RowField_LabelReplied,     "IsReplied",       RowFieldFormat.State,
+            () => S.RowField_WordReplied, () => S.RowField_WordNotReplied),
+        new("forwarded",   () => S.RowFieldsVm_FieldForwarded,   () => S.RowField_LabelForwarded,   "IsForwarded",     RowFieldFormat.State,
+            () => S.RowField_WordForwarded, () => S.RowField_WordNotForwarded),
+        new("to",          () => S.RowFieldsVm_FieldTo,          () => S.RowField_LabelTo,          "To",              RowFieldFormat.Text),
         // Source location for aggregate views (#423). Already account-qualified when the aggregate
         // spans accounts, and stamped empty in single-folder views — so it self-skips there.
-        new("folder",      "Source folder",   "Folder",      "FolderDisplayName", RowFieldFormat.Text),
-        new("mailinglist", "Mailing list",    "Mailing list", "IsMailingList",  RowFieldFormat.State, "mailing list"),
+        new("folder",      () => S.RowFieldsVm_FieldFolder,      () => S.RowField_LabelFolder,      "FolderDisplayName", RowFieldFormat.Text),
+        new("mailinglist", () => S.RowFieldsVm_FieldMailingList, () => S.RowField_LabelMailingList, "IsMailingList",   RowFieldFormat.State,
+            () => S.RowField_WordMailingList),
         // Watched-conversation membership. Ships disabled (absent from MessageDefaultOrder), so an
         // existing user's spoken row text is unchanged until they enable it in the fields chooser.
-        new("watched",     "Watched",         "Watched",     "IsWatched",       RowFieldFormat.State, "watched"),
+        new("watched",     () => S.RowFieldsVm_FieldWatched,     () => S.RowField_LabelWatched,     "IsWatched",       RowFieldFormat.State,
+            () => S.RowField_WordWatched),
     ];
 
     // ── Conversation group headers ───────────────────────────────────────────
 
     private static readonly RowFieldDef[] ConversationFields =
     [
-        new("subject",   "Subject",       "Subject", "Subject",        RowFieldFormat.Text),
-        new("count",     "Message count", "Count",   "Count",          RowFieldFormat.Count),
-        new("sender",    "Sender",        "From",    "LastSenderName", RowFieldFormat.Text),
-        new("flag",      "Flag",          "Flag",    "FlagLabel",      RowFieldFormat.Text),
-        new("hasunread", "Has unread",    "Unread",  "HasUnread",      RowFieldFormat.State, "Has unread"),
-        new("preview",   "Preview",       "Preview", "Preview",        RowFieldFormat.Text),
-        new("date",      "Date",          "Date",    "DateDisplay",    RowFieldFormat.Text),
+        new("subject",   () => S.RowFieldsVm_FieldSubject,   () => S.RowField_LabelSubject, "SubjectDisplay", RowFieldFormat.Text),
+        new("count",     () => S.RowFieldsVm_FieldCount,     () => S.RowField_LabelCount,   "Count",          RowFieldFormat.Count),
+        new("sender",    () => S.RowFieldsVm_FieldSender,    () => S.RowField_LabelFrom,    "LastSenderName", RowFieldFormat.Text),
+        new("flag",      () => S.RowFieldsVm_FieldFlag,      () => S.RowField_LabelFlag,    "FlagLabel",      RowFieldFormat.Text),
+        new("hasunread", () => S.RowFieldsVm_FieldHasUnread, () => S.RowField_LabelUnread,  "HasUnread",      RowFieldFormat.State,
+            () => S.RowField_WordHasUnread),
+        new("preview",   () => S.RowFieldsVm_FieldPreview,   () => S.RowField_LabelPreview, "Preview",        RowFieldFormat.Text),
+        new("date",      () => S.RowFieldsVm_FieldDate,      () => S.RowField_LabelDate,    "DateDisplay",    RowFieldFormat.Text),
         // How many are unread, not just whether any are (#800). Off by default (absent from
         // ConversationDefaultOrder), so nobody's spoken row changes until they turn one on.
-        new("unreadcount",   "Unread count",    "Unread", "UnreadCount",   RowFieldFormat.UnreadCount),
-        new("unreadoftotal", "Unread of total", "Unread", "UnreadOfTotal", RowFieldFormat.UnreadOfTotal),
+        new("unreadcount",   () => S.RowFieldsVm_FieldUnreadCount,   () => S.RowField_LabelUnread, "UnreadCount",   RowFieldFormat.UnreadCount),
+        new("unreadoftotal", () => S.RowFieldsVm_FieldUnreadOfTotal, () => S.RowField_LabelUnread, "UnreadOfTotal", RowFieldFormat.UnreadOfTotal),
     ];
 
     // ── Sender / To group headers ────────────────────────────────────────────
 
     private static readonly RowFieldDef[] SenderGroupFields =
     [
-        new("sender",        "Sender",        "From",           "SenderName",    RowFieldFormat.Text),
-        new("count",         "Message count", "Count",          "Count",         RowFieldFormat.Count),
-        new("flag",          "Flag",          "Flag",           "FlagLabel",     RowFieldFormat.Text),
-        new("hasunread",     "Has unread",    "Unread",         "HasUnread",     RowFieldFormat.State, "Has unread"),
-        new("preview",       "Preview",       "Preview",        "Preview",       RowFieldFormat.Text),
-        new("date",          "Date",          "Date",           "DateDisplay",   RowFieldFormat.Text),
-        new("newestsubject", "Newest subject", "Newest subject", "NewestSubject", RowFieldFormat.Text),
+        new("sender",        () => S.RowFieldsVm_FieldSender,        () => S.RowField_LabelFrom,          "SenderName",    RowFieldFormat.Text),
+        new("count",         () => S.RowFieldsVm_FieldCount,         () => S.RowField_LabelCount,         "Count",         RowFieldFormat.Count),
+        new("flag",          () => S.RowFieldsVm_FieldFlag,          () => S.RowField_LabelFlag,          "FlagLabel",     RowFieldFormat.Text),
+        new("hasunread",     () => S.RowFieldsVm_FieldHasUnread,     () => S.RowField_LabelUnread,        "HasUnread",     RowFieldFormat.State,
+            () => S.RowField_WordHasUnread),
+        new("preview",       () => S.RowFieldsVm_FieldPreview,       () => S.RowField_LabelPreview,       "Preview",       RowFieldFormat.Text),
+        new("date",          () => S.RowFieldsVm_FieldDate,          () => S.RowField_LabelDate,          "DateDisplay",   RowFieldFormat.Text),
+        new("newestsubject", () => S.RowFieldsVm_FieldNewestSubject, () => S.RowField_LabelNewestSubject, "NewestSubjectDisplay", RowFieldFormat.Text),
         // As on conversation rows (#800), and likewise off by default.
-        new("unreadcount",   "Unread count",    "Unread",         "UnreadCount",   RowFieldFormat.UnreadCount),
-        new("unreadoftotal", "Unread of total", "Unread",         "UnreadOfTotal", RowFieldFormat.UnreadOfTotal),
+        new("unreadcount",   () => S.RowFieldsVm_FieldUnreadCount,   () => S.RowField_LabelUnread,        "UnreadCount",   RowFieldFormat.UnreadCount),
+        new("unreadoftotal", () => S.RowFieldsVm_FieldUnreadOfTotal, () => S.RowField_LabelUnread,        "UnreadOfTotal", RowFieldFormat.UnreadOfTotal),
     ];
 
     // ── Default spoken order, by id ──────────────────────────────────────────

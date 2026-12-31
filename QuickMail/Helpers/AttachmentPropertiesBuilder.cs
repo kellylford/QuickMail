@@ -3,6 +3,7 @@
 
 using System.Collections.Generic;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Helpers;
 
@@ -13,21 +14,21 @@ public static class AttachmentPropertiesBuilder
     {
         var items = new List<PropertyItem>
         {
-            new("File name",  NoneIfBlank(attachment.FileName)),
-            new("MIME type",  attachment.ContentType),
-            new("Size",       FormatBytes(attachment.FileSize)),
+            new(Strings.PropertiesVm_FileName,  NoneIfBlank(attachment.FileName)),
+            new(Strings.PropertiesVm_MimeType,  attachment.ContentType),
+            new(Strings.PropertiesVm_Size,      FormatBytes(attachment.FileSize)),
         };
-        return ("Attachment Properties", [new("File", items)]);
+        return (Strings.PropertiesVm_AttachmentTitle, [new(Strings.PropertiesVm_SectionFile, items)]);
     }
 
     private static string NoneIfBlank(string? s) =>
-        string.IsNullOrWhiteSpace(s) ? "(unnamed)" : s;
+        string.IsNullOrWhiteSpace(s) ? Strings.PropertiesVm_Unnamed : s;
 
     private static string FormatBytes(long bytes) => bytes switch
     {
-        <= 0          => "Unknown",
-        < 1024        => $"{bytes} B",
-        < 1024 * 1024 => $"{bytes / 1024.0:F1} KB",
-        _             => $"{bytes / (1024.0 * 1024):F1} MB",
+        <= 0          => Strings.PropertiesVm_Unknown,
+        < 1024        => StringsHelper.Format(Strings.PropertiesVm_SizeBytes, bytes),
+        < 1024 * 1024 => StringsHelper.Format(Strings.PropertiesVm_SizeKilobytes, bytes / 1024.0),
+        _             => StringsHelper.Format(Strings.PropertiesVm_SizeMegabytes, bytes / (1024.0 * 1024)),
     };
 }

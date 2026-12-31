@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Helpers;
 
@@ -40,7 +41,7 @@ public static class RecentFolderMenu
         "Declared", typeof(Declared), typeof(RecentFolderMenu), new PropertyMetadata(null));
 
     /// <summary>The header of the item that opens the picker inside the submenu.</summary>
-    public const string OtherFolderHeader = "_Other Folder…";
+    public static string OtherFolderHeader => Strings.RecentFolderMenu_OtherFolder;
 
     /// <summary>Fills every Move and Copy to Folder item directly inside <paramref name="menu"/>.</summary>
     /// <param name="move">Moves to the folder given, or opens the picker when it is null.</param>
@@ -108,7 +109,7 @@ public static class RecentFolderMenu
         item.Items.Add(new Separator());
 
         var other = new MenuItem { Header = OtherFolderHeader };
-        AutomationProperties.SetName(other, "Other Folder");
+        AutomationProperties.SetName(other, Strings.RecentFolderMenu_OtherFolderName);
         other.Click += async (_, e) =>
         {
             e.Handled = true;

@@ -15,6 +15,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -263,6 +264,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public IReadOnlyDictionary<Guid, List<MailFolderModel>> CachedFolders => _cachedFolders;
 
     /// <summary>
+    /// An account's folders as the folder tree has them, or null when they aren't loaded. What a
+    /// folder known only by its path and stored name (a saved view's, the startup folder) is looked
+    /// up in, so it is shown by the same name as in the tree (<see cref="FolderPaths.Shown(string?, string, IReadOnlyList{MailFolderModel}?)"/>).
+    /// </summary>
+    public IReadOnlyList<MailFolderModel>? FoldersOf(Guid accountId) =>
+        _cachedFolders.TryGetValue(accountId, out var folders) ? folders : null;
+
+    /// <summary><see cref="FoldersOf(Guid)"/> for an account id as config.ini stores it.</summary>
+    public IReadOnlyList<MailFolderModel>? FoldersOf(string? accountId) =>
+        Guid.TryParse(accountId, out var id) ? FoldersOf(id) : null;
+
+    /// <summary>
     /// Accounts that have actually connected this session. Before #516, <c>_cachedFolders.Count</c>
     /// carried this meaning — an account appeared there only after <c>GetFoldersAsync</c> succeeded.
     /// Now the dictionary is pre-filled from SQLite at launch so the startup folder can be resolved
@@ -365,7 +378,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
     internal static (List<MailFolderModel> Merged, bool Structural) MergeFolderList(
         List<MailFolderModel>? live, List<MailFolderModel> fresh)
     {
-        if (live is null) return (fresh, true);
+        if (live is null)
+        {
+            FolderPaths.DecideSpecialNames(fresh);
+            return (fresh, true);
+        }
+
+        var shownBefore = new Dictionary<MailFolderModel, string>(ReferenceEqualityComparer.Instance);
+        foreach (var l in live) shownBefore.TryAdd(l, l.ShownName);
 
         var byKey = new Dictionary<(Guid, string), MailFolderModel>();
         foreach (var l in live) byKey.TryAdd((l.AccountId, l.FullName), l);
@@ -404,6 +424,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Same folders in another order: the tree is built in list order.
             if (!structural && !ReferenceEquals(merged[i], live[i])) structural = true;
         }
+
+        // A folder whose shown name changed is a rename to the tree, whose labels are set when it is
+        // built: a special folder becomes the account's own or stops being (IsOwnStandard), or comes
+        // to share its word with another folder (FolderPaths.DecideSpecialNames).
+        FolderPaths.DecideSpecialNames(merged);
+        if (!structural)
+            foreach (var m in merged)
+                if (shownBefore.TryGetValue(m, out var before) && !string.Equals(before, m.ShownName, StringComparison.Ordinal))
+                {
+                    structural = true;
+                    break;
+                }
         return (merged, structural);
     }
 
@@ -424,32 +456,37 @@ public partial class MainViewModel : ObservableObject, IDisposable
     // digits, so "\x00AllMail" parses as \x00A (0x0A = LF) + "llMail", not NUL + "AllMail".
     // A-F are valid hex digits, and every virtual-folder name starts with "All…" or
     // "Account…", both beginning with A.
+    //
+    // These are singletons compared by reference (SelectedFolder == AllMailFolder), so they stay
+    // static readonly objects. Their DisplayName is read from Strings once, when the type loads,
+    // in the UI language then in force: nothing may touch MainViewModel before UiLanguage.Apply
+    // runs in App.OnStartup, or these names would stay in the language Windows started with.
 
     /// <summary>Child under the All Mail group: all non-excluded folders across all accounts.</summary>
     public static readonly MailFolderModel AllMailFolder = new()
     {
         FullName    = "\u0000AllMail",
-        DisplayName = "All Mail"
+        DisplayName = Strings.MainVm_AllMail
     };
     public static readonly MailFolderModel AllInboxesFolder = new()
     {
         FullName    = "\u0000AllInboxes",
-        DisplayName = "All Inboxes"
+        DisplayName = Strings.MainVm_AllInboxes
     };
     public static readonly MailFolderModel AllDraftsFolder = new()
     {
         FullName    = "\u0000AllDrafts",
-        DisplayName = "All Drafts"
+        DisplayName = Strings.MainVm_AllDrafts
     };
     public static readonly MailFolderModel AllSentFolder = new()
     {
         FullName    = "\u0000AllSent",
-        DisplayName = "All Sent"
+        DisplayName = Strings.MainVm_AllSent
     };
     public static readonly MailFolderModel AllTrashFolder = new()
     {
         FullName    = "\u0000AllTrash",
-        DisplayName = "All Trash"
+        DisplayName = Strings.MainVm_AllTrash
     };
 
     /// <summary>
@@ -461,12 +498,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public static readonly MailFolderModel AllArchiveFolder = new()
     {
         FullName    = "\u0000AllArchive",
-        DisplayName = "All Archive"
+        DisplayName = Strings.MainVm_AllArchive
     };
     public static readonly MailFolderModel AllFlaggedFolder = new()
     {
         FullName    = "\u0000AllFlagged",
-        DisplayName = "All Flagged"
+        DisplayName = Strings.MainVm_AllFlagged
     };
 
     /// <summary>
@@ -478,14 +515,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public static readonly MailFolderModel AllWatchedFolder = new()
     {
         FullName    = "\u0000AllWatched",
-        DisplayName = "Watched Conversations"
+        DisplayName = Strings.MainVm_WatchedConversations
     };
 
     /// <summary>Virtual folder sentinel that opens the calendar event list.</summary>
     public static readonly MailFolderModel CalendarFolder = new()
     {
         FullName    = "\u0000Calendar",
-        DisplayName = "Calendar"
+        DisplayName = Strings.MainVm_Calendar
     };
 
     // Per-source calendar children under the Calendar node: "\u0000Calendar:{guid}" for one
@@ -552,18 +589,17 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string SetDefaultCalendar(FolderTreeNode? node)
     {
         if (node?.Folder is not { } folder || !IsCalendarFolderName(folder.FullName))
-            return "Select a calendar in the folder tree first.";
+            return Strings.MainVm_SelectCalendarFirst;
 
         var tail = folder.FullName.StartsWith(CalendarSourcePrefix, StringComparison.Ordinal)
             ? folder.FullName[CalendarSourcePrefix.Length..]
             : string.Empty;
         if (tail.Length == 0 || tail == "all")
-            return $"'{node.Label}' is not a single calendar, so it cannot be the default. "
-                 + "Choose Local Calendar, an account, or one of its calendars.";
+            return StringsHelper.Format(Strings.MainVm_NotASingleCalendar, node.Label);
 
         _defaultCalendarSource = tail;
         PersistDefaultCalendar();
-        return $"New appointments will be created on {node.Label}.";
+        return StringsHelper.Format(Strings.MainVm_DefaultCalendarSet, node.Label);
     }
 
     /// <summary>
@@ -573,10 +609,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string ClearDefaultCalendar()
     {
         if (string.IsNullOrEmpty(_defaultCalendarSource))
-            return "No default calendar is set. New appointments already start on Local Calendar.";
+            return Strings.MainVm_NoDefaultCalendar;
         _defaultCalendarSource = string.Empty;
         PersistDefaultCalendar();
-        return "Default calendar cleared. New appointments will start on Local Calendar.";
+        return Strings.MainVm_DefaultCalendarCleared;
     }
 
     /// <summary>
@@ -593,17 +629,17 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string SetStartupFolder(FolderTreeNode? node)
     {
         if (node is null || node.IsHeader || node.Folder is not { } folder)
-            return "Select a folder in the folder tree first.";
+            return Strings.MainVm_SelectFolderFirst;
 
         if (IsCalendarFolderName(folder.FullName))
-            return $"'{node.Label}' is a calendar, not a mail folder, so QuickMail cannot start there.";
+            return StringsHelper.Format(Strings.MainVm_StartupIsCalendar, node.Label);
 
         var isVirtual = AllVirtualFolders.Any(v =>
             string.Equals(v.FullName, folder.FullName, StringComparison.Ordinal));
 
         if (!isVirtual &&
             (folder.AccountId == Guid.Empty || folder.FullName.Length == 0 || folder.FullName[0] == '\0'))
-            return $"'{node.Label}' is a view, not a folder, so it cannot be the startup folder.";
+            return StringsHelper.Format(Strings.MainVm_StartupIsView, node.Label);
 
         var cfg = _configService.Load();
         if (isVirtual)
@@ -617,10 +653,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
             cfg.StartupFolder        = folder.FullName;
             cfg.StartupFolderAccount = folder.AccountId.ToString();
         }
-        cfg.StartupFolderLabel = folder.DisplayName;
+        // A virtual folder is worded when shown (StartupFolderMigration.ShownLabel), so its name is
+        // never stored in the language of the run that chose it.
+        cfg.StartupFolderLabel = isVirtual ? string.Empty : folder.DisplayName;
         _configService.Save(cfg);
 
-        return $"QuickMail will open in {folder.DisplayName}.";
+        return StringsHelper.Format(Strings.MainVm_StartupFolderSet, folder.ShownName);
     }
 
     /// <summary>
@@ -631,16 +669,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         var cfg = _configService.Load();
         if (string.IsNullOrEmpty(cfg.StartupFolder))
-            return "No startup folder is set. QuickMail already opens in All Mail.";
+            return Strings.MainVm_NoStartupFolder;
 
-        var previous = string.IsNullOrWhiteSpace(cfg.StartupFolderLabel)
-            ? cfg.StartupFolder : cfg.StartupFolderLabel;
+        var previous = StartupFolderMigration.ShownLabel(cfg.StartupFolder, cfg.StartupFolderAccount, cfg.StartupFolderLabel,
+                                                         FoldersOf(cfg.StartupFolderAccount));
         cfg.StartupFolder        = string.Empty;
         cfg.StartupFolderAccount = string.Empty;
         cfg.StartupFolderLabel   = string.Empty;
         _configService.Save(cfg);
 
-        return $"Startup folder '{previous}' cleared. QuickMail will open in All Mail.";
+        return StringsHelper.Format(Strings.MainVm_StartupFolderCleared, previous);
     }
 
     /// <summary>
@@ -675,7 +713,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                  !_cachedFolders.ContainsKey(accountId))
         {
             // The account is there but its folders are not known yet; that is not the folder being gone.
-            SetStatusAndAnnounce("Folders are still loading.");
+            SetStatusAndAnnounce(Strings.MainVm_FoldersStillLoading);
             return false;
         }
 
@@ -810,7 +848,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         return new MailFolderModel
         {
             FullName    = $"{ContactMailPrefix}{kind}|{Uri.EscapeDataString(address)}",
-            DisplayName = $"Mail {kind} {who}",
+            DisplayName = StringsHelper.Format(
+                direction == ContactMailDirection.From ? Strings.MainVm_MailFrom : Strings.MainVm_MailTo, who),
         };
     }
 
@@ -884,7 +923,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public static MailFolderModel CreateAccountMailVirtualFolder(AccountModel account) => new()
     {
         FullName    = $"{AccountMailPrefix}{account.Id}",
-        DisplayName = $"All Mail \u2014 {account.AccountLabel}",
+        DisplayName = StringsHelper.Format(Strings.MainVm_AccountAllMail, account.AccountLabel),
         AccountId   = account.Id,
     };
 
@@ -1476,14 +1515,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string? ActiveFlagFilterId   => _activeFlagFilterId;
     public string FilterLabel => ActiveFilter switch
     {
-        MessageFilter.Unread          => "Unread",
-        MessageFilter.Read            => "Read",
-        MessageFilter.WithAttachments => "With Attachments",
-        MessageFilter.Replied         => "Replied",
-        MessageFilter.Forwarded       => "Forwarded",
-        MessageFilter.ToMe            => "To Me",
-        MessageFilter.Flagged         => "Flagged",
-        MessageFilter.Watched         => "Watched",
+        MessageFilter.Unread          => Strings.MainVm_FilterUnread,
+        MessageFilter.Read            => Strings.MainVm_FilterRead,
+        MessageFilter.WithAttachments => Strings.MainVm_FilterWithAttachments,
+        MessageFilter.Replied         => Strings.MainVm_FilterReplied,
+        MessageFilter.Forwarded       => Strings.MainVm_FilterForwarded,
+        MessageFilter.ToMe            => Strings.MainVm_FilterToMe,
+        MessageFilter.Flagged         => Strings.MainVm_FilterFlagged,
+        MessageFilter.Watched         => Strings.MainVm_FilterWatched,
         _                             => string.Empty,
     };
 
@@ -1497,12 +1536,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public bool IsCountSortAvailable => ViewMode != ViewMode.Messages;
     public string SortLabel => ActiveSort switch
     {
-        MessageSort.DateAscending   => "Oldest First",
-        MessageSort.AlphaAscending  => "A → Z",
-        MessageSort.AlphaDescending => "Z → A",
-        MessageSort.CountDescending => "Most Messages",
-        MessageSort.CountAscending  => "Fewest Messages",
-        MessageSort.FlaggedFirst    => "Flagged First",
+        MessageSort.DateAscending   => Strings.MainVm_SortOldestFirst,
+        MessageSort.AlphaAscending  => Strings.MainVm_SortAToZ,
+        MessageSort.AlphaDescending => Strings.MainVm_SortZToA,
+        MessageSort.CountDescending => Strings.MainVm_SortMostMessages,
+        MessageSort.CountAscending  => Strings.MainVm_SortFewestMessages,
+        MessageSort.FlaggedFirst    => Strings.MainVm_SortFlaggedFirst,
         _                           => string.Empty,
     };
 
@@ -1594,23 +1633,23 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     public string SyncRangeLabel => _syncDays switch
     {
-        7   => "Sync: 7 Days",
-        30  => "Sync: 30 Days",
-        180 => "Sync: 6 Months",
-        365 => "Sync: 1 Year",
-        _   => "Sync: All",
+        7   => Strings.MainVm_Sync7Days,
+        30  => Strings.MainVm_Sync30Days,
+        180 => Strings.MainVm_Sync6Months,
+        365 => Strings.MainVm_Sync1Year,
+        _   => Strings.MainVm_SyncAll,
     };
 
     public string ViewModeLabel => ViewMode switch
     {
-        ViewMode.Conversations => "View: Conversations",
-        ViewMode.From          => "View: From",
-        ViewMode.To            => "View: To",
-        _                      => "View: Messages",
+        ViewMode.Conversations => Strings.MainVm_ViewConversations,
+        ViewMode.From          => Strings.MainVm_ViewFrom,
+        ViewMode.To            => Strings.MainVm_ViewTo,
+        _                      => Strings.MainVm_ViewMessages,
     };
 
     [ObservableProperty]
-    private string _statusText = "Ready";
+    private string _statusText = Strings.MainVm_Ready;
 
     /// <summary>
     /// Category the View should use when announcing the *current* <see cref="StatusText"/> change to a
@@ -1694,10 +1733,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private string _rulesStatusText = string.Empty;
 
     [ObservableProperty]
-    private string _connectionStatusText = "Offline";
+    private string _connectionStatusText = Strings.MainVm_Offline;
 
     [ObservableProperty]
-    private string _lastSyncText = "Never synced";
+    private string _lastSyncText = Strings.MainVm_NeverSynced;
 
     [ObservableProperty]
     private bool _isBusy;
@@ -1726,7 +1765,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     // Resting state of the update entry: no newer release, so surface the running version instead
     // (issue #169) so the Help menu always answers "what am I running?". Display text only, so it
     // uses the full version: a test build reads "0.8.77-test.110.1" here, as in the About dialog.
-    private static readonly string NoUpdateText = $"No updates available — running version {Helpers.AppVersion.Full}";
+    internal static string NoUpdateText => StringsHelper.Format(Strings.MainVm_NoUpdates, Helpers.AppVersion.Full);
 
     // Help-menu label for the update entry. Always shown so users know the check exists and is
     // available on demand; NoUpdateText is the resting state, replaced with the version
@@ -1769,33 +1808,35 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private string ComputeWindowTitle()
     {
             if (IsMessageOpen && !string.IsNullOrWhiteSpace(MessageDetail?.Subject))
-                return $"{MessageDetail.Subject} - QuickMail";
+                return StringsHelper.Format(Strings.MainVm_WindowTitle, SubjectText.Shown(MessageDetail.Subject));
             if (ActiveView != null)
-            {
-                var suffix = IsSearchFiltering
-                    ? $" — Search: {SearchText}"
-                    : IsFilterActive
-                    ? $" — {FilterLabel}"
-                    : string.Empty;
-                return $"{ActiveView.Name}{suffix} - QuickMail";
-            }
+                return WindowTitleFor(ActiveView.Name);
             if (SelectedFolder != null && !SelectedFolder.IsHeader)
             {
                 var accountLabel = SelectedFolder.AccountId != Guid.Empty
                     ? Accounts.FirstOrDefault(a => a.Id == SelectedFolder.AccountId)?.AccountLabel
                     : null;
                 var folderPart = string.IsNullOrWhiteSpace(accountLabel)
-                    ? SelectedFolder.DisplayName
-                    : $"{SelectedFolder.DisplayName} - {accountLabel}";
-                var suffix = IsSearchFiltering
-                    ? $" — Search: {SearchText}"
-                    : IsFilterActive
-                    ? $" — {FilterLabel}"
-                    : string.Empty;
-                return $"{folderPart}{suffix} - QuickMail";
+                    ? SelectedFolder.ShownName
+                    : StringsHelper.Format(Strings.MainVm_WindowTitleFolderAccount, SelectedFolder.ShownName, accountLabel);
+                return WindowTitleFor(folderPart);
             }
             return "QuickMail";
     }
+
+    /// <summary>The window title for a folder or view: its name, then the search or filter, then the app.</summary>
+    private string WindowTitleFor(string place) =>
+        WindowTitleText(place, IsSearchFiltering ? SearchText : null, IsFilterActive ? FilterLabel : null);
+
+    /// <summary>
+    /// The title for <paramref name="place"/>: with what is being searched for when
+    /// <paramref name="search"/> is not null, else with the filter's name when <paramref name="filter"/>
+    /// is not null, else the place alone. Each is one whole sentence in Strings.
+    /// </summary>
+    internal static string WindowTitleText(string place, string? search, string? filter) =>
+        search != null   ? StringsHelper.Format(Strings.MainVm_WindowTitleSearch, place, search)
+        : filter != null ? StringsHelper.Format(Strings.MainVm_WindowTitleFilter, place, filter)
+        : StringsHelper.Format(Strings.MainVm_WindowTitle, place);
 
     // ── Tab & Window Management (Phase 6) ────────────────────────────────────────
 
@@ -1919,7 +1960,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (!messageGone)
         {
             var remaining = OpenTabs.OfType<MessageTabViewModel>().Count() - 1;
-            var closed = $"Closed tab: {tab.Title}. {remaining} tab{(remaining == 1 ? "" : "s")} remaining.";
+            var closed = StringsHelper.Count(remaining, Strings.MainVm_ClosedTab_One, Strings.MainVm_ClosedTab_Other, tab.Title);
             if (say is null) Announce(closed);
             else say(closed);
         }
@@ -2068,7 +2109,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var cur = ActiveTab as MessageTabViewModel;
         var idx = cur == null ? 0 : (messageTabs.IndexOf(cur) + 1) % messageTabs.Count;
         ActiveTab = messageTabs[idx];
-        Announce($"Tab {idx + 1} of {messageTabs.Count}: {ActiveTab.Title}.");
+        Announce(StringsHelper.Format(Strings.MainVm_TabPosition, idx + 1, messageTabs.Count, ActiveTab.Title));
     }
 
     public void ActivatePrevTab()
@@ -2079,7 +2120,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var idx = cur == null ? messageTabs.Count - 1
                               : (messageTabs.IndexOf(cur) - 1 + messageTabs.Count) % messageTabs.Count;
         ActiveTab = messageTabs[idx];
-        Announce($"Tab {idx + 1} of {messageTabs.Count}: {ActiveTab.Title}.");
+        Announce(StringsHelper.Format(Strings.MainVm_TabPosition, idx + 1, messageTabs.Count, ActiveTab.Title));
     }
 
     /// <param name="tab">The tab the user is on in the strip, when that isn't the active one.</param>
@@ -2092,7 +2133,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var minIdx = OpenTabs.OfType<MessageListTabViewModel>().Any() ? 1 : 0;
         if (idx <= minIdx) return;
         OpenTabs.Move(idx, idx - 1);
-        Announce($"Tab moved to position {idx}.");
+        Announce(StringsHelper.Format(Strings.MainVm_TabMoved, idx));
     }
 
     /// <inheritdoc cref="MoveTabLeft"/>
@@ -2103,7 +2144,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var idx = OpenTabs.IndexOf(tab);
         if (idx < 0 || idx >= OpenTabs.Count - 1) return;
         OpenTabs.Move(idx, idx + 1);
-        Announce($"Tab moved to position {idx + 2}.");
+        Announce(StringsHelper.Format(Strings.MainVm_TabMoved, idx + 2));
     }
 
     public void CloseAllOtherTabs()
@@ -2530,10 +2571,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Say what did change — saved views, the startup folder — when it changes. A later launch finds those
             // already done and has nothing new to say, so this is heard once, not at every launch.
             var changed = report.Summary();
+            var logged = report.LogText();
             LogService.Log($"Conversion of {account.AccountLabel} to Microsoft 365 is waiting for its client-side rules, which can't be read."
-                           + (changed.Length > 0 ? $" Already updated: {changed}." : string.Empty));
+                           + (logged.Length > 0 ? $" Already updated: {logged}." : string.Empty));
             if (changed.Length > 0)
-                Announce($"{account.AccountLabel} converted to Microsoft 365, apart from its client-side rules, which can't be read yet. {changed}.",
+                Announce(StringsHelper.Format(Strings.MainVm_ConvertedExceptRules, account.AccountLabel, changed),
                          AnnouncementCategory.Result);
             return;
         }
@@ -2548,7 +2590,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         var summary = report.Summary();
         Announce(
-            $"{account.AccountLabel} finished converting to Microsoft 365." + (summary.Length > 0 ? " " + summary : ""),
+            summary.Length > 0
+                ? StringsHelper.Format(Strings.MainVm_ConversionFinishedWithSummary, account.AccountLabel, summary)
+                : StringsHelper.Format(Strings.MainVm_ConversionFinished, account.AccountLabel),
             AnnouncementCategory.Result);
     }
 
@@ -2673,22 +2717,22 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private string MoveAccountBy(AccountModel? account, int delta)
     {
         var from = account == null ? -1 : Accounts.IndexOf(account);
-        return from < 0 ? "Select an account first." : MoveAccount(account, from + delta);
+        return from < 0 ? Strings.MainVm_SelectAccountFirst : MoveAccount(account, from + delta);
     }
 
     private string MoveAccount(AccountModel? account, int target)
     {
-        if (account == null) return "Select an account first.";
+        if (account == null) return Strings.MainVm_SelectAccountFirst;
 
         var from = Accounts.IndexOf(account);
-        if (from < 0) return "Select an account first.";
-        if (Accounts.Count < 2) return "There is only one account, so there is nothing to reorder.";
+        if (from < 0) return Strings.MainVm_SelectAccountFirst;
+        if (Accounts.Count < 2) return Strings.MainVm_OnlyOneAccount;
 
-        if (target < 0)                return "Already at the start of the account list.";
-        if (target >= Accounts.Count)  return "Already at the end of the account list.";
+        if (target < 0)                return Strings.MainVm_AccountAlreadyFirst;
+        if (target >= Accounts.Count)  return Strings.MainVm_AccountAlreadyLast;
         if (target == from)
-            return from == 0 ? "Already at the start of the account list."
-                             : "Already at the end of the account list.";
+            return from == 0 ? Strings.MainVm_AccountAlreadyFirst
+                             : Strings.MainVm_AccountAlreadyLast;
 
         Accounts.Move(from, target);
         _accountService.SaveAccounts([.. Accounts]);
@@ -2702,8 +2746,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var moved = target < from;
         var neighbour = moved ? Accounts[target + 1] : Accounts[target - 1];
         return moved
-            ? $"Moved above {neighbour.AccountLabel}."
-            : $"Moved below {neighbour.AccountLabel}.";
+            ? StringsHelper.Format(Strings.MainVm_AccountMovedAbove, neighbour.AccountLabel)
+            : StringsHelper.Format(Strings.MainVm_AccountMovedBelow, neighbour.AccountLabel);
     }
 
     // ── Saved-views lifecycle ─────────────────────────────────────────────────────
@@ -2791,7 +2835,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var capturedId = view.Id;
         _commandRegistry.Register(new CommandDefinition(
             id:               commandId,
-            category:         "Views",
+            category:         Strings.Commands_CategoryViews,
             title:            view.Name,
             execute:          () => _ = ApplyViewByIdAsync(capturedId, allFolders: false),
             defaultKey:       defaultKey,
@@ -2820,15 +2864,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _commandRegistry.Unregister(id);
 
         _commandRegistry.Register(new CommandDefinition(
-            id: "theme.manager.open", category: "Settings", title: "Manage Themes",
+            id: "theme.manager.open", category: Strings.Commands_CategorySettings, title: Strings.MainVm_CmdManageThemes,
             execute: () => ThemeManagerRequested?.Invoke(this, EventArgs.Empty)));
 
         _commandRegistry.Register(new CommandDefinition(
-            id: "theme.next", category: "Settings", title: "Next Theme",
+            id: "theme.next", category: Strings.Commands_CategorySettings, title: Strings.MainVm_CmdNextTheme,
             execute: () => CycleTheme(+1)));
 
         _commandRegistry.Register(new CommandDefinition(
-            id: "theme.previous", category: "Settings", title: "Previous Theme",
+            id: "theme.previous", category: Strings.Commands_CategorySettings, title: Strings.MainVm_CmdPreviousTheme,
             execute: () => CycleTheme(-1)));
 
         var cfg = _configService.Load();
@@ -2844,8 +2888,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             var capturedId = theme.Id;
             _commandRegistry.Register(new CommandDefinition(
                 id: commandId,
-                category: "Settings",
-                title: $"Theme: {theme.Name}",
+                category: Strings.Commands_CategorySettings,
+                title: StringsHelper.Format(Strings.MainVm_CmdTheme, theme.Name),
                 execute: () => ApplyThemeById(capturedId),
                 defaultKey: defaultKey,
                 defaultModifiers: defaultMods));
@@ -2866,7 +2910,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // cycling always reports the new theme. ConfiguredThemeName (not the
         // resolved name) so cycling to System announces "System", not "Parchment".
         if (_themeService.ResolvedTheme.Id == resolvedBefore)
-            Announce($"Theme changed to {_themeService.ConfiguredThemeName}.", AnnouncementCategory.Status);
+            Announce(StringsHelper.Format(Strings.MainVm_ThemeChanged, _themeService.ConfiguredThemeName), AnnouncementCategory.Status);
     }
 
     /// <summary>Steps to the next/previous theme in display order (System first, then built-ins, then user themes).</summary>
@@ -3016,7 +3060,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var expectedFolder = SelectedFolder;
         var loadVersion    = Interlocked.Increment(ref _folderLoadVersion);
         ClearMessagesUnlessReloading();
-        StatusText = $"Loading {view.Name}…";
+        StatusText = StringsHelper.Format(Strings.MainVm_LoadingName, view.Name);
         IsBusy = true;
 
         _folderCts?.Cancel();
@@ -3040,8 +3084,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 await ResolveFlagNamesAsync(cached);
                 SetMessages(cached.OrderByDescending(m => m.Date));
                 StatusText = cached.Count > 0
-                    ? $"{cached.Count} cached messages (checking for new…)"
-                    : $"Loading {view.Name}…";
+                    ? StringsHelper.Format(Strings.MainVm_CachedCheckingForNew, cached.Count)
+                    : StringsHelper.Format(Strings.MainVm_LoadingName, view.Name);
                 IsBusy = false;
             }
 
@@ -3079,7 +3123,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     // Aggregate view — stamp each message with the stored view's plain folder name as a
                     // fallback; ApplyFolderDisplayNames below overwrites it with the account-qualified
                     // form for folders known to the cache (#423). Single-folder loads don't come here.
-                    foreach (var m in msgs) m.FolderDisplayName = vf.FolderDisplayName;
+                    var shownFolder = FolderPaths.Shown(vf.FolderFullName, vf.FolderDisplayName, FoldersOf(vf.AccountId));
+                    foreach (var m in msgs) m.FolderDisplayName = shownFolder;
                     newMessages.AddRange(msgs);
                 }
                 catch (OperationCanceledException) { throw; }
@@ -3128,8 +3173,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
             var count = Messages.Count;
             StatusText = count == 0
-                ? $"No messages in {view.Name}."
-                : $"{count} messages in {view.Name}.";
+                ? StringsHelper.Format(Strings.MainVm_NoMessagesIn, view.Name)
+                : StringsHelper.Format(Strings.MainVm_MessagesIn, count, view.Name);
 
             RebuildActiveGroupView();
 
@@ -3138,12 +3183,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         catch (OperationCanceledException)
         {
             if (loadVersion == _folderLoadVersion)
-                StatusText = $"{view.Name} load cancelled.";
+                StatusText = StringsHelper.Format(Strings.MainVm_LoadCancelledName, view.Name);
         }
         catch (Exception ex)
         {
             if (loadVersion == _folderLoadVersion)
-                StatusText = $"Failed to load {view.Name}: {ex.Message}";
+                StatusText = StringsHelper.Format(Strings.MainVm_FailedToLoadName, view.Name, ex.Message);
             LogService.Log("FetchViewFolders", ex);
         }
         finally
@@ -3242,7 +3287,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void RegisterCommands(ICommandRegistry registry)
     {
         registry.Register(new CommandDefinition(
-            id: "mail.new", category: "Mail", title: "New Message",
+            id: "mail.new", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdNewMessage,
             execute: () => NewMessageCommand.Execute(null),
             defaultKey: Key.N, defaultModifiers: ModifierKeys.Control));
 
@@ -3250,19 +3295,19 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // target too, and gating on the selected message alone left them unavailable — the hotkey
         // doing nothing at all — whenever no message had been selected yet (issue #566).
         registry.Register(new CommandDefinition(
-            id: "mail.reply", category: "Mail", title: "Reply",
+            id: "mail.reply", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdReply,
             execute: () => ReplyCommand.Execute(null),
             defaultKey: Key.R, defaultModifiers: ModifierKeys.Control,
             isAvailable: CanActOnSelection));
 
         registry.Register(new CommandDefinition(
-            id: "mail.replyAll", category: "Mail", title: "Reply All",
+            id: "mail.replyAll", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdReplyAll,
             execute: () => ReplyAllCommand.Execute(null),
             defaultKey: Key.R, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: CanActOnSelection));
 
         registry.Register(new CommandDefinition(
-            id: "mail.forward", category: "Mail", title: "Forward",
+            id: "mail.forward", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdForward,
             execute: () => ForwardCommand.Execute(null),
             defaultKey: Key.F, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: CanActOnSelection));
@@ -3270,13 +3315,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // Edit as New Message (#1151): a new message holding a copy of the selected one. No default key,
         // as in Outlook, where it has none either.
         registry.Register(new CommandDefinition(
-            id: "mail.editAsNew", category: "Mail", title: "Edit as New Message",
-            description: "Start a new message with this message's recipients, subject, body and attachments",
+            id: "mail.editAsNew", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdEditAsNewMessage,
+            description: Strings.MainVm_CmdEditAsNewMessageDescription,
             execute: () => EditAsNewMessageCommand.Execute(null),
             isAvailable: CanActOnSelection));
 
         registry.Register(new CommandDefinition(
-            id: "mail.delete", category: "Mail", title: "Delete",
+            id: "mail.delete", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdDelete,
             execute: () => DeleteMessageCommand.Execute(null),
             defaultKey: Key.Delete, defaultModifiers: ModifierKeys.None,
             isAvailable: CanActOnSelection));
@@ -3287,15 +3332,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // is overridden in MainWindow with a focus-aware guard so the message list and group trees
         // can archive the whole selection/group via their PreviewKeyDown handlers.
         registry.Register(new CommandDefinition(
-            id: "mail.archive", category: "Mail", title: "Move to Archive",
+            id: "mail.archive", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdMoveToArchive,
             execute: () => ArchiveMessageCommand.Execute(null),
             defaultKey: Key.M, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: CanActOnSelection));
 
         registry.Register(new CommandDefinition(
-            id: "mail.refresh", category: "Mail", title: "Refresh",
+            id: "mail.refresh", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdRefresh,
             // Searchable in the palette, so "reload" and "folder" find it as well as its title (#874).
-            description: "Reload the folder or view you are in from the server",
+            description: Strings.MainVm_CmdRefreshDescription,
             // RefreshAsync itself delegates to the calendar's refresh while it's the active
             // view, so this single command is correct from every entry point (menu, toolbar,
             // Command Palette, F5) — no isAvailable disambiguation needed here.
@@ -3304,27 +3349,27 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         // F9, as in other mail programs (#874): send what is waiting, then check every Inbox.
         registry.Register(new CommandDefinition(
-            id: "mail.sendReceive", category: "Mail", title: "Send and Receive",
-            description: "Send messages waiting in the Outbox and check every account's Inbox for new mail",
+            id: "mail.sendReceive", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdSendAndReceive,
+            description: Strings.MainVm_CmdSendAndReceiveDescription,
             execute: () => SendAndReceiveCommand.Execute(null),
             defaultKey: Key.F9, defaultModifiers: ModifierKeys.None));
 
         registry.Register(new CommandDefinition(
-            id: "mail.emptyTrash", category: "Mail", title: "Empty Trash",
+            id: "mail.emptyTrash", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdEmptyTrash,
             execute: () => EmptyTrashCommand.Execute(null),
             defaultKey: Key.E, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         // No default key: a rare, deliberate action that the Outbox drains on its own anyway (#637).
         registry.Register(new CommandDefinition(
-            id: "mail.sendOutboxNow", category: "Mail", title: "Send Outbox Now",
-            description: "Try to send queued messages and upload queued drafts right away",
+            id: "mail.sendOutboxNow", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdSendOutboxNow,
+            description: Strings.MainVm_CmdSendOutboxNowDescription,
             execute: () => SendOutboxNowCommand.Execute(null),
             isAvailable: () => ShowOutboxFolder));
 
         // Ctrl+Shift+W, not Ctrl+W: Ctrl+W already closes a tab / the reading pane / a child window.
         registry.Register(new CommandDefinition(
-            id: "mail.toggleWatch", category: "Mail", title: "Watch Conversation",
-            description: "Watch or unwatch the selected message's conversation",
+            id: "mail.toggleWatch", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdWatchConversation,
+            description: Strings.MainVm_CmdWatchConversationDescription,
             execute: ToggleWatchConversation,
             defaultKey: Key.W, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             // Not HasSelectedMessage: on a From/To group header the resolver returns null even
@@ -3338,44 +3383,44 @@ public partial class MainViewModel : ObservableObject, IDisposable
             isAvailable: () => _watchService != null && ResolveWatchTarget() is not null));
 
         registry.Register(new CommandDefinition(
-            id: "view.toggleConversation", category: "View", title: "Cycle View Mode",
+            id: "view.toggleConversation", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdCycleViewMode,
             execute: () => ViewMode = (ViewMode)(((int)ViewMode + 1) % 4)));
 
         // Density (#421): the same setting the Settings dialog persists, adjustable
         // from the View menu, the palette, and (via these registrations) a hotkey.
         registry.Register(new CommandDefinition(
-            id: "view.density.comfortable", category: "View", title: "Density: Comfortable",
+            id: "view.density.comfortable", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdDensityComfortable,
             execute: () => SetListDensity("comfortable")));
 
         registry.Register(new CommandDefinition(
-            id: "view.density.compact", category: "View", title: "Density: Compact",
+            id: "view.density.compact", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdDensityCompact,
             execute: () => SetListDensity("compact")));
 
         // Clear View has existed on the View menu since saved views shipped but was never
         // registered, so it was absent from the palette and could not be bound to a key.
         registry.Register(new CommandDefinition(
-            id: "view.clearView", category: "View", title: "Clear View",
+            id: "view.clearView", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdClearView,
             execute: () => ClearViewCommand.Execute(null),
             isAvailable: () => ActiveView != null));
 
         registry.Register(new CommandDefinition(
-            id: "view.resetFolderView", category: "View", title: "Reset Folder View",
+            id: "view.resetFolderView", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdResetFolderView,
             execute: () => ResetFolderViewCommand.Execute(null),
             isAvailable: () => SelectedFolder != null && !SelectedFolder.IsHeader));
 
         registry.Register(new CommandDefinition(
-            id: "account.manage", category: "Account", title: "Manage Accounts",
+            id: "account.manage", category: Strings.Commands_CategoryAccount, title: Strings.MainVm_CmdManageAccounts,
             execute: () => ManageAccountsCommand.Execute(null)));
 
         // #615: no default key. Acts on the account selected in the account list; the account list's
         // context menu passes its row explicitly. Always available: on a connected account, or with
         // none selected, it says so rather than a bound key silently doing nothing.
         registry.Register(new CommandDefinition(
-            id: "account.reconnect", category: "Account", title: "Reconnect Account",
+            id: "account.reconnect", category: Strings.Commands_CategoryAccount, title: Strings.MainVm_CmdReconnectAccount,
             execute: () => ReconnectAccountCommand.Execute(null)));
 
         registry.Register(new CommandDefinition(
-            id: "help.userGuide", category: "Help", title: "Open User Guide",
+            id: "help.userGuide", category: Strings.Commands_CategoryHelp, title: Strings.MainVm_CmdOpenUserGuide,
             execute: () => ViewUserGuideCommand.Execute(null),
             defaultKey: Key.F1, defaultModifiers: ModifierKeys.None));
 
@@ -3383,11 +3428,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // how every other Help command is registered. The menu entry is what hides on
         // non-ARM hardware; running this on an x64 PC simply opens the releases page.
         registry.Register(new CommandDefinition(
-            id: "help.armVersion", category: "Help", title: "Get the ARM Version",
+            id: "help.armVersion", category: Strings.Commands_CategoryHelp, title: Strings.MainVm_CmdGetTheARMVersion,
             execute: () => OpenArmDownloadPageCommand.Execute(null)));
 
         registry.Register(new CommandDefinition(
-            id: "view.search", category: "View", title: "Search Messages…",
+            id: "view.search", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdSearchMessages,
             execute: () =>
             {
                 // Context-aware: in the calendar this routes to appointment search (the View
@@ -3398,86 +3443,86 @@ public partial class MainViewModel : ObservableObject, IDisposable
             defaultKey: Key.S, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         registry.Register(new CommandDefinition(
-            id: "view.filterAll", category: "View", title: "Show All Messages",
+            id: "view.filterAll", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdShowAllMessages,
             execute: () => SetFilterCommand.Execute("all")));
 
         registry.Register(new CommandDefinition(
-            id: "view.filterUnread", category: "View", title: "Show Unread Only",
+            id: "view.filterUnread", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdShowUnreadOnly,
             execute: () => SetFilterCommand.Execute("unread")));
 
         registry.Register(new CommandDefinition(
-            id: "view.filterRead", category: "View", title: "Show Read Only",
+            id: "view.filterRead", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdShowReadOnly,
             execute: () => SetFilterCommand.Execute("read")));
 
         registry.Register(new CommandDefinition(
-            id: "view.filterWithAttachments", category: "View", title: "Show Messages with Attachments",
+            id: "view.filterWithAttachments", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdShowMessagesWithAttachments,
             execute: () => SetFilterCommand.Execute("attachments")));
 
         registry.Register(new CommandDefinition(
-            id: "view.filterReplied", category: "View", title: "Show Replied Only",
+            id: "view.filterReplied", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdShowRepliedOnly,
             execute: () => SetFilterCommand.Execute("replied")));
 
         registry.Register(new CommandDefinition(
-            id: "view.filterForwarded", category: "View", title: "Show Forwarded Only",
+            id: "view.filterForwarded", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdShowForwardedOnly,
             execute: () => SetFilterCommand.Execute("forwarded")));
 
         registry.Register(new CommandDefinition(
-            id: "view.filterToMe", category: "View", title: "Show Messages Addressed to Me",
+            id: "view.filterToMe", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdShowMessagesAddressedToMe,
             execute: () => SetFilterCommand.Execute("tome")));
 
         registry.Register(new CommandDefinition(
-            id: "view.filterWatched", category: "View", title: "Show Watched Conversations Only",
+            id: "view.filterWatched", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdShowWatchedConversationsOnly,
             execute: () => SetFilterCommand.Execute("watched")));
 
         // View → Filter → Flagged → All Flagged. Each named flag is a command of its own, registered
         // by RegisterFlagFilterCommands as the flags load (#1010).
         registry.Register(new CommandDefinition(
-            id: "view.filterFlagged", category: "View", title: "Show Flagged Only",
+            id: "view.filterFlagged", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdShowFlaggedOnly,
             execute: () => SetFilterCommand.Execute("flagged")));
 
         registry.Register(new CommandDefinition(
-            id: "view.sortDateDesc", category: "View", title: "Sort: Newest First",
+            id: "view.sortDateDesc", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdSortNewestFirst,
             execute: () => SetSortCommand.Execute("dateDesc")));
 
         registry.Register(new CommandDefinition(
-            id: "view.sortDateAsc", category: "View", title: "Sort: Oldest First",
+            id: "view.sortDateAsc", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdSortOldestFirst,
             execute: () => SetSortCommand.Execute("dateAsc")));
 
         registry.Register(new CommandDefinition(
-            id: "view.sortAlphaAsc", category: "View", title: "Sort: A → Z",
+            id: "view.sortAlphaAsc", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdSortAToZ,
             execute: () => SetSortCommand.Execute("alphaAsc")));
 
         registry.Register(new CommandDefinition(
-            id: "view.sortAlphaDesc", category: "View", title: "Sort: Z → A",
+            id: "view.sortAlphaDesc", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdSortZToA,
             execute: () => SetSortCommand.Execute("alphaDesc")));
 
         registry.Register(new CommandDefinition(
-            id: "view.sortCountDesc", category: "View", title: "Sort: Most Messages",
+            id: "view.sortCountDesc", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdSortMostMessages,
             execute: () => SetSortCommand.Execute("countDesc"),
             isAvailable: () => IsCountSortAvailable));
 
         registry.Register(new CommandDefinition(
-            id: "view.sortCountAsc", category: "View", title: "Sort: Fewest Messages",
+            id: "view.sortCountAsc", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdSortFewestMessages,
             execute: () => SetSortCommand.Execute("countAsc"),
             isAvailable: () => IsCountSortAvailable));
 
         registry.Register(new CommandDefinition(
-            id: "view.sortFlaggedFirst", category: "View", title: "Sort: Flagged First",
+            id: "view.sortFlaggedFirst", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdSortFlaggedFirst,
             execute: () => SetSortCommand.Execute("flaggedFirst")));
 
         registry.Register(new CommandDefinition(
-            id: "mail.rules", category: "Mail", title: "Manage Rules",
+            id: "mail.rules", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdManageRules,
             execute: () => OpenRulesManagerCommand.Execute(null),
             defaultKey: Key.L, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         registry.Register(new CommandDefinition(
-            id: "view.calendar", category: "View", title: "Calendar",
+            id: "view.calendar", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdCalendar,
             execute: () => OpenCalendarCommand.Execute(null),
             defaultKey: Key.C, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: () => CalendarVm != null));
 
         registry.Register(new CommandDefinition(
-            id: "mail.createRuleFromMessage", category: "Mail", title: "Create Rule from Message",
+            id: "mail.createRuleFromMessage", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdCreateRuleFromMessage,
             execute: CreateRuleFromMessageOrSayWhy,
             defaultKey: Key.T, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             // Available on any selection, even a shared mailbox's message where execute does nothing (#678):
@@ -3486,41 +3531,41 @@ public partial class MainViewModel : ObservableObject, IDisposable
             isAvailable: CanActOnSelection));
 
         registry.Register(new CommandDefinition(
-            id: "mail.acceptInvite", category: "Mail", title: "Accept Invitation",
+            id: "mail.acceptInvite", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdAcceptInvitation,
             execute: () => AcceptInviteCommand.Execute(null),
             isAvailable: () => HasCalendarInvite));
 
         registry.Register(new CommandDefinition(
-            id: "mail.declineInvite", category: "Mail", title: "Decline Invitation",
+            id: "mail.declineInvite", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdDeclineInvitation,
             execute: () => DeclineInviteCommand.Execute(null),
             isAvailable: () => HasCalendarInvite));
 
         registry.Register(new CommandDefinition(
-            id: "mail.tentativeInvite", category: "Mail", title: "Tentatively Accept Invitation",
+            id: "mail.tentativeInvite", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdTentativelyAcceptInvitation,
             execute: () => TentativeInviteCommand.Execute(null),
             isAvailable: () => HasCalendarInvite));
 
         registry.Register(new CommandDefinition(
-            id: "help.keyboardTutorial", category: "Help", title: "Keyboard Tutorial",
+            id: "help.keyboardTutorial", category: Strings.Commands_CategoryHelp, title: Strings.MainVm_CmdKeyboardTutorial,
             execute: () => TutorialRequested?.Invoke(this, EventArgs.Empty)));
 
         registry.Register(new CommandDefinition(
-            id: "help.soundTutorial", category: "Help", title: "Sound Tutorial",
+            id: "help.soundTutorial", category: Strings.Commands_CategoryHelp, title: Strings.MainVm_CmdSoundTutorial,
             execute: () => SoundTutorialRequested?.Invoke(this, EventArgs.Empty)));
 
         registry.Register(new CommandDefinition(
-            id: "help.about", category: "Help", title: "About QuickMail",
+            id: "help.about", category: Strings.Commands_CategoryHelp, title: Strings.MainVm_CmdAboutQuickMail,
             execute: () => AboutRequested?.Invoke(this, EventArgs.Empty)));
 
         registry.Register(new CommandDefinition(
-            id: "help.reportBug", category: "Help", title: "Report a Bug",
+            id: "help.reportBug", category: Strings.Commands_CategoryHelp, title: Strings.MainVm_CmdReportABug,
             execute: () => ReportBugRequested?.Invoke(this, EventArgs.Empty)));
 
         // #607: a Global Admin grants QuickMail's Graph permissions org-wide in one screen. No default
         // hotkey — it is a rare, one-time setup action, discoverable via the Help menu and the palette.
         registry.Register(new CommandDefinition(
-            id: "help.adminConsent", category: "Help",
-            title: "Grant Admin Consent for Your Organization",
+            id: "help.adminConsent", category: Strings.Commands_CategoryHelp,
+            title: Strings.MainVm_CmdGrantAdminConsent,
             execute: () => AdminConsentRequested?.Invoke(this, EventArgs.Empty)));
 
         // help.connectionDiagnostics is deliberately NOT registered here. It is registered and
@@ -3535,8 +3580,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public bool ImmutableIdRebuildAnnouncePending { get; set; }
 
     // The one-time re-sync notice, shared between the immediate announce and the visible status.
-    private const string ImmutableIdRebuildNotice =
-        "Microsoft 365 mail is doing a one-time re-sync — this may take a few minutes.";
+    private static string ImmutableIdRebuildNotice => Strings.MainVm_ImmutableIdRebuild;
 
     /// <summary>
     /// The saved view a <c>view:{guid}</c> startup value points at, or null. Only the one-time
@@ -3562,7 +3606,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var key = cfg.StartupFolder;
         if (string.IsNullOrWhiteSpace(key)) return null;    // empty == All Mail, the default
 
-        var label = string.IsNullOrWhiteSpace(cfg.StartupFolderLabel) ? key : cfg.StartupFolderLabel;
+        var label = StartupFolderMigration.ShownLabel(key, cfg.StartupFolderAccount, cfg.StartupFolderLabel);
 
         // A real folder on a specific account.
         if (!string.IsNullOrWhiteSpace(cfg.StartupFolderAccount))
@@ -3570,7 +3614,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (!Guid.TryParse(cfg.StartupFolderAccount, out var accountId) ||
                 !Accounts.Any(a => a.Id == accountId))
             {
-                fallbackReason = $"The account for startup folder '{label}' is no longer set up — showing All Mail.";
+                fallbackReason = StringsHelper.Format(Strings.MainVm_StartupAccountGone, label);
                 return null;
             }
             // The trimmed comparison is the fallback, not the rule. config.ini is hand-parsed and
@@ -3584,7 +3628,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 : null;
             if (match == null)
             {
-                fallbackReason = $"Startup folder '{label}' was not found — showing All Mail.";
+                fallbackReason = StringsHelper.Format(Strings.MainVm_StartupFolderNotFound, label);
                 return null;
             }
             return match;
@@ -3594,7 +3638,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (key.StartsWith("view:", StringComparison.Ordinal))
         {
             if (StartupView(cfg) != null) return null;      // handled separately, not a folder
-            fallbackReason = $"The startup view '{label}' no longer exists — showing All Mail.";
+            fallbackReason = StringsHelper.Format(Strings.MainVm_StartupViewGone, label);
             return null;
         }
 
@@ -3604,7 +3648,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             string.Equals(f.FullName, sentinel, StringComparison.Ordinal));
         if (virtualFolder != null) return virtualFolder;
 
-        fallbackReason = $"Startup folder '{label}' is no longer available — showing All Mail.";
+        fallbackReason = StringsHelper.Format(Strings.MainVm_StartupFolderUnavailable, label);
         return null;
     }
 
@@ -3706,7 +3750,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public async Task InitialLoadAsync()
     {
         SelectedFolder = AllMailFolder;
-        LastSyncText = "Never synced";  // Ensure sync time is visible in status bar
+        LastSyncText = Strings.MainVm_NeverSynced;  // Ensure sync time is visible in status bar
         if (_flagService != null)
         {
             var defs = await _flagService.LoadFlagDefinitionsAsync();
@@ -3741,12 +3785,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (IsKnownOffline)
             {
                 // No store to fall back on: say so at once rather than "connecting…" (#637).
-                StatusText = "Online mode — offline. Nothing to show until the connection returns.";
+                StatusText = Strings.MainVm_OnlineModeOffline;
                 AnnounceOfflineOnce(atStartup: true);
                 SetConnectionPhase(ConnectionPhase.Idle);
                 return;
             }
-            StatusText = "Online mode — connecting…";
+            StatusText = Strings.MainVm_OnlineModeConnecting;
             SetConnectionPhase(ConnectionPhase.Connecting);
             return;
         }
@@ -3770,7 +3814,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             await _localStore.PurgeFoldersForUnknownAccountsAsync(knownAccountIds);
             foreach (var (accountId, folders) in await _localStore.LoadFoldersAsync())
                 if (folders.Count > 0)
+                {
+                    FolderPaths.DecideSpecialNames(folders);   // which special folders are worded, as SetCachedFolders does
                     HoldFolderList(accountId, folders);   // NOT SetCachedFolders — nothing has connected yet
+                }
         }
         catch (Exception ex)
         {
@@ -3810,25 +3857,25 @@ public partial class MainViewModel : ObservableObject, IDisposable
         SetMessages(cached);
 
         var where = SelectedFolder == AllMailFolder && startupView == null
-            ? null : startupView?.Name ?? SelectedFolder.DisplayName;
+            ? null : startupView?.Name ?? SelectedFolder.ShownName;
         // Launched with no network (#637): say so now, before the user touches anything, rather
         // than showing "syncing…" for a sync that cannot start.
         if (IsKnownOffline)
         {
             StatusText = cached.Count > 0
                 ? where == null
-                    ? $"{cached.Count} messages (cached — offline)"
-                    : $"{cached.Count} messages in {where} (cached — offline)"
-                : "Offline — no cached messages.";
+                    ? StringsHelper.Format(Strings.MainVm_CachedOffline, cached.Count)
+                    : StringsHelper.Format(Strings.MainVm_CachedOfflineIn, cached.Count, where)
+                : Strings.MainVm_OfflineNoCached;
             AnnounceOfflineOnce(atStartup: true);
         }
         else
         {
             StatusText = cached.Count > 0
                 ? where == null
-                    ? $"{cached.Count} messages (cached — syncing…)"
-                    : $"{cached.Count} messages in {where} (cached — syncing…)"
-                : rebuildNotice ? ImmutableIdRebuildNotice : "Connecting and syncing…";
+                    ? StringsHelper.Format(Strings.MainVm_CachedSyncing, cached.Count)
+                    : StringsHelper.Format(Strings.MainVm_CachedSyncingIn, cached.Count, where)
+                : rebuildNotice ? ImmutableIdRebuildNotice : Strings.MainVm_ConnectingAndSyncing;
         }
 
         // A configured startup folder that no longer resolves must say so. Silently showing All Mail
@@ -3953,12 +4000,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 // announcements in addition to the explicit Announce() calls, creating duplicates.
                 if (done % 10 == 0 && done > lastAnnouncedAt)
                 {
-                    Announce($"Synced {done} of {total} folders.", AnnouncementCategory.Status);
+                    Announce(StringsHelper.Format(Strings.MainVm_SyncedFolders, done, total), AnnouncementCategory.Status);
                     lastAnnouncedAt = done;
                 }
                 else if (done == total && done > lastAnnouncedAt)
                 {
-                    Announce($"Sync complete.", AnnouncementCategory.Status);
+                    Announce(Strings.MainVm_SyncComplete, AnnouncementCategory.Status);
                     lastAnnouncedAt = done;
                 }
             }
@@ -3996,12 +4043,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // which is precisely when a migrated setting must be seen to work.
         await RetryStartupFolderIfDeferredAsync();
 
-        StatusText = "Syncing mail…";
+        StatusText = Strings.MainVm_SyncingMail;
         SetConnectionPhase(ConnectionPhase.Syncing);
         // If we've never synced before, show "In progress" instead of "Never synced"
         // to avoid the confusing impression that syncing will never happen
-        if (LastSyncText == "Never synced")
-            LastSyncText = "In progress";
+        if (LastSyncText == Strings.MainVm_NeverSynced)
+            LastSyncText = Strings.MainVm_InProgress;
         _suppressFolderSyncUpdates = true;
 
         // Start progress announcements for long syncs (10-second interval).
@@ -4030,12 +4077,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 ScheduleFolderCountRefresh(acct.Id);
 
             var count = Messages.Count;
-            StatusText = $"{count} messages.";
-            LastSyncText = $"Synced {DateTime.Now:t}";
+            StatusText = StringsHelper.Format(Strings.MainVm_MessagesCount, count);
+            LastSyncText = StringsHelper.Format(Strings.MainVm_SyncedAt, DateTime.Now);
             // Report accounts that connected, not accounts configured — this label read
             // "3 accounts connected" with two of them offline.
             SetConnectionPhase(ConnectionPhase.Idle);
-            Announce($"{count} {(count == 1 ? "message" : "messages")} loaded.", AnnouncementCategory.Status);
+            Announce(StringsHelper.Count(count, Strings.MainVm_MessagesLoaded_One, Strings.MainVm_MessagesLoaded_Other), AnnouncementCategory.Status);
 
             // Start periodic NOOP heartbeat (10-minute interval) to keep connections alive
             // and detect mid-session drops on non-INBOX folders.
@@ -4049,7 +4096,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             LogService.Log("BackgroundSync", ex);
-            SetStatusAndAnnounce($"Sync error: {ex.Message}", AnnouncementCategory.Status);
+            SetStatusAndAnnounce(StringsHelper.Format(Strings.MainVm_SyncError, ex.Message), AnnouncementCategory.Status);
             // With nothing connected the derived label reads "Offline", which is the truth the old
             // "Connection error" was gesturing at (#637).
             SetConnectionPhase(ConnectionPhase.Idle);
@@ -4141,8 +4188,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         // Don't leave the label stuck at its pre-sync defaults once an account is actually connected;
         // the sync/poll paths (OnFolderSynced, StartBackgroundSyncAsync) keep it current from here.
-        if (_connectedAccountIds.Count > 0 && LastSyncText is "Never synced" or "In progress")
-            LastSyncText = $"Synced {DateTime.Now:t}";
+        if (_connectedAccountIds.Count > 0 && (LastSyncText == Strings.MainVm_NeverSynced || LastSyncText == Strings.MainVm_InProgress))
+            LastSyncText = StringsHelper.Format(Strings.MainVm_SyncedAt, DateTime.Now);
     }
 
     /// <summary>The wait before each look at how many messages have loaded. Settable so tests do not wait.</summary>
@@ -4159,7 +4206,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 var count = Messages.Count;
                 if (count == said) continue;   // nothing new to say
                 said = count;
-                Announce($"{count} {(count == 1 ? "message" : "messages")} loaded so far.", AnnouncementCategory.Status);
+                Announce(StringsHelper.Count(count, Strings.MainVm_MessagesLoadedSoFar_One, Strings.MainVm_MessagesLoadedSoFar_Other), AnnouncementCategory.Status);
             }
         }
         catch (OperationCanceledException) { }
@@ -4420,7 +4467,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _readStates.BringUpToDate(incoming);
 
         // Update sync time whenever any folder syncs (targeted IDLE syncs, manual refreshes, etc.)
-        LastSyncText = $"Synced {DateTime.Now:t}";
+        LastSyncText = StringsHelper.Format(Strings.MainVm_SyncedAt, DateTime.Now);
 
         var selected = SelectedFolder;
         if (selected == null) return;
@@ -4570,7 +4617,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             UpdateAccountCountsAfterInsert(toInsert);
 
             var n = Messages.Count;
-            StatusText = n == 0 ? "No messages" : $"{n} {(n == 1 ? "message" : "messages")}";
+            StatusText = n == 0 ? Strings.MainVm_NoMessages : StringsHelper.Count(n, Strings.MainVm_MessageCount_One, Strings.MainVm_MessageCount_Other);
         }
 
         // Debounced calendar harvest: re-harvest events 2s after the last sync event
@@ -4907,7 +4954,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         CloseTabsAfterBackgroundRemoval(removed);
 
         if (removed.Count > 0)
-            StatusText = $"{Messages.Count} messages";
+            StatusText = StringsHelper.Format(Strings.MainVm_MessagesCountNoPeriod, Messages.Count);
 
         RebuildActiveGroupView();
     }
@@ -4924,7 +4971,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>What the status bar's rule summary says in a shared mailbox's folders (#678).</summary>
-    internal const string SharedMailboxRulesStatus = "Rules for this shared mailbox are managed in Outlook";
+    internal static string SharedMailboxRulesStatus => Strings.MainVm_SharedMailboxRulesStatus;
 
     public void UpdateRulesStatusText()
     {
@@ -4941,7 +4988,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // Not "No active client-side rules": none are running, but not because there are none (#700).
-            RulesStatusText = "Client-side rules can't be read";
+            RulesStatusText = Strings.MainVm_RulesCantBeRead;
             return;
         }
 
@@ -4954,18 +5001,26 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         if (active == 0)
         {
-            RulesStatusText = "No active client-side rules";
+            RulesStatusText = Strings.MainVm_NoActiveRules;
             return;
         }
 
-        var timeStr = _lastRulesRunTime == default
-            ? "not yet run"
-            : RegionalDates.ShortTime(_lastRulesRunTime);
-
-        RulesStatusText = _lastRulesMatchCount > 0
-            ? $"Client-side rules: {active} active, {disabled} disabled — Last run: {_lastRulesMatchCount} matched ({timeStr})"
-            : $"Client-side rules: {active} active, {disabled} disabled — Last run: {timeStr}";
+        RulesStatusText = RulesSummaryText(active, disabled, _lastRulesMatchCount,
+            _lastRulesRunTime == default ? null : RegionalDates.ShortTime(_lastRulesRunTime));
     }
+
+    /// <summary>
+    /// The status bar's rules summary when some rules are active. <paramref name="lastRun"/> is the
+    /// time the rules last ran, or null when they have not run yet.
+    /// </summary>
+    internal static string RulesSummaryText(int active, int disabled, int matched, string? lastRun) =>
+        (matched > 0, lastRun == null) switch
+        {
+            (true, true)  => StringsHelper.Format(Strings.MainVm_RulesStatusMatchedNotRun, active, disabled, matched),
+            (true, false) => StringsHelper.Format(Strings.MainVm_RulesStatusMatched, active, disabled, matched, lastRun),
+            (false, true) => StringsHelper.Format(Strings.MainVm_RulesStatusNotRun, active, disabled),
+            _             => StringsHelper.Format(Strings.MainVm_RulesStatus, active, disabled, lastRun),
+        };
 
     // Stores raw messages and applies all active filters.
     private void SetMessages(IEnumerable<MailMessageSummary> messages)
@@ -5213,12 +5268,21 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // account id → label, and (account, folder full-name) → folder display name.
         var accountLabels = new Dictionary<Guid, string>();
         foreach (var a in Accounts) accountLabels[a.Id] = a.AccountLabel;
-        var folderNames = new Dictionary<(Guid, string), string>();
-        foreach (var kvp in _cachedFolders)
-            foreach (var f in kvp.Value)
-                folderNames[(kvp.Key, f.FullName)] = f.DisplayName;
+        StampFolderDisplayNames(list, AggregateSpansMultipleAccounts(), accountLabels, ShownFolderNames(_cachedFolders));
+    }
 
-        StampFolderDisplayNames(list, AggregateSpansMultipleAccounts(), accountLabels, folderNames);
+    /// <summary>
+    /// (account, folder full-name) → the folder's name as shown, in the UI language: the Inbox
+    /// QuickMail names reads "Postvak IN" in Dutch (#1313). Display text for row locations and their
+    /// speech, never stored.
+    /// </summary>
+    internal static Dictionary<(Guid, string), string> ShownFolderNames(IReadOnlyDictionary<Guid, List<MailFolderModel>> cachedFolders)
+    {
+        var folderNames = new Dictionary<(Guid, string), string>();
+        foreach (var kvp in cachedFolders)
+            foreach (var f in kvp.Value)
+                folderNames[(kvp.Key, f.FullName)] = f.ShownName;
+        return folderNames;
     }
 
     /// <summary>
@@ -5322,7 +5386,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
             m.FolderDisplayName = qualifyAccount
                 && accountLabels.TryGetValue(m.AccountId, out var label) && !string.IsNullOrEmpty(label)
-                ? $"{label} -- {folder}"
+                ? StringsHelper.Format(Strings.MainVm_FolderInAccount, label, folder)
                 : folder;
         }
     }
@@ -5374,7 +5438,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
 
         var n = Messages.Count;
-        var count = n == 0 ? "No messages" : $"{n} {(n == 1 ? "message" : "messages")}";
+        var count = n == 0 ? Strings.MainVm_NoMessages : StringsHelper.Count(n, Strings.MainVm_MessageCount_One, Strings.MainVm_MessageCount_Other);
 
         // While a search filters the list, its own "N messages found" is what says the count, so the
         // status bar takes it without speaking it a second time.
@@ -5386,8 +5450,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             SetStatusSilently(count);
             SearchAnnouncement = n == 0
-                ? "No messages found"
-                : $"{n} {(n == 1 ? "message" : "messages")} found";
+                ? Strings.MainVm_NoMessagesFound
+                : StringsHelper.Count(n, Strings.MainVm_MessagesFound_One, Strings.MainVm_MessagesFound_Other);
         }
     }
 
@@ -5533,8 +5597,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (Accounts.Count == 0) return;
 
         StatusText = Accounts.Count == 1
-            ? $"Connecting to {Accounts[0].DisplayName}…"
-            : $"Connecting to {Accounts.Count} accounts…";
+            ? StringsHelper.Format(Strings.MainVm_ConnectingTo, Accounts[0].DisplayName)
+            : StringsHelper.Format(Strings.MainVm_ConnectingToAccounts, Accounts.Count);
         SetConnectionPhase(ConnectionPhase.Connecting);
         IsBusy = true;
 
@@ -5575,9 +5639,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // Known offline: keep the cached-count text InitialLoadAsync set; "No accounts could be
         // connected" would only restate what the status label already says (#637).
         if (_connectedAccountIds.Count > 0)
-            StatusText = $"{_connectedAccountIds.Count} of {Accounts.Count} account(s) connected.";
+            StatusText = StringsHelper.Format(Strings.MainVm_AccountsConnected, _connectedAccountIds.Count, Accounts.Count);
         else if (!IsKnownOffline)
-            StatusText = "No accounts could be connected.";
+            StatusText = Strings.MainVm_NoAccountsConnected;
         SetConnectionPhase(ConnectionPhase.Idle);
     }
 
@@ -5861,14 +5925,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
             };
             calNode.Children.Add(new FolderTreeNode
             {
-                Folder = new MailFolderModel { FullName = CalendarSourcePrefix + "all", DisplayName = "All Calendars" },
-                Label  = "All Calendars",
+                Folder = new MailFolderModel { FullName = CalendarSourcePrefix + "all", DisplayName = Strings.MainVm_AllCalendars },
+                Label  = Strings.MainVm_AllCalendars,
                 IsCalendarNode = true,
             });
             calNode.Children.Add(new FolderTreeNode
             {
-                Folder = new MailFolderModel { FullName = CalendarSourcePrefix + "local", DisplayName = "Local Calendar" },
-                Label  = "Local Calendar",
+                Folder = new MailFolderModel { FullName = CalendarSourcePrefix + "local", DisplayName = Strings.MainVm_LocalCalendar },
+                Label  = Strings.MainVm_LocalCalendar,
                 IsCalendarNode = true,
             });
             // Only accounts the user opted into calendar sync for (#282) get a source node.
@@ -5935,7 +5999,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     var allFolder = new MailFolderModel
                     {
                         FullName    = $"{ViewAllPrefix}{view.Id}",
-                        DisplayName = $"{view.Name} — All",
+                        DisplayName = StringsHelper.Format(Strings.MainVm_ViewAll, view.Name),
                     };
                     viewNode.Children.Add(new FolderTreeNode
                     {
@@ -5949,7 +6013,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                             f.AccountId == vf.AccountId &&
                             string.Equals(f.FullName, vf.FolderFullName, StringComparison.OrdinalIgnoreCase));
                         if (real != null)
-                            viewNode.Children.Add(new FolderTreeNode { Folder = real, Label = real.DisplayName });
+                            viewNode.Children.Add(new FolderTreeNode { Folder = real, Label = real.ShownName });
                     }
                 }
                 viewsGroup.Children.Add(viewNode);
@@ -6394,11 +6458,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (claim == null)
         {
             if (ConnectInFlight(account.Id))
-                SetStatusEvenIfUnchanged($"Already connecting {account.AccountLabel}…", AnnouncementCategory.Status);
+                SetStatusEvenIfUnchanged(StringsHelper.Format(Strings.MainVm_AlreadyConnecting, account.AccountLabel), AnnouncementCategory.Status);
             return;
         }
         account = claim.Account;   // the account as the list holds it now
-        StatusText = $"Connecting to {account.AccountLabel}…";
+        StatusText = StringsHelper.Format(Strings.MainVm_ConnectingTo, account.AccountLabel);
         IsBusy = true;
         try
         {
@@ -6408,7 +6472,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             var password = account.AuthType == AuthType.Password ? _credentials.GetPassword(account.Id) : null;
             if (account.AuthType == AuthType.Password && string.IsNullOrEmpty(password))
             {
-                StatusText = $"No password stored for {account.AccountLabel}.";
+                StatusText = StringsHelper.Format(Strings.MainVm_NoPasswordStored, account.AccountLabel);
                 return;
             }
             _connectCts?.Cancel();
@@ -6420,7 +6484,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Its settings changed while connecting: this connect used the old ones.
             if (!ClaimIsCurrent(claim))
             {
-                StatusText = $"The settings for {account.AccountLabel} changed while it was connecting. Connecting with the new settings.";
+                StatusText = StringsHelper.Format(Strings.MainVm_SettingsChangedWhileConnecting, account.AccountLabel);
                 return;
             }
             var treeChanged = SetCachedFolders(account.Id, folderList);
@@ -6430,16 +6494,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Start this account's new-mail watcher and refresh the status labels — a manual
             // sign-in/activation previously connected the account but never began polling it.
             WireUpWatchers();
-            StatusText = $"Connected to {account.AccountLabel}. Press Enter on a folder to load messages.";
+            StatusText = StringsHelper.Format(Strings.MainVm_ConnectedTo, account.AccountLabel);
         }
         catch (OperationCanceledException)
         {
-            StatusText = "Connection cancelled.";
+            StatusText = Strings.MainVm_ConnectionCancelled;
         }
         catch (Exception ex)
         {
             if (CertificateRevocation.IsCause(ex)) _certificateExplained.Add(account.Id);
-            SetStatusAndAnnounce($"Connection failed: {CertificateRevocation.Message(ex)}", AnnouncementCategory.Status);
+            SetStatusAndAnnounce(StringsHelper.Format(Strings.MainVm_ConnectionFailed, CertificateRevocation.Message(ex)), AnnouncementCategory.Status);
             LogService.Log("SelectAccount", ex);
         }
         finally
@@ -6613,7 +6677,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 if (IsKnownOffline)
                 {
                     var text = cached.Count > 0 ? CachedCountText(cached.Count)
-                                                : $"Offline — no cached messages in {folder.DisplayName}.";
+                                                : StringsHelper.Format(Strings.MainVm_OfflineNoCachedIn, folder.ShownName);
                     StatusText = asked && ExplainCertificateNow(accountId)
                         ? CertificateRevocation.Explain(text, isCause: true)
                         : CertificateRevocation.AddReason(text, cached.Count == 0 && RevocationNotChecked(accountId));
@@ -6624,8 +6688,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 }
 
                 StatusText = cached.Count > 0
-                    ? $"{cached.Count} cached {(cached.Count == 1 ? "message" : "messages")} (checking for new…)"
-                    : $"Loading {folder.DisplayName}…";
+                    ? StringsHelper.Count(cached.Count, Strings.MainVm_CachedCheckingForNewCounted_One, Strings.MainVm_CachedCheckingForNewCounted_Other)
+                    : StringsHelper.Format(Strings.MainVm_LoadingName, folder.ShownName);
                 if (cached.Count > 0)
                 {
                     if (IsConversationsView)
@@ -6654,7 +6718,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             if (loadVersion == _folderLoadVersion)
             {
-                StatusText = "Message list load cancelled.";
+                StatusText = Strings.MainVm_MessageListLoadCancelled;
                 EndFolderLoad(loadVersion);
             }
         }
@@ -6662,7 +6726,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             if (loadVersion == _folderLoadVersion)
             {
-                StatusText = $"Failed to load messages: {ex.Message}";
+                StatusText = StringsHelper.Format(Strings.MainVm_FailedToLoadMessages, ex.Message);
                 EndFolderLoad(loadVersion);
             }
             LogService.Log("SelectFolder", ex);
@@ -6762,9 +6826,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>The status after a folder loads from the server: "1 message loaded.", "12 messages loaded."</summary>
     internal static string LoadedCountText(int n) => n switch
     {
-        0 => "No messages",
-        1 => "1 message loaded.",
-        _ => $"{n} messages loaded.",
+        0 => Strings.MainVm_NoMessages,
+        _ => StringsHelper.Count(n, Strings.MainVm_MessagesLoaded_One, Strings.MainVm_MessagesLoaded_Other),
     };
 
     private async Task RefreshFolderFromServerAsync(
@@ -6794,7 +6857,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         catch (OperationCanceledException ex) when (ct.IsCancellationRequested)
         {
             if (version == _folderLoadVersion)
-                StatusText = "Message list load cancelled.";
+                StatusText = Strings.MainVm_MessageListLoadCancelled;
             LogService.Debug($"RefreshFolderFromServer: cancelled ({ex.Message})");
         }
         catch (OperationCanceledException)
@@ -6803,8 +6866,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // real transport failure, or the next attempt.
             if (version == _folderLoadVersion)
                 StatusText = !OnlineMode && Messages.Count > 0
-                    ? $"Showing {Messages.Count} cached {(Messages.Count == 1 ? "message" : "messages")} — the server is slow to answer."
-                    : $"{folder.DisplayName} is taking a long time to load. The server is slow to answer.";
+                    ? StringsHelper.Count(Messages.Count, Strings.MainVm_ShowingCachedSlow_One, Strings.MainVm_ShowingCachedSlow_Other)
+                    : StringsHelper.Format(Strings.MainVm_FolderSlow, folder.ShownName);
             LogService.Log($"RefreshFolderFromServer: {folder.DisplayName} did not answer within {FolderRefreshTimeout.TotalSeconds:F0}s");
         }
         catch (Exception ex)
@@ -6812,10 +6875,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             NoteFetchOutcome(accountId, folder.FullName, ex, "folder-load-failed", ct);
             if (version == _folderLoadVersion)
                 StatusText = OfflineOrErrorStatus(accountId, ex,
-                    () => OnlineMode ? $"Offline — could not load {folder.DisplayName}."
+                    () => OnlineMode ? StringsHelper.Format(Strings.MainVm_OfflineCouldNotLoad, folder.ShownName)
                         : Messages.Count > 0 ? CachedCountText(Messages.Count)
-                        : $"Offline — no cached messages in {folder.DisplayName}.",
-                    () => $"Failed to load messages: {ex.Message}", asked, ct);
+                        : StringsHelper.Format(Strings.MainVm_OfflineNoCachedIn, folder.ShownName),
+                    () => StringsHelper.Format(Strings.MainVm_FailedToLoadMessages, ex.Message), asked, ct);
             LogService.Log("RefreshFolderFromServer", ex);
         }
         finally
@@ -6857,9 +6920,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (StatusText == LoadingMessageStatus) StatusText = string.Empty;
     }
 
-    private const string LoadingMessageStatus = "Loading message…";
-    internal const string MessageLoadedStatus = "Message loaded.";
-    internal const string MessageLeftTheList = "The message can't be shown. It is no longer in the list.";
+    private static string LoadingMessageStatus => Strings.MainVm_LoadingMessage;
+    internal static string MessageLoadedStatus => Strings.MainVm_MessageLoaded;
+    internal static string MessageLeftTheList => Strings.MainVm_MessageLeftTheList;
 
     private async Task LoadMessageAsync(MailMessageSummary summary, MessageTabViewModel? tab)
     {
@@ -7000,7 +7063,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             if (loadVersion == _messageLoadVersion)
-                StatusText = "Message load cancelled.";
+                StatusText = Strings.MainVm_MessageLoadCancelled;
         }
         catch (Exception ex)
         {
@@ -7008,8 +7071,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (loadVersion == _messageLoadVersion)
             {
                 var why = OfflineOrErrorStatus(summary.AccountId, ex,
-                    () => "This message is not available offline.",
-                    () => $"Failed to load message: {ex.Message}", asked: true, CancellationToken.None);
+                    () => Strings.MainVm_MessageNotOffline,
+                    () => StringsHelper.Format(Strings.MainVm_FailedToLoadMessage, ex.Message), asked: true, CancellationToken.None);
                 SetStatusSilently(why);
                 MessageLoadFailed?.Invoke(why);
             }
@@ -7234,14 +7297,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
         ApplyFiltersAndSearch();
 
         // No control reflects the deletion of stored state, so this is the only confirmation.
-        Announce("Folder view reset.", AnnouncementCategory.Result);
+        Announce(Strings.MainVm_FolderViewReset, AnnouncementCategory.Result);
     }
 
     private async Task FetchAllMailAsync()
     {
         var loadVersion = Interlocked.Increment(ref _folderLoadVersion);
         ClearMessagesUnlessReloading();
-        StatusText = "Loading All Mail…";
+        StatusText = Strings.MainVm_LoadingAllMail;
         IsBusy = true;
 
         _folderCts?.Cancel();
@@ -7262,8 +7325,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 await ResolveFlagNamesAsync(cached);
                 SetMessages(cached);
                 StatusText = cached.Count > 0
-                    ? $"{cached.Count} messages (checking for new…)"
-                    : "Checking for new messages…";
+                    ? StringsHelper.Format(Strings.MainVm_MessagesCheckingForNew, cached.Count)
+                    : Strings.MainVm_CheckingForNew;
                 IsBusy = false;
             }
             else
@@ -7315,8 +7378,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
                 var totalCount = Messages.Count;
                 StatusText = totalCount == 0
-                    ? "No messages across connected accounts."
-                    : $"{totalCount} messages across all accounts.";
+                    ? Strings.MainVm_NoMessagesAcrossAccounts
+                    : StringsHelper.Format(Strings.MainVm_MessagesAcrossAccounts, totalCount);
 
                 RebuildActiveGroupView();
                 return;
@@ -7330,8 +7393,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 SetMessages(sorted);
                 var onlineCount = Messages.Count;
                 StatusText = onlineCount == 0
-                    ? "No messages across connected accounts."
-                    : $"{onlineCount} messages across all accounts.";
+                    ? Strings.MainVm_NoMessagesAcrossAccounts
+                    : StringsHelper.Format(Strings.MainVm_MessagesAcrossAccounts, onlineCount);
                 RebuildActiveGroupView();
                 return;
             }
@@ -7370,8 +7433,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
             var count = Messages.Count;
             StatusText = count == 0
-                ? "No messages across connected accounts."
-                : $"{count} messages across all accounts.";
+                ? Strings.MainVm_NoMessagesAcrossAccounts
+                : StringsHelper.Format(Strings.MainVm_MessagesAcrossAccounts, count);
 
             RebuildActiveGroupView();
 
@@ -7380,12 +7443,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         catch (OperationCanceledException)
         {
             if (loadVersion == _folderLoadVersion)
-                StatusText = "All Mail load cancelled.";
+                StatusText = Strings.MainVm_AllMailLoadCancelled;
         }
         catch (Exception ex)
         {
             if (loadVersion == _folderLoadVersion)
-                StatusText = $"Failed to load All Mail: {ex.Message}";
+                StatusText = StringsHelper.Format(Strings.MainVm_FailedToLoadAllMail, ex.Message);
             LogService.Log("FetchAllMail", ex);
         }
         finally
@@ -7515,7 +7578,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var loadVersion = Interlocked.Increment(ref _folderLoadVersion);
         var expectedFolder = SelectedFolder;
         ClearMessagesUnlessReloading();
-        StatusText = "Loading watched conversations…";
+        StatusText = Strings.MainVm_LoadingWatched;
         IsBusy = true;
 
         _folderCts?.Cancel();
@@ -7564,18 +7627,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
             SetMessages(watched.OrderByDescending(m => m.Date).ToList());
             var n = Messages.Count;
             StatusText = n == 0
-                ? "No watched conversations. Press Ctrl+Shift+W on a message to watch its conversation."
-                : $"{n} watched {(n == 1 ? "message" : "messages")}.";
+                ? Strings.MainVm_NoWatched
+                : StringsHelper.Count(n, Strings.MainVm_WatchedMessages_One, Strings.MainVm_WatchedMessages_Other);
         }
         catch (OperationCanceledException)
         {
             if (loadVersion == _folderLoadVersion)
-                StatusText = "Watched conversations load cancelled.";
+                StatusText = Strings.MainVm_WatchedLoadCancelled;
         }
         catch (Exception ex)
         {
             LogService.Log("FetchWatched failed", ex);
-            StatusText = "Could not load watched conversations.";
+            StatusText = Strings.MainVm_CouldNotLoadWatched;
         }
         finally
         {
@@ -7588,7 +7651,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var loadVersion = Interlocked.Increment(ref _folderLoadVersion);
         var expectedFolder = SelectedFolder;
         ClearMessagesUnlessReloading();
-        StatusText = "Loading flagged messages…";
+        StatusText = Strings.MainVm_LoadingFlagged;
         IsBusy = true;
 
         _folderCts?.Cancel();
@@ -7636,17 +7699,17 @@ public partial class MainViewModel : ObservableObject, IDisposable
             var flagged = all.Where(m => m.IsFlagged).ToList();
             SetMessages(flagged.OrderByDescending(m => m.Date).ToList());
             var n = Messages.Count;
-            StatusText = n == 0 ? "No flagged messages." : $"{n} flagged {(n == 1 ? "message" : "messages")}.";
+            StatusText = n == 0 ? Strings.MainVm_NoFlagged : StringsHelper.Count(n, Strings.MainVm_FlaggedMessages_One, Strings.MainVm_FlaggedMessages_Other);
         }
         catch (OperationCanceledException)
         {
             if (loadVersion == _folderLoadVersion)
-                StatusText = "Flagged messages load cancelled.";
+                StatusText = Strings.MainVm_FlaggedLoadCancelled;
         }
         catch (Exception ex)
         {
             LogService.Log("FetchAllFlagged failed", ex);
-            StatusText = "Could not load flagged messages.";
+            StatusText = Strings.MainVm_CouldNotLoadFlagged;
         }
         finally
         {
@@ -7697,9 +7760,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         var loadVersion    = Interlocked.Increment(ref _folderLoadVersion);
         var expectedFolder = SelectedFolder;
-        var kind           = direction == ContactMailDirection.From ? "from" : "to";
+        var isFrom         = direction == ContactMailDirection.From;
         ClearMessagesUnlessReloading();
-        StatusText = $"Searching for mail {kind} {address}…";
+        StatusText = StringsHelper.Format(isFrom ? Strings.MainVm_SearchingMailFrom : Strings.MainVm_SearchingMailTo, address);
         IsBusy = true;
 
         _folderCts?.Cancel();
@@ -7748,18 +7811,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
             SetMessages(matches.OrderByDescending(m => m.Date).ToList());
             var n = Messages.Count;
             StatusText = n == 0
-                ? $"No messages {kind} {address}."
-                : $"{n} {(n == 1 ? "message" : "messages")} {kind} {address}.";
+                ? StringsHelper.Format(isFrom ? Strings.MainVm_NoMessagesFrom : Strings.MainVm_NoMessagesTo, address)
+                : isFrom
+                    ? StringsHelper.Count(n, Strings.MainVm_MessagesFrom_One, Strings.MainVm_MessagesFrom_Other, address)
+                    : StringsHelper.Count(n, Strings.MainVm_MessagesTo_One, Strings.MainVm_MessagesTo_Other, address);
         }
         catch (OperationCanceledException)
         {
             if (loadVersion == _folderLoadVersion)
-                StatusText = "Contact mail search cancelled.";
+                StatusText = Strings.MainVm_ContactSearchCancelled;
         }
         catch (Exception ex)
         {
             LogService.Log("FetchContactMail failed", ex);
-            StatusText = $"Could not search for mail {kind} {address}.";
+            StatusText = StringsHelper.Format(isFrom ? Strings.MainVm_CouldNotSearchFrom : Strings.MainVm_CouldNotSearchTo, address);
         }
         finally
         {
@@ -7859,8 +7924,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var target = CurrentMessageTarget().One;
         SetStatusEvenIfUnchanged(
             target is not null && ResolveAccountById(target.AccountId) is { IsShared: true } shared
-                ? $"Rules for the shared mailbox {shared.AccountLabel} are managed in Outlook."
-                : "Select a message to create a rule from.",
+                ? StringsHelper.Format(Strings.MainVm_SharedMailboxRules, shared.AccountLabel)
+                : Strings.MainVm_SelectMessageForRule,
             AnnouncementCategory.Result);
     }
 
@@ -7957,7 +8022,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 var label = DescribeConversation(subject);
                 _watchService.Unwatch(subject);
                 RefreshWatchState(subject);
-                Announce($"Stopped watching: {label}", AnnouncementCategory.Result);
+                Announce(StringsHelper.Format(Strings.MainVm_StoppedWatching, label), AnnouncementCategory.Result);
                 return;
             }
 
@@ -7968,12 +8033,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 // in every account, so it is refused rather than silently stored. The menu item is
                 // unavailable here (HasWatchTarget); the key, the palette and a message window's key reach this
                 // line and are told why, once, as a result.
-                SetStatusAndAnnounce("Cannot watch a conversation with no subject.");
+                SetStatusAndAnnounce(Strings.MainVm_CannotWatchNoSubject);
                 return;
             }
 
             RefreshWatchState(subject);
-            Announce($"Watching conversation: {DescribeConversation(subject)}",
+            Announce(StringsHelper.Format(Strings.MainVm_WatchingConversation, DescribeConversation(subject)),
                      AnnouncementCategory.Result);
         }
         finally
@@ -7987,7 +8052,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private static string DescribeConversation(string subject)
     {
         var normalized = ConversationBuilder.NormalizeSubject(subject);
-        return normalized.Length > 0 ? normalized : MailSubject.Placeholder;
+        return normalized.Length > 0 ? normalized : Strings.MainVm_NoSubject;
     }
 
     /// <summary>
@@ -8048,12 +8113,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (Messages.Count == 0)
         {
             SelectedMessage = null;
-            StatusText = "No watched conversations. Press Ctrl+Shift+W on a message to watch its conversation.";
+            StatusText = Strings.MainVm_NoWatched;
             return;
         }
 
         var n = Messages.Count;
-        var watchedCount = $"{n} watched {(n == 1 ? "message" : "messages")}.";
+        var watchedCount = StringsHelper.Count(n, Strings.MainVm_WatchedMessages_One, Strings.MainVm_WatchedMessages_Other);
         if (next is NextRow.Read or NextRow.Selected)
             SetStatusSilently(watchedCount);   // don't talk over it (#667)
         else
@@ -8074,7 +8139,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             message.FlagColorHex = def?.ColorHex;
             if (_announceFlagStatus)
             {
-                var text = wasFlagged ? "Unflagged" : $"{message.FlagName ?? "Flagged"}";
+                var text = wasFlagged ? Strings.MainVm_Unflagged : $"{message.FlagName ?? Strings.MainVm_Flagged}";
                 Announce(text, AnnouncementCategory.Result);
             }
         }
@@ -8101,8 +8166,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (_announceFlagStatus)
             {
                 var text = anyFlagged
-                    ? $"Unflagged {messages.Count} {(messages.Count == 1 ? "message" : "messages")}"
-                    : $"Flagged {messages.Count} {(messages.Count == 1 ? "message" : "messages")}";
+                    ? StringsHelper.Count(messages.Count, Strings.MainVm_UnflaggedMessages_One, Strings.MainVm_UnflaggedMessages_Other)
+                    : StringsHelper.Count(messages.Count, Strings.MainVm_FlaggedCount_One, Strings.MainVm_FlaggedCount_Other);
                 Announce(text, AnnouncementCategory.Result);
             }
         }
@@ -8122,7 +8187,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             message.FlagColorHex = def?.ColorHex;
             if (_announceFlagStatus)
             {
-                var text = flagId == null ? "Unflagged" : (message.FlagName ?? "Flagged");
+                var text = flagId == null ? Strings.MainVm_Unflagged : (message.FlagName ?? Strings.MainVm_Flagged);
                 Announce(text, AnnouncementCategory.Result);
             }
         }
@@ -8147,8 +8212,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (_announceFlagStatus)
             {
                 var text = flagId == null
-                    ? $"Unflagged {messages.Count} {(messages.Count == 1 ? "message" : "messages")}"
-                    : $"Flagged {messages.Count} {(messages.Count == 1 ? "message" : "messages")}: {def?.Name ?? "Flagged"}";
+                    ? StringsHelper.Count(messages.Count, Strings.MainVm_UnflaggedMessages_One, Strings.MainVm_UnflaggedMessages_Other)
+                    : StringsHelper.Count(messages.Count, Strings.MainVm_FlaggedCountAs_One, Strings.MainVm_FlaggedCountAs_Other, def?.Name ?? Strings.MainVm_Flagged);
                 Announce(text, AnnouncementCategory.Result);
             }
         }
@@ -8229,7 +8294,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var expectedFolder = SelectedFolder;
         var loadVersion = Interlocked.Increment(ref _folderLoadVersion);
         ClearMessagesUnlessReloading();
-        StatusText = $"Loading {account.AccountLabel}…";
+        StatusText = StringsHelper.Format(Strings.MainVm_LoadingName, account.AccountLabel);
         IsBusy = true;
 
         _folderCts?.Cancel();
@@ -8246,8 +8311,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 await ResolveFlagNamesAsync(cached);
                 SetMessages(cached);
                 StatusText = cached.Count > 0
-                    ? $"{cached.Count} messages (checking for new…)"
-                    : "Checking for new messages…";
+                    ? StringsHelper.Format(Strings.MainVm_MessagesCheckingForNew, cached.Count)
+                    : Strings.MainVm_CheckingForNew;
                 IsBusy = false;
             }
 
@@ -8275,8 +8340,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 SetMessages(sorted);
                 var onlineCount = Messages.Count;
                 StatusText = onlineCount == 0
-                    ? $"No messages in {account.AccountLabel}."
-                    : $"{onlineCount} messages in {account.AccountLabel}.";
+                    ? StringsHelper.Format(Strings.MainVm_NoMessagesIn, account.AccountLabel)
+                    : StringsHelper.Format(Strings.MainVm_MessagesIn, onlineCount, account.AccountLabel);
                 RebuildActiveGroupView();
                 return;
             }
@@ -8313,20 +8378,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
             var count = Messages.Count;
             StatusText = count == 0
-                ? $"No messages in {account.AccountLabel}."
-                : $"{count} messages in {account.AccountLabel}.";
+                ? StringsHelper.Format(Strings.MainVm_NoMessagesIn, account.AccountLabel)
+                : StringsHelper.Format(Strings.MainVm_MessagesIn, count, account.AccountLabel);
 
             RebuildActiveGroupView();
         }
         catch (OperationCanceledException)
         {
             if (loadVersion == _folderLoadVersion)
-                StatusText = $"{account.AccountLabel} load cancelled.";
+                StatusText = StringsHelper.Format(Strings.MainVm_LoadCancelledName, account.AccountLabel);
         }
         catch (Exception ex)
         {
             if (loadVersion == _folderLoadVersion)
-                StatusText = $"Failed to load {account.AccountLabel}: {ex.Message}";
+                StatusText = StringsHelper.Format(Strings.MainVm_FailedToLoadName, account.AccountLabel, ex.Message);
             LogService.Log("FetchAccountAllMail", ex);
         }
         finally
@@ -8436,7 +8501,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var expectedFolder = SelectedFolder;
         var loadVersion = Interlocked.Increment(ref _folderLoadVersion);
         ClearMessagesUnlessReloading();
-        StatusText = $"Loading {displayName}…";
+        StatusText = StringsHelper.Format(Strings.MainVm_LoadingName, displayName);
         IsBusy = true;
 
         _folderCts?.Cancel();
@@ -8464,21 +8529,22 @@ public partial class MainViewModel : ObservableObject, IDisposable
             var sorted = all.OrderByDescending(m => m.Date).ToList();
             SetMessages(sorted);
             StatusText = sorted.Count == 0
-                ? $"No messages in {displayName}."
-                : $"{sorted.Count} {(sorted.Count == 1 ? "message" : "messages")} in {displayName}.";
+                ? StringsHelper.Format(Strings.MainVm_NoMessagesIn, displayName)
+                : StringsHelper.Count(sorted.Count, Strings.MainVm_MessagesInCounted_One, Strings.MainVm_MessagesInCounted_Other, displayName);
             if (!OnlineMode)
                 CacheAndSettleRules(sorted);
         }
         catch (OperationCanceledException)
         {
             if (loadVersion == _folderLoadVersion)
-                StatusText = $"{displayName} load cancelled.";
+                StatusText = StringsHelper.Format(Strings.MainVm_LoadCancelledName, displayName);
         }
         catch (Exception ex)
         {
             if (loadVersion == _folderLoadVersion)
-                StatusText = $"Failed to load {displayName}: {ex.Message}";
-            LogService.Log($"Fetch{displayName.Replace(" ", "")}", ex);
+                StatusText = StringsHelper.Format(Strings.MainVm_FailedToLoadName, displayName, ex.Message);
+            // Tagged from the sentinel, not the display name, so the log reads the same in every language.
+            LogService.Log($"Fetch{fullName.TrimStart('\0')}", ex);
         }
         finally
         {
@@ -8536,6 +8602,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     // ── Delete / Trash ───────────────────────────────────────────────────────────
 
+    /// <summary>The status line after <paramref name="count"/> messages are marked read.</summary>
+    internal static string MarkedReadText(int count) =>
+        StringsHelper.Count(count, Strings.MainVm_MarkedRead_One, Strings.MainVm_MarkedRead_Other);
+
+    /// <summary>The status line after <paramref name="count"/> messages are marked unread.</summary>
+    internal static string MarkedUnreadText(int count) =>
+        StringsHelper.Count(count, Strings.MainVm_MarkedUnread_One, Strings.MainVm_MarkedUnread_Other);
+
     /// <param name="messages">What the command acts on.</param>
     /// <param name="report">Speaks the outcome where focus is: in the message body, or from the window the
     /// command was used in. Null uses the ordinary announcement.</param>
@@ -8564,20 +8638,23 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     private void SetReadState(IReadOnlyList<MailMessageSummary> messages, bool isRead, Action<string>? report)
     {
-        var state = isRead ? "read" : "unread";
+        var state = isRead ? "read" : "unread"; // for the log, which stays English
         var targets = ReadStateTargets(messages);
         if (targets.Count == 0)
         {
-            Say(messages.Count == 0 ? "No message is selected."
-                : messages.Any(m => IsOutboxRow(m)) ? $"Messages in the Outbox cannot be marked as {state}."
-                : "This message is not in any of your accounts.");
+            Say(messages.Count == 0 ? Strings.MainVm_NoMessageSelected
+                : messages.Any(m => IsOutboxRow(m))
+                    ? (isRead ? Strings.MainVm_OutboxCannotBeMarkedRead : Strings.MainVm_OutboxCannotBeMarkedUnread)
+                : Strings.MainWindow_MessageNotInAnyAccount);
             return;
         }
 
         var (rows, changing) = ApplyReadState(targets, isRead);
         if (changing.Count == 0)
         {
-            Say(targets.Count == 1 ? $"The message is already {state}." : $"The messages are already {state}.");
+            Say(targets.Count == 1
+                ? (isRead ? Strings.MainVm_MessageAlreadyRead : Strings.MainVm_MessageAlreadyUnread)
+                : (isRead ? Strings.MainVm_MessagesAlreadyRead : Strings.MainVm_MessagesAlreadyUnread));
             return;
         }
 
@@ -8588,7 +8665,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             .LogFaults("local store: update is-read batch");
         if (!isRead) ReturnUnreadRowsToTheList(rows);
 
-        Say($"Marked {(changing.Count == 1 ? "message" : $"{changing.Count} messages")} as {state}.");
+        Say(isRead ? MarkedReadText(changing.Count) : MarkedUnreadText(changing.Count));
 
         void Say(string text)
         {
@@ -8856,7 +8933,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (!target.HiddenByCalendar) return false;
         SelectedMessage = null;
-        SetStatus("No message is selected.", AnnouncementCategory.Result);
+        SetStatus(Strings.MainVm_NoMessageSelected, AnnouncementCategory.Result);
         return true;
     }
 
@@ -8907,11 +8984,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return false;
         beforeRemoval?.Invoke();
 
-        var label  = toDelete.Count == 1 ? "message" : $"{toDelete.Count} messages";
         // Delete/archive progress + outcome go through the MessageAction category (issue #317) so users
         // can silence this frequent chatter — it can interrupt the screen reader reading the next message.
         // Deleting a single message is silent: see the outcome status at the end of the try block.
-        SetStatus($"Deleting {label}…",
+        SetStatus(StringsHelper.Count(toDelete.Count, Strings.MainVm_Deleting_One, Strings.MainVm_Deleting_Other),
             toDelete.Count == 1 ? AnnouncementCategory.Silent : AnnouncementCategory.MessageAction);
         IsBusy        = true;
 
@@ -9027,23 +9103,23 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (Messages.Count == 0)
                 // The list is empty, so there is no next row being read and nothing to interrupt —
                 // and "the folder is empty now" is a state the user cannot see any other way.
-                SetStatus($"{count} {(count == 1 ? "message" : "messages")} deleted. Folder is now empty.",
+                SetStatus(StringsHelper.Count(count, Strings.MainVm_DeletedFolderEmpty_One, Strings.MainVm_DeletedFolderEmpty_Other),
                     AnnouncementCategory.MessageAction);
             else if (count == 1)
-                SetOneMessageStatus("1 message deleted.", next);
+                SetOneMessageStatus(StringsHelper.Count(1, Strings.MainVm_Deleted_One, Strings.MainVm_Deleted_Other), next);
             else
                 // The count is information the user cannot get by looking at what is left.
-                SetStatus($"{count} messages deleted.", AnnouncementCategory.MessageAction);
+                SetStatus(StringsHelper.Count(count, Strings.MainVm_Deleted_One, Strings.MainVm_Deleted_Other), AnnouncementCategory.MessageAction);
         }
         catch (OperationCanceledException)
         {
-            SetStatus("Delete cancelled.", AnnouncementCategory.MessageAction);
+            SetStatus(Strings.MainVm_DeleteCancelled, AnnouncementCategory.MessageAction);
         }
         catch (Exception ex)
         {
             // Honest uncertainty message — the delete may have partially or fully succeeded. Kept as a
             // Result (not MessageAction) so the failure is still heard even if delete/archive chatter is off.
-            SetStatus(CertificateRevocation.AddReason("Delete may not have completed — refreshing.", ex), AnnouncementCategory.Result);
+            SetStatus(CertificateRevocation.AddReason(Strings.MainVm_DeleteMayNotHaveCompleted, ex), AnnouncementCategory.Result);
             _sounds?.Play(SoundEvent.ActionFailed);
             LogService.Log("DeleteMessages", ex);
 
@@ -9106,7 +9182,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private bool _trashDeleteQuestion;
 
     /// <summary>The title of the Delete-from-Trash question.</summary>
-    internal const string TrashDeleteTitle = "Delete";
+    internal static string TrashDeleteTitle => Strings.MainVm_TrashDeleteTitle;
 
     /// <summary>
     /// The Delete-from-Trash question, for <paramref name="inTrash"/> messages in Trash out of the
@@ -9117,18 +9193,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
     internal static string TrashDeleteQuestion(int inTrash, int total)
     {
         if (inTrash >= total)
-            return inTrash == 1
-                ? "Permanently delete this message? It can't be recovered."
-                : $"Permanently delete these {inTrash} messages? They can't be recovered.";
+            return StringsHelper.Count(inTrash, Strings.MainVm_TrashDeleteAll_One, Strings.MainVm_TrashDeleteAll_Other);
 
         // "Moved to Trash" is what Delete does with the others. Two edge cases it does not cover: an
         // account with no Trash folder asks its own question about them afterwards (#999), and a Trash
         // folder whose folder list is not cached yet is not counted as Trash here, nor deleted for good.
         var others = total - inTrash;
-        var rest = others == 1 ? "The other message will be moved to Trash." : $"The other {others} will be moved to Trash.";
-        return inTrash == 1
-            ? $"1 of these {total} messages is in Trash and will be deleted permanently. It can't be recovered. {rest}"
-            : $"{inTrash} of these {total} messages are in Trash and will be deleted permanently. They can't be recovered. {rest}";
+        var rest = StringsHelper.Count(others, Strings.MainVm_TrashDeleteRest_One, Strings.MainVm_TrashDeleteRest_Other);
+        return StringsHelper.Count(inTrash, Strings.MainVm_TrashDeleteSome_One, Strings.MainVm_TrashDeleteSome_Other, total, rest);
     }
 
     /// <summary>
@@ -9149,10 +9221,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     private bool ConfirmPermanentDeleteWithoutTrash(Guid accountId, int count)
     {
-        var what = count == 1 ? "this message" : $"these {count} messages";
-        var prompt = $"{NoTrashAccountName(accountId)} has no Trash folder, so deleted messages cannot be recovered."
-                   + $"\n\nDelete {what} permanently?";
-        return DestructiveConfirmationRequested?.Invoke(prompt, "Delete Permanently") == true;
+        // The paragraph break stays in code: a line break inside a resource value does not survive the
+        // pseudo-language build, and the two paragraphs are whole sentences on their own.
+        var prompt = StringsHelper.Format(Strings.MainVm_NoTrashCannotRecover, NoTrashAccountName(accountId))
+                   + "\n\n" + StringsHelper.Count(count, Strings.MainVm_DeletePermanently_One, Strings.MainVm_DeletePermanently_Other);
+        return DestructiveConfirmationRequested?.Invoke(prompt, Strings.MainVm_DeletePermanentlyTitle) == true;
     }
 
     /// <summary>
@@ -9166,7 +9239,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private string NoTrashAccountName(Guid accountId) =>
         Accounts.FirstOrDefault(a => a.Id == accountId)?.AccountLabel is { Length: > 0 } label
             ? label
-            : "This account";
+            : Strings.MainVm_ThisAccount;
 
     /// <summary>
     /// Puts back rows Delete took out of the list before the server said there was no Trash and the
@@ -9204,16 +9277,26 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (deleted == 0)
         {
-            SetStatusSilently(kept.Count == 1 ? "The message was not deleted." : "The messages were not deleted.");
+            SetStatusSilently(kept.Count == 1 ? Strings.MainVm_MessageNotDeleted : Strings.MainVm_MessagesNotDeleted);
             return;
         }
 
         _sounds?.Play(SoundEvent.MessageDeleted);
         var names = kept.Select(m => m.AccountId).Distinct().Select(NoTrashAccountName).ToList();
-        var accounts = names.Count == 1 ? $"{names[0]} has" : $"{string.Join(", ", names)} have";
-        var keptText = kept.Count == 1 ? "1 message was not deleted" : $"{kept.Count} messages were not deleted";
-        SetStatus($"{deleted} {(deleted == 1 ? "message" : "messages")} deleted. {keptText}, because {accounts} no Trash folder.",
-            AnnouncementCategory.Result);
+        SetStatus(KeptForNoTrashText(deleted, kept.Count, names), AnnouncementCategory.Result);
+    }
+
+    /// <summary>
+    /// What a delete says when <paramref name="kept"/> messages stayed because the accounts named in
+    /// <paramref name="accounts"/> have no Trash folder and the user chose not to delete them for good.
+    /// </summary>
+    internal static string KeptForNoTrashText(int deleted, int kept, IReadOnlyList<string> accounts)
+    {
+        var keptText = accounts.Count == 1
+            ? StringsHelper.Count(kept, Strings.MainVm_KeptNoTrash_One, Strings.MainVm_KeptNoTrash_Other, accounts[0])
+            : StringsHelper.Count(kept, Strings.MainVm_KeptNoTrashAccounts_One, Strings.MainVm_KeptNoTrashAccounts_Other, string.Join(", ", accounts));
+        return StringsHelper.Format(Strings.MainVm_TwoSentences,
+            StringsHelper.Count(deleted, Strings.MainVm_Deleted_One, Strings.MainVm_Deleted_Other), keptText);
     }
 
     // ── Archive (issue #318) ──────────────────────────────────────────────────────
@@ -9256,10 +9339,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>True when the given account currently has a resolvable Archive folder.</summary>
     public bool HasArchiveFolder(Guid accountId) => ResolveArchiveFolder(accountId) != null;
 
-    internal const string NoArchiveFolderText =
-        "No Archive folder for this account. Press Shift+F10 on a folder and choose Set as Archive Folder.";
+    internal static string NoArchiveFolderText => Strings.MainVm_NoArchiveFolder;
 
-    internal const string AlreadyArchivedText = "This message is already in the Archive folder.";
+    internal static string AlreadyArchivedText => Strings.MainVm_AlreadyArchived;
 
     /// <summary>
     /// Why Move to Archive in a message window would do nothing for <paramref name="message"/>, or null
@@ -9336,8 +9418,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
 
         var actionable = plan.SelectMany(p => p.Group).ToList();
-        var label  = actionable.Count == 1 ? "message" : $"{actionable.Count} messages";
-        SetStatus($"Archiving {label}…",
+        SetStatus(StringsHelper.Count(actionable.Count, Strings.MainVm_Archiving_One, Strings.MainVm_Archiving_Other),
             actionable.Count == 1 ? AnnouncementCategory.Silent : AnnouncementCategory.MessageAction);
         IsBusy        = true;
 
@@ -9393,19 +9474,19 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _sounds?.Play(SoundEvent.MessageArchived);
             var count = actionable.Count;
             if (count == 1 && Messages.Count > 0)
-                SetOneMessageStatus("1 message archived.", next);
+                SetOneMessageStatus(StringsHelper.Count(1, Strings.MainVm_Archived_One, Strings.MainVm_Archived_Other), next);
             else
-                SetStatus($"{count} {(count == 1 ? "message" : "messages")} archived.",
+                SetStatus(StringsHelper.Count(count, Strings.MainVm_Archived_One, Strings.MainVm_Archived_Other),
                     AnnouncementCategory.MessageAction);
         }
         catch (OperationCanceledException)
         {
-            SetStatus("Archive cancelled.", AnnouncementCategory.MessageAction);
+            SetStatus(Strings.MainVm_ArchiveCancelled, AnnouncementCategory.MessageAction);
         }
         catch (Exception ex)
         {
             // Kept as a Result (not MessageAction) so the failure is heard even if archive chatter is off.
-            SetStatus(CertificateRevocation.AddReason("Archive may not have completed — refreshing.", ex), AnnouncementCategory.Result);
+            SetStatus(CertificateRevocation.AddReason(Strings.MainVm_ArchiveMayNotHaveCompleted, ex), AnnouncementCategory.Result);
             _sounds?.Play(SoundEvent.ActionFailed);
             LogService.Log("ArchiveMessages", ex);
 
@@ -9497,7 +9578,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (enabled)
         {
             _commandRegistry.Register(new CommandDefinition(
-                id: "help.connectionDiagnostics", category: "Help", title: "Connection Diagnostics",
+                id: "help.connectionDiagnostics", category: Strings.Commands_CategoryHelp, title: Strings.MainVm_CmdConnectionDiagnostics,
                 execute: () => ConnectionDiagnosticsRequested?.Invoke(this, EventArgs.Empty)));
         }
         else
@@ -9555,8 +9636,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Create() can decline silently (no WScript.Shell class, unknown process path) —
             // only report what actually happened, and point at the retry path on failure.
             Announce(created
-                ? "Desktop shortcut added."
-                : "The desktop shortcut could not be created. You can try again from Settings, on the General page.");
+                ? Strings.MainVm_DesktopShortcutAdded
+                : Strings.MainVm_DesktopShortcutFailed);
         }
         var cfg = _configService.Load();
         cfg.DesktopShortcutPrompted = true;
@@ -9577,7 +9658,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (edge == ListEdge.None) return;
         if (_sounds?.TryPlayNow(SoundEvent.ListEnd) == true) return;
         QueuedAnnouncementRequested?.Invoke(this,
-            (edge == ListEdge.Top ? "Top of list" : "Bottom of list", AnnouncementCategory.Result));
+            (edge == ListEdge.Top ? Strings.MainVm_TopOfList : Strings.MainVm_BottomOfList, AnnouncementCategory.Result));
     }
 
     private void Announce(string text, AnnouncementCategory category = AnnouncementCategory.Result)
@@ -9615,7 +9696,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             var detail = LoadedDetailFor(msg) ?? await LoadDetailForPropertiesAsync(msg);
 
             var accountName = Accounts.FirstOrDefault(a => a.Id == msg.AccountId)?.AccountLabel
-                              ?? "Unknown";
+                              ?? Strings.MainVm_UnknownAccount;
             var (title, sections) = MessagePropertiesBuilder.Build(msg, detail, accountName);
             // Fetched only when the user asks for Full headers, so Properties opens without waiting
             // on the server. An Outbox row has not been sent and has no server copy to ask.
@@ -9627,7 +9708,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         else if (paneIndex == 2 && (focusedFolder ?? SelectedFolder) is { } folder)
         {
             var accountName = Accounts.FirstOrDefault(a => a.Id == folder.AccountId)?.AccountLabel
-                              ?? "Unknown";
+                              ?? Strings.MainVm_UnknownAccount;
             var (title, sections) = FolderPropertiesBuilder.Build(folder, accountName);
             PropertiesRequested?.Invoke(new PropertiesViewModel(title, sections));
         }
@@ -9648,7 +9729,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     oldestCached = await _localStore.GetOldestMessageDateAsync(acct.Id);
 
                     var syncDays = _configService.Load().SyncDays;
-                    syncWindow = syncDays == 0 ? "All mail" : $"Last {syncDays} days";
+                    syncWindow = syncDays == 0 ? Strings.MainVm_SyncWindowAll : StringsHelper.Format(Strings.MainVm_SyncWindowDays, syncDays);
                 }
                 catch (Exception ex)
                 {
@@ -9791,8 +9872,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     for (int i = 0; i < selected.Count; i++)
                     {
                         var att = selected[i];
-                        SetStatusAndAnnounce($"Downloading {i + 1} of {total} attachment{(total == 1 ? "" : "s")}…",
-                            AnnouncementCategory.Status);
+                        SetStatusAndAnnounce(DownloadingAttachmentText(i + 1, total), AnnouncementCategory.Status);
                         if (!att.IsLoaded && att.PartSpecifier != null)
                         {
                             try
@@ -9838,13 +9918,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
                         // Result, not Status: the outcome of the user's Forward, as Edit as New reports it (#1151).
                         SetStatusAndAnnounce(offlineFailures == failed
                             ? CertificateRevocation.AddReason(
-                                $"{downloaded} of {total} attachment{(total == 1 ? "" : "s")} included — attachments are not available offline.",
+                                StringsHelper.Count(total, Strings.MainVm_AttachmentsIncludedOffline_One, Strings.MainVm_AttachmentsIncludedOffline_Other, downloaded),
                                 RevocationNotChecked(detail.AccountId, offlineFailure))
                             : AttachmentsIncludedText(downloaded, total, failed));
                     }
                     else
                     {
-                        SetStatusAndAnnounce($"{downloaded} attachment{(downloaded == 1 ? "" : "s")} ready.",
+                        SetStatusAndAnnounce(StringsHelper.Count(downloaded, Strings.MainVm_AttachmentsReady_One, Strings.MainVm_AttachmentsReady_Other),
                             AnnouncementCategory.Status);
                     }
 
@@ -9971,7 +10051,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 catch (OperationCanceledException)
                 {
                     // A bound on the wait, not a verdict on the network: a large message on a thin link.
-                    StatusText = "The message is taking too long to load. Try again.";
+                    StatusText = Strings.MainVm_MessageTooSlow;
                     return null;
                 }
                 catch (Exception ex)
@@ -9979,8 +10059,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     NoteFetchOutcome(summary.AccountId, null, ex, "message-load-failed");
                     // Callers (Reply, Forward…) do nothing on null, so the user has to hear why here.
                     StatusText = OfflineOrErrorStatus(summary.AccountId, ex,
-                        () => "This message is not available offline.",
-                        () => $"Failed to load message: {ex.Message}", asked: true, CancellationToken.None);
+                        () => Strings.MainVm_MessageNotOffline,
+                        () => StringsHelper.Format(Strings.MainVm_FailedToLoadMessage, ex.Message), asked: true, CancellationToken.None);
                     LogService.Log("EnsureDetail", ex);
                     return null;
                 }
@@ -10068,7 +10148,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (message is null) return null;
         if (ResolveAccountById(message.AccountId) is { IsShared: true } shared)
         {
-            var why = $"Rules for the shared mailbox {shared.AccountLabel} are managed in Outlook.";
+            var why = StringsHelper.Format(Strings.MainVm_SharedMailboxRules, shared.AccountLabel);
             SetStatusSilently(why);
             Announce(why, AnnouncementCategory.Result);
             return null;
@@ -10118,7 +10198,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         var rule = new MailRule
         {
-            Name = sender is null ? string.Empty : $"Rule for {sender}",
+            Name = sender is null ? string.Empty : StringsHelper.Format(Strings.MainVm_RuleFor, sender),
             SenderContains = sender,
             UseSenderCondition = addresses.Count == 0 && sender is not null,
             SubjectContains = string.IsNullOrWhiteSpace(source.Subject) ? null : source.Subject,
@@ -10233,12 +10313,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (summary == null || SelectedAccount == null) return;
         if (!IsDraft(summary))
         {
-            SetStatus("That message is not a draft.", AnnouncementCategory.Result);
+            SetStatus(Strings.MainVm_MessageNotADraft, AnnouncementCategory.Result);
             return;
         }
 
         IsBusy = true;
-        StatusText = "Opening draft…";
+        StatusText = Strings.MainVm_OpeningDraft;
         try
         {
             ReplaceCts(ref _messageLoadCts, out var ct);
@@ -10263,11 +10343,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         catch (OperationCanceledException)
         {
-            StatusText = "Draft load cancelled.";
+            StatusText = Strings.MainVm_DraftLoadCancelled;
         }
         catch (Exception ex)
         {
-            StatusText = $"Failed to open draft: {ex.Message}";
+            StatusText = StringsHelper.Format(Strings.MainVm_FailedToOpenDraft, ex.Message);
             LogService.Log("OpenDraft", ex);
         }
         finally
@@ -10297,9 +10377,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             To        = detail.To,
             Cc        = detail.Cc,
             Bcc       = detail.Bcc,
-            // The backends show a message with no subject as "(no subject)"; that is a label, not a
+            // The backends store a message with no subject as "(no subject)"; that is a label, not a
             // subject, and sent on it would become one.
-            Subject   = detail.Subject == MailSubject.Placeholder ? string.Empty : detail.Subject,
+            Subject   = SubjectText.IsNone(detail.Subject) ? string.Empty : detail.Subject,
             Body      = detail.PlainTextBody,
             Mode      = mode,
             HtmlBody  = mode == ComposeMode.Html ? detail.HtmlBody : null,
@@ -10453,7 +10533,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             catch (OperationCanceledException)
             {
                 LogService.Log("EditAsNew: the message's pictures took too long to download; opening without them");
-                problems.Add("The message's pictures could not be downloaded.");
+                problems.Add(Strings.MainVm_PicturesNotDownloaded);
             }
         }
         finally
@@ -10466,9 +10546,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
         ComposeRequested?.Invoke(model);
     }
 
+    /// <summary>"Downloading 2 of 3 attachments…" — said by Forward while it downloads attachment <paramref name="position"/>.</summary>
+    internal static string DownloadingAttachmentText(int position, int total) =>
+        StringsHelper.Count(total, Strings.MainVm_DownloadingAttachment_One, Strings.MainVm_DownloadingAttachment_Other, position);
+
     /// <summary>"2 of 3 attachments included (1 could not be downloaded)." — said by Forward and Edit as New.</summary>
     private static string AttachmentsIncludedText(int included, int total, int failed) =>
-        $"{included} of {total} attachment{(total == 1 ? "" : "s")} included ({failed} could not be downloaded).";
+        StringsHelper.Count(total, Strings.MainVm_AttachmentsIncluded_One, Strings.MainVm_AttachmentsIncluded_Other, included, failed);
 
     private static AttachmentModel CopyOf(AttachmentModel a) => new()
     {
@@ -10541,9 +10625,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     internal static string TrashAlreadyEmptyText(IReadOnlyList<string> accounts) => accounts.Count switch
     {
-        1 => $"The Trash of {accounts[0]} is already empty.",
-        2 => "The Trash of both accounts is already empty.",
-        _ => $"The Trash of all {accounts.Count} accounts is already empty.",
+        1 => StringsHelper.Format(Strings.MainVm_TrashAlreadyEmptyOne, accounts[0]),
+        2 => Strings.MainVm_TrashAlreadyEmptyBoth,
+        _ => StringsHelper.Format(Strings.MainVm_TrashAlreadyEmptyAll, accounts.Count),
     };
 
     // A count from the cache or the rows on screen: 0 there means not known, not empty.
@@ -10555,8 +10639,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var nested = withTrash.Where(r => r.Lookup?.Folder is { IsNested: true }).ToList();
         if (nested.Count == 0) return string.Empty;
         if (withTrash.Count == 1)
-            return $"\n\nThe Trash folder is {nested[0].Lookup!.Folder!.FullName}.";
-        return "\n\n" + string.Join("\n", nested.Select(r => $"The Trash folder for {r.Account.AccountLabel} is {r.Lookup!.Folder!.FullName}."));
+            return "\n\n" + StringsHelper.Format(Strings.MainVm_TrashFolderIs, nested[0].Lookup!.Folder!.FullName);
+        return "\n\n" + string.Join("\n", nested.Select(r => StringsHelper.Format(Strings.MainVm_TrashFolderForIs, r.Account.AccountLabel, r.Lookup!.Folder!.FullName)));
     }
 
     /// <summary>
@@ -10568,22 +10652,23 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     internal static string EmptyTrashQuestion(IReadOnlyList<(string Account, int? Count)> accounts)
     {
-        static string Messages(int? n) => n switch
-        {
-            > 0 => $"{n.Value:N0} {(n == 1 ? "message" : "messages")}",
-            0 => "no messages",
-            _ => "all messages",
-        };
         if (accounts.Count == 1)
         {
             var (name, count) = accounts[0];
             return count > 0
-                ? $"This will permanently delete {Messages(count)} from the Trash of {name}. This cannot be undone."
-                : $"This will permanently delete all messages in the Trash of {name}. This cannot be undone.";
+                ? StringsHelper.Count(count.Value, Strings.MainVm_EmptyTrashOne_One, Strings.MainVm_EmptyTrashOne_Other, name)
+                : StringsHelper.Format(Strings.MainVm_EmptyTrashOneAll, name);
         }
-        var which = accounts.Count == 2 ? "both accounts" : $"all {accounts.Count} accounts";
-        return $"This will permanently delete the messages in the Trash of {which}. This cannot be undone.\n\n"
-            + string.Join("\n", accounts.Select(a => $"{a.Account}: {Messages(a.Count)}"));
+        var which = accounts.Count == 2
+            ? Strings.MainVm_EmptyTrashBoth
+            : StringsHelper.Format(Strings.MainVm_EmptyTrashAllAccounts, accounts.Count);
+        return which + "\n\n"
+            + string.Join("\n", accounts.Select(a => a.Count switch
+            {
+                > 0 => StringsHelper.Count(a.Count.Value, Strings.MainVm_EmptyTrashLine_One, Strings.MainVm_EmptyTrashLine_Other, a.Account),
+                0 => StringsHelper.Format(Strings.MainVm_EmptyTrashLineNone, a.Account),
+                _ => StringsHelper.Format(Strings.MainVm_EmptyTrashLineAll, a.Account),
+            }));
     }
 
     /// <summary>
@@ -10611,11 +10696,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     // Set while an Empty Trash request is looking up Trash or asking; null otherwise.
     private object? _emptyTrashQuestion;
 
-    internal const string EmptyTrashNoScope =
-        "Open a folder of the account whose Trash you want to empty, or All Inboxes to empty the Trash of all your accounts.";
+    internal static string EmptyTrashNoScope => Strings.MainVm_EmptyTrashNoScope;
 
-    internal const string EmptyTrashWhileSearching =
-        "Clear the search first, then empty Trash again. To clear it, press Ctrl+Shift+S to go to the search box, then Escape.";
+    internal static string EmptyTrashWhileSearching => Strings.MainVm_EmptyTrashWhileSearching;
 
     /// <summary>
     /// Whose Trash Empty Trash empties from <paramref name="folder"/> (#1289), or null when that can't
@@ -10690,11 +10773,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         nodes.SelectMany(n => FlattenFolderNodes(n.Children).Prepend(n));
 
     /// <summary>Ends the question with no folder open, in place of the sentence that says Settings turns it off.</summary>
-    internal const string EmptyTrashAsksWithNoFolder = "QuickMail always asks when no folder is open.";
+    internal static string EmptyTrashAsksWithNoFolder => Strings.MainVm_EmptyTrashAsksWithNoFolder;
 
     /// <summary>The same, when the folder tree would empty other accounts than the open folder would.</summary>
-    internal const string EmptyTrashAsksForAnotherAccount =
-        "QuickMail always asks when the folder tree and the folder you have open are for different accounts.";
+    internal static string EmptyTrashAsksForAnotherAccount => Strings.MainVm_EmptyTrashAsksForAnotherAccount;
 
     /// <summary>
     /// Why Empty Trash asks whatever Settings says, or null when Settings decides: with more than one
@@ -10743,7 +10825,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (InformationRequested is { } show)
             {
                 SetStatusSilently(why);
-                show(why, "Empty Trash");
+                show(why, Strings.MainVm_EmptyTrashTitle);
             }
             else
             {
@@ -10775,7 +10857,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var labels = Accounts.GroupBy(a => a.AccountLabel, StringComparer.OrdinalIgnoreCase)
             .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         string NameOf(AccountModel a) =>
-            labels.Contains(a.AccountLabel) && a.AccountLabel != a.Username ? $"{a.AccountLabel} ({a.Username})" : a.AccountLabel;
+            labels.Contains(a.AccountLabel) && a.AccountLabel != a.Username
+                ? StringsHelper.Format(Strings.MainVm_AccountWithAddress, a.AccountLabel, a.Username) : a.AccountLabel;
         // The result names whose Trash it was whenever there is another account it could have been.
         Func<AccountModel, string>? nameInResult = Accounts.Count > 1 ? NameOf : null;
 
@@ -10844,7 +10927,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 if (InformationRequested is { } tell)
                 {
                     SetStatusSilently(none);
-                    tell(none, "Empty Trash");
+                    tell(none, Strings.MainVm_EmptyTrashTitle);
                 }
                 else
                 {
@@ -10854,8 +10937,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             }
             var confirmed = DestructiveConfirmationRequested?.Invoke(
                     EmptyTrashQuestion(perAccount) + NestedTrashNote(lookups) + "\n\n"
-                        + (alwaysAsks ?? "You can turn off this confirmation in Settings."),
-                    "Empty Trash") == true;
+                        + (alwaysAsks ?? Strings.MainVm_EmptyTrashTurnOff),
+                    Strings.MainVm_EmptyTrashTitle) == true;
             if (!confirmed) return;
             asked = true;
         }
@@ -10866,7 +10949,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         LogService.Log($"EmptyTrash: fromTree={inTree} folder='{SelectedFolder?.FullName}' accounts={accountsToEmpty.Count}");
 
-        StatusText = "Emptying trash…";
+        StatusText = Strings.MainVm_EmptyingTrash;
         IsBusy = true;
         var failures = new List<(AccountModel Account, string Reason)>();
         var noTrashFolder = new List<AccountModel>();
@@ -10897,7 +10980,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                         if (lookup.Folder is { IsNested: true }) throw new TrashFolderChangedException();
                         // Still no answer: emptying would look a third time and tell nobody what it found.
                         if (lookup.Folder is null && !lookup.IsFixed)
-                            throw new TrashFolderChangedException("the server did not say which folder is its Trash");
+                            throw new TrashFolderChangedException(Strings.MainVm_EmptyTrashReasonTrashUnknown);
                         if (lookup.Folder is { } found) askedAbout[account.Id] = found.FullName;
                     }
                     var deleted = askedAbout.TryGetValue(account.Id, out var folder)
@@ -10978,7 +11061,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _sounds?.Play(SoundEvent.ActionFailed);
         else if (removedMail.Count > 0)
             _sounds?.Play(SoundEvent.TrashEmptied);   // A trash with nothing in it wasn't emptied by this.
-        box?.Invoke(result, "Empty Trash");
+        box?.Invoke(result, Strings.MainVm_EmptyTrashTitle);
     }
 
     /// <summary>Takes the emptied accounts' messages out of the list on show, which is a trash view.</summary>
@@ -11037,7 +11120,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    private const string EmptyTrashTimedOut = "it timed out";
+    private static string EmptyTrashTimedOut => Strings.MainVm_EmptyTrashReasonTimedOut;
 
     /// <summary>Why an account's trash wasn't emptied, in words fit to read out. The log has the detail.</summary>
     private string EmptyTrashFailureReason(Guid accountId, Exception ex)
@@ -11045,7 +11128,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (ex is OperationCanceledException) return EmptyTrashTimedOut;
         if (ConnectionFailure.IsConnectionFailure(ex) && RevocationNotChecked(accountId, ex))
             return CertificateRevocation.ShortReason;
-        return ConnectionFailure.IsConnectionFailure(ex) ? "could not reach the server" : ex.Message.TrimEnd('.');
+        return ConnectionFailure.IsConnectionFailure(ex) ? Strings.MainVm_EmptyTrashReasonUnreachable : ex.Message.TrimEnd('.');
     }
 
     /// <param name="name">How the result names an account; null with only one, which needs no name.</param>
@@ -11053,13 +11136,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
         List<AccountModel> accounts, List<(AccountModel Account, string Reason)> failures, List<AccountModel> noTrashFolder,
         List<AccountModel> removedMail, int totalDeleted, bool confirmedByCheck, Func<AccountModel, string>? name)
     {
-        string For(IEnumerable<AccountModel> these) => name is null ? string.Empty : " for " + string.Join(", ", these.Select(name));
+        // The accounts, named for the result, or null when it names none.
+        string? Names(IEnumerable<AccountModel> these) => name is null ? null : string.Join(", ", these.Select(name));
+        // Without names, the sentence that names none; with them, the one that does ({0} is the names).
+        string Say(string plain, string named, IEnumerable<AccountModel> these) =>
+            Names(these) is { } names ? StringsHelper.Format(named, names) : plain;
 
-        if (noTrashFolder.Count == accounts.Count) return $"No trash folder found{For(noTrashFolder)}.";
+        if (noTrashFolder.Count == accounts.Count)
+            return Say(Strings.MainVm_NoTrashFolderFound, Strings.MainVm_NoTrashFolderFoundFor, noTrashFolder);
 
         // Its messages stay listed, so it needs saying whatever happened to the other accounts.
         var noFolder = noTrashFolder.Count > 0
-            ? $" No trash folder found{For(noTrashFolder)}."
+            ? " " + Say(Strings.MainVm_NoTrashFolderFound, Strings.MainVm_NoTrashFolderFoundFor, noTrashFolder)
             : string.Empty;
 
         if (failures.Count > 0)
@@ -11067,21 +11155,28 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (accounts.Count == 1)
             {
                 return failures[0].Reason == EmptyTrashTimedOut
-                    ? $"Empty trash timed out{For(accounts)}."
-                    : $"Empty trash failed{For(accounts)}: {failures[0].Reason}.";
+                    ? Say(Strings.MainVm_EmptyTrashTimedOut, Strings.MainVm_EmptyTrashTimedOutFor, accounts)
+                    : Names(accounts) is { } names
+                        ? StringsHelper.Format(Strings.MainVm_EmptyTrashFailedFor, names, failures[0].Reason)
+                        : StringsHelper.Format(Strings.MainVm_EmptyTrashFailed, failures[0].Reason);
             }
 
             // Saying what did work matters: it can't be undone, and its messages have left the list.
             var worked = removedMail.Count > 0
-                ? $"Emptied trash{For(removedMail)}. "
+                ? Say(Strings.MainVm_EmptiedTrash, Strings.MainVm_EmptiedTrashFor, removedMail) + " "
                 : string.Empty;
-            return worked + string.Join(" ", failures.Select(f => $"Could not empty {name?.Invoke(f.Account) ?? f.Account.AccountLabel}: {f.Reason}.")) + noFolder;
+            return worked + string.Join(" ", failures.Select(f => StringsHelper.Format(Strings.MainVm_CouldNotEmpty,
+                name?.Invoke(f.Account) ?? f.Account.AccountLabel, f.Reason))) + noFolder;
         }
 
         // A dropped reply leaves the count unknown, so that case can't say how many.
-        if (confirmedByCheck) return $"Trash emptied{For(accounts.Except(noTrashFolder))}." + noFolder;
-        if (totalDeleted > 0) return $"{(totalDeleted == 1 ? "1 message" : $"{totalDeleted} messages")} deleted from trash{For(removedMail)}." + noFolder;
-        return $"Trash was already empty{For(accounts.Except(noTrashFolder))}." + noFolder;
+        if (confirmedByCheck)
+            return Say(Strings.MainVm_TrashEmptied, Strings.MainVm_TrashEmptiedFor, accounts.Except(noTrashFolder)) + noFolder;
+        if (totalDeleted > 0)
+            return (Names(removedMail) is { } deletedFor
+                ? StringsHelper.Count(totalDeleted, Strings.MainVm_DeletedFromTrashFor_One, Strings.MainVm_DeletedFromTrashFor_Other, deletedFor)
+                : StringsHelper.Count(totalDeleted, Strings.MainVm_DeletedFromTrash_One, Strings.MainVm_DeletedFromTrash_Other)) + noFolder;
+        return Say(Strings.MainVm_TrashAlreadyEmpty, Strings.MainVm_TrashAlreadyEmptyFor, accounts.Except(noTrashFolder)) + noFolder;
     }
 
     [RelayCommand]
@@ -11139,11 +11234,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // shared accounts whose ParentAccountId points at nothing — unconnectable and unrepairable.
         var sharedChildren = AccountModel.SharedChildrenOf(account, Accounts);
         var prompt = sharedChildren.Count == 0
-            ? $"Remove the account '{account.AccountLabel}'? This only removes it from QuickMail — your mail on the server is not affected."
-            : $"Removing '{account.AccountLabel}' will also remove its shared mailbox{(sharedChildren.Count == 1 ? "" : "es")}: "
-              + $"{string.Join(", ", sharedChildren.Select(c => c.AccountLabel))}. This only removes them from QuickMail — your mail on the server is not affected.";
+            ? StringsHelper.Format(Strings.MainVm_RemoveAccountQuestion, account.AccountLabel)
+            : StringsHelper.Count(sharedChildren.Count, Strings.MainVm_RemoveAccountWithShared_One, Strings.MainVm_RemoveAccountWithShared_Other,
+                account.AccountLabel, string.Join(", ", sharedChildren.Select(c => c.AccountLabel)));
         // Fail closed: an unwired or declined confirmation removes nothing.
-        if (ConfirmationRequested?.Invoke(prompt, "Remove Account") != true) return;
+        if (ConfirmationRequested?.Invoke(prompt, Strings.MainVm_RemoveAccountTitle) != true) return;
 
         var removed = new List<AccountModel> { account };
         removed.AddRange(sharedChildren);
@@ -11174,7 +11269,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         foreach (var a in removed) configChanged |= config.Accounts.Remove(a.Id);
         if (configChanged) _configService.Save(config);
 
-        StatusText = $"Account '{account.AccountLabel}' removed. Cleaning up local data…";
+        StatusText = StringsHelper.Format(Strings.MainVm_AccountRemovedCleaning, account.AccountLabel);
 
         foreach (var a in removed)
         {
@@ -11192,8 +11287,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
 
         StatusText = sharedChildren.Count == 0
-            ? $"Account '{account.AccountLabel}' removed."
-            : $"Account '{account.AccountLabel}' removed, along with {sharedChildren.Count} shared mailbox{(sharedChildren.Count == 1 ? "" : "es")}.";
+            ? StringsHelper.Format(Strings.MainVm_AccountRemoved, account.AccountLabel)
+            : StringsHelper.Count(sharedChildren.Count, Strings.MainVm_AccountRemovedWithShared_One, Strings.MainVm_AccountRemovedWithShared_Other, account.AccountLabel);
         SetConnectionPhase(ConnectionPhase.Idle);
     }
 
@@ -11227,7 +11322,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             LogService.Log("RefreshFolderList", ex);
-            StatusText = $"Failed to refresh folders: {ex.Message}";
+            StatusText = StringsHelper.Format(Strings.MainVm_FailedToRefreshFolders, ex.Message);
         }
     }
 
@@ -11393,41 +11488,45 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Why <paramref name="folder"/> cannot be moved or deleted, or null when it can. Asked by the
-    /// folder tree before it opens a confirmation or picker, so the user hears the reason instead of
-    /// confirming something that can only fail. <paramref name="verb"/> is the past participle the
-    /// sentence needs ("moved", "deleted").
+    /// Why <paramref name="folder"/> cannot be moved or deleted (<paramref name="action"/>), or null
+    /// when it can. Asked by the folder tree before it opens a confirmation or picker, so the user
+    /// hears the reason instead of confirming something that can only fail. Each action has its own
+    /// whole sentence, so a translation is free to word it.
     ///
     /// <para>Here rather than in <c>MainWindow</c>: which folders can be managed is a state decision,
     /// and code-behind is not where those live (see the MVVM rules). An account this ViewModel has
     /// never heard of is allowed through — a guard is not the place to invent a refusal, and the
     /// backend still answers for itself.</para>
     /// </summary>
-    public string? FolderCrudRefusal(MailFolderModel folder, string verb)
+    public string? FolderCrudRefusal(MailFolderModel folder, FolderCrudAction action)
     {
         var account = Accounts.FirstOrDefault(a => a.Id == folder.AccountId);
         if (account is null || !account.HasFixedSpecialFolders || folder.Kind == SpecialFolderKind.None)
             return null;
 
-        return $"{folder.DisplayName} is one of the four built-in folders of a POP3 account, "
-             + $"so it cannot be {verb}.";
+        return StringsHelper.Format(
+            action == FolderCrudAction.Move ? Strings.MainVm_Pop3BuiltInCannotMove : Strings.MainVm_Pop3BuiltInCannotDelete,
+            folder.ShownName);
     }
+
+    /// <summary>What <see cref="FolderCrudRefusal(MailFolderModel, FolderCrudAction)"/> is asked about.</summary>
+    public enum FolderCrudAction { Move, Delete }
 
     /// <summary>Creates a new folder under the given parent and refreshes the tree.</summary>
     public async Task CreateFolderAndRefreshAsync(Guid accountId, string? parentFolderName, string name)
     {
-        StatusText = $"Creating folder '{name}'…";
+        StatusText = StringsHelper.Format(Strings.MainVm_CreatingFolder, name);
         IsBusy     = true;
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             await _imap.CreateFolderAsync(accountId, parentFolderName, name, cts.Token);
             await RefreshFolderListAsync(accountId);
-            StatusText = $"Folder '{name}' created.";
+            StatusText = StringsHelper.Format(Strings.MainVm_FolderCreated, name);
         }
         catch (Exception ex)
         {
-            StatusText = $"Failed to create folder: {ex.Message}";
+            StatusText = StringsHelper.Format(Strings.MainVm_FailedToCreateFolder, ex.Message);
             LogService.Log("CreateFolder", ex);
         }
         finally { IsBusy = false; }
@@ -11455,7 +11554,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public async Task<IReadOnlyList<MailFolderModel>?> CreateFolderReturningFoldersAsync(
         Guid accountId, string? parentFolderName, string name)
     {
-        StatusText = $"Creating folder '{name}'…";
+        StatusText = StringsHelper.Format(Strings.MainVm_CreatingFolder, name);
         IsBusy     = true;
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         try
@@ -11466,8 +11565,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             LogService.Log("CreateFolder", ex);
             // A timeout's own message is "A task was canceled", which tells a listener nothing.
-            var reason = ex is OperationCanceledException ? "The mail server did not answer in time." : ex.Message;
-            StatusText = $"Failed to create folder: {reason}";
+            var reason = ex is OperationCanceledException ? Strings.MainVm_ServerDidNotAnswer : ex.Message;
+            StatusText = StringsHelper.Format(Strings.MainVm_FailedToCreateFolder, reason);
             IsBusy     = false;
             throw new InvalidOperationException(reason, ex);
         }
@@ -11488,7 +11587,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 else RebuildFolderListFromCache();
             }
             ApplyFolderListing(accountId, folderList, "folder-created");
-            StatusText = $"Folder '{name}' created.";
+            StatusText = StringsHelper.Format(Strings.MainVm_FolderCreated, name);
             // The cache's merged list, so the picker works on the models the tree and cache share.
             return _cachedFolders[accountId];
         }
@@ -11496,7 +11595,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             LogService.Log("CreateFolder: refresh after create", ex);
             _folderTreeRebuildPending = true;
-            StatusText = $"Folder '{name}' created, but the folder list could not be refreshed.";
+            StatusText = StringsHelper.Format(Strings.MainVm_FolderCreatedNoRefresh, name);
             return _cachedFolders.TryGetValue(accountId, out var cached) ? cached : [];
         }
         finally { IsBusy = false; }
@@ -11569,7 +11668,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (destination != null)
             return IsAlreadyUnder(folder, destination)
-                ? $"'{node.Label}' is already in {destination.DisplayName}."
+                ? StringsHelper.Format(Strings.MainVm_FolderAlreadyIn, node.Label, destination.ShownName)
                 : null;
 
         if (!_cachedFolders.TryGetValue(folder.AccountId, out var accountFolders) ||
@@ -11577,8 +11676,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return null;
 
         return Accounts.FirstOrDefault(a => a.Id == folder.AccountId) is { } account
-            ? $"'{node.Label}' is already at the top level of {account.AccountLabel}."
-            : $"'{node.Label}' is already at the top level.";
+            ? StringsHelper.Format(Strings.MainVm_FolderAlreadyTopLevelOf, node.Label, account.AccountLabel)
+            : StringsHelper.Format(Strings.MainVm_FolderAlreadyTopLevel, node.Label);
     }
 
     /// <summary>
@@ -11593,7 +11692,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             SetStatusAndAnnounce(already);
             return;
         }
-        StatusText = $"Moving folder '{node.Label}'…";
+        StatusText = StringsHelper.Format(Strings.MainVm_MovingFolder, node.Label);
         IsBusy     = true;
         try
         {
@@ -11610,12 +11709,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
             ForgetFavoriteFolders(node.Folder.AccountId, node.Folder.FullName);
             await RefreshFolderListAsync(node.Folder.AccountId, alwaysRebuild: true);
             StatusText = destination == null
-                ? $"Folder '{node.Label}' moved to the top level."
-                : $"Folder '{node.Label}' moved.";
+                ? StringsHelper.Format(Strings.MainVm_FolderMovedTopLevel, node.Label)
+                : StringsHelper.Format(Strings.MainVm_FolderMoved, node.Label);
         }
         catch (Exception ex)
         {
-            StatusText = $"Failed to move folder: {ex.Message}";
+            StatusText = StringsHelper.Format(Strings.MainVm_FailedToMoveFolder, ex.Message);
             LogService.Log("MoveFolder", ex);
         }
         finally { IsBusy = false; }
@@ -11633,7 +11732,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             SetStatusAndAnnounce(already);
             return;
         }
-        StatusText = $"Copying folder '{node.Label}'…";
+        StatusText = StringsHelper.Format(Strings.MainVm_CopyingFolder, node.Label);
         IsBusy     = true;
         try
         {
@@ -11645,12 +11744,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 cts.Token);
             await RefreshFolderListAsync(node.Folder.AccountId);
             StatusText = destination == null
-                ? $"Folder '{node.Label}' copied to the top level."
-                : $"Folder '{node.Label}' copied.";
+                ? StringsHelper.Format(Strings.MainVm_FolderCopiedTopLevel, node.Label)
+                : StringsHelper.Format(Strings.MainVm_FolderCopied, node.Label);
         }
         catch (Exception ex)
         {
-            StatusText = $"Failed to copy folder: {ex.Message}";
+            StatusText = StringsHelper.Format(Strings.MainVm_FailedToCopyFolder, ex.Message);
             LogService.Log("CopyFolder", ex);
         }
         finally { IsBusy = false; }
@@ -11681,7 +11780,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // Folder is asking (said then, rather than shown: see RefuseFolderDelete).
         if (IsInboxFolder(node.Folder) && IsStandardFolder(node.Folder))
         {
-            RefuseFolderDelete($"'{node.Label}' is this account's Inbox, so it cannot be deleted.");
+            RefuseFolderDelete(StringsHelper.Format(Strings.MainVm_InboxCannotBeDeleted, node.Label));
             return false;
         }
 
@@ -11711,7 +11810,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private object? _folderDeleteQuestion;
 
     /// <summary>The title of Delete Folder's questions and of the box that refuses it.</summary>
-    internal const string DeleteFolderTitle = "Delete Folder";
+    internal static string DeleteFolderTitle => Strings.MainVm_DeleteFolderTitle;
 
     /// <summary>
     /// Set by the View to show a message in an owned box with an OK button. Parameters: message,
@@ -11758,7 +11857,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>Delete Folder's refusal of a standard folder other than Inbox and Trash (#1281).</summary>
     internal static string StandardFolderCannotBeDeleted(string label) =>
-        $"'{label}' is a standard folder, so it cannot be deleted.";
+        StringsHelper.Format(Strings.MainVm_StandardFolderCannotBeDeleted, label);
 
     /// <summary>
     /// The Delete Folder question. An account whose folders were listed and hold no Trash has its
@@ -11767,8 +11866,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// the user agreed, and otherwise refuses, which asks this question again with the no-Trash wording.
     /// </summary>
     internal static string DeleteFolderQuestion(string label, TrashLookup trash) => trash.AccountHasNoTrash
-        ? $"Delete the folder '{label}'? This account has no Trash folder, so any messages in it will be deleted permanently and can't be recovered."
-        : $"Delete the folder '{label}' and move all its messages to Trash?";
+        ? StringsHelper.Format(Strings.MainVm_DeleteFolderNoTrashQuestion, label)
+        : StringsHelper.Format(Strings.MainVm_DeleteFolderQuestion, label);
 
     private async Task<bool> DeleteFolderAfterRefusalsAsync(FolderTreeNode node)
     {
@@ -11789,7 +11888,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         catch (Exception ex) { LogService.Log("DeleteFolder: Trash lookup before asking failed", ex); }
         if (trash.Folder is { } t && string.Equals(t.FullName, node.Folder.FullName, StringComparison.Ordinal))
         {
-            RefuseFolderDelete($"'{node.Label}' is this account's Trash folder, so it cannot be deleted.", holdsQuestion: true);
+            RefuseFolderDelete(StringsHelper.Format(Strings.MainVm_TrashCannotBeDeleted, node.Label), holdsQuestion: true);
             return false;
         }
         // Another folder the account has as Trash (a second one the server tags, say), or its Trash
@@ -11815,7 +11914,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // says so, and the user is asked again with the no-Trash wording.
         var deleteMailIfNoTrash = trash.AccountHasNoTrash;
 
-        StatusText = $"Deleting folder '{node.Label}'…";
+        StatusText = StringsHelper.Format(Strings.MainVm_DeletingFolder, node.Label);
         IsBusy     = true;
         try
         {
@@ -11847,11 +11946,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     }
                     if (!permanent)
                     {
-                        SetStatusSilently($"Folder '{node.Label}' was not deleted.");
+                        SetStatusSilently(StringsHelper.Format(Strings.MainVm_FolderNotDeleted, node.Label));
                         return false;
                     }
                     deleteMailIfNoTrash = true;
-                    StatusText = $"Deleting folder '{node.Label}'…";
+                    StatusText = StringsHelper.Format(Strings.MainVm_DeletingFolder, node.Label);
                     IsBusy     = true;
                 }
             }
@@ -11886,10 +11985,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // The folder's mail went to Trash, when the account has one, whose badge — part of its
             // spoken name — would otherwise keep the old count until the next full folder fetch (#794).
             ScheduleFolderCountRefresh(node.Folder.AccountId);
-            StatusText = $"Folder '{node.Label}' deleted.";
+            StatusText = StringsHelper.Format(Strings.MainVm_FolderDeleted, node.Label);
             return true;
         }
-        catch (InvalidOperationException ex) when (ex.Message == ImapMailService.StandardFolderCannotBeDeleted)
+        catch (StandardFolderRefusedException)
         {
             // The server's folder list says this is one of the account's own standard folders,
             // though the one the tree was built from did not (it changed since, #1281). Nothing was
@@ -11902,7 +12001,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
-            StatusText = $"Failed to delete folder: {ex.Message}";
+            StatusText = StringsHelper.Format(Strings.MainVm_FailedToDeleteFolder, ex.Message);
             LogService.Log("DeleteFolder", ex);
             return false;
         }
@@ -12034,16 +12133,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         if (AlreadyIn(messages, destination))
         {
-            SetStatusAndReport(messages.Count == 1
-                ? $"That message is already in {destination.DisplayName}."
-                : $"Those messages are already in {destination.DisplayName}.", AnnouncementCategory.Result, report ?? Announce);
+            SetStatusAndReport(StringsHelper.Count(messages.Count, Strings.MainVm_AlreadyIn_One, Strings.MainVm_AlreadyIn_Other, destination.ShownName),
+                AnnouncementCategory.Result, report ?? Announce);
             return false;
         }
         if (!CanTakeMessagesInto(messages, destination, move: true, report)) return false;
 
-        var label  = messages.Count == 1 ? "message" : $"{messages.Count} messages";
         // A single move is silent, as a single delete is (#667): it would talk over the message being read.
-        SetStatus($"Moving {label}…",
+        SetStatus(StringsHelper.Count(messages.Count, Strings.MainVm_MovingMessages_One, Strings.MainVm_MovingMessages_Other),
             messages.Count == 1 ? AnnouncementCategory.Silent : AnnouncementCategory.MessageAction);
         IsBusy = true;
         // The caller's list when it wants to know which went even if the move stopped partway (a paste,
@@ -12061,7 +12158,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             {
                 RememberMessageDestination(destination, copy: false);
                 _sounds?.Play(SoundEvent.MessageMoved);
-                var text = $"{moved.Count} {(moved.Count == 1 ? "message" : "messages")} moved to {DestinationLabel(messages, destination)}.";
+                var text = StringsHelper.Count(moved.Count, Strings.MainVm_MovedTo_One, Strings.MainVm_MovedTo_Other, DestinationLabel(messages, destination));
                 if (fromAnotherList)
                     // A paste of messages cut in another folder: no row leaves this list and no next one is read
                     // (#1518). Said at once, because the paste's own sync writes its count to the status bar next.
@@ -12069,7 +12166,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 else if (Messages.Count == 0)
                     // As delete says it: no next row is being read, so there is nothing to interrupt, and "empty"
                     // is a state the user cannot otherwise get from a list that shows nothing.
-                    SetStatus($"{text} Folder is now empty.", AnnouncementCategory.MessageAction);
+                    SetStatus(StringsHelper.Format(Strings.MainVm_TwoSentences, text, Strings.MainVm_FolderNowEmpty), AnnouncementCategory.MessageAction);
                 else if (moved.Count == 1 && !fromFolderTree)
                     // The destination was the user's own choice a moment ago. Said from the folder tree (a paste,
                     // #929): the user is on a folder, not the list, and would hear nothing at all.
@@ -12081,7 +12178,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         catch (OperationCanceledException) when (moved.Count == 0)
         {
-            SetStatus("Move cancelled.", AnnouncementCategory.MessageAction);
+            SetStatus(Strings.MainVm_MoveCancelled, AnnouncementCategory.MessageAction);
         }
         catch (Exception ex)
         {
@@ -12092,7 +12189,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (moved.Count > 0 || notRemoved.Count > 0) RefreshDestinationCounts(messages, destination);
             if (moved.Count == 0 && notRemoved.Count == 0)
             {
-                SetStatusAndReport($"Failed to move: {ex.Message}", AnnouncementCategory.Result, report);
+                SetStatusAndReport(StringsHelper.Format(Strings.MainVm_FailedToMove, ex.Message), AnnouncementCategory.Result, report);
             }
             else
             {
@@ -12100,11 +12197,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 // show messages that are no longer here.
                 var where = DestinationLabel(messages, destination);
                 var rest = ex is OriginalsNotRemovedException
-                    ? $" {notRemoved.Count} more {(notRemoved.Count == 1 ? "was" : "were")} copied there, but " +
-                      $"{(notRemoved.Count == 1 ? "its original" : "their originals")} could not be removed: {ex.Message}"
-                    : $" The rest could not be moved: {ex.Message}";
+                    ? StringsHelper.Count(notRemoved.Count, Strings.MainVm_OriginalsNotRemoved_One, Strings.MainVm_OriginalsNotRemoved_Other, ex.Message)
+                    : StringsHelper.Format(Strings.MainVm_RestNotMoved, ex.Message);
                 RemoveFiledRows(moved, _ => SetStatusAndReport(
-                    $"Moved {moved.Count} of {messages.Count} messages to {where}.{rest}", AnnouncementCategory.Result, report));
+                    StringsHelper.Format(Strings.MainVm_TwoSentences,
+                        StringsHelper.Format(Strings.MainVm_MovedSome, moved.Count, messages.Count, where), rest),
+                    AnnouncementCategory.Result, report));
             }
         }
         finally
@@ -12129,15 +12227,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         if (AlreadyIn(messages, destination))
         {
-            SetStatusAndReport(messages.Count == 1
-                ? $"That message is already in {destination.DisplayName}."
-                : $"Those messages are already in {destination.DisplayName}.", AnnouncementCategory.Result, report ?? Announce);
+            SetStatusAndReport(StringsHelper.Count(messages.Count, Strings.MainVm_AlreadyIn_One, Strings.MainVm_AlreadyIn_Other, destination.ShownName),
+                AnnouncementCategory.Result, report ?? Announce);
             return false;
         }
         if (!CanTakeMessagesInto(messages, destination, move: false, report)) return false;
 
-        var label  = messages.Count == 1 ? "message" : $"{messages.Count} messages";
-        StatusText = $"Copying {label}…";
+        StatusText = StringsHelper.Count(messages.Count, Strings.MainVm_CopyingMessages_One, Strings.MainVm_CopyingMessages_Other);
         IsBusy     = true;
         var copied = new List<MailMessageSummary>(messages.Count);
         try
@@ -12152,7 +12248,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
             RememberMessageDestination(destination, copy: true);
 
-            SetStatusAndReport($"{messages.Count} {(messages.Count == 1 ? "message" : "messages")} copied to {DestinationLabel(messages, destination)}.",
+            SetStatusAndReport(StringsHelper.Count(messages.Count, Strings.MainVm_CopiedTo_One, Strings.MainVm_CopiedTo_Other, DestinationLabel(messages, destination)),
                 AnnouncementCategory.Result, report ?? Announce);
             return true;
         }
@@ -12163,9 +12259,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // A Result, as a failed move is, so the failure is heard: setting the status text alone
             // spoke it only to someone with background status announcements on.
             SetStatusAndReport(copied.Count == 0
-                ? $"Failed to copy: {ex.Message}"
-                : $"Copied {copied.Count} of {messages.Count} messages to {DestinationLabel(messages, destination)}. " +
-                  $"The rest could not be copied: {ex.Message}",
+                ? StringsHelper.Format(Strings.MainVm_FailedToCopy, ex.Message)
+                : StringsHelper.Format(Strings.MainVm_CopiedSome, copied.Count, messages.Count, DestinationLabel(messages, destination), ex.Message),
                 AnnouncementCategory.Result, report);
         }
         finally { IsBusy = false; }
@@ -12191,8 +12286,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (messages.All(m => m.AccountId == destination.AccountId) || _imap.CanAppendMessages(destination.AccountId))
             return true;
-        SetStatusAndReport($"Messages from another account cannot be {(move ? "moved" : "copied")} into " +
-                           $"{DestinationLabel(messages, destination)} yet.", AnnouncementCategory.Result, report);
+        SetStatusAndReport(StringsHelper.Format(move ? Strings.MainVm_CannotMoveFromOtherAccount : Strings.MainVm_CannotCopyFromOtherAccount,
+                  DestinationLabel(messages, destination)), AnnouncementCategory.Result, report);
         _sounds?.Play(SoundEvent.ActionFailed);
         return false;
     }
@@ -12206,9 +12301,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     private string DestinationLabel(IReadOnlyList<MailMessageSummary> messages, MailFolderModel destination)
     {
-        if (messages.All(m => m.AccountId == destination.AccountId)) return destination.DisplayName;
+        if (messages.All(m => m.AccountId == destination.AccountId)) return destination.ShownName;
         var account = Accounts.FirstOrDefault(a => a.Id == destination.AccountId);
-        return account == null ? destination.DisplayName : $"{destination.DisplayName} in {account.AccountLabel}";
+        return account == null ? destination.ShownName : StringsHelper.Format(Strings.MainVm_FolderInAccountName, destination.ShownName, account.AccountLabel);
     }
 
     /// <summary>
@@ -12234,7 +12329,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                                      CancellationToken ct)
     {
         var acrossAccounts = messages.Count(m => m.AccountId != destination.AccountId);
-        var verb = move ? "Moving" : "Copying";
+        var progress = move ? Strings.MainVm_MovingProgress : Strings.MainVm_CopyingProgress;
         var position = 0;
 
         foreach (var (key, group, ids) in BatchesOf(messages))
@@ -12268,13 +12363,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     ct.ThrowIfCancellationRequested();
                     position++;
                     if (acrossAccounts > 1)
-                        SetStatus($"{verb} {position} of {messages.Count}…", AnnouncementCategory.Status);
+                        SetStatus(StringsHelper.Format(progress, position, messages.Count), AnnouncementCategory.Status);
 
                     using (var original = new MemoryStream())
                     {
                         await _imap.CopyOriginalMessageToAsync(key.AccountId, key.FolderName, id, original, ct);
                         if (original.Length == 0)
-                            throw new MessageOriginalUnavailableException("The server returned an empty message.");
+                            throw new MessageOriginalUnavailableException(Strings.MainVm_ServerReturnedEmpty);
                         original.Position = 0;
                         await _imap.AppendMessageAsync(destination.AccountId, destination.FullName, original,
                                                        message.IsRead, message.IsFlagged, message.Date, ct);
@@ -12402,7 +12497,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void ReportEmailFileFailure(string path, string reason)
     {
         var failure = new EmailFileOpenFailure(path, reason);
-        SetStatusSilently($"Could not open {failure.FileName}: {reason}");
+        SetStatusSilently(StringsHelper.Format(Strings.MainVm_CouldNotOpenFile, failure.FileName, reason));
         EmailFileOpenFailed?.Invoke(failure);
     }
 
@@ -12517,7 +12612,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             // Reached from a list's context menu with nothing selected. The keys are not available then, nor is
             // the Message menu's item.
-            SetStatusAndReport(cut ? "Select messages to cut first." : "Select messages to copy first.", AnnouncementCategory.Result, report);
+            SetStatusAndReport(cut ? Strings.MainVm_SelectToCutFirst : Strings.MainVm_SelectToCopyFirst, AnnouncementCategory.Result, report);
             return;
         }
 
@@ -12525,7 +12620,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         else     MessageClipboard.Copy(messages);
 
         // Spoken: nothing on screen changes, so this is the only sign the copy happened.
-        var done = (messages.Count == 1 ? "Message " : $"{messages.Count} messages ") + (cut ? "cut." : "copied.");
+        var done = cut
+            ? StringsHelper.Count(messages.Count, Strings.MainVm_MessagesCut_One, Strings.MainVm_MessagesCut_Other)
+            : StringsHelper.Count(messages.Count, Strings.MainVm_MessagesCopied_One, Strings.MainVm_MessagesCopied_Other);
 
         CancelMessageStaging();
 
@@ -12543,8 +12640,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             MessageClipboard.Clear();
             _messageClipboardToken = null;
-            SetStatusAndReport($"Could not {(cut ? "cut" : "copy")} the {(messages.Count == 1 ? "message" : "messages")}: " +
-                               "the clipboard is in use by another program. Try again.", AnnouncementCategory.Result, report);
+            SetStatusAndReport(cut
+                    ? StringsHelper.Count(messages.Count, Strings.MainVm_CouldNotCut_One, Strings.MainVm_CouldNotCut_Other)
+                    : StringsHelper.Count(messages.Count, Strings.MainVm_CouldNotCopy_One, Strings.MainVm_CouldNotCopy_Other),
+                AnnouncementCategory.Result, report);
             return;
         }
         _messageClipboardToken = token;
@@ -12556,14 +12655,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         if (messages.Count > MaxMessagesCopiedAsFiles)
         {
-            SetStatusAndReport($"{done} Too many to copy as files too; you can paste them into a folder.", AnnouncementCategory.Result, report);
+            SetStatusAndReport(StringsHelper.Format(Strings.MainVm_TwoSentences, done, Strings.MainVm_TooManyForFiles), AnnouncementCategory.Result, report);
             return;
         }
 
         var cts = CancellationTokenSource.CreateLinkedTokenSource(_messageActionShutdownCts.Token);
         _messageStagingCts = cts;
         if (messages.Count > 1)
-            SetStatus(cut ? $"Cutting {messages.Count} messages…" : $"Copying {messages.Count} messages…", AnnouncementCategory.Status);
+            SetStatus(StringsHelper.Format(cut ? Strings.MainVm_CuttingCount : Strings.MainVm_CopyingCount, messages.Count), AnnouncementCategory.Status);
         try
         {
             var paths = await _clipboardStaging.StageMessagesAsync(_imap, messages.ToList(), cts.Token);
@@ -12574,7 +12673,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (read && marker != token) return;
             SetStatusAndReport(read && _clipboard.SetFiles(paths, token)
                 ? done
-                : $"{done} They can be pasted into a folder, but not as files: the clipboard is in use by another program.",
+                : StringsHelper.Format(Strings.MainVm_TwoSentences, done, Strings.MainVm_NotAsFilesClipboard),
                 AnnouncementCategory.Result, report);
         }
         catch (OperationCanceledException) { /* replaced by a newer copy, or shutting down */ }
@@ -12587,8 +12686,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             // The copy still pastes into folders; only the files for other programs are missing.
             LogService.Log("CopyMessages/Stage", ex);
-            var reason = ex is MessageOriginalUnavailableException ? ex.Message : "the original could not be downloaded.";
-            SetStatusAndReport($"{done} They can be pasted into a folder, but not as files: {reason}", AnnouncementCategory.Result, report);
+            var reason = ex is MessageOriginalUnavailableException ? ex.Message : Strings.MainVm_OriginalNotDownloaded;
+            SetStatusAndReport(StringsHelper.Format(Strings.MainVm_TwoSentences, done, StringsHelper.Format(Strings.MainVm_NotAsFiles, reason)), AnnouncementCategory.Result, report);
         }
         finally
         {
@@ -12627,10 +12726,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
 
         if (detail == null) return;
-        if (attachments.Count == 0) { Say("This message has no attachments."); return; }
+        if (attachments.Count == 0) { Say(Strings.MainVm_NoAttachments); return; }
         if (_clipboard == null || _clipboardStaging == null) return;
 
-        var label = attachments.Count == 1 ? attachments[0].FileName : $"{attachments.Count} attachments";
+        var count = attachments.Count;
+        var firstName = attachments[0].FileName;
         // Overtakes any copy still writing its files: the new set replaces them on the clipboard.
         CancelMessageStaging();
         var generation = ++_clipboardGeneration;
@@ -12639,11 +12739,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             if (attachments.Any(a => !a.IsLoaded))
-                SetStatus($"Downloading {label}…", AnnouncementCategory.Status);
+                SetStatus(StringsHelper.Count(count, Strings.MainVm_DownloadingAttachments_One, Strings.MainVm_DownloadingAttachments_Other, firstName), AnnouncementCategory.Status);
             foreach (var att in attachments.Where(a => !a.IsLoaded))
             {
                 if (att.PartSpecifier == null)
-                    throw new InvalidOperationException($"{att.FileName} cannot be downloaded.");
+                    throw new InvalidOperationException(StringsHelper.Format(Strings.MainVm_CannotBeDownloaded, att.FileName));
                 att.Content = await _imap.DownloadAttachmentAsync(
                     detail.AccountId, detail.FolderName, detail.MessageId, att.PartSpecifier, cts.Token);
             }
@@ -12660,10 +12760,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _messageClipboardToken = null;
             if (!_clipboard.SetFiles(paths, Guid.NewGuid().ToString("N")))
             {
-                Say($"Could not copy {label}: the clipboard is in use by another program.");
+                Say(StringsHelper.Count(count, Strings.MainVm_CouldNotCopyAttachmentsClipboard_One, Strings.MainVm_CouldNotCopyAttachmentsClipboard_Other, firstName));
                 return;
             }
-            Say($"{label} copied.");
+            Say(StringsHelper.Count(count, Strings.MainVm_AttachmentsCopied_One, Strings.MainVm_AttachmentsCopied_Other, firstName));
         }
         catch (OperationCanceledException) when (_messageActionShutdownCts.IsCancellationRequested) { }
         catch (Exception) when (generation != _clipboardGeneration)
@@ -12675,8 +12775,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             NoteFetchOutcome(detail.AccountId, null, ex, "attachment-download-failed");
             LogService.Log("CopyAttachments", ex);
             Say(OfflineOrErrorStatus(detail.AccountId, ex,
-                () => "Attachments are not available offline.",
-                () => $"Could not copy {label}: {ex.Message}", ct: CancellationToken.None));
+                () => Strings.MainVm_AttachmentsNotOffline,
+                () => StringsHelper.Count(count, Strings.MainVm_CouldNotCopyAttachments_One, Strings.MainVm_CouldNotCopyAttachments_Other, firstName, ex.Message), ct: CancellationToken.None));
         }
     }
 
@@ -12724,8 +12824,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (!ForgetCopyIfReplaced())
         {
             // It asks for a second try, which may meet the same thing.
-            const string busy = "Another program is using the clipboard. Try pasting again.";
-            SetStatusAndReport(busy, AnnouncementCategory.Result, report);
+            SetStatusAndReport(Strings.MainVm_PasteClipboardBusy, AnnouncementCategory.Result, report);
             return;
         }
         var clip = MessageClipboard;
@@ -12733,17 +12832,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
         switch (plan)
         {
             case MessagePasteKind.Nothing:
-                SetStatusAndReport("Nothing to paste. Copy or cut messages first.", AnnouncementCategory.Result, report);
+                SetStatusAndReport(Strings.MainVm_NothingToPaste, AnnouncementCategory.Result, report);
                 return;
             case MessagePasteKind.NoDestination:
                 // All Inboxes, a saved view, a header in the folder tree: none of them is one folder
                 // the messages could go into.
-                SetStatusAndReport("Choose a folder to paste into.", AnnouncementCategory.Result, report);
+                SetStatusAndReport(Strings.MainVm_ChooseFolderToPaste, AnnouncementCategory.Result, report);
                 return;
             case MessagePasteKind.SameFolder:
-                SetStatusAndReport(clip.Messages.Count == 1
-                    ? $"That message is already in {destination!.DisplayName}."
-                    : $"Those messages are already in {destination!.DisplayName}.",
+                SetStatusAndReport(StringsHelper.Count(clip.Messages.Count, Strings.MainVm_AlreadyIn_One, Strings.MainVm_AlreadyIn_Other, destination!.ShownName),
                     AnnouncementCategory.Result, report);
                 return;
         }
@@ -12915,20 +13012,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private static ViewModeOption[] BuildViewModeOptions(bool calendar) => calendar
         ? [
-            new ViewModeOption("Agenda", "Agenda", "_Agenda", isCalendarMode: true),
-            new ViewModeOption("Day",    "Day",    "_Day",    isCalendarMode: true),
-            new ViewModeOption("Week",   "Week",   "_Week",   isCalendarMode: true),
-            new ViewModeOption("Month",  "Month",  "M_onth",  isCalendarMode: true),
+            new ViewModeOption("Agenda", Strings.MainVm_ModeAgenda, Strings.MainVm_ModeAgendaHeader, isCalendarMode: true),
+            new ViewModeOption("Day",    Strings.MainVm_ModeDay,    Strings.MainVm_ModeDayHeader,    isCalendarMode: true),
+            new ViewModeOption("Week",   Strings.MainVm_ModeWeek,   Strings.MainVm_ModeWeekHeader,   isCalendarMode: true),
+            new ViewModeOption("Month",  Strings.MainVm_ModeMonth,  Strings.MainVm_ModeMonthHeader,  isCalendarMode: true),
           ]
         : [
-            new ViewModeOption("Messages",      "Messages",     "_Messages",      isCalendarMode: false),
-            new ViewModeOption("Conversations", "Conversations", "_Conversations", isCalendarMode: false),
+            new ViewModeOption("Messages",      Strings.MainVm_ModeMessages,      Strings.MainVm_ModeMessagesHeader,      isCalendarMode: false),
+            new ViewModeOption("Conversations", Strings.MainVm_ModeConversations, Strings.MainVm_ModeConversationsHeader, isCalendarMode: false),
             // "From"/"To" everywhere: it is what the toolbar button label, the folder-tree
             // headings and the user guide already call these two. The View menu used to say
             // "By Sender"/"By Recipient" — the odd one out, and now that both menus draw from
             // this one list it could no longer differ from the button it drops from.
-            new ViewModeOption("From",          "From",         "_From",          isCalendarMode: false),
-            new ViewModeOption("To",            "To",           "_To",            isCalendarMode: false),
+            new ViewModeOption("From",          Strings.MainVm_ModeFrom,          Strings.MainVm_ModeFromHeader,          isCalendarMode: false),
+            new ViewModeOption("To",            Strings.MainVm_ModeTo,            Strings.MainVm_ModeToHeader,            isCalendarMode: false),
           ];
 
     /// <summary>
@@ -13027,7 +13124,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _configService.Save(cfg);
         _themeService?.ApplyAppearance(cfg);
 
-        Announce(normalized == "compact" ? "Compact density." : "Comfortable density.");
+        Announce(normalized == "compact" ? Strings.MainVm_CompactDensity : Strings.MainVm_ComfortableDensity);
     }
 
     // ── Search command ────────────────────────────────────────────────────────
@@ -13094,8 +13191,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             var commandId = $"view.filterFlag.{flagId}";
             _commandRegistry.Register(new CommandDefinition(
                 id: commandId,
-                category: "View",
-                title: $"Show Flagged: {flag.Name}",
+                category: Strings.Commands_CategoryView,
+                title: StringsHelper.Format(Strings.MainVm_CmdShowFlaggedName, flag.Name),
                 execute: () => SetFlagFilterCommand.Execute(flagId)));
         }
     }
@@ -13133,7 +13230,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             if (att.PartSpecifier == null) return;
             IsBusy = true;
-            StatusText = $"Downloading {att.FileName}…";
+            StatusText = StringsHelper.Format(Strings.MainVm_DownloadingFile, att.FileName);
             try
             {
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
@@ -13145,8 +13242,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             {
                 NoteFetchOutcome(detail.AccountId, null, ex, "attachment-download-failed");
                 StatusText = OfflineOrErrorStatus(detail.AccountId, ex,
-                    () => "Attachments are not available offline.",
-                    () => $"Download failed: {ex.Message}", ct: CancellationToken.None);
+                    () => Strings.MainVm_AttachmentsNotOffline,
+                    () => StringsHelper.Format(Strings.MainVm_DownloadFailed, ex.Message), ct: CancellationToken.None);
                 IsBusy = false;
                 return;
             }
@@ -13158,7 +13255,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var savePath = SaveFilePathRequested?.Invoke(AttachmentSafety.SanitizeFileName(att.FileName));
         if (savePath == null) return;
         await File.WriteAllBytesAsync(savePath, att.Content!);
-        StatusText = $"Saved {att.FileName}.";
+        StatusText = StringsHelper.Format(Strings.MainVm_SavedFile, att.FileName);
     }
 
     [RelayCommand]
@@ -13170,7 +13267,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (detail.Attachments.Count == 0) return;
 
-        var folder = SaveFolderPathRequested?.Invoke("Choose folder to save attachments");
+        var folder = SaveFolderPathRequested?.Invoke(Strings.MainVm_ChooseSaveFolder);
         if (folder == null) return;
 
         // One message somebody is looking at, in the reading pane or a window: it keeps what it downloaded.
@@ -13191,7 +13288,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (targets.Count == 0)
         {
             if (messages.Count > 0)
-                SetStatusEvenIfUnchanged("Messages waiting in the Outbox have no attachments to save until they are sent.",
+                SetStatusEvenIfUnchanged(Strings.MainVm_OutboxNoAttachments,
                     AnnouncementCategory.Result);
             return;
         }
@@ -13204,7 +13301,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var firstFailedAccount = Guid.Empty;
         IsBusy = true;
         if (targets.Count > 1)
-            SetStatus($"Checking {targets.Count} messages for attachments…", AnnouncementCategory.Status);
+            SetStatus(StringsHelper.Format(Strings.MainVm_CheckingForAttachments, targets.Count), AnnouncementCategory.Status);
         try
         {
             foreach (var message in targets)
@@ -13230,28 +13327,28 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             string text;
             if (unreadable == 0)
-                text = targets.Count == 1 ? "This message has no attachments."
-                                          : "None of the selected messages have attachments.";
+                text = targets.Count == 1 ? Strings.MainVm_NoAttachments
+                                          : Strings.MainVm_NoneHaveAttachments;
             else if (unreadable == targets.Count)
                 text = OfflineOrErrorStatus(firstFailedAccount, firstFailure!,
-                    () => "Attachments are not available offline.",
-                    () => targets.Count == 1 ? "Could not read the message from the server."
-                                             : "Could not read the messages from the server.",
+                    () => Strings.MainVm_AttachmentsNotOffline,
+                    () => targets.Count == 1 ? Strings.MainVm_CouldNotReadMessage
+                                             : Strings.MainVm_CouldNotReadMessages,
                     ct: CancellationToken.None);
             else
-                text = $"None of the messages that could be read have attachments. {Unreadable(unreadable)}";
+                text = StringsHelper.Format(Strings.MainVm_TwoSentences, Strings.MainVm_NoneReadableHaveAttachments, Unreadable(unreadable));
             SetStatusEvenIfUnchanged(text, AnnouncementCategory.Result);
             return;
         }
 
-        var folder = SaveFolderPathRequested?.Invoke("Choose folder to save attachments");
+        var folder = SaveFolderPathRequested?.Invoke(Strings.MainVm_ChooseSaveFolder);
         if (folder == null) return;
 
         await WriteAttachmentsAsync(withAttachments, folder, unreadable);
     }
 
     private static string Unreadable(int count) =>
-        count == 1 ? "1 message could not be read." : $"{count} messages could not be read.";
+        StringsHelper.Count(count, Strings.MainVm_CouldNotBeRead_One, Strings.MainVm_CouldNotBeRead_Other);
 
     /// <summary>
     /// The message with its attachment list: the open message when it is this one (its attachments
@@ -13290,7 +13387,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                                              bool keepContent = false)
     {
         IsBusy = true;
-        SetStatus("Saving attachments…", AnnouncementCategory.Status);
+        SetStatus(Strings.MainVm_SavingAttachments, AnnouncementCategory.Status);
         var saved = 0;
         var notDownloaded = 0;
         var notWritten = 0;
@@ -13351,17 +13448,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (saved == 0 && notWritten == 0 && notDownloaded > 0 && downloadFailure is not null
             && ConnectionFailure.IsConnectionFailure(downloadFailure, CancellationToken.None))
         {
-            SetStatusEvenIfUnchanged(CertificateRevocation.AddReason("Attachments are not available offline.",
+            SetStatusEvenIfUnchanged(CertificateRevocation.AddReason(Strings.MainVm_AttachmentsNotOffline,
                 RevocationNotChecked(failedAccount, downloadFailure)), AnnouncementCategory.Result);
             return;
         }
 
-        var parts = new List<string> { saved == 1 ? "Saved 1 attachment." : $"Saved {saved} attachments." };
+        var parts = new List<string> { StringsHelper.Count(saved, Strings.MainVm_SavedAttachments_One, Strings.MainVm_SavedAttachments_Other) };
         if (notDownloaded > 0)
-            parts.Add(notDownloaded == 1 ? "1 could not be downloaded from the server."
-                                         : $"{notDownloaded} could not be downloaded from the server.");
+            parts.Add(StringsHelper.Count(notDownloaded, Strings.MainVm_NotDownloaded_One, Strings.MainVm_NotDownloaded_Other));
         if (notWritten > 0)
-            parts.Add(notWritten == 1 ? $"1 could not be saved: {writeFailure}" : $"{notWritten} could not be saved: {writeFailure}");
+            parts.Add(StringsHelper.Count(notWritten, Strings.MainVm_NotSaved_One, Strings.MainVm_NotSaved_Other, writeFailure));
         if (unreadable > 0) parts.Add(Unreadable(unreadable));
         SetStatusEvenIfUnchanged(string.Join(" ", parts), AnnouncementCategory.Result);
     }
@@ -13378,7 +13474,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             if (att.PartSpecifier == null) return;
             IsBusy = true;
-            StatusText = $"Downloading {att.FileName}…";
+            StatusText = StringsHelper.Format(Strings.MainVm_DownloadingFile, att.FileName);
             try
             {
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
@@ -13390,8 +13486,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             {
                 NoteFetchOutcome(detail.AccountId, null, ex, "attachment-download-failed");
                 StatusText = OfflineOrErrorStatus(detail.AccountId, ex,
-                    () => "Attachments are not available offline.",
-                    () => $"Download failed: {ex.Message}", ct: CancellationToken.None);
+                    () => Strings.MainVm_AttachmentsNotOffline,
+                    () => StringsHelper.Format(Strings.MainVm_DownloadFailed, ex.Message), ct: CancellationToken.None);
                 IsBusy = false;
                 return;
             }
@@ -13410,8 +13506,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (AttachmentSafety.IsDangerousExtension(safeFileName))
         {
             if (ConfirmationRequested?.Invoke(
-                $"'{safeFileName}' is an executable file type. Opening it could be dangerous. Continue?",
-                "Security Warning") != true) return;
+                StringsHelper.Format(Strings.MainVm_ExecutableWarning, safeFileName),
+                Strings.MainVm_SecurityWarningTitle) != true) return;
         }
 
         // Per-attachment subfolder so two messages with the same attachment name
@@ -13554,12 +13650,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     public event Action<string>? OpenInviteCardStatus;
 
-    /// <summary>The ICS PARTSTAT and the verb used in the confirmation, for a user's answer.</summary>
-    private static (string PartStat, string ActionLabel) PartsFor(InviteResponse response) => response switch
+    /// <summary>The ICS PARTSTAT for a user's answer; the confirmation's words are chosen by it.</summary>
+    private static string PartStatFor(InviteResponse response) => response switch
     {
-        InviteResponse.Accept    => ("ACCEPTED",  "accepted"),
-        InviteResponse.Tentative => ("TENTATIVE", "tentatively accepted"),
-        InviteResponse.Decline   => ("DECLINED",  "declined"),
+        InviteResponse.Accept    => "ACCEPTED",
+        InviteResponse.Tentative => "TENTATIVE",
+        InviteResponse.Decline   => "DECLINED",
         // No catch-all default: an unmapped value must not silently decline someone's meeting.
         _ => throw new ArgumentOutOfRangeException(nameof(response)),
     };
@@ -13611,7 +13707,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // The card is shown but the invite data isn't available (e.g. a cache-served reopen before
             // reconstruction). Say so instead of returning silently (#329). The card is what's focused,
             // so route it through the card's live region as well as the host announce.
-            const string msg = "This invitation can't be answered right now. Open it again from the message list and try once it has loaded.";
+            var msg = Strings.MainVm_InviteNotReady;
             Card(msg);
             Host(msg);
             return;
@@ -13625,14 +13721,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Through the card as well: focus is inside the WebView2 at this point, which is the very
             // case a host announcement is dropped for — without this the button press does nothing
             // the user can perceive.
-            const string msg = "Cannot send calendar response: the account for this message isn't available.";
+            var msg = Strings.MainVm_InviteAccountUnavailable;
             Card(msg);
             Host(msg);
             return;
         }
 
-        var (partStat, actionLabel) = PartsFor(response);
-        await SendIcsReplyForAsync(invite, account, partStat, actionLabel,
+        await SendIcsReplyForAsync(invite, account, PartStatFor(response),
             detail!.MessageId, detail!.FolderName, cardStatus, hostAnnounce);
     }
 
@@ -13642,13 +13737,17 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// cache first, IMAP fallback) and routes the reply through the account that RECEIVED the invite
     /// (<paramref name="evt"/>.AccountId) \u2014 never a default account (see issue #296).
     /// </summary>
-    public async Task RespondToCalendarInviteAsync(CalendarEvent evt, string partStat, string actionLabel)
+    /// <param name="partStat">ACCEPTED, TENTATIVE or DECLINED; anything else throws before a reply is sent.</param>
+    public async Task RespondToCalendarInviteAsync(CalendarEvent evt, string partStat)
     {
+        // As PartStatFor: an answer QuickMail has no words for must not go out to the organizer.
+        if (partStat is not ("ACCEPTED" or "TENTATIVE" or "DECLINED"))
+            throw new ArgumentOutOfRangeException(nameof(partStat), partStat, "Not a reply QuickMail sends.");
         if (evt == null) return;
 
         if (string.IsNullOrEmpty(evt.SourceMessageId))
         {
-            Announce("The original invitation email is no longer available, so a response can't be sent.",
+            Announce(Strings.MainVm_InviteOriginalGone,
                      AnnouncementCategory.Result);
             return;
         }
@@ -13657,7 +13756,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var account = Accounts.FirstOrDefault(a => a.Id == evt.AccountId);
         if (account == null)
         {
-            Announce("Cannot send calendar response: account not found.", AnnouncementCategory.Result);
+            Announce(Strings.MainVm_InviteAccountNotFound, AnnouncementCategory.Result);
             return;
         }
 
@@ -13670,7 +13769,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             LogService.Log("RespondToCalendarInvite: load source", ex);
-            Announce("The original invitation email couldn't be opened, so a response can't be sent.",
+            Announce(Strings.MainVm_InviteOriginalNotOpened,
                      AnnouncementCategory.Result);
             return;
         }
@@ -13678,12 +13777,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var invite = detail?.CalendarInvite;
         if (invite == null)
         {
-            Announce("The original invitation email is no longer available, so a response can't be sent.",
+            Announce(Strings.MainVm_InviteOriginalGone,
                      AnnouncementCategory.Result);
             return;
         }
 
-        await SendIcsReplyForAsync(invite, account, partStat, actionLabel,
+        await SendIcsReplyForAsync(invite, account, partStat,
             evt.SourceMessageId, evt.SourceFolder);
     }
 
@@ -13694,7 +13793,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// response status so the calendar reflects the reply immediately.
     /// </summary>
     private async Task SendIcsReplyForAsync(IcsModel invite, AccountModel account, string partStat,
-        string actionLabel, string sourceMessageId, string sourceFolder,
+        string sourceMessageId, string sourceFolder,
         Action<string>? cardStatus = null, Action<string>? hostAnnounce = null)
     {
         // Announcements follow the card: a reply driven from a standalone window must be announced on
@@ -13725,7 +13824,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 OpenInviteCardStatus?.Invoke(text);
         }
 
-        CardStatus("Sending your reply\u2026");
+        CardStatus(Strings.MainVm_SendingReply);
 
         try
         {
@@ -13736,17 +13835,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
             var password = _credentials.GetPassword(account.Id);
             await _smtp.SendIcsReplyAsync(icsContent, account, password, invite.Organizer ?? "");
 
-            var eventTitle = invite.Summary ?? "calendar event";
-            HostAnnounce($"Calendar response sent: {actionLabel} \u2014 {eventTitle}.");
+            var eventTitle = invite.Summary ?? Strings.MainVm_CalendarEventFallback;
+            HostAnnounce(InviteResponseSentText(partStat, eventTitle));
 
             // Say what actually happened. The event is upserted to the calendar for every response
             // (the block below runs regardless of partStat, so the calendar reflects the reply), but
             // the decline MESSAGE omits the calendar line — telling someone who declined "it's on your
             // calendar" would read oddly. This is the reliable, in-document confirmation the reporter
             // was missing (#329).
-            CardStatus(partStat == "DECLINED"
-                ? $"You {actionLabel} this meeting. Your reply was sent to the organizer."
-                : $"You {actionLabel} this meeting. It's been added to your calendar, and your reply was sent to the organizer.");
+            CardStatus(InviteResponseCardText(partStat));
 
             // Update the calendar event's response status so the calendar pane reflects the reply.
             if (_calendarService != null && !string.IsNullOrEmpty(invite.Uid))
@@ -13791,12 +13888,33 @@ public partial class MainViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             LogService.Log($"SendIcsReply ({partStat})", ex);
-            HostAnnounce($"Failed to send calendar response: {CertificateRevocation.Message(ex)}");
+            HostAnnounce(StringsHelper.Format(Strings.MainVm_ResponseFailed, CertificateRevocation.Message(ex)));
             // A failed send would otherwise be silent in the reading pane too (host announce dropped),
             // and the buttons remain so the user can retry.
-            CardStatus("Couldn't send your reply. You can try again.");
+            CardStatus(Strings.MainVm_ReplyFailedCard);
         }
     }
+
+    /// <summary>
+    /// What is said once a reply to an invitation is sent, by ICS PARTSTAT: one of the three QuickMail
+    /// sends (see <see cref="PartStatFor"/>), so any other value is a bug.
+    /// </summary>
+    internal static string InviteResponseSentText(string partStat, string eventTitle) => partStat switch
+    {
+        "ACCEPTED"  => StringsHelper.Format(Strings.MainVm_ResponseSentAccepted, eventTitle),
+        "TENTATIVE" => StringsHelper.Format(Strings.MainVm_ResponseSentTentative, eventTitle),
+        "DECLINED"  => StringsHelper.Format(Strings.MainVm_ResponseSentDeclined, eventTitle),
+        _           => throw new ArgumentOutOfRangeException(nameof(partStat), partStat, "Not a reply QuickMail sends."),
+    };
+
+    /// <summary>The invitation card's confirmation once a reply is sent, by ICS PARTSTAT.</summary>
+    internal static string InviteResponseCardText(string partStat) => partStat switch
+    {
+        "ACCEPTED"  => Strings.MainVm_YouAccepted,
+        "TENTATIVE" => Strings.MainVm_YouTentativelyAccepted,
+        "DECLINED"  => Strings.MainVm_YouDeclined,
+        _           => throw new ArgumentOutOfRangeException(nameof(partStat), partStat, "Not a reply QuickMail sends."),
+    };
 
     // ── Calendar folder activation ───────────────────────────────────────────────
 
@@ -13914,14 +14032,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 if (followUp == CalendarSyncFollowUp.RefreshAndAnnounce)
                 {
                     var n = result.EventsFetched;
-                    Announce($"Calendar sync complete. {n} event{(n == 1 ? "" : "s")}.",
+                    Announce(StringsHelper.Count(n, Strings.MainVm_CalendarSyncComplete_One, Strings.MainVm_CalendarSyncComplete_Other),
                              AnnouncementCategory.Status);
                 }
                 else if (after != before)
                 {
                     // Opening the calendar: only when the list the user was just given a count for
                     // has actually changed under them.
-                    Announce($"Calendar updated. {after} event{(after == 1 ? "" : "s")}.",
+                    Announce(StringsHelper.Count(after, Strings.MainVm_CalendarUpdated_One, Strings.MainVm_CalendarUpdated_Other),
                              AnnouncementCategory.Status);
                 }
             }
@@ -13990,13 +14108,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             {
                 if (!_firedReminders.Add((e.Uid, start))) continue;
                 var minutes = Math.Max(1, (int)Math.Round((start - now).TotalMinutes));
-                var title = string.IsNullOrWhiteSpace(e.Summary) ? "Appointment" : e.Summary;
-                var body = $"In {minutes} minute{(minutes == 1 ? "" : "s")}, at {start:t}"
-                           + (string.IsNullOrWhiteSpace(e.Location) ? "" : $". {e.Location}");
+                var (title, body, spoken) = ReminderTexts(e.Summary, e.Location, minutes, start);
                 _notifications?.ShowInfo(title, body, silent: _sounds?.SilencesToasts == true);
                 _sounds?.Play(SoundEvent.CalendarReminder);
-                Announce($"Reminder. {title} in {minutes} minute{(minutes == 1 ? "" : "s")}, at {start:t}.",
-                         AnnouncementCategory.Result);
+                Announce(spoken, AnnouncementCategory.Result);
             }
         }
 
@@ -14013,6 +14128,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
     // pandoc-generated id on every heading beneath it. "Moving to the ARM version on a Snapdragon
     // PC" is a "### " under "Installing and Updating QuickMail", hence page + fragment rather than
     // a page of its own. Both halves are asserted against docs/USER-GUIDE.md by NativeArmNoticeTests.
+    /// <summary>
+    /// A reminder's notification title and text, and what is said, for an appointment
+    /// <paramref name="minutes"/> minutes away that starts at <paramref name="start"/>.
+    /// </summary>
+    internal static (string Title, string Body, string Spoken) ReminderTexts(
+        string? summary, string? location, int minutes, DateTime start)
+    {
+        var title = string.IsNullOrWhiteSpace(summary) ? Strings.MainVm_Appointment : summary;
+        var body = string.IsNullOrWhiteSpace(location)
+            ? StringsHelper.Count(minutes, Strings.MainVm_ReminderBody_One, Strings.MainVm_ReminderBody_Other, start)
+            : StringsHelper.Count(minutes, Strings.MainVm_ReminderBodyAt_One, Strings.MainVm_ReminderBodyAt_Other, start, location);
+        return (title, body, StringsHelper.Count(minutes, Strings.MainVm_Reminder_One, Strings.MainVm_Reminder_Other, title, start));
+    }
+
     internal const string ArmSwitchGuideAnchor = "moving-to-the-arm-version-on-a-snapdragon-pc";
     internal const string ArmSwitchGuideUrl =
         $"https://kellylford.github.io/QuickMail/installing-and-updating-quickmail.html#{ArmSwitchGuideAnchor}";
@@ -14107,9 +14236,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // the existing x64 binary in current\. The user is still emulated, and because
         // NativeArmNoticeVersion was stamped above, this notice never says so again. Uninstalling
         // first is what keeps the switch from failing silently.
-        Announce("This PC has an ARM processor, and QuickMail has an ARM version that runs faster on it. " +
-                 "Switching means uninstalling QuickMail first, then installing the ARM version. " +
-                 "See Get the ARM Version in the Help menu.", AnnouncementCategory.Result);
+        Announce(Strings.MainVm_ArmAvailable, AnnouncementCategory.Result);
     }
 
     /// <summary>
@@ -14161,7 +14288,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (!ok && !cancellationToken.IsCancellationRequested)
             // No promise of a next-start install: when the download failed, nothing is
             // staged — the next launch re-checks and tries the download again.
-            Announce("The update could not be applied right now. QuickMail will try again the next time it starts.", AnnouncementCategory.Result);
+            Announce(Strings.MainVm_UpdateNotApplied, AnnouncementCategory.Result);
     }
 
     // Startup check: silent when already up to date (announcing "no updates" on every launch
@@ -14178,11 +14305,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (info is not null)
             {
                 _updateVersion      = info.Version;
-                UpdateAvailableText = $"Update available: v{info.Version}";
+                UpdateAvailableText = StringsHelper.Format(Strings.MainVm_UpdateAvailable, info.Version);
                 UpdateReleaseUrl    = info.HtmlUrl;
                 // Result, not Status: a one-time discovery outcome. Users who silence background
                 // Status chatter (the main reason that setting exists) must still hear this.
-                Announce($"QuickMail update available: version {info.Version}. Check the Help menu.", AnnouncementCategory.Result);
+                Announce(StringsHelper.Format(Strings.MainVm_UpdateAvailableSpoken, info.Version), AnnouncementCategory.Result);
             }
             else
             {

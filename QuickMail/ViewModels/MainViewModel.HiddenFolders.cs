@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -18,7 +19,7 @@ public partial class MainViewModel
     /// What the View says after a folder is hidden, as a Hint so it respects the user's hint setting.
     /// Kept out of the Result sentence <see cref="HideFolder"/> returns.
     /// </summary>
-    public const string HiddenFoldersHint = "Show All Hidden Folders, on the Folder menu, brings hidden folders back.";
+    public static string HiddenFoldersHint => Strings.MainVmParts_HiddenFoldersHint;
 
     /// <summary>
     /// <see cref="CachedFolders"/> without the hidden folders and everything inside them: what Go to
@@ -45,21 +46,21 @@ public partial class MainViewModel
     public string? HideFolderRefusal(FolderTreeNode? node)
     {
         if (node is null)
-            return "Select a folder in the folder tree first.";
+            return Strings.MainVmParts_SelectFolderInTreeFirst;
         if (node.IsCalendarNode || (node.Folder is { } cal && IsCalendarFolderName(cal.FullName)))
-            return $"'{node.Label}' is a calendar, not a mail folder, so it cannot be hidden.";
+            return StringsHelper.Format(Strings.MainVmParts_HideRefusedCalendar, node.Label);
         if (node.IsHeader && node.AccountId is not null)
-            return $"'{node.Label}' is an account, not a folder, so it cannot be hidden.";
+            return StringsHelper.Format(Strings.MainVmParts_HideRefusedAccount, node.Label);
         if (node.IsHeader || node.Folder is not { } folder)
-            return $"'{node.Label}' only groups the folders inside it, so it cannot be hidden. Hide those folders instead.";
+            return StringsHelper.Format(Strings.MainVmParts_HideRefusedGroup, node.Label);
         if (folder.AccountId == Guid.Empty || folder.FullName.Length == 0 || folder.FullName[0] == '\0' ||
             Accounts.All(a => a.Id != folder.AccountId))
-            return $"'{node.Label}' is a view, not a folder, so it cannot be hidden.";
+            return StringsHelper.Format(Strings.MainVmParts_HideRefusedView, node.Label);
         // On servers that keep every folder under INBOX (INBOX.Sent, INBOX.Drafts, …) hiding the
         // Inbox would hide the whole account, and the Inbox is the one folder every account needs.
         if (folder.Kind == SpecialFolderKind.Inbox ||
             folder.FullName.Equals("INBOX", StringComparison.OrdinalIgnoreCase))
-            return "The Inbox cannot be hidden.";
+            return Strings.MainVmParts_HideRefusedInbox;
         return null;
     }
 
@@ -88,15 +89,14 @@ public partial class MainViewModel
 
         var what = inside switch
         {
-            0 => $"{node.Label} hidden.",
-            1 => $"{node.Label} and the folder inside it hidden.",
-            _ => $"{node.Label} and the {inside} folders inside it hidden.",
+            0 => StringsHelper.Format(Strings.MainVmParts_FolderHidden, node.Label),
+            _ => StringsHelper.Count(inside, Strings.MainVmParts_FolderHiddenWithInside_One, Strings.MainVmParts_FolderHiddenWithInside_Other, node.Label),
         };
         if (IsInViewsGroup(node))
-            what += " It still shows in the saved view, which lists it by name.";
+            what += " " + Strings.MainVmParts_HiddenStillInView;
         // A favorite stays in Favorites (#1056): the user put it there, as they did a saved view's.
         if (IsFavorite(account, folder.FullName))
-            what += " It still shows in Favorites.";
+            what += " " + Strings.MainVmParts_HiddenStillInFavorites;
         return what;
     }
 
@@ -106,7 +106,7 @@ public partial class MainViewModel
     /// </summary>
     public string ShowAllHiddenFolders()
     {
-        if (Accounts.All(a => a.HiddenFolders.Count == 0)) return "No folders are hidden.";
+        if (Accounts.All(a => a.HiddenFolders.Count == 0)) return Strings.MainVmParts_NoFoldersHidden;
 
         var folders = 0;
         foreach (var (accountId, cached) in _cachedFolders)
@@ -118,9 +118,8 @@ public partial class MainViewModel
         return folders switch
         {
             // Entries whose folders this session has not loaded (an account still connecting).
-            0 => "All hidden folders shown again.",
-            1 => "1 hidden folder shown again.",
-            _ => $"{folders} hidden folders shown again.",
+            0 => Strings.MainVmParts_AllHiddenFoldersShown,
+            _ => StringsHelper.Count(folders, Strings.MainVmParts_HiddenFoldersShown_One, Strings.MainVmParts_HiddenFoldersShown_Other),
         };
     }
 

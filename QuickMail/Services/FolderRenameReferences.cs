@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -46,23 +48,26 @@ public static class FolderRenameReferences
         public string Summary()
         {
             var parts = new List<string>();
-            if (UpdatedRules.Count > 0) parts.Add(Count(UpdatedRules.Count, "rule", "rules"));
-            if (UpdatedViews.Count > 0) parts.Add(Count(UpdatedViews.Count, "saved view", "saved views"));
-            if (StartupFolderUpdated)   parts.Add("the startup folder");
+            if (UpdatedRules.Count > 0)
+                parts.Add(StringsHelper.Count(UpdatedRules.Count, Strings.FolderRename_Rules_One, Strings.FolderRename_Rules_Other));
+            if (UpdatedViews.Count > 0)
+                parts.Add(StringsHelper.Count(UpdatedViews.Count, Strings.FolderRename_SavedViews_One, Strings.FolderRename_SavedViews_Other));
+            if (StartupFolderUpdated) parts.Add(Strings.FolderRename_StartupFolder);
             if (parts.Count == 0) return string.Empty;
-            var sentence = JoinWithAnd(parts) + " updated.";
-            return char.ToUpperInvariant(sentence[0]) + sentence[1..];
+            var sentence = StringsHelper.Format(Strings.FolderRename_Updated, JoinWithAnd(parts));
+            // The list starts the sentence ("the startup folder updated." in English), so its first letter
+            // is made a capital in the UI language's own way.
+            return char.ToUpper(sentence[0], CultureInfo.CurrentUICulture) + sentence[1..];
         }
-
-        private static string Count(int n, string one, string many) => n == 1 ? $"1 {one}" : $"{n} {many}";
     }
 
-    /// <summary>"a", "a and b", "a, b and c".</summary>
+    /// <summary>"a", "a and b", "a, b and c", in the UI language.</summary>
     internal static string JoinWithAnd(IReadOnlyList<string> parts) => parts.Count switch
     {
         0 => string.Empty,
         1 => parts[0],
-        _ => string.Join(", ", parts.Take(parts.Count - 1)) + " and " + parts[^1],
+        _ => StringsHelper.Format(Strings.FolderRename_ListAnd,
+                 string.Join(Strings.FolderRename_ListSeparator, parts.Take(parts.Count - 1)), parts[^1]),
     };
 
     /// <summary>
@@ -213,13 +218,13 @@ public static class FolderRenameReferences
     {
         var name = (proposed ?? string.Empty).Trim();
         if (name.Length == 0)
-            return (null, "Type a name for the folder.");
+            return (null, Strings.FolderRename_TypeAName);
         if (string.Equals(name, folder.DisplayName, StringComparison.Ordinal))
-            return (null, $"{folder.DisplayName} already has that name.");
+            return (null, StringsHelper.Format(Strings.FolderRename_AlreadyHasName, folder.DisplayName));
         if (name.Length > MaxNameLength)
-            return (null, $"A folder name can be at most {MaxNameLength} characters.");
+            return (null, StringsHelper.Count(MaxNameLength, Strings.FolderRename_TooLong_One, Strings.FolderRename_TooLong_Other));
         if (name.Any(char.IsControl))
-            return (null, "A folder name cannot contain control characters.");
+            return (null, Strings.FolderRename_ControlCharacters);
 
         char? separator = backend == BackendKind.ImapSmtp ? ImapSeparator(folder, accountFolders) : null;
         var forbidden = backend switch
@@ -233,11 +238,11 @@ public static class FolderRenameReferences
         };
         foreach (var c in forbidden)
             if (name.Contains(c))
-                return (null, $"A folder name on this account cannot contain {c}.");
+                return (null, StringsHelper.Format(Strings.FolderRename_CannotContain, c));
 
         if (SiblingNames(folder, accountFolders, separator).Any(s => string.Equals(s, name, StringComparison.OrdinalIgnoreCase))
             && !string.Equals(name, folder.DisplayName, StringComparison.OrdinalIgnoreCase))
-            return (null, $"There is already a folder named {name} there.");
+            return (null, StringsHelper.Format(Strings.FolderRename_AlreadyExists, name));
 
         return (name, null);
     }

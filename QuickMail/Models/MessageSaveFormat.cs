@@ -33,10 +33,10 @@ public static class MessageSaveFormats
     /// <summary>The name a person would use for the format — the Save As type list and Settings.</summary>
     public static string DisplayName(MessageSaveFormat format) => format switch
     {
-        MessageSaveFormat.Text => "Text file",
-        MessageSaveFormat.Html => "Web page",
-        MessageSaveFormat.Pdf  => "PDF",
-        _                      => "Email message",
+        MessageSaveFormat.Text => Resources.Strings.MessageSaveFormat_Text,
+        MessageSaveFormat.Html => Resources.Strings.MessageSaveFormat_Html,
+        MessageSaveFormat.Pdf  => Resources.Strings.MessageSaveFormat_Pdf,
+        _                      => Resources.Strings.MessageSaveFormat_Eml,
     };
 
     public static string ToConfigValue(MessageSaveFormat format) => format switch

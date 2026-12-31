@@ -51,7 +51,7 @@ public class ExternalLinkWiringTests
         var viewsDir = Path.Combine(RepoRoot().FullName, "QuickMail", "Views");
         var element  = new System.Text.RegularExpressions.Regex(@"<[A-Za-z0-9_.]*:?(?:WebView2|MessageBodyWebView)\b");
         return Directory.EnumerateFiles(viewsDir, "*.xaml")
-                        .Where(xaml => element.IsMatch(File.ReadAllText(xaml)))
+                        .Where(xaml => element.IsMatch(XamlSource.ReadAllText(xaml)))
                         .Select(xaml => Path.GetFileName(xaml))
                         .ToArray();
     }

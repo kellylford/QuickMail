@@ -1,3 +1,5 @@
+using QuickMail.Resources;
+
 namespace QuickMail.Helpers;
 
 /// <summary>
@@ -8,7 +10,7 @@ namespace QuickMail.Helpers;
 public sealed record Contributor(string Name, string? Role = null)
 {
     /// <summary>The line the About dialog shows: the name, then the role in parentheses.</summary>
-    public string DisplayText => Role is null ? Name : $"{Name} ({Role})";
+    public string DisplayText => Role is null ? Name : StringsHelper.Format(Strings.About_ContributorRole, Name, Role);
 }
 
 /// <summary>
@@ -20,12 +22,12 @@ public sealed record Contributor(string Name, string? Role = null)
 /// </summary>
 public static class AppContributors
 {
-    public static IReadOnlyList<Contributor> All { get; } =
+    public static IReadOnlyList<Contributor> All =>
     [
         new("André Polykanine"),
         new("douglawlor"),
         new("Muntazir Fadhel"),
-        new("Robbert van der Starre", "Dutch translation"),
+        new("Robbert van der Starre", Strings.About_RoleDutchTranslation),
         new("serrebidev"),
         new("Timothy Spaulding"),
         new("valiant8086"),

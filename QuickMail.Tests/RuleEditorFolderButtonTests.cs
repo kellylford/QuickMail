@@ -83,7 +83,7 @@ public class RuleEditorFolderButtonTests
     {
         // Pinned from the source: reading the real name means showing the window, which takes focus from whoever
         // is running the tests. A fixed name here is the whole defect, so guard against one coming back.
-        var xaml = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "ServerRuleEditorWindow.xaml"));
+        var xaml = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "ServerRuleEditorWindow.xaml"));
 
         Assert.Contains("AutomationProperties.Name=\"{Binding MoveToFolderButtonName}\"", xaml, StringComparison.Ordinal);
         Assert.Contains("AutomationProperties.Name=\"{Binding CopyToFolderButtonName}\"", xaml, StringComparison.Ordinal);

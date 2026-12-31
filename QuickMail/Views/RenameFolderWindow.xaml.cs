@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 using QuickMail.ViewModels;
 
@@ -60,7 +61,7 @@ public partial class RenameFolderWindow : Window
         if (_vm.IsWorking)
         {
             e.Cancel = true;
-            AccessibilityHelper.Announce(this, "The folder is being renamed. Wait for it to finish.",
+            AccessibilityHelper.Announce(this, Strings.RenameFolder_WaitForRename,
                                          category: AnnouncementCategory.Result);
         }
         base.OnClosing(e);
@@ -76,11 +77,11 @@ public partial class RenameFolderWindow : Window
     private void RegisterPaletteCommands()
     {
         _registry.Register(new CommandDefinition(
-            id: "renameFolder.rename", category: "Mail", title: "Rename",
+            id: "renameFolder.rename", category: Strings.Commands_CategoryMail, title: Strings.RenameFolder_CmdRename,
             execute: () => { if (_vm.RenameCommand.CanExecute(null)) _vm.RenameCommand.Execute(null); },
             defaultKey: Key.Enter, defaultModifiers: ModifierKeys.Control));
         _registry.Register(new CommandDefinition(
-            id: "renameFolder.cancel", category: "Mail", title: "Cancel",
+            id: "renameFolder.cancel", category: Strings.Commands_CategoryMail, title: Strings.RenameFolder_CmdCancel,
             execute: () => { if (_vm.CancelCommand.CanExecute(null)) _vm.CancelCommand.Execute(null); },
             defaultKey: Key.Escape, defaultModifiers: ModifierKeys.None));
     }

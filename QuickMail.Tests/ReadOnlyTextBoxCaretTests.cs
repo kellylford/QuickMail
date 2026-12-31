@@ -34,7 +34,7 @@ public class ReadOnlyTextBoxCaretTests
         var missing = files
             .SelectMany(file =>
             {
-                var doc = XDocument.Load(file, LoadOptions.SetLineInfo);
+                var doc = XamlSource.Load(file, LoadOptions.SetLineInfo);
                 var styles = doc.Descendants()
                     .Where(e => e.Name.LocalName == "Style" && e.Attribute(XName.Get("Key", XamlNs)) != null)
                     .GroupBy(e => (string)e.Attribute(XName.Get("Key", XamlNs))!)
@@ -59,7 +59,7 @@ public class ReadOnlyTextBoxCaretTests
     {
         // The box #840 was reported against, named so that renaming or restructuring it cannot
         // quietly drop it out of the general scan above.
-        var xaml = XDocument.Load(Path.Combine(RepoRoot(), "QuickMail", "Views", "ExportSettingsWindow.xaml"));
+        var xaml = XamlSource.Load(Path.Combine(RepoRoot(), "QuickMail", "Views", "ExportSettingsWindow.xaml"));
         var box = xaml.Descendants().SingleOrDefault(e => e.Name.LocalName == "TextBox"
             && (string?)e.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml")) == "SummaryBox");
         Assert.NotNull(box);

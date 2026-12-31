@@ -15,9 +15,7 @@ public sealed class PropertyItemNameConverter : IValueConverter
     public static readonly PropertyItemNameConverter Instance = new();
 
     public object Convert(object value, Type targetType, object? parameter, CultureInfo culture)
-        => value is FlatRow row
-            ? row.IsHeader ? row.Label : $"{row.Label}: {row.Value}"
-            : string.Empty;
+        => value is FlatRow row ? PropertiesViewModel.RowText(row) : string.Empty;
 
     public object ConvertBack(object value, Type targetType, object? parameter, CultureInfo culture)
         => throw new NotSupportedException();

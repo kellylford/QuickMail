@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using Microsoft.Win32;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 using QuickMail.ViewModels;
 
@@ -97,7 +98,7 @@ public partial class ConnectionDiagnosticsWindow : Window
             // Clipboard access can fail transiently when another process holds it. Say so rather
             // than letting the announcement claim a copy that did not happen.
             AccessibilityHelper.Announce(
-                this, $"Could not copy the report. {ex.Message}", category: AnnouncementCategory.Result);
+                this, StringsHelper.Format(Strings.Diagnostics_CopyFailed, ex.Message), category: AnnouncementCategory.Result);
         }
     }
 
@@ -105,9 +106,9 @@ public partial class ConnectionDiagnosticsWindow : Window
     {
         var dialog = new SaveFileDialog
         {
-            Title      = "Save connection report",
+            Title      = Strings.Diagnostics_SaveDialogTitle,
             FileName   = $"quickmail-connection-{DateTime.Now:yyyyMMdd-HHmmss}.txt",
-            Filter     = "Text files (*.txt)|*.txt|All files (*.*)|*.*",
+            Filter     = $"{Strings.Diagnostics_TextFilesType} (*.txt)|*.txt|{Strings.MainWindow_AllFilesType} (*.*)|*.*",
             DefaultExt = ".txt",
         };
 
@@ -117,13 +118,13 @@ public partial class ConnectionDiagnosticsWindow : Window
         {
             File.WriteAllText(dialog.FileName, text);
             AccessibilityHelper.Announce(
-                this, $"Report saved to {Path.GetFileName(dialog.FileName)}.",
+                this, StringsHelper.Format(Strings.Diagnostics_ReportSaved, Path.GetFileName(dialog.FileName)),
                 category: AnnouncementCategory.Result);
         }
         catch (Exception ex)
         {
             AccessibilityHelper.Announce(
-                this, $"Could not save the report. {ex.Message}", category: AnnouncementCategory.Result);
+                this, StringsHelper.Format(Strings.Diagnostics_SaveFailed, ex.Message), category: AnnouncementCategory.Result);
         }
     }
 
@@ -140,7 +141,7 @@ public partial class ConnectionDiagnosticsWindow : Window
         if (_accountHintAnnounced) return;
         _accountHintAnnounced = true;
         AccessibilityHelper.Announce(
-            this, "Press Enter to test whether the selected account is really reachable.",
+            this, Strings.Diagnostics_AccountListHint,
             category: AnnouncementCategory.Hint);
     }
 
@@ -186,13 +187,13 @@ public partial class ConnectionDiagnosticsWindow : Window
     {
         void Add(string id, string title, Action execute) =>
             _localRegistry.Register(new CommandDefinition(
-                id: id, category: "Diagnostics", title: title, execute: execute));
+                id: id, category: Strings.Commands_CategoryDiagnostics, title: title, execute: execute));
 
-        Add("diagnostics.test",    "Test This Account", () => { if (_vm.TestAccountCommand.CanExecute(null)) _vm.TestAccountCommand.Execute(null); });
-        Add("diagnostics.copy",    "Copy Report",       () => _vm.CopyReportCommand.Execute(null));
-        Add("diagnostics.save",    "Save Report",       () => _vm.SaveReportCommand.Execute(null));
-        Add("diagnostics.refresh", "Refresh",           () => _vm.RefreshNowCommand.Execute(null));
-        Add("diagnostics.close",   "Close Window",      Close);
+        Add("diagnostics.test",    Strings.Diagnostics_CmdTestAccount, () => { if (_vm.TestAccountCommand.CanExecute(null)) _vm.TestAccountCommand.Execute(null); });
+        Add("diagnostics.copy",    Strings.Diagnostics_CmdCopyReport, () => _vm.CopyReportCommand.Execute(null));
+        Add("diagnostics.save",    Strings.Diagnostics_CmdSaveReport, () => _vm.SaveReportCommand.Execute(null));
+        Add("diagnostics.refresh", Strings.Diagnostics_CmdRefresh, () => _vm.RefreshNowCommand.Execute(null));
+        Add("diagnostics.close",   Strings.Diagnostics_CmdCloseWindow, Close);
     }
 
     private void OpenCommandPalette()
@@ -205,9 +206,9 @@ public partial class ConnectionDiagnosticsWindow : Window
     {
         var panes = new (FrameworkElement Target, string Name)[]
         {
-            (AccountList, "Accounts"),
-            (EventList,   "Connection events"),
-            (ButtonRow,   "Buttons"),
+            (AccountList, Strings.Diagnostics_AccountsName),
+            (EventList,   Strings.Diagnostics_EventsName),
+            (ButtonRow,   Strings.Diagnostics_ButtonsPane),
         };
 
         var current = 0;

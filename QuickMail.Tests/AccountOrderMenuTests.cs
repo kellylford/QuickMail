@@ -183,7 +183,7 @@ public class AccountOrderCommandRegistrationTests
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
         {
             var path = Path.Combine([dir.FullName, "QuickMail", .. parts]);
-            if (File.Exists(path)) return File.ReadAllText(path);
+            if (File.Exists(path)) return XamlSource.ReadAllText(path);
         }
         throw new InvalidOperationException(string.Join("/", parts) + " not found from " + AppContext.BaseDirectory + ".");
     }
@@ -198,7 +198,7 @@ public class AccountOrderCommandRegistrationTests
         // #1058: View, since they now arrange the folder tree as well as the Accounts list.
         var source = MainWindowSource();
 
-        Assert.Contains($"id: \"{id}\", category: \"View\"", source, StringComparison.Ordinal);
+        Assert.Contains($"id: \"{id}\", category: Strings.Commands_CategoryView", source, StringComparison.Ordinal);
         Assert.Contains($"defaultKey: {key}, defaultModifiers: ModifierKeys.Alt", source, StringComparison.Ordinal);
     }
 
@@ -211,7 +211,10 @@ public class AccountOrderCommandRegistrationTests
     {
         var source = MainWindowSource();
 
-        Assert.Contains($"id: \"{id}\", category: \"View\", title: \"{title}\"", source, StringComparison.Ordinal);
+        // The title is read from Strings.resx (#1313): account.moveUp's is MainWindow_CmdAccountMoveUp.
+        var key = "MainWindow_Cmd" + string.Concat(id.Split('.').Select(p => char.ToUpperInvariant(p[0]) + p[1..]));
+        Assert.Contains($"id: \"{id}\", category: Strings.Commands_CategoryView, title: Strings.{key}", source, StringComparison.Ordinal);
+        Assert.Equal(title, QuickMail.Resources.Strings.ResourceManager.GetString(key, System.Globalization.CultureInfo.InvariantCulture));
     }
 
     [Fact]

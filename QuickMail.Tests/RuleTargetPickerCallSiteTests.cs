@@ -120,7 +120,7 @@ public class RuleTargetPickerCallSiteTests
     {
         var path = Path.Combine(RepoRoot(), "QuickMail", relativePath.Replace('/', Path.DirectorySeparatorChar));
         Assert.True(File.Exists(path), $"{path} not found.");
-        return File.ReadAllText(path);
+        return XamlSource.ReadAllText(path);
     }
 
     private static string RepoRoot()

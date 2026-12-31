@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Helpers;
 
@@ -59,5 +60,6 @@ internal static class SenderList
     internal static string Describe(IReadOnlyList<string> senders) =>
         senders.Count <= MaxListed
             ? string.Join("; ", senders)
-            : $"{string.Join("; ", senders.Take(MaxListed))}; and {senders.Count - MaxListed} more";
+            : StringsHelper.Count(senders.Count - MaxListed, Strings.SenderList_AndMore_One, Strings.SenderList_AndMore_Other,
+                string.Join("; ", senders.Take(MaxListed)));
 }

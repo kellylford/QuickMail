@@ -8,6 +8,7 @@ using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.Views;
@@ -39,9 +40,7 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
         Func<MailtoRequest, bool>? composeTo = null)
     {
         _composeTo = composeTo;
-        Title = string.IsNullOrWhiteSpace(subject)
-            ? "Compose — Preview — QuickMail"
-            : $"{subject.Trim()} — Preview — QuickMail";
+        Title = WindowTitle(subject);
 
         _html = BuildHtml(subject, htmlFragment, themeCss);
         InitializeComponent();
@@ -49,15 +48,19 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
         Loaded += OnLoaded;
     }
 
+    internal static string WindowTitle(string? subject) => string.IsNullOrWhiteSpace(subject)
+        ? Strings.MarkdownPreview_TitleNoSubject
+        : StringsHelper.Format(Strings.MarkdownPreview_Title, subject.Trim());
+
     private void RegisterCommands()
     {
         _registry.Register(new CommandDefinition(
-            id: "preview.close", category: "View", title: "Close Preview",
+            id: "preview.close", category: Strings.Commands_CategoryView, title: Strings.MarkdownPreview_CmdClose,
             execute: Close,
             defaultKey: Key.W, defaultModifiers: ModifierKeys.Control));
 
         _registry.Register(new CommandDefinition(
-            id: "preview.commandPalette", category: "View", title: "Command Palette",
+            id: "preview.commandPalette", category: Strings.Commands_CategoryView, title: Strings.CommandPalette_Title,
             execute: OpenCommandPalette));
     }
 
@@ -174,7 +177,7 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
             LogService.Log($"MarkdownPreviewWindow: link not opened ({link.Kind})");
             // SafeModal parks focus out of the preview's WebView2 for the box (see
             // MoveFocusOutOfMessageBody) and puts it back the way Tab enters the body afterwards.
-            SafeModal.MessageBox(this, "Could not open the link.", "QuickMail",
+            SafeModal.MessageBox(this, Strings.MarkdownPreview_CouldNotOpenLink, "QuickMail",
                 MessageBoxButton.OK, MessageBoxImage.Information);
         }, DispatcherPriority.Input);
     }
@@ -311,8 +314,8 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
         Dispatcher.InvokeAsync(() =>
         {
             if (!BodyKeyRelay.CanRun(this)) return;
-            WindowOpenGuard.Run("command palette", OpenCommandPalette,
-                (ex, _) => FailureReport.Show(FailureReport.WindowFailed("command palette"), ex, this));
+            WindowOpenGuard.Run(FailureReport.LogName(ReportedWindow.CommandPalette), OpenCommandPalette,
+                (ex, _) => FailureReport.Show(FailureReport.WindowFailed(ReportedWindow.CommandPalette), ex, this));
         }, DispatcherPriority.Input);
 
     private void OpenCommandPalette()
@@ -357,16 +360,20 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
 
     // ── HTML builder ─────────────────────────────────────────────────────────
 
-    private static string BuildHtml(string? subject, string fragment, string? themeCss)
+    /// <summary>The line shown in place of an empty message, <paramref name="text"/> encoded once.</summary>
+    internal static string EmptyBodyHtml(string text) =>
+        "<p style=\"color:var(--text-muted);font-style:italic;\">" + System.Net.WebUtility.HtmlEncode(text) + "</p>";
+
+    internal static string BuildHtml(string? subject, string fragment, string? themeCss)
     {
         var isEmpty = string.IsNullOrWhiteSpace(fragment);
         var body = isEmpty
-            ? "<p style=\"color:var(--text-muted);font-style:italic;\">No content to preview.</p>"
+            ? EmptyBodyHtml(Strings.MarkdownPreview_NoContent)
             : fragment;
 
         var titleText = string.IsNullOrWhiteSpace(subject)
-            ? "Preview"
-            : $"Preview — {subject.Trim()}";
+            ? Strings.MarkdownPreview_DocumentTitleNoSubject
+            : StringsHelper.Format(Strings.MarkdownPreview_DocumentTitle, subject.Trim());
         var encodedTitle = System.Net.WebUtility.HtmlEncode(titleText);
 
         // With theme CSS the palette aliases the shared --qm-* variables; without

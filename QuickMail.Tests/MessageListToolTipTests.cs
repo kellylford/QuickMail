@@ -154,7 +154,7 @@ public class MessageListToolTipTests
 
         foreach (var file in Directory.EnumerateFiles(stylesDir, "*.xaml"))
         {
-            var doc = XDocument.Load(file);
+            var doc = XamlSource.Load(file);
             foreach (var style in doc.Descendants().Where(e => e.Name.LocalName == "Style"))
             {
                 var target = ((string?)style.Attribute("TargetType") ?? "")
@@ -210,7 +210,7 @@ public class MessageListToolTipTests
         doc.Descendants().FirstOrDefault(e => (string?)e.Attribute(X + "Name") == name);
 
     private static XDocument Load(params string[] relative) =>
-        XDocument.Load(Path.Combine([RepoRoot(), "QuickMail", .. relative]));
+        XamlSource.Load(Path.Combine([RepoRoot(), "QuickMail", .. relative]));
 
     private static string RepoRoot()
     {

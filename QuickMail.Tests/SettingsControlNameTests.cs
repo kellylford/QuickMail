@@ -60,7 +60,7 @@ public class SettingsControlNameTests
     public void NoTabHeaderHasAnAccessKey()
     {
         var path = Path.Combine(RepoRoot(), "QuickMail", "Views", "SettingsDialog.xaml");
-        var headers = XDocument.Load(path).Descendants()
+        var headers = XamlSource.Load(path).Descendants()
             .Where(e => e.Name.LocalName == "TabItem")
             .Select(e => e.Attribute("Header")?.Value)
             .ToList();
@@ -79,7 +79,7 @@ public class SettingsControlNameTests
     private static List<(string Text, string? Name)> Controls()
     {
         var path = Path.Combine(RepoRoot(), "QuickMail", "Views", "SettingsDialog.xaml");
-        return XDocument.Load(path).Descendants()
+        return XamlSource.Load(path).Descendants()
             .Where(e => e.Name.LocalName is "CheckBox" or "RadioButton" or "Button")
             .Select(e => (Text: e.Attribute("Content")?.Value, Name: e.Attribute("AutomationProperties.Name")?.Value))
             .Where(c => c.Text is not null && !c.Text.StartsWith('{'))

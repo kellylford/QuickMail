@@ -450,6 +450,14 @@ public class ConfigModel
     /// </summary>
     public const int RecentFolderLimit = 20;
 
+    // ── Language (#1313) ──────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// The language QuickMail is shown in: empty for the Windows display language, or a tag from
+    /// <see cref="Helpers.UiLanguage.Available"/>. Read once at startup.
+    /// </summary>
+    public string UILanguage { get; set; } = Helpers.UiLanguage.FollowWindows;
+
     // ── Saving messages (#728) ────────────────────────────────────────────────────
 
     /// <summary>

@@ -5,6 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:controls="clr-namespace:QuickMail.Controls"
         xmlns:helpers="clr-namespace:QuickMail.Helpers"
+        xmlns:res="clr-namespace:QuickMail.Resources"
         mc:Ignorable="d"
         Title="{Binding WindowTitle}"
         Height="560" Width="500"
@@ -52,9 +53,9 @@
                  Items are plain strings so each ComboBox item announces its label. -->
             <StackPanel Orientation="Horizontal" Margin="0,0,0,10"
                         Visibility="{Binding ShowSaveTarget, Converter={StaticResource BoolToVis}}">
-                <TextBlock Text="Calendar:" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                <TextBlock Text="{x:Static res:Strings.EventEditor_CalendarLabel}" Margin="0,0,8,0" VerticalAlignment="Center"/>
                 <ComboBox x:Name="SaveTargetCombo"
-                          AutomationProperties.Name="Calendar"
+                          AutomationProperties.Name="{x:Static res:Strings.EventEditor_CalendarName}"
                           ItemsSource="{Binding SaveTargetLabels}"
                           SelectedIndex="{Binding SelectedTargetIndex}"
                           MinWidth="220" VerticalAlignment="Center"/>
@@ -65,10 +66,10 @@
                  it, unlike a plain TextBlock. -->
             <StackPanel Orientation="Horizontal" Margin="0,0,0,10"
                         Visibility="{Binding ShowEditCalendar, Converter={StaticResource BoolToVis}}">
-                <TextBlock Text="Calendar:" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                <TextBlock Text="{x:Static res:Strings.EventEditor_CalendarLabel}" Margin="0,0,8,0" VerticalAlignment="Center"/>
                 <TextBox Text="{Binding EditCalendarLabel, Mode=OneWay}"
                          IsReadOnly="True"
-                         AutomationProperties.Name="Calendar"
+                         AutomationProperties.Name="{x:Static res:Strings.EventEditor_CalendarName}"
                          MinWidth="220" VerticalAlignment="Center"/>
             </StackPanel>
 
@@ -79,82 +80,82 @@
                         KeyboardNavigation.TabNavigation="Once"
                         KeyboardNavigation.DirectionalNavigation="Cycle"
                         helpers:RadioGroupNavigation.SelectionFollowsFocus="True">
-                <TextBlock Text="Change:" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                <RadioButton Content="This event only"
+                <TextBlock Text="{x:Static res:Strings.EventEditor_ChangeLabel}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                <RadioButton Content="{x:Static res:Strings.EventEditor_ThisEventOnly}"
                              GroupName="EditScope"
-                             AutomationProperties.Name="This event only"
+                             AutomationProperties.Name="{x:Static res:Strings.EventEditor_ThisEventOnly}"
                              IsChecked="{Binding EditThisEventOnly}"
                              Margin="0,0,12,0" VerticalAlignment="Center"/>
-                <RadioButton Content="All events in the series"
+                <RadioButton Content="{x:Static res:Strings.EventEditor_WholeSeries}"
                              GroupName="EditScope"
-                             AutomationProperties.Name="All events in the series"
+                             AutomationProperties.Name="{x:Static res:Strings.EventEditor_WholeSeries}"
                              IsChecked="{Binding EditWholeSeries}"
                              VerticalAlignment="Center"/>
             </StackPanel>
         </StackPanel>
 
         <!-- Title -->
-        <TextBlock Grid.Row="1" Grid.Column="0" Text="Title:" Margin="0,0,8,10" VerticalAlignment="Center"/>
+        <TextBlock Grid.Row="1" Grid.Column="0" Text="{x:Static res:Strings.EventEditor_TitleLabel}" Margin="0,0,8,10" VerticalAlignment="Center"/>
         <TextBox   Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
                    x:Name="TitleBox"
-                   AutomationProperties.Name="Title"
+                   AutomationProperties.Name="{x:Static res:Strings.EventEditor_TitleName}"
                    Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}"
                    MaxLength="200" Margin="0,0,8,10"/>
         <CheckBox  Grid.Row="1" Grid.Column="3"
-                   Content="_All day"
-                   AutomationProperties.Name="All day"
+                   Content="{x:Static res:Strings.EventEditor_AllDay}"
+                   AutomationProperties.Name="{x:Static res:Strings.EventEditor_AllDayName}"
                    IsChecked="{Binding IsAllDay}"
                    VerticalAlignment="Center" Margin="0,0,0,10"/>
 
         <!-- Start. The date field and the time field bind to the SAME property: one is the date
              face of the instant and the other is its time face, which is what lets a time stepped
              up from 23:50 move the date with it. -->
-        <TextBlock  Grid.Row="2" Grid.Column="0" Text="Starts:" Margin="0,0,8,10" VerticalAlignment="Center"/>
+        <TextBlock  Grid.Row="2" Grid.Column="0" Text="{x:Static res:Strings.EventEditor_StartsLabel}" Margin="0,0,8,10" VerticalAlignment="Center"/>
         <controls:DateTimeField Grid.Row="2" Grid.Column="1"
                                 x:Name="StartDateField"
-                                AutomationProperties.Name="Start date"
+                                AutomationProperties.Name="{x:Static res:Strings.EventEditor_StartDateName}"
                                 Kind="Date" Value="{Binding Start}"
                                 Margin="0,0,8,10"/>
-        <TextBlock  Grid.Row="2" Grid.Column="2" Text="at" Margin="0,0,8,10" VerticalAlignment="Center"/>
+        <TextBlock  Grid.Row="2" Grid.Column="2" Text="{x:Static res:Strings.EventEditor_At}" Margin="0,0,8,10" VerticalAlignment="Center"/>
         <controls:DateTimeField Grid.Row="2" Grid.Column="3"
                                 x:Name="StartTimeField"
-                                AutomationProperties.Name="Start time"
+                                AutomationProperties.Name="{x:Static res:Strings.EventEditor_StartTimeName}"
                                 Kind="Time" Value="{Binding Start}"
                                 IsEnabled="{Binding HasTimes}"
                                 MinWidth="90" Margin="0,0,0,10"/>
 
         <!-- End -->
-        <TextBlock  Grid.Row="3" Grid.Column="0" Text="Ends:" Margin="0,0,8,10" VerticalAlignment="Center"/>
+        <TextBlock  Grid.Row="3" Grid.Column="0" Text="{x:Static res:Strings.EventEditor_EndsLabel}" Margin="0,0,8,10" VerticalAlignment="Center"/>
         <controls:DateTimeField Grid.Row="3" Grid.Column="1"
                                 x:Name="EndDateField"
-                                AutomationProperties.Name="End date"
+                                AutomationProperties.Name="{x:Static res:Strings.EventEditor_EndDateName}"
                                 Kind="Date" Value="{Binding End}"
                                 Margin="0,0,8,10"/>
-        <TextBlock  Grid.Row="3" Grid.Column="2" Text="at" Margin="0,0,8,10" VerticalAlignment="Center"/>
+        <TextBlock  Grid.Row="3" Grid.Column="2" Text="{x:Static res:Strings.EventEditor_At}" Margin="0,0,8,10" VerticalAlignment="Center"/>
         <controls:DateTimeField Grid.Row="3" Grid.Column="3"
                                 x:Name="EndTimeField"
-                                AutomationProperties.Name="End time"
+                                AutomationProperties.Name="{x:Static res:Strings.EventEditor_EndTimeName}"
                                 Kind="Time" Value="{Binding End}"
                                 IsEnabled="{Binding HasTimes}"
                                 MinWidth="90" Margin="0,0,0,10"/>
 
         <!-- Location -->
-        <TextBlock Grid.Row="4" Grid.Column="0" Text="Location:" Margin="0,0,8,10" VerticalAlignment="Center"/>
+        <TextBlock Grid.Row="4" Grid.Column="0" Text="{x:Static res:Strings.EventEditor_LocationLabel}" Margin="0,0,8,10" VerticalAlignment="Center"/>
         <TextBox   Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3"
-                   AutomationProperties.Name="Location"
+                   AutomationProperties.Name="{x:Static res:Strings.EventEditor_LocationName}"
                    Text="{Binding Location, UpdateSourceTrigger=PropertyChanged}"
                    MaxLength="300" Margin="0,0,0,10"/>
 
         <!-- Invite (#866): the people to send the meeting to, separated by semicolons or commas.
              Read-only on a meeting someone else organized — its guest list is theirs. -->
-        <Label     Grid.Row="5" Grid.Column="0" Content="_Invite:" Target="{Binding ElementName=InviteBox}"
+        <Label     Grid.Row="5" Grid.Column="0" Content="{x:Static res:Strings.EventEditor_InviteLabel}" Target="{Binding ElementName=InviteBox}"
                    Padding="0" Margin="0,0,8,10" VerticalAlignment="Center"/>
         <!-- A ControllingTextBox: while suggestions show, it tells UI Automation it drives the
              list (ControllerFor). The implicit TextBox style does not reach a subclass. -->
         <controls:ControllingTextBox Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="3"
                    x:Name="InviteBox"
                    Style="{DynamicResource {x:Type TextBox}}"
-                   AutomationProperties.Name="Invite"
+                   AutomationProperties.Name="{x:Static res:Strings.EventEditor_InviteName}"
                    AutomationProperties.HelpText="{Binding InviteHelpText}"
                    Text="{Binding InviteText, UpdateSourceTrigger=PropertyChanged}"
                    IsReadOnly="{Binding IsInviteReadOnly}"
@@ -174,7 +175,7 @@
                 <ListBox x:Name="InviteSuggestionList"
                          MaxHeight="200"
                          MinWidth="300"
-                         AutomationProperties.Name="Address suggestions"
+                         AutomationProperties.Name="{x:Static res:Strings.EventEditor_SuggestionsName}"
                          AutomationProperties.AutomationId="SuggestionsList"
                          IsTabStop="True"
                          KeyboardNavigation.TabNavigation="Cycle">
@@ -199,35 +200,35 @@
         </Popup>
 
         <!-- Repeat -->
-        <TextBlock Grid.Row="6" Grid.Column="0" Text="Repeat:" Margin="0,0,8,10" VerticalAlignment="Center"/>
+        <TextBlock Grid.Row="6" Grid.Column="0" Text="{x:Static res:Strings.EventEditor_RepeatLabel}" Margin="0,0,8,10" VerticalAlignment="Center"/>
         <StackPanel Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="3"
                     Orientation="Horizontal" Margin="0,0,0,10"
                     IsEnabled="{Binding CanEditRepeat}"
                     KeyboardNavigation.TabNavigation="Continue">
             <ComboBox x:Name="RepeatCombo"
-                      AutomationProperties.Name="Repeat"
+                      AutomationProperties.Name="{x:Static res:Strings.EventEditor_RepeatName}"
                       SelectedIndex="{Binding RepeatIndex}"
                       MinWidth="130" VerticalAlignment="Center">
-                <ComboBoxItem>Does not repeat</ComboBoxItem>
-                <ComboBoxItem>Daily</ComboBoxItem>
-                <ComboBoxItem>Weekly</ComboBoxItem>
-                <ComboBoxItem>Monthly</ComboBoxItem>
-                <ComboBoxItem>Yearly</ComboBoxItem>
+                <ComboBoxItem Content="{x:Static res:Strings.EventEditor_RepeatNone}"/>
+                <ComboBoxItem Content="{x:Static res:Strings.EventEditor_RepeatDaily}"/>
+                <ComboBoxItem Content="{x:Static res:Strings.EventEditor_RepeatWeekly}"/>
+                <ComboBoxItem Content="{x:Static res:Strings.EventEditor_RepeatMonthly}"/>
+                <ComboBoxItem Content="{x:Static res:Strings.EventEditor_RepeatYearly}"/>
             </ComboBox>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
                         Visibility="{Binding HasRepeat, Converter={StaticResource BoolToVis}}">
-                <TextBlock Text="every" Margin="10,0,6,0" VerticalAlignment="Center"/>
+                <TextBlock Text="{x:Static res:Strings.EventEditor_Every}" Margin="10,0,6,0" VerticalAlignment="Center"/>
                 <controls:DateTimeField x:Name="RepeatIntervalField"
-                                        AutomationProperties.Name="Repeat interval"
+                                        AutomationProperties.Name="{x:Static res:Strings.EventEditor_RepeatIntervalName}"
                                         Kind="Number" Value="{Binding RepeatInterval}"
                                         Minimum="1" Maximum="999"
                                         Width="48" VerticalAlignment="Center"/>
                 <TextBlock Text="{Binding RepeatUnitLabel}" Margin="6,0,10,0" VerticalAlignment="Center"/>
-                <TextBlock Text="until" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                <TextBlock Text="{x:Static res:Strings.EventEditor_Until}" Margin="0,0,6,0" VerticalAlignment="Center"/>
                 <!-- AllowEmpty because a blank "until" is how a series repeats forever; the seed
                      gives the first step somewhere sensible to land. -->
                 <controls:DateTimeField x:Name="RepeatUntilField"
-                                        AutomationProperties.Name="Repeat until date"
+                                        AutomationProperties.Name="{x:Static res:Strings.EventEditor_RepeatUntilName}"
                                         Kind="Date" Value="{Binding RepeatUntil}"
                                         SeedValue="{Binding RepeatUntilSeed}"
                                         AllowEmpty="True"
@@ -236,37 +237,37 @@
         </StackPanel>
 
         <!-- Weekly day picker — visible only when Repeat = Weekly. All unchecked = start day. -->
-        <TextBlock Grid.Row="7" Grid.Column="0" Text="On days:" Margin="0,0,8,10" VerticalAlignment="Center"
+        <TextBlock Grid.Row="7" Grid.Column="0" Text="{x:Static res:Strings.EventEditor_OnDaysLabel}" Margin="0,0,8,10" VerticalAlignment="Center"
                    Visibility="{Binding IsWeekly, Converter={StaticResource BoolToVis}}"/>
         <WrapPanel Grid.Row="7" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,10"
                    Visibility="{Binding IsWeekly, Converter={StaticResource BoolToVis}}"
                    IsEnabled="{Binding CanEditRepeat}"
                    KeyboardNavigation.TabNavigation="Continue"
                    KeyboardNavigation.DirectionalNavigation="Contained">
-            <CheckBox Content="Sun" AutomationProperties.Name="Sunday"
+            <CheckBox Content="{x:Static res:Strings.EventEditor_Sun}" AutomationProperties.Name="{x:Static res:Strings.EventEditor_SundayName}"
                       IsChecked="{Binding RepeatOnSunday}" Margin="0,0,8,4"/>
-            <CheckBox Content="Mon" AutomationProperties.Name="Monday"
+            <CheckBox Content="{x:Static res:Strings.EventEditor_Mon}" AutomationProperties.Name="{x:Static res:Strings.EventEditor_MondayName}"
                       IsChecked="{Binding RepeatOnMonday}" Margin="0,0,8,4"/>
-            <CheckBox Content="Tue" AutomationProperties.Name="Tuesday"
+            <CheckBox Content="{x:Static res:Strings.EventEditor_Tue}" AutomationProperties.Name="{x:Static res:Strings.EventEditor_TuesdayName}"
                       IsChecked="{Binding RepeatOnTuesday}" Margin="0,0,8,4"/>
-            <CheckBox Content="Wed" AutomationProperties.Name="Wednesday"
+            <CheckBox Content="{x:Static res:Strings.EventEditor_Wed}" AutomationProperties.Name="{x:Static res:Strings.EventEditor_WednesdayName}"
                       IsChecked="{Binding RepeatOnWednesday}" Margin="0,0,8,4"/>
-            <CheckBox Content="Thu" AutomationProperties.Name="Thursday"
+            <CheckBox Content="{x:Static res:Strings.EventEditor_Thu}" AutomationProperties.Name="{x:Static res:Strings.EventEditor_ThursdayName}"
                       IsChecked="{Binding RepeatOnThursday}" Margin="0,0,8,4"/>
-            <CheckBox Content="Fri" AutomationProperties.Name="Friday"
+            <CheckBox Content="{x:Static res:Strings.EventEditor_Fri}" AutomationProperties.Name="{x:Static res:Strings.EventEditor_FridayName}"
                       IsChecked="{Binding RepeatOnFriday}" Margin="0,0,8,4"/>
-            <CheckBox Content="Sat" AutomationProperties.Name="Saturday"
+            <CheckBox Content="{x:Static res:Strings.EventEditor_Sat}" AutomationProperties.Name="{x:Static res:Strings.EventEditor_SaturdayName}"
                       IsChecked="{Binding RepeatOnSaturday}" Margin="0,0,8,4"/>
         </WrapPanel>
 
         <!-- Notes label -->
         <TextBlock Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="4"
-                   Text="Notes:" Margin="0,0,0,4"/>
+                   Text="{x:Static res:Strings.EventEditor_NotesLabel}" Margin="0,0,0,4"/>
 
         <!-- Notes body -->
         <TextBox   Grid.Row="9" Grid.Column="0" Grid.ColumnSpan="4"
                    x:Name="NotesBox"
-                   AutomationProperties.Name="Notes"
+                   AutomationProperties.Name="{x:Static res:Strings.EventEditor_NotesName}"
                    Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}"
                    AcceptsReturn="True" TextWrapping="Wrap"
                    VerticalScrollBarVisibility="Auto"
@@ -277,7 +278,7 @@
              one. Collapsed while the fields are valid, so it is not an empty stop in the way. -->
         <TextBox Grid.Row="10" Grid.Column="0" Grid.ColumnSpan="4"
                  x:Name="ErrorLine"
-                 AutomationProperties.Name="Error"
+                 AutomationProperties.Name="{x:Static res:Strings.EventEditor_ErrorName}"
                  Text="{Binding ErrorText, Mode=OneWay}"
                  Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}"
                  IsReadOnly="True"
@@ -290,14 +291,14 @@
         <StackPanel Grid.Row="11" Grid.Column="0" Grid.ColumnSpan="4"
                     Orientation="Horizontal" HorizontalAlignment="Right">
             <Button x:Name="SaveButton"
-                    Content="_Save"
+                    Content="{x:Static res:Strings.EventEditor_Save}"
                     IsDefault="True"
-                    AutomationProperties.Name="Save appointment"
+                    AutomationProperties.Name="{x:Static res:Strings.EventEditor_SaveName}"
                     MinWidth="90"
                     Click="Save_Click"/>
-            <Button Content="Cancel"
+            <Button Content="{x:Static res:Strings.Common_Cancel}"
                     IsCancel="True"
-                    AutomationProperties.Name="Cancel"
+                    AutomationProperties.Name="{x:Static res:Strings.Common_Cancel}"
                     MinWidth="90" Margin="8,0,0,0"
                     Click="Cancel_Click"/>
         </StackPanel>

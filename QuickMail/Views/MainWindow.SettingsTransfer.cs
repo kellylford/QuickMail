@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Input;
 using Microsoft.Win32;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 using QuickMail.ViewModels;
 
@@ -84,8 +85,8 @@ public partial class MainWindow
         var wayBack = WayBack();   // before the file dialog, which focus may still be on its way back from
         var dialog = new OpenFileDialog
         {
-            Title = "Import Settings",
-            Filter = $"QuickMail settings (*{SettingsBundle.FileExtension})|*{SettingsBundle.FileExtension}|All files (*.*)|*.*",
+            Title = Strings.MainWindow_ImportSettingsTitle,
+            Filter = $"{Strings.MainWindow_SettingsFileType} (*{SettingsBundle.FileExtension})|*{SettingsBundle.FileExtension}|{Strings.MainWindow_AllFilesType} (*.*)|*.*",
         };
         if (SafeModal.ShowDialog(dialog, this) != true) { BackOut(); return; }
 
@@ -96,7 +97,7 @@ public partial class MainWindow
         }
         catch (SettingsBundleException ex)
         {
-            SafeModal.MessageBox(this, ex.Message, "Import Settings", MessageBoxButton.OK, MessageBoxImage.Warning);
+            SafeModal.MessageBox(this, ex.Message, Strings.MainWindow_ImportSettingsTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
             BackOut();
             return;
         }
@@ -104,7 +105,7 @@ public partial class MainWindow
         {
             // A profile file here that cannot be read stops the preview; the import would stop on it too.
             LogService.Log("Import settings: preview", ex);
-            SafeModal.MessageBox(this, $"The import could not be prepared. {ex.Message}", "Import Settings",
+            SafeModal.MessageBox(this, StringsHelper.Format(Strings.MainWindow_ImportNotPrepared, ex.Message), Strings.MainWindow_ImportSettingsTitle,
                             MessageBoxButton.OK, MessageBoxImage.Warning);
             BackOut();
             return;
@@ -131,7 +132,7 @@ public partial class MainWindow
     /// </summary>
     private string? CanRestartForImport() =>
         Application.Current.Windows.OfType<ComposeWindow>().Any()
-            ? "Send, save or close the messages you are writing first. QuickMail restarts to import settings, and would close them without saving."
+            ? Strings.MainWindow_ImportCloseComposeFirst
             : null;
 
     /// <summary>The staged import applies at the next start; restart now if a new process can be started.</summary>
@@ -148,8 +149,8 @@ public partial class MainWindow
             return;
         }
         SafeModal.MessageBox(this,
-            "QuickMail could not restart itself. Your settings will be imported the next time QuickMail starts: close it and open it again.",
-            "Import Settings", MessageBoxButton.OK, MessageBoxImage.Information);
+            Strings.MainWindow_ImportRestartFailed,
+            Strings.MainWindow_ImportSettingsTitle, MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     /// <summary>After a start that applied an import: the report and the accounts to sign in.</summary>

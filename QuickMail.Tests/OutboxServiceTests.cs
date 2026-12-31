@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using QuickMail.Helpers;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Sockets;
@@ -627,6 +629,30 @@ public class OutboxServiceTests
     public void BackoffDoublesAndCaps(int attempts, int minutes)
     {
         Assert.Equal(TimeSpan.FromMinutes(minutes), OutboxService.Backoff(attempts));
+    }
+
+    // The next run can be in another language, and the reason is compared. The pseudo-language has a value for every string.
+    [Fact]
+    public async Task TheCertificateReasonIsKeptInEnglishWhateverTheLanguage()
+    {
+        var before = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(UiLanguage.PseudoLocale);
+        try
+        {
+            var f = new Fixture();
+            using var svc = f.Build();
+            f.Smtp.SendFailure = new RevocationNotCheckedException(new MailKit.Security.SslHandshakeException());
+            var id = await svc.EnqueueSendAsync(f.Compose(), f.Account.Id, null, TestContext.Current.CancellationToken);
+
+            var result = await svc.FlushAsync(force: true, TestContext.Current.CancellationToken);
+
+            Assert.True(result.RevocationNotChecked);
+            var row = await svc.GetAsync(id, TestContext.Current.CancellationToken);
+            Assert.NotNull(row);
+            Assert.Equal("QuickMail could not check the server's certificate.", row.LastError);
+            Assert.StartsWith("⟦", row.StateDisplay, StringComparison.Ordinal);
+        }
+        finally { CultureInfo.CurrentUICulture = before; }
     }
 
     [Theory]

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Helpers;
 
@@ -12,11 +13,13 @@ public static class GroupPropertiesBuilder
     {
         var details = new List<PropertyItem>
         {
-            new("Group name",       group.Name),
-            new("Members",          $"{group.ResolvedMemberCount} of {group.MemberContactIds.Count}"),
-            new("Missing contacts", group.MissingContactCount.ToString()),
-            new("Last used",        group.LastUsedTicks == 0
-                                        ? "Never"
+            new(Strings.PropertiesVm_GroupName,       group.Name),
+            new(Strings.PropertiesVm_Members,         StringsHelper.Count(group.MemberContactIds.Count,
+                                        Strings.PropertiesVm_MembersValue_One, Strings.PropertiesVm_MembersValue_Other,
+                                        group.ResolvedMemberCount)),
+            new(Strings.PropertiesVm_MissingContacts, group.MissingContactCount.ToString()),
+            new(Strings.PropertiesVm_LastUsed,        group.LastUsedTicks == 0
+                                        ? Strings.PropertiesVm_Never
                                         : new DateTime(group.LastUsedTicks, DateTimeKind.Utc)
                                               .ToLocalTime().ToString("D")),
         };
@@ -28,9 +31,9 @@ public static class GroupPropertiesBuilder
             .ToList();
 
         IReadOnlyList<PropertySection> sections = memberItems.Count > 0
-            ? [new("Group", details), new("Members", memberItems)]
-            : [new("Group", details)];
+            ? [new(Strings.PropertiesVm_SectionGroup, details), new(Strings.PropertiesVm_SectionMembers, memberItems)]
+            : [new(Strings.PropertiesVm_SectionGroup, details)];
 
-        return ("Group Properties", sections);
+        return (Strings.PropertiesVm_GroupTitle, sections);
     }
 }

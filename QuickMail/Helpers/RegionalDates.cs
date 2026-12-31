@@ -43,9 +43,21 @@ public static class RegionalDates
     public static string LongDate(DateTime value, CultureInfo? culture = null) =>
         value.ToString("D", Use(culture));
 
-    /// <summary>The long date and the short time joined by "at".</summary>
+    /// <summary>
+    /// The long date and the short time joined by the English "at", for text that leaves QuickMail
+    /// (an invitation's subject and body), which stays English whatever the UI language (#1313).
+    /// Text shown in QuickMail uses <see cref="LongDateAndTimeShown"/>.
+    /// </summary>
     public static string LongDateAndTime(DateTime value, CultureInfo? culture = null) =>
         LongDate(value, culture) + " at " + ShortTime(value, culture);
+
+    /// <summary>The long date and the short time joined by "at" in the UI language.</summary>
+    public static string LongDateAndTimeShown(DateTime value, CultureInfo? culture = null) =>
+        DateAtTimeShown(LongDate(value, culture), ShortTime(value, culture));
+
+    /// <summary>A date and a time, already formatted, joined by "at" in the UI language.</summary>
+    public static string DateAtTimeShown(string date, string time) =>
+        Resources.StringsHelper.Format(Resources.Strings.RegionalDates_DateAtTime, date, time);
 
     /// <summary>Month and day: "26 November" in Australia, "November 26" in the US.</summary>
     public static string MonthDay(DateTime value, CultureInfo? culture = null) =>

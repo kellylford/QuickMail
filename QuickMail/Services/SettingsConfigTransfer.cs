@@ -51,6 +51,7 @@ public static class SettingsConfigTransfer
     /// <summary>Settings that travel. <see cref="ConfigModel.Accounts"/> is merged per account, see <see cref="Apply"/>.</summary>
     public static readonly IReadOnlySet<string> Portable = new HashSet<string>(StringComparer.Ordinal)
     {
+        nameof(ConfigModel.UILanguage),      // a preference, not a fact about this computer (#1313)
         nameof(ConfigModel.PreviewLines),
         nameof(ConfigModel.ReadAsPlainText),
         nameof(ConfigModel.ShowEmbeddedPictures),

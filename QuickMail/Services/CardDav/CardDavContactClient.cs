@@ -8,6 +8,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Xml.Linq;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -104,17 +105,17 @@ public sealed class CardDavContactClient : ICardDavContactClient, IDisposable
         var (principalXml, principalReqUri) =
             await SendAsync(PropfindMethod, baseUri, PrincipalBody, depth: "0", username, password, ct);
         var principalHref = ParseInnerHref(principalXml, "current-user-principal")
-            ?? throw new InvalidOperationException("The server did not report an account principal — check the server address.");
+            ?? throw new InvalidOperationException(Strings.CalDav_NoPrincipal);
 
         var (homeXml, homeReqUri) =
             await SendAsync(PropfindMethod, new Uri(principalReqUri, principalHref), HomeSetBody, depth: "0", username, password, ct);
         var homeHref = ParseInnerHref(homeXml, "addressbook-home-set")
-            ?? throw new InvalidOperationException("The server did not report an address-book home for this account.");
+            ?? throw new InvalidOperationException(Strings.CardDav_NoAddressBookHome);
 
         var (collectionsXml, collectionsReqUri) =
             await SendAsync(PropfindMethod, new Uri(homeReqUri, homeHref), CollectionsBody, depth: "1", username, password, ct);
         var (addressbookHref, addressbookName) = ParseFirstAddressbook(collectionsXml)
-            ?? throw new InvalidOperationException("No address book was found for this account.");
+            ?? throw new InvalidOperationException(Strings.CardDav_NoAddressBook);
 
         return new CardDavAddressbookInfo(new Uri(collectionsReqUri, addressbookHref).ToString(), addressbookName);
     }
@@ -236,7 +237,7 @@ public sealed class CardDavContactClient : ICardDavContactClient, IDisposable
             return (await resp.Content.ReadAsStringAsync(ct), uri);
         }
 
-        throw new HttpRequestException("CardDAV request failed: too many redirects.");
+        throw new HttpRequestException(Strings.CardDav_TooManyRedirects);
     }
 
     private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max];

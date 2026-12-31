@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -40,7 +41,9 @@ public partial class SettingsImportedViewModel : ObservableObject, IDisposable
         public bool SignedIn { get => _signedIn; set { _signedIn = value; OnPropertyChanged(nameof(AccessibleName)); } }
         private bool _signedIn;
 
-        public string AccessibleName => $"{Account.AccountLabel}, {(SignedIn || Account.IsConnected ? "signed in" : "needs sign-in")}";
+        public string AccessibleName => StringsHelper.Format(
+            SignedIn || Account.IsConnected ? Strings.SettingsVm_ImportedRowSignedIn : Strings.SettingsVm_ImportedRowNeedsSignIn,
+            Account.AccountLabel);
 
         public override string ToString() => AccessibleName;
 
@@ -113,7 +116,7 @@ public partial class SettingsImportedViewModel : ObservableObject, IDisposable
         {
             if (string.IsNullOrEmpty(Password))
             {
-                Say($"Enter the password for {row.Account.AccountLabel}.");
+                Say(StringsHelper.Format(Strings.SettingsVm_EnterPasswordFor, row.Account.AccountLabel));
                 return;
             }
             _credentials.SavePassword(row.Account.Id, Password);
@@ -121,14 +124,14 @@ public partial class SettingsImportedViewModel : ObservableObject, IDisposable
             PasswordConsumed?.Invoke();
         }
 
-        StatusText = $"Signing in to {row.Account.AccountLabel}…";
+        StatusText = StringsHelper.Format(Strings.SettingsVm_SigningInTo, row.Account.AccountLabel);
         var connected = await _reconnect(row.Account);
         row.SignedIn = connected;
         // Shown, not spoken: Reconnect Account announces its own outcome, and saying it twice
         // would talk over it.
-        StatusText = connected
-            ? $"{row.Account.AccountLabel} signed in."
-            : $"{row.Account.AccountLabel} did not sign in. Check the password, or try again.";
+        StatusText = StringsHelper.Format(
+            connected ? Strings.SettingsVm_ImportedSignedIn : Strings.SettingsVm_ImportedSignInFailed,
+            row.Account.AccountLabel);
     }
 
     // The password box belongs to the selected account: moving to another clears it, so a password typed

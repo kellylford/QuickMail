@@ -4,6 +4,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.ViewModels;
 
@@ -104,7 +105,7 @@ public partial class EventEditorViewModel : ObservableObject
     public bool ShowEditCalendar => IsEdit && !string.IsNullOrEmpty(EditCalendarLabel);
 
     /// <summary>Window title text ("New appointment" / "Edit appointment").</summary>
-    public string WindowTitle => IsEdit ? "Edit appointment" : "New appointment";
+    public string WindowTitle => IsEdit ? Strings.EventEditorVm_TitleEdit : Strings.EventEditorVm_TitleNew;
 
     [ObservableProperty] private string _title = string.Empty;
 
@@ -156,8 +157,8 @@ public partial class EventEditorViewModel : ObservableObject
     public string InvalidInviteEntry { get; private set; } = string.Empty;
 
     public string InviteHelpText => IsInviteReadOnly
-        ? "The people invited by the organizer. Only the organizer can change who is invited."
-        : "Email addresses of the people to invite, separated by semicolons.";
+        ? Strings.EventEditorVm_InviteHelpReadOnly
+        : Strings.EventEditorVm_InviteHelp;
 
     // What an edit must carry through from the stored appointment that the editor does not show:
     // who was invited before (so removed people get a cancellation), who organizes it, its
@@ -255,7 +256,9 @@ public partial class EventEditorViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsWeekly))]
     private int _repeatIndex;
 
-    [ObservableProperty] private int _repeatInterval = 1;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RepeatUnitLabel))]
+    private int _repeatInterval = 1;
 
     /// <summary>
     /// When the series stops, or null for "repeat forever". Unlike the start and the end this one
@@ -319,10 +322,17 @@ public partial class EventEditorViewModel : ObservableObject
     /// <summary>True when a repeat frequency is selected — the View shows interval/until controls.</summary>
     public bool HasRepeat => RepeatIndex > 0;
 
-    /// <summary>Unit word for the "every N ___" interval control.</summary>
+    /// <summary>
+    /// Unit word for the "every N ___" interval control. Chosen by N, because a translation may need
+    /// a singular after 1; English keeps "days" there, as it always has.
+    /// </summary>
     public string RepeatUnitLabel => RepeatIndex switch
     {
-        1 => "days", 2 => "weeks", 3 => "months", 4 => "years", _ => "",
+        1 => StringsHelper.Count(RepeatInterval, Strings.EventEditorVm_UnitDays_One, Strings.EventEditorVm_UnitDays_Other),
+        2 => StringsHelper.Count(RepeatInterval, Strings.EventEditorVm_UnitWeeks_One, Strings.EventEditorVm_UnitWeeks_Other),
+        3 => StringsHelper.Count(RepeatInterval, Strings.EventEditorVm_UnitMonths_One, Strings.EventEditorVm_UnitMonths_Other),
+        4 => StringsHelper.Count(RepeatInterval, Strings.EventEditorVm_UnitYears_One, Strings.EventEditorVm_UnitYears_Other),
+        _ => "",
     };
 
     /// <summary>
@@ -423,7 +433,7 @@ public partial class EventEditorViewModel : ObservableObject
     {
         var targets = new List<CalendarSaveTarget>
         {
-            new("Local Calendar (this computer)", CalendarEvent.LocalAccountId),
+            new(Strings.EventEditorVm_LocalCalendarTarget, CalendarEvent.LocalAccountId),
         };
         if (accountTargets != null)
             foreach (var t in accountTargets)
@@ -459,7 +469,7 @@ public partial class EventEditorViewModel : ObservableObject
         // for a locally-authored row that wasn't stamped.
         EditCalendarLabel = !string.IsNullOrEmpty(existing.CalendarSourceLabel)
             ? existing.CalendarSourceLabel
-            : existing.AccountId == CalendarEvent.LocalAccountId ? "Local" : string.Empty;
+            : existing.AccountId == CalendarEvent.LocalAccountId ? Strings.Calendar_SourceLocal : string.Empty;
         // Editing never moves an appointment between calendars (v1) — no picker.
         _saveTargets = BuildSaveTargets(null);
         SaveTargetLabels = _saveTargets.ConvertAll(t => t.Label);
@@ -541,7 +551,7 @@ public partial class EventEditorViewModel : ObservableObject
 
         if (string.IsNullOrWhiteSpace(Title))
         {
-            error = "Title is required.";
+            error = Strings.EventEditorVm_TitleRequired;
             field = EditorField.Title;
             return false;
         }
@@ -554,7 +564,7 @@ public partial class EventEditorViewModel : ObservableObject
             start = Start.Date;
             if (End.Date < start)
             {
-                error = "The end date is before the start date.";
+                error = Strings.EventEditorVm_EndDateBeforeStart;
                 field = EditorField.End;
                 return false;
             }
@@ -570,7 +580,7 @@ public partial class EventEditorViewModel : ObservableObject
             end = End;
             if (end < start)
             {
-                error = "The end time is before the start time.";
+                error = Strings.EventEditorVm_EndTimeBeforeStart;
                 field = EditorField.End;
                 return false;
             }
@@ -585,13 +595,13 @@ public partial class EventEditorViewModel : ObservableObject
         {
             if (RepeatInterval < 1)
             {
-                error = "Repeat interval must be at least 1.";
+                error = Strings.EventEditorVm_IntervalTooSmall;
                 field = EditorField.RepeatInterval;
                 return false;
             }
             if (RepeatUntil is DateTime u && u.Date < start.Date)
             {
-                error = "The repeat end date is before the start date.";
+                error = Strings.EventEditorVm_RepeatEndBeforeStart;
                 field = EditorField.RepeatUntil;
                 return false;
             }
@@ -624,7 +634,7 @@ public partial class EventEditorViewModel : ObservableObject
             // Fires for new appointments targeting an account AND for edits of server-synced
             // events that try to add a repeat — previously the edit path skipped this and the
             // whole edit was discarded post-close by the push's NotSupportedException.
-            error = "Repeating appointments can only be saved to Local Calendar for now.";
+            error = Strings.EventEditorVm_RepeatingLocalOnly;
             field = IsEdit ? EditorField.Repeat : EditorField.SaveTarget;
             return false;
         }
@@ -640,7 +650,7 @@ public partial class EventEditorViewModel : ObservableObject
         else if (!EventAttendees.TryParse(InviteText, _originalAttendees, out attendees, out var invalid))
         {
             InvalidInviteEntry = invalid;
-            error = $"{invalid} is not an email address. Separate addresses with semicolons.";
+            error = StringsHelper.Format(Strings.EventEditorVm_NotAnAddress, invalid);
             field = EditorField.Invite;
             return false;
         }
@@ -656,8 +666,8 @@ public partial class EventEditorViewModel : ObservableObject
             // Local Calendar lives on this computer only: there is no server to send from, and no
             // account to be the organizer that replies come back to.
             error = IsDetachSave
-                ? "Only the whole meeting can have people invited. Remove the people from Invite, or change all events in the series."
-                : "To invite people, save the appointment to an online calendar (iCloud, Google or Microsoft), not Local Calendar.";
+                ? Strings.EventEditorVm_InviteWholeSeriesOnly
+                : Strings.EventEditorVm_InviteNeedsOnlineCalendar;
             field = IsEdit || !ShowSaveTarget ? EditorField.Invite : EditorField.SaveTarget;
             return false;
         }

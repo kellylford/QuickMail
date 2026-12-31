@@ -11,6 +11,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -30,12 +31,15 @@ public sealed record SoundGalleryEntry(
     string File, long Size, string Sha256, int? EventsWithSound)
 {
     /// <summary>What the gallery's list says for it, worded as The Chat Place words it.</summary>
-    public string AccessibleName =>
-        $"{Name}, by {Author}."
-        + (EventsWithSound is { } count ? $" {count} of {SoundCatalog.Events.Count} events have a sound." : string.Empty);
+    public string AccessibleName => EventsWithSound is { } count
+        ? StringsHelper.Count(count, Strings.SoundGalleryVm_EntryWithCount_One, Strings.SoundGalleryVm_EntryWithCount_Other,
+            Name, Author, SoundCatalog.Events.Count)
+        : StringsHelper.Format(Strings.SoundGalleryVm_Entry, Name, Author);
 
     /// <summary>The row's help text: its description and licence.</summary>
-    public string HelpText => (Description.Length > 0 ? Description + " " : string.Empty) + $"Licence: {License}.";
+    public string HelpText => Description.Length > 0
+        ? StringsHelper.Format(Strings.SoundGalleryVm_EntryHelp, Description, License)
+        : StringsHelper.Format(Strings.SoundGalleryVm_EntryHelpNoDescription, License);
 
     public override string ToString() => AccessibleName;
 }
@@ -115,9 +119,11 @@ public sealed partial class SoundGalleryService : ISoundGalleryService, IDisposa
     internal const int MaxSchemes = 200;
     internal const int CurrentFormat = 1;
 
-    internal const string Unreachable = "The gallery could not be reached. Check your connection, then choose Reload.";
-    internal const string NotTrusted = "The gallery's list could not be checked, so it was not used. Try again later.";
-    internal const string NeedsUpdate = "The gallery needs a newer version of QuickMail. Update QuickMail and try again.";
+    // Read when thrown, not fixed at compile time, so the message is in the UI language: the gallery
+    // window shows and speaks it.
+    internal static string Unreachable => Strings.SoundGalleryVm_Unreachable;
+    internal static string NotTrusted => Strings.SoundGalleryVm_NotTrusted;
+    internal static string NeedsUpdate => Strings.SoundGalleryVm_NeedsUpdate;
 
     private static SoundGalleryException UnreachableError(Exception? inner = null) => new(Unreachable, inner, SoundGalleryProblem.Unreachable);
 
@@ -209,10 +215,10 @@ public sealed partial class SoundGalleryService : ISoundGalleryService, IDisposa
         // Only a name this class's own parser accepted, so it can't point anywhere else.
         if (!IsValidId(entry.Id) || !IsValidSha256(entry.Sha256) || entry.File != FileFor(entry.Id, entry.Sha256)
             || entry.Size <= 0 || entry.Size > SoundSchemeFile.MaxFileBytes)
-            throw new SoundGalleryException("That scheme's listing is not valid.");
+            throw new SoundGalleryException(Strings.SoundGalleryVm_ListingNotValid);
 
         var notTheFile = new SoundGalleryException(
-            $"The download of {entry.Name} was not the file the gallery lists, so it was not used. Try again later.",
+            StringsHelper.Format(Strings.SoundGalleryVm_NotTheListedFile, entry.Name),
             SoundGalleryProblem.NotTheListedFile);
         byte[] bytes;
         try
@@ -247,7 +253,7 @@ public sealed partial class SoundGalleryService : ISoundGalleryService, IDisposa
             if (ex is IOException or UnauthorizedAccessException)
             {
                 LogService.Log("Sound gallery: could not save a download", ex);
-                throw new SoundGalleryException("The scheme could not be saved to a temporary folder. " + ex.Message, ex);
+                throw new SoundGalleryException(StringsHelper.Format(Strings.SoundGalleryVm_NotSaved, ex.Message), ex);
             }
             throw;
         }

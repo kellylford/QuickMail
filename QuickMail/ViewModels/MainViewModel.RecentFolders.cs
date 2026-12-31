@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.ViewModels;
 
@@ -41,7 +42,7 @@ public partial class MainViewModel
                     !f.IsHeader && string.Equals(f.FullName, recent.FullName, StringComparison.Ordinal));
                 if (folder == null || IsVirtualFolder(folder) || AlreadyIn(messages, folder)) continue;
 
-                var label = $"{FolderPaths.Describe(folder.FullName, folders, folder.DisplayName)} in {account.AccountLabel}";
+                var label = StringsHelper.Format(Strings.MainVmParts_RecentFolderInAccount, FolderPaths.Describe(folder.FullName, folders, folder.DisplayName), account.AccountLabel);
                 found.Add((new RecentFolderChoice(folder, label), recent.UsedUtc));
             }
         }

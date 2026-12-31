@@ -28,7 +28,7 @@ public class ToolbarNameTests
         var toolbars = Directory.EnumerateFiles(views, "*.xaml", SearchOption.AllDirectories)
             .Where(f => !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar, StringComparison.Ordinal)
                      && !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar, StringComparison.Ordinal))
-            .SelectMany(f => XDocument.Load(f).Descendants(Presentation + "ToolBar")
+            .SelectMany(f => XamlSource.Load(f).Descendants(Presentation + "ToolBar")
                 .Select(t => (File: Path.GetFileName(f), Name: (string?)t.Attribute("AutomationProperties.Name"))))
             .ToList();
 

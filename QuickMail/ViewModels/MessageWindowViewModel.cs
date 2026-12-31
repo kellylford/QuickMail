@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.ViewModels;
 
@@ -38,7 +39,7 @@ public sealed partial class MessageWindowViewModel : ObservableObject
     /// </summary>
     public string? WhyNoMessage =>
         ShownMessage is not null ? null
-        : IsLoading || MessageDetail is not null ? MessageTarget.StillLoading : "No message is open.";
+        : IsLoading || MessageDetail is not null ? MessageTarget.StillLoading : Strings.MainWindow_NoMessageOpen;
 
     /// <summary>
     /// The page of <see cref="MessageDetail"/> is the one on show, or there will be none and the header fields are where the
@@ -170,7 +171,8 @@ public sealed partial class MessageWindowViewModel : ObservableObject
             var subject = MessageDetail?.Subject ?? SelectedMessage?.Subject;
             if (string.IsNullOrWhiteSpace(subject))
                 return "QuickMail";
-            var trimmed = subject.Trim();
+            // The backends' stored "(no subject)" is worded in the UI language, as the list shows it.
+            var trimmed = SubjectText.Shown(subject).Trim();
             return trimmed.Length > 80 ? trimmed[..80] + "…" : trimmed;
         }
     }
@@ -183,7 +185,7 @@ public sealed partial class MessageWindowViewModel : ObservableObject
             if ((ShownMessage ?? SelectedMessage) is not { } message || MessageList.Count == 0) return string.Empty;
             var idx = MessageList.IndexOf(message);
             if (idx < 0) return string.Empty;
-            return $"Message {idx + 1} of {MessageList.Count}";
+            return StringsHelper.Format(Strings.MessageWindowVm_Position, idx + 1, MessageList.Count);
         }
     }
 

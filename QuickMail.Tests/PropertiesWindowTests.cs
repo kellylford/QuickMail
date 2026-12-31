@@ -106,7 +106,7 @@ public class PropertiesWindowTests
     }
 
     private static bool IsFullHeadersSection(object? row) =>
-        row is FlatRow { IsHeader: true, Label: PropertiesViewModel.FullHeadersSection };
+        row is FlatRow { IsHeader: true } r && r.Label == PropertiesViewModel.FullHeadersSection;
 
     [StaFact]
     public void FullHeaders_FromTheButton_MovesFocusToTheSectionRow()

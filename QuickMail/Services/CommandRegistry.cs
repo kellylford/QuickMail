@@ -41,7 +41,7 @@ public sealed class CommandRegistry : ICommandRegistry
         foreach (var o in _userOverrides)
         {
             if (string.Equals(o.CommandId, command.Id, StringComparison.OrdinalIgnoreCase))
-                return GestureHelper.Format(o.Key, o.Modifiers);
+                return GestureHelper.FormatForDisplay(o.Key, o.Modifiers);
         }
         return command.DefaultGestureText;
     }

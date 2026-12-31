@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Linq;
+using QuickMail.Resources;
 
 namespace QuickMail.Models;
 
@@ -40,10 +41,10 @@ public readonly record struct SoundRef(SoundRefKind Kind, string Name, string? P
     /// <summary>What to call the sound on screen and in speech.</summary>
     public string DisplayName => Kind switch
     {
-        SoundRefKind.BuiltIn when Pack is not null => $"{SoundCatalog.BuiltInLabel(Name)} ({SoundCatalog.PackLabel(Pack)})",
+        SoundRefKind.BuiltIn when Pack is not null => StringsHelper.Format(Strings.SoundCatalog_SoundInPack, SoundCatalog.BuiltInLabel(Name), SoundCatalog.PackLabel(Pack)),
         SoundRefKind.BuiltIn => SoundCatalog.BuiltInLabel(Name),
         SoundRefKind.Custom => Name,
-        _ => "None",
+        _ => Strings.SettingsVm_SoundNone,
     };
 
     /// <summary>The form stored in config.ini and rules.json.</summary>

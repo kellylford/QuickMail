@@ -164,7 +164,7 @@ public class MainViewModelCalendarTests
             Id = receivingAccountId, Username = "me@example.com", DisplayName = "Me",
         });
 
-        await vm.RespondToCalendarInviteAsync(evt, "ACCEPTED", "accepted");
+        await vm.RespondToCalendarInviteAsync(evt, "ACCEPTED");
 
         // Exactly one reply, sent from the receiving account (not the default/first account).
         var reply = Assert.Single(smtp.SentReplies);
@@ -201,7 +201,7 @@ public class MainViewModelCalendarTests
             ResponseStatus = CalendarResponseStatus.Pending,
         };
 
-        await vm.RespondToCalendarInviteAsync(evt, "DECLINED", "declined");
+        await vm.RespondToCalendarInviteAsync(evt, "DECLINED");
 
         Assert.Empty(smtp.SentReplies);
         Assert.Contains(announced, a => a.Contains("no longer available"));

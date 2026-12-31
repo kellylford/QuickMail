@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
+using QuickMail.Resources;
 using QuickMail.Services;
 using QuickMail.ViewModels;
 
@@ -38,7 +39,7 @@ public partial class ThemeManagerWindow : Window
         vm.FocusListItemRequested += _ => Dispatcher.InvokeAsync(
             FocusSelectedListItem, DispatcherPriority.Input);
         vm.ErrorRequested += message =>
-            MessageBox.Show(this, message, "Theme Manager", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, message, Strings.ThemeManager_Title, MessageBoxButton.OK, MessageBoxImage.Warning);
         vm.ConfirmDeleteRequested = (message, title) =>
             MessageBox.Show(this, message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning,
                 MessageBoxResult.No) == MessageBoxResult.Yes;
@@ -46,9 +47,9 @@ public partial class ThemeManagerWindow : Window
         {
             var dlg = new Microsoft.Win32.SaveFileDialog
             {
-                Title    = "Export Theme",
+                Title    = Strings.ThemeManager_ExportTitle,
                 FileName = suggestedName,
-                Filter   = "QuickMail theme (*.quickmailtheme)|*.quickmailtheme|All files (*.*)|*.*",
+                Filter   = $"{Strings.ThemeManager_FileType} (*.quickmailtheme)|*.quickmailtheme|{Strings.MainWindow_AllFilesType} (*.*)|*.*",
                 DefaultExt = ".quickmailtheme",
             };
             return dlg.ShowDialog(this) == true ? dlg.FileName : null;
@@ -57,8 +58,8 @@ public partial class ThemeManagerWindow : Window
         {
             var dlg = new Microsoft.Win32.OpenFileDialog
             {
-                Title  = "Import Theme",
-                Filter = "QuickMail theme (*.quickmailtheme;*.json)|*.quickmailtheme;*.json|All files (*.*)|*.*",
+                Title  = Strings.ThemeManager_ImportTitle,
+                Filter = $"{Strings.ThemeManager_FileType} (*.quickmailtheme;*.json)|*.quickmailtheme;*.json|{Strings.MainWindow_AllFilesType} (*.*)|*.*",
             };
             return dlg.ShowDialog(this) == true ? dlg.FileName : null;
         };
@@ -107,7 +108,7 @@ public partial class ThemeManagerWindow : Window
     {
         if (_listHintAnnounced) return;
         _listHintAnnounced = true;
-        AccessibilityHelper.Announce(this, "Press Tab for actions on the selected theme.",
+        AccessibilityHelper.Announce(this, Strings.ThemeManager_ListHint,
             category: Models.AnnouncementCategory.Hint);
     }
 
@@ -177,28 +178,28 @@ public partial class ThemeManagerWindow : Window
         var previousFocus = Keyboard.FocusedElement as IInputElement;
         var registry = new CommandRegistry();
         registry.Register(new Models.CommandDefinition(
-            id: "thememanager.apply", category: "Settings", title: "Apply Selected Theme",
+            id: "thememanager.apply", category: Strings.Commands_CategorySettings, title: Strings.ThemeManager_CmdApply,
             execute: () => _vm.ApplyCommand.Execute(null)));
         registry.Register(new Models.CommandDefinition(
-            id: "thememanager.duplicate", category: "Settings", title: "Duplicate Selected Theme",
+            id: "thememanager.duplicate", category: Strings.Commands_CategorySettings, title: Strings.ThemeManager_CmdDuplicate,
             execute: () => _vm.DuplicateCommand.Execute(null)));
         registry.Register(new Models.CommandDefinition(
-            id: "thememanager.rename", category: "Settings", title: "Rename Selected Theme",
+            id: "thememanager.rename", category: Strings.Commands_CategorySettings, title: Strings.ThemeManager_CmdRename,
             execute: () => _vm.RenameCommand.Execute(null)));
         registry.Register(new Models.CommandDefinition(
-            id: "thememanager.delete", category: "Settings", title: "Delete Selected Theme",
+            id: "thememanager.delete", category: Strings.Commands_CategorySettings, title: Strings.ThemeManager_CmdDelete,
             execute: () => _vm.DeleteCommand.Execute(null)));
         registry.Register(new Models.CommandDefinition(
-            id: "thememanager.export", category: "Settings", title: "Export Theme…",
+            id: "thememanager.export", category: Strings.Commands_CategorySettings, title: Strings.ThemeManager_CmdExport,
             execute: () => _vm.ExportCommand.Execute(null)));
         registry.Register(new Models.CommandDefinition(
-            id: "thememanager.import", category: "Settings", title: "Import Theme…",
+            id: "thememanager.import", category: Strings.Commands_CategorySettings, title: Strings.ThemeManager_CmdImport,
             execute: () => _vm.ImportCommand.Execute(null)));
         registry.Register(new Models.CommandDefinition(
-            id: "thememanager.openFolder", category: "Settings", title: "Open Themes Folder",
+            id: "thememanager.openFolder", category: Strings.Commands_CategorySettings, title: Strings.ThemeManager_CmdOpenFolder,
             execute: () => _vm.OpenThemesFolderCommand.Execute(null)));
         registry.Register(new Models.CommandDefinition(
-            id: "thememanager.close", category: "Settings", title: "Close Theme Manager",
+            id: "thememanager.close", category: Strings.Commands_CategorySettings, title: Strings.ThemeManager_CmdClose,
             execute: Close));
 
         var palette = new CommandPaletteWindow(registry) { Owner = this };

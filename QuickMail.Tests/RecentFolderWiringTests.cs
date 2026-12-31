@@ -44,7 +44,7 @@ public class RecentFolderWiringTests
     [InlineData("MessageContextMenu")]
     public void EachContextMenuFillsItsItemsWhenItOpens(string key)
     {
-        var xaml = File.ReadAllText(SourcePath("Views/MainWindow.xaml"));
+        var xaml = XamlSource.ReadAllText(SourcePath("Views/MainWindow.xaml"));
         Assert.Matches($@"<ContextMenu x:Key=""{key}"" Opened=""{key}_Opened""", xaml);
     }
 

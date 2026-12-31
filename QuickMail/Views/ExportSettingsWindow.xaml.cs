@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using Microsoft.Win32;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 using QuickMail.ViewModels;
 
@@ -35,10 +36,10 @@ public partial class ExportSettingsWindow : Window
         if (!_vm.CanExportNow) return;
         var dialog = new SaveFileDialog
         {
-            Title = "Export Settings",
+            Title = Strings.ExportSettings_Title,
             FileName = _vm.DefaultFileName,
             DefaultExt = SettingsBundle.FileExtension,
-            Filter = $"QuickMail settings (*{SettingsBundle.FileExtension})|*{SettingsBundle.FileExtension}",
+            Filter = $"{Strings.ExportSettings_FileType} (*{SettingsBundle.FileExtension})|*{SettingsBundle.FileExtension}",
             AddExtension = true,
         };
         if (dialog.ShowDialog(this) != true) return;
@@ -56,7 +57,7 @@ public partial class ExportSettingsWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             LogService.Log("Export settings", ex);
-            MessageBox.Show(this, $"The settings could not be exported. {ex.Message}", "Export Settings",
+            MessageBox.Show(this, StringsHelper.Format(Strings.ExportSettings_CouldNotExport, ex.Message), Strings.ExportSettings_Title,
                             MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
@@ -87,10 +88,10 @@ public partial class ExportSettingsWindow : Window
 
     private void RegisterLocalCommands()
     {
-        _localRegistry.Register(new CommandDefinition(id: "exportSettings.export", category: "Settings",
-            title: "Export…", execute: () => Export_Click(this, new RoutedEventArgs())));
-        _localRegistry.Register(new CommandDefinition(id: "exportSettings.close", category: "Settings",
-            title: "Close Window", execute: Close));
+        _localRegistry.Register(new CommandDefinition(id: "exportSettings.export", category: Strings.Commands_CategorySettings,
+            title: Strings.ExportSettings_CmdExport, execute: () => Export_Click(this, new RoutedEventArgs())));
+        _localRegistry.Register(new CommandDefinition(id: "exportSettings.close", category: Strings.Commands_CategorySettings,
+            title: Strings.ExportSettings_CmdClose, execute: Close));
     }
 
     // F6 ring: categories → summary → buttons.

@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Input;
+using QuickMail.Resources;
 using QuickMail.ViewModels;
 
 namespace QuickMail.Views;
@@ -14,8 +15,11 @@ public partial class TabListWindow : Window
         InitializeComponent();
         TabList.ItemsSource = vm.OpenTabs;
         TabList.SelectedItem = vm.ActiveTab ?? (vm.OpenTabs.Count > 0 ? vm.OpenTabs[0] : null);
-        HeaderText.Text = $"Open tabs ({vm.OpenTabs.Count})";
+        HeaderText.Text = Heading(vm.OpenTabs.Count);
     }
+
+    internal static string Heading(int count) =>
+        StringsHelper.Count(count, Strings.TabList_HeadingCount_One, Strings.TabList_HeadingCount_Other);
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -68,7 +72,7 @@ public partial class TabListWindow : Window
         _vm.CloseTab(tab);
 
         // Update header
-        HeaderText.Text = $"Open tabs ({_vm.OpenTabs.Count})";
+        HeaderText.Text = Heading(_vm.OpenTabs.Count);
 
         if (_vm.OpenTabs.Count == 0)
         {

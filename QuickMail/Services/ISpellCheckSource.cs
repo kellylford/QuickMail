@@ -6,6 +6,16 @@ namespace QuickMail.Services;
 public sealed record SpellingErrorInfo(string Word, IReadOnlyList<string> Suggestions);
 
 /// <summary>
+/// Which part of the message a spelling source covers. The Spelling window picks its "Checking …"
+/// sentence by this value, so the sentence is translated whole.
+/// </summary>
+public enum SpellCheckRegion
+{
+    Body,
+    Subject,
+}
+
+/// <summary>
 /// A spell-checkable text region walked by the Check Spelling dialog — one per
 /// editor (body, subject). Implementations live in the View layer because they
 /// wrap WPF editor controls; this contract is UI-free so the dialog ViewModel
@@ -18,8 +28,11 @@ public sealed record SpellingErrorInfo(string Word, IReadOnlyList<string> Sugges
 /// </summary>
 public interface ISpellCheckSource
 {
-    /// <summary>Short name used in progress announcements ("body", "subject").</summary>
-    string DisplayName { get; }
+    /// <summary>
+    /// The part of the message this source covers. The Spelling window picks its "Checking …"
+    /// sentence by it, and the compose window returns focus to the editor it names.
+    /// </summary>
+    SpellCheckRegion Region { get; }
 
     /// <summary>
     /// Advances to the next spelling error in the wrapped scan. Returns null when

@@ -11,6 +11,7 @@ using QuickMail.Helpers;
 using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.ViewModels;
+using QuickMail.Resources;
 
 namespace QuickMail.Views;
 
@@ -378,7 +379,7 @@ public partial class MainWindow : IFocusSurface
     {
         _notShown = detail;
         _focus.RenderFailed(renderVersion);
-        SayNotShown("The message can't be shown. QuickMail could not start its browser.");
+        SayNotShown(Strings.MainWindow_MessageNoBrowser);
     }
 
     /// <summary>
@@ -391,7 +392,9 @@ public partial class MainWindow : IFocusSurface
         _focus.PageLost(renderVersion);
         // The key can be changed in Settings, or have been taken away.
         var key = _registry.GetGestureText("view.focusMessage");
-        SayNotShown("The message view stopped working." + (key.Length > 0 ? $" Press {key} to show the message again." : ""));
+        SayNotShown(key.Length > 0
+            ? StringsHelper.Format(Strings.MainWindow_MessageViewStoppedPressKey, key)
+            : Strings.MainWindow_MessageViewStopped);
     }
 
     /// <summary>The user is in another program. What is said now could be missed.</summary>
@@ -550,7 +553,7 @@ public partial class MainWindow : IFocusSurface
     {
         if (FolderList.Items.Count == 0)
         {
-            Report("Folders are still loading.");
+            Report(Strings.MainWindow_FoldersStillLoading);
             return;
         }
         GoToPane(Pane.Folders, "go to the folders");
@@ -574,7 +577,7 @@ public partial class MainWindow : IFocusSurface
             if (_focus.IsMessageOnItsWay) LeaveMenuToWaitForTheMessage();
             GoToPane(Pane.Body, "go to the message");
         }
-        else AccessibilityHelper.Announce(this, "No message is open.", interrupt: true, category: AnnouncementCategory.Result);
+        else AccessibilityHelper.Announce(this, Strings.MainWindow_NoMessageOpen, interrupt: true, category: AnnouncementCategory.Result);
     }
 
     /// <summary>

@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using QuickMail.Resources;
 
 namespace QuickMail.Models;
 
@@ -58,9 +59,11 @@ public sealed class FolderTreeNode : INotifyPropertyChanged
     /// Do not move the count back out of the Name without checking with a screen-reader user first.
     /// </summary>
     public string AutomationName =>
-        ShowUnread ? $"{Label}, {Folder!.UnreadCount} {CountNoun}"
-        : IsDefaultCalendar ? $"{Label}, default calendar"
-        : IsSharedAccount ? $"{Label}, shared mailbox"
+        ShowUnread ? (IsOutbox
+            ? StringsHelper.Count(Folder!.UnreadCount, Strings.Folder_NameWaiting_One, Strings.Folder_NameWaiting_Other, Label)
+            : StringsHelper.Count(Folder!.UnreadCount, Strings.Folder_NameUnread_One, Strings.Folder_NameUnread_Other, Label))
+        : IsDefaultCalendar ? StringsHelper.Format(Strings.Folder_NameDefaultCalendar, Label)
+        : IsSharedAccount ? StringsHelper.Format(Strings.Folder_NameSharedMailbox, Label)
         : Label;
 
     private bool _isDefaultCalendar;
@@ -85,7 +88,7 @@ public sealed class FolderTreeNode : INotifyPropertyChanged
     }
 
     /// <summary>Visual marker next to a default calendar's label. Empty for every other node.</summary>
-    public string DefaultCalendarDisplay => IsDefaultCalendar ? "(default)" : string.Empty;
+    public string DefaultCalendarDisplay => IsDefaultCalendar ? Strings.Folder_DefaultCalendarMarker : string.Empty;
 
     // Gmail's All Mail / Important / Starred report unread counts that overlap the Inbox and include
     // archived mail, so they're hidden here to avoid a misleading count (issue #227).
@@ -93,7 +96,7 @@ public sealed class FolderTreeNode : INotifyPropertyChanged
 
     // The Outbox count is mail waiting to leave, not mail waiting to be read (#637): "3 unread" on it
     // would be a lie the screen reader repeats on every visit.
-    private string CountNoun => Folder?.Kind == SpecialFolderKind.Outbox ? "waiting" : "unread";
+    private bool IsOutbox => Folder?.Kind == SpecialFolderKind.Outbox;
 
     /// <summary>
     /// UIA ItemStatus string used by AutomationProperties.ItemStatus on the TreeViewItem.
@@ -101,7 +104,9 @@ public sealed class FolderTreeNode : INotifyPropertyChanged
     /// Empty for folders with no unread messages and for header/group nodes.
     /// </summary>
     public string ItemStatusLabel =>
-        ShowUnread ? $"{Folder!.UnreadCount} {CountNoun}" : string.Empty;
+        !ShowUnread ? string.Empty
+        : IsOutbox ? StringsHelper.Count(Folder!.UnreadCount, Strings.Folder_StatusWaiting_One, Strings.Folder_StatusWaiting_Other)
+        : StringsHelper.Count(Folder!.UnreadCount, Strings.Folder_StatusUnread_One, Strings.Folder_StatusUnread_Other);
 
     /// <summary>
     /// Visual unread badge shown next to the folder label, e.g. "(5)".

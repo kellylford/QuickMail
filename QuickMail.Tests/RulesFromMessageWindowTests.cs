@@ -234,7 +234,7 @@ public class RulesFromMessageWindowTests
     public void TheMainMessageMenu_OffersCreateRule()
     {
         // It was only on the message list's context menu.
-        var xaml = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml"));
+        var xaml = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml"));
 
         Assert.Contains("Header=\"Create Ru_le from Message…\"", xaml, StringComparison.Ordinal);
         Assert.Contains("Click=\"MenuCreateRule_Click\"", xaml, StringComparison.Ordinal);

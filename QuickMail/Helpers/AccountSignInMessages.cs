@@ -1,3 +1,5 @@
+using QuickMail.Resources;
+
 namespace QuickMail.Helpers;
 
 /// <summary>User-facing messages for the account sign-in flow. Centralized so the Add-Account and
@@ -20,12 +22,12 @@ public static class AccountSignInMessages
     {
         // "this account is {entered}" (not "you're adding") so the wording fits both dialogs — Add Account
         // and the Account Manager re-authenticating an existing account.
-        var lead = $"You signed in as {actual}, but this account is {entered} — so it was left as {entered}.";
+        var lead = StringsHelper.Format(Strings.SignIn_IdentityMismatchLead, actual, entered);
 
         var middle = isMicrosoftSignIn
-            ? "\n\nIf an administrator just approved QuickMail for your organization here, that approval is saved.\n\n"
+            ? "\n\n" + Strings.SignIn_IdentityMismatchAdmin + "\n\n"
             : "\n\n";
 
-        return $"{lead}{middle}Sign in again as {entered} to finish?";
+        return lead + middle + StringsHelper.Format(Strings.SignIn_IdentityMismatchRetry, entered);
     }
 }

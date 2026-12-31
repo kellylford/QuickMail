@@ -11,6 +11,7 @@ using System.Windows.Threading;
 using QuickMail.Helpers;
 using QuickMail.Models;
 using QuickMail.Services;
+using QuickMail.Resources;
 
 namespace QuickMail.Views;
 
@@ -243,7 +244,7 @@ public abstract partial class FocusDirectedWindow : Window, IFocusSurface, IPark
     private protected void FocusAttachmentList()
     {
         if (HasAttachmentsToGoTo) GoToPane(Pane.Header, "go to the attachments", at: () => ListRowFocus.FocusInto(Attachments));
-        else SayWhereFocusIs("No attachments.");
+        else SayWhereFocusIs(Strings.MainWindow_NoAttachments);
     }
 
     /// <summary>Shift+Tab out of the page: to the attachments, or to the last field when there are none.</summary>

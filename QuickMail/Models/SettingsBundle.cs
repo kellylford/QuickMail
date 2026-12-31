@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using QuickMail.Resources;
 
 namespace QuickMail.Models;
 
@@ -54,34 +55,38 @@ public sealed class SettingsBundleAccount
 /// </summary>
 public sealed class SettingsCategoryInfo
 {
-    public SettingsCategoryInfo(SettingsCategory category, string name)
-    {
-        Category = category;
-        Name = name;
-    }
+    public SettingsCategoryInfo(SettingsCategory category) => Category = category;
 
     public SettingsCategory Category { get; }
-    public string Name { get; }
+
+    /// <summary>Read from Strings.resx each time, never stored: <see cref="All"/> outlives a language change.</summary>
+    public string Name => NameOf(Category);
 
     public override string ToString() => Name;
 
     /// <summary>Every category, in the order the export window lists them.</summary>
     public static IReadOnlyList<SettingsCategoryInfo> All { get; } =
     [
-        new(SettingsCategory.Accounts,      "Accounts and signatures"),
-        new(SettingsCategory.RulesAndViews, "Rules, saved views, flags and watched conversations"),
-        new(SettingsCategory.AddressBook,   "Address book"),
-        new(SettingsCategory.Templates,     "Message templates"),
-        new(SettingsCategory.Keyboard,      "Keyboard shortcuts"),
-        new(SettingsCategory.Appearance,    "Themes and message list layout"),
-        new(SettingsCategory.LocalCalendar, "Local Calendar"),
-        new(SettingsCategory.Preferences,   "Preferences and custom dictionary"),
+        new(SettingsCategory.Accounts),
+        new(SettingsCategory.RulesAndViews),
+        new(SettingsCategory.AddressBook),
+        new(SettingsCategory.Templates),
+        new(SettingsCategory.Keyboard),
+        new(SettingsCategory.Appearance),
+        new(SettingsCategory.LocalCalendar),
+        new(SettingsCategory.Preferences),
     ];
 
-    public static string NameOf(SettingsCategory category)
+    public static string NameOf(SettingsCategory category) => category switch
     {
-        foreach (var info in All)
-            if (info.Category == category) return info.Name;
-        return category.ToString();
-    }
+        SettingsCategory.Accounts      => Strings.ExportSettingsVm_CategoryAccounts,
+        SettingsCategory.RulesAndViews => Strings.ExportSettingsVm_CategoryRulesAndViews,
+        SettingsCategory.AddressBook   => Strings.ExportSettingsVm_CategoryAddressBook,
+        SettingsCategory.Templates     => Strings.ExportSettingsVm_CategoryTemplates,
+        SettingsCategory.Keyboard      => Strings.ExportSettingsVm_CategoryKeyboard,
+        SettingsCategory.Appearance    => Strings.ExportSettingsVm_CategoryAppearance,
+        SettingsCategory.LocalCalendar => Strings.ExportSettingsVm_CategoryLocalCalendar,
+        SettingsCategory.Preferences   => Strings.ExportSettingsVm_CategoryPreferences,
+        _                              => category.ToString(),
+    };
 }

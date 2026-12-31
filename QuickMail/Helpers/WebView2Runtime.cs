@@ -1,5 +1,6 @@
 using System;
 using Microsoft.Web.WebView2.Core;
+using QuickMail.Resources;
 
 namespace QuickMail.Helpers;
 
@@ -58,11 +59,10 @@ public static class WebView2Runtime
     /// What the user is told when the runtime is missing. The box has Yes and No buttons. The address
     /// is in the text so it can still be typed if the browser does not open.
     /// </summary>
-    public const string MissingMessage =
-        "QuickMail needs the Microsoft Edge WebView2 Runtime to show messages, and it is not installed on this PC.\n\n" +
-        "It is free from Microsoft. On Microsoft's page, choose Download WebView2, run the file it downloads, " +
-        "then start QuickMail again. The page is:\n" + DownloadUrl + "\n\n" +
-        "Open the page now? QuickMail will close either way.";
+    public static string MissingMessage =>
+        Strings.WebView2_Missing + "\n\n" +
+        Strings.WebView2_MissingHowTo + "\n" + DownloadUrl + "\n\n" +
+        Strings.WebView2_MissingOpenPage;
 
     /// <summary>Checks the installed runtime. Never throws.</summary>
     public static WebView2RuntimeStatus Check() =>

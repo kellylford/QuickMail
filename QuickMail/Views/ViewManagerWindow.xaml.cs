@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
+using QuickMail.Resources;
 using QuickMail.ViewModels;
 
 namespace QuickMail.Views;
@@ -51,7 +52,7 @@ public partial class ViewManagerWindow : Window
         // The window's accessible name is its title: no AutomationProperties.Name on the window, which
         // overrode the title and had Save View read as "View Manager dialog" (#1307). Set here, before
         // the window is shown, so it is announced with the right title when it opens.
-        if (createMode) Title = "Save View";
+        if (createMode) Title = Strings.ViewManager_SaveViewTitle;
 
         DataObject.AddPastingHandler(DayLimitBox, DayLimitBox_Pasting);
 
@@ -91,7 +92,7 @@ public partial class ViewManagerWindow : Window
 
         // Swap the bottom button: show "Save View", change "Close" to "Cancel".
         SaveViewAndCloseButton.Visibility = Visibility.Visible;
-        CloseButton.Content = "Cancel";
+        CloseButton.Content = Strings.Common_Cancel;
 
         // Create a new view from the current app state and select it.
         // SaveAsNew() fires EditModeEntered, which schedules the NameBox focus via
@@ -237,7 +238,7 @@ public partial class ViewManagerWindow : Window
         // A view of a combined folder (All Inboxes, …) is asked a different question, whose No is
         // "save a new view" rather than "add" (#1102); the args carry both.
         // A saved search offers no Replace at all: OK saves a new view, Cancel does nothing.
-        var result = SafeModal.MessageBox(this, e.Question, "Folder Changed",
+        var result = SafeModal.MessageBox(this, e.Question, Strings.ViewManager_FolderChangedTitle,
             e.OffersReplace ? MessageBoxButton.YesNoCancel : MessageBoxButton.OKCancel, MessageBoxImage.Question);
 
         var resolution = result switch
@@ -265,7 +266,7 @@ public partial class ViewManagerWindow : Window
                     v != _vm.SelectedView &&
                     !string.IsNullOrEmpty(v.Hotkey) &&
                     string.Equals(v.Hotkey, gesture, StringComparison.OrdinalIgnoreCase));
-                return conflict != null ? $"view \"{conflict.Name}\"" : null;
+                return conflict != null ? StringsHelper.Format(Strings.ViewManager_ConflictView, conflict.Name) : null;
             },
         };
 

@@ -347,7 +347,7 @@ public class RuleSoundTests
         var rulesVm = File.ReadAllText(Path.Combine(source, "ViewModels", "UnifiedRulesViewModel.cs"));
         Assert.Equal(2, rulesVm.Split("editor.AttachSounds(_sounds)").Length - 1);   // The new-rule path and the edit path.
 
-        var xaml = File.ReadAllText(Path.Combine(source, "Views", "ServerRuleEditorWindow.xaml"));
+        var xaml = XamlSource.ReadAllText(Path.Combine(source, "Views", "ServerRuleEditorWindow.xaml"));
         Assert.Contains("IsEnabled=\"{Binding CanPlaySound}\"", xaml, StringComparison.Ordinal);
         Assert.Equal(4, xaml.Split("IsEnabled=\"{Binding IsPlaySoundSelected}\"").Length - 1);   // Label, list and two buttons.
     }

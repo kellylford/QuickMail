@@ -4,6 +4,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -56,8 +57,7 @@ public partial class AddSharedMailboxViewModel : ObservableObject
 
     /// <summary>Shown when no account can host a shared mailbox. The Account Manager reports this in its
     /// status line instead of opening a dead-end dialog; the dialog also carries it as a fallback.</summary>
-    public const string NoEligibleParentMessage =
-        "Add a Microsoft 365 work or school account first — a shared mailbox reads through one, and only work or school accounts have them.";
+    public static string NoEligibleParentMessage => Strings.SharedMailboxVm_NoEligibleParent;
 
     public List<AccountModel> ParentOptions { get; }
 
@@ -82,7 +82,7 @@ public partial class AddSharedMailboxViewModel : ObservableObject
     /// <summary>The poll caption for a Graph parent. Shown visibly AND spoken once as a Hint when the
     /// dialog opens on a Graph parent — a screen-reader user would not otherwise discover static text.</summary>
 #pragma warning disable CA1822 // instance property: bound via {Binding GraphPollNote} in the window XAML, which resolves against the DataContext instance
-    public string GraphPollNote => "Shared mailboxes update every few minutes, not instantly.";
+    public string GraphPollNote => Strings.SharedMailboxVm_GraphPollNote;
 #pragma warning restore CA1822
 
     [ObservableProperty] private string _errorText = string.Empty;
@@ -103,12 +103,12 @@ public partial class AddSharedMailboxViewModel : ObservableObject
 
         if (!LooksLikeEmail(address))
         {
-            Fail("Enter a valid email address for the shared mailbox.");
+            Fail(Strings.SharedMailboxVm_InvalidAddress);
             return;
         }
         if (_allAccounts.Any(a => AddressMatches(a, address)))
         {
-            Fail("An account with that address already exists.");
+            Fail(Strings.SharedMailboxVm_AlreadyExists);
             return;
         }
 

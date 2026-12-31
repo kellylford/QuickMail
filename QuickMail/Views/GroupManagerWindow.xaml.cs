@@ -5,6 +5,7 @@ using System.Windows.Threading;
 using QuickMail.Helpers;
 using QuickMail.Models;
 using QuickMail.ViewModels;
+using QuickMail.Resources;
 
 namespace QuickMail.Views;
 
@@ -69,7 +70,7 @@ public partial class GroupManagerWindow : Window
         NewGroupNameBox.Focus();
         NewGroupNameBox.SelectAll();
         // The same words as the address book's Groups tab.
-        OnAnnouncement($"Rename \"{name}\". Type a new name and press Enter. Press Escape to cancel.",
+        OnAnnouncement(StringsHelper.Format(Strings.AddressBook_RenameGroupHint, name),
             AnnouncementCategory.Hint);
     }
 

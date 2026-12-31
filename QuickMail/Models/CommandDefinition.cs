@@ -40,8 +40,11 @@ public sealed class CommandDefinition
         GestureText    = DefaultGestureText;
     }
 
-    /// <summary>The default shortcut as text, e.g. "Ctrl+N" or "Delete"; empty when there is none.</summary>
-    public string DefaultGestureText => GestureHelper.Format(DefaultKey, DefaultModifiers);
+    /// <summary>
+    /// The default shortcut as shown, e.g. "Ctrl+N" or "Delete"; empty when there is none. Worded
+    /// for the UI language ("Ctrl+Spatie" in Dutch), so it is for display only and never parsed.
+    /// </summary>
+    public string DefaultGestureText => GestureHelper.FormatForDisplay(DefaultKey, DefaultModifiers);
 
     /// <summary>
     /// The shortcut this command answers to now: the user's binding from Settings if there is one,

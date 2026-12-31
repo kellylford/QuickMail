@@ -7,11 +7,16 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
 /// <summary>A settings file that cannot be imported, with the reason in words a user can act on.</summary>
-public sealed class SettingsBundleException(string message, Exception? inner = null) : Exception(message, inner);
+public sealed class SettingsBundleException(ImportReportLine line, Exception? inner = null) : Exception(line.ToText(), inner)
+{
+    /// <summary>The reason as data, so the import report can word it in the UI language when it is read (#1313).</summary>
+    public ImportReportLine Line { get; } = line;
+}
 
 /// <summary>
 /// A settings file (.qmsettings) opened and checked (issue #507, spec D1): a zip holding
@@ -104,13 +109,13 @@ public sealed class SettingsBundle
         catch (SettingsBundleException) { throw; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new SettingsBundleException("The file could not be opened. " + ex.Message, ex);
+            throw new SettingsBundleException(ImportReportLine.Of(ImportReportKind.CouldNotOpen, ex.Message), ex);
         }
     }
 
     public static SettingsBundle Open(Stream stream)
     {
-        const string notASettingsFile = "This file could not be read as a QuickMail settings file.";
+        var notASettingsFile = ImportReportLine.Of(ImportReportKind.NotASettingsFile);
         var entries = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         try
         {
@@ -158,8 +163,8 @@ public sealed class SettingsBundle
             throw new SettingsBundleException(notASettingsFile);
         if (manifest.SchemaVersion > SettingsBundleManifest.CurrentSchemaVersion)
         {
-            var from = string.IsNullOrWhiteSpace(manifest.AppVersion) ? "a newer version of QuickMail" : $"a newer version of QuickMail ({manifest.AppVersion})";
-            throw new SettingsBundleException($"This file was made by {from}. Update QuickMail and try again.");
+            throw new SettingsBundleException(ImportReportLine.Of(ImportReportKind.MadeByNewer,
+                string.IsNullOrWhiteSpace(manifest.AppVersion) ? string.Empty : manifest.AppVersion));
         }
 
         return new SettingsBundle(manifest, entries);

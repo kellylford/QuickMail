@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -15,7 +16,14 @@ namespace QuickMail.ViewModels;
 public sealed partial class PropertiesViewModel : ObservableObject, IDisposable
 {
     /// <summary>The section header row the parsed full headers are listed under.</summary>
-    public const string FullHeadersSection = "Full headers";
+    public static string FullHeadersSection => Strings.PropertiesVm_FullHeadersSection;
+
+    /// <summary>
+    /// A row as it is copied and as a screen reader names it: a section header's name alone, a
+    /// field as "Field: value" in the UI language's form.
+    /// </summary>
+    public static string RowText(FlatRow row) =>
+        row.IsHeader ? row.Label : StringsHelper.Format(Strings.PropertiesVm_Row, row.Label, row.Value);
 
     /// <summary>
     /// The most headers listed. The 1 MB limit on the block caps bytes, not rows, and the list is not
@@ -40,7 +48,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IDisposable
     private string? _rawHeaders;
 
     /// <summary>What <see cref="HeadersStatus"/> says while the headers are being fetched.</summary>
-    public const string LoadingStatus = "Loading full headers…";
+    public static string LoadingStatus => Strings.PropertiesVm_LoadingHeaders;
 
     /// <summary><see cref="LoadingStatus"/>, or why they could not be loaded. Null otherwise.</summary>
     [ObservableProperty]
@@ -127,9 +135,9 @@ public sealed partial class PropertiesViewModel : ObservableObject, IDisposable
     private void CopyRow(FlatRow? row)
     {
         if (row is null) return;
-        var text = row.IsHeader ? row.Label : $"{row.Label}: {row.Value}";
+        var text = RowText(row);
         _clipboard.SetText(text);
-        AnnouncementRequested?.Invoke($"Copied: {text}", AnnouncementCategory.Result);
+        AnnouncementRequested?.Invoke(StringsHelper.Format(Strings.PropertiesVm_Copied, text), AnnouncementCategory.Result);
     }
 
     [RelayCommand]
@@ -143,7 +151,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IDisposable
             sb.AppendLine();
             sb.AppendLine(section.Header);
             foreach (var item in section.Items)
-                sb.AppendLine($"  {item.Label}: {item.Value}");
+                sb.AppendLine("  " + StringsHelper.Format(Strings.PropertiesVm_Row, item.Label, item.Value));
         }
         if (RawHeaders is not null)
         {
@@ -152,7 +160,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IDisposable
             sb.AppendLine(RawHeaders);
         }
         _clipboard.SetText(sb.ToString());
-        AnnouncementRequested?.Invoke("All properties copied", AnnouncementCategory.Result);
+        AnnouncementRequested?.Invoke(Strings.PropertiesVm_AllCopied, AnnouncementCategory.Result);
     }
 
     /// <summary>
@@ -172,11 +180,13 @@ public sealed partial class PropertiesViewModel : ObservableObject, IDisposable
 
         FullHeadersAdding?.Invoke();
         var (header, count) = ListFullHeaders(headers.Raw);
-        AnnouncementRequested?.Invoke(
-            $"Full headers loaded, {count:N0} header{(count == 1 ? "" : "s")}{(_truncated ? ", truncated" : "")}",
-            AnnouncementCategory.Result);
+        AnnouncementRequested?.Invoke(HeadersLoadedText(count, _truncated), AnnouncementCategory.Result);
         FullHeadersShown?.Invoke(header);
     }
+
+    internal static string HeadersLoadedText(int count, bool truncated) => truncated
+        ? StringsHelper.Count(count, Strings.PropertiesVm_HeadersLoadedTruncated_One, Strings.PropertiesVm_HeadersLoadedTruncated_Other)
+        : StringsHelper.Count(count, Strings.PropertiesVm_HeadersLoaded_One, Strings.PropertiesVm_HeadersLoaded_Other);
 
     private bool CanListFullHeaders() => CanShowFullHeaders && !_fullHeadersListed;
 
@@ -192,7 +202,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IDisposable
         if (await LoadAsync() is not { } headers) return;
         _clipboard.SetText(headers.Raw);
         AnnouncementRequested?.Invoke(
-            headers.Truncated ? "Raw headers copied, truncated at 1 MB" : "Raw headers copied",
+            headers.Truncated ? Strings.PropertiesVm_RawHeadersCopiedTruncated : Strings.PropertiesVm_RawHeadersCopied,
             AnnouncementCategory.Result);
     }
 
@@ -228,12 +238,12 @@ public sealed partial class PropertiesViewModel : ObservableObject, IDisposable
         }
         catch (MessageOriginalUnavailableException ex)
         {
-            return Fail($"Full headers are not available. {ex.Message}");
+            return Fail(StringsHelper.Format(Strings.PropertiesVm_HeadersUnavailable, ex.Message));
         }
         catch (Exception ex)
         {
             LogService.Log("Properties: loading full headers failed", ex);
-            return Fail("Full headers could not be loaded. Check the connection and try again.");
+            return Fail(Strings.PropertiesVm_HeadersFailed);
         }
     }
 
@@ -264,12 +274,11 @@ public sealed partial class PropertiesViewModel : ObservableObject, IDisposable
             if (items.Count > MaxHeaderRows)
             {
                 var more = items.Count - MaxHeaderRows;
-                Rows.Add(new FlatRow(FullHeadersSection, "More headers",
-                    $"{more:N0} more header{(more == 1 ? "" : "s")} not listed. Copy raw headers copies them all."));
+                Rows.Add(new FlatRow(FullHeadersSection, Strings.PropertiesVm_MoreHeaders,
+                    StringsHelper.Count(more, Strings.PropertiesVm_MoreHeadersValue_One, Strings.PropertiesVm_MoreHeadersValue_Other)));
             }
             if (_truncated)
-                Rows.Add(new FlatRow(FullHeadersSection, "Truncated",
-                    "The headers are longer than 1 MB. Only the first 1 MB is listed or copied."));
+                Rows.Add(new FlatRow(FullHeadersSection, Strings.PropertiesVm_Truncated, Strings.PropertiesVm_TruncatedValue));
         }
 
         _fullHeadersListed = true;
@@ -281,7 +290,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IDisposable
     {
         if (value.Length <= MaxHeaderValueLength) return value;
         var cut = char.IsHighSurrogate(value[MaxHeaderValueLength - 1]) ? MaxHeaderValueLength - 1 : MaxHeaderValueLength;
-        return value[..cut] + "… (shortened; Copy raw headers has all of it)";
+        return StringsHelper.Format(Strings.PropertiesVm_Shortened, value[..cut]);
     }
 
     /// <summary>Cancels a header fetch still in flight. Called by the window when it closes.</summary>

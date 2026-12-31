@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Navigation;
+using QuickMail.Resources;
 
 namespace QuickMail.Views;
 
@@ -12,7 +13,7 @@ public partial class AboutDialog : Window
     public AboutDialog()
     {
         InitializeComponent();
-        VersionText.Text = $"Version {Helpers.AppVersion.Full}";
+        VersionText.Text = StringsHelper.Format(Strings.About_Version, Helpers.AppVersion.Full);
         // Plain TextBlocks rather than an ItemsControl: a TextBlock generated inside a template
         // is left out of the UI Automation control view, and a screen reader then skips it.
         foreach (var contributor in Helpers.AppContributors.All)

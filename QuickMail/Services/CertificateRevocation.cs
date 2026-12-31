@@ -6,6 +6,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Threading;
 using System.Threading.Tasks;
 using MailKit.Security;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -33,16 +34,19 @@ public static class CertificateRevocation
     /// The full text, with what to try. For what the user asked to connect, test, send or reconnect, and
     /// once per outage in the "Offline" announcement: it is spoken, and too long to hear every time.
     /// </summary>
-    public const string Explanation =
-        "QuickMail did not connect because it could not check whether the server's certificate has been revoked. " +
-        "Antivirus mail scanning or a network that blocks the check may be the cause. " +
-        "Try turning off mail scanning in your antivirus program, or try another network.";
+    public static string Explanation => Strings.Certificate_Explanation;
 
     /// <summary>The reason everywhere else, to go inside a sentence.</summary>
-    public const string ShortReason = "could not check the server's certificate";
+    public static string ShortReason => Strings.Certificate_ShortReason;
 
     /// <summary><see cref="ShortReason"/> as a sentence.</summary>
-    public const string ShortSentence = $"QuickMail {ShortReason}.";
+    public static string ShortSentence => Strings.Certificate_ShortSentence;
+
+    /// <summary>
+    /// What the Outbox keeps on disk for this failure: always English, as the UI language can change between
+    /// runs. It is compared, and worded when shown (<see cref="Models.OutboxItem.StateDisplay"/>).
+    /// </summary>
+    public const string StoredReason = "QuickMail could not check the server's certificate.";
 
     private const X509ChainStatusFlags NotChecked =
         X509ChainStatusFlags.RevocationStatusUnknown | X509ChainStatusFlags.OfflineRevocation;
@@ -115,5 +119,6 @@ public static class CertificateRevocation
     /// <inheritdoc cref="AddReason(string, bool)"/>
     public static string AddReason(string text, Exception? ex) => AddReason(text, IsCause(ex));
 
-    private static string Append(string text, string sentence) => $"{text}{(text.EndsWith('.') ? "" : ".")} {sentence}";
+    private static string Append(string text, string sentence) => 
+        StringsHelper.Format(Strings.MainVm_TwoSentences, text.EndsWith('.') ? text : text + ".", sentence);
 }
