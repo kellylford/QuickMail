@@ -120,8 +120,7 @@ public partial class MainViewModel
         }
         finally
         {
-            if (loadVersion == _folderLoadVersion)
-                IsBusy = false;
+            EndFolderLoad(loadVersion);
         }
     }
 
@@ -219,13 +218,13 @@ public partial class MainViewModel
             return false;
         beforeRemoval?.Invoke();
 
-        var minIdx = rows.Min(m => Messages.IndexOf(m));
+        MakeWayFor(rows, closesPage: IsOpenMessageAmong(rows));
+        foreach (var row in rows) Messages.Remove(row);
         _suppressOutboxRelist = true;
         try
         {
             foreach (var row in rows)
             {
-                Messages.Remove(row);
                 try { await _outbox.RemoveAsync(row.MessageId); }
                 catch (Exception ex) { LogService.Log($"Outbox: remove {row.MessageId}", ex); }
             }
@@ -238,15 +237,7 @@ public partial class MainViewModel
         _rawMessages.RemoveAll(m => IsOutboxRow(m) && removedIds.Contains(m.MessageId));
         RebuildActiveGroupView();
 
-        if (ViewMode == ViewMode.Messages && Messages.Count > 0)
-        {
-            SelectedMessage = Messages[Math.Max(0, Math.Min(minIdx, Messages.Count - 1))];
-            MessageListFocusRequested?.Invoke();
-        }
-        else
-        {
-            SelectedMessage = null;
-        }
+        if (ViewMode != ViewMode.Messages) SelectedMessage = null;   // as delete does
 
         await RefreshOutboxCountAsync();
         _sounds?.Play(SoundEvent.MessageDeleted);
@@ -287,7 +278,9 @@ public partial class MainViewModel
 
         if (result.Any) return null;
         return result.AwaitingSignIn > 0 ? Strings.MainVmParts_OutboxAwaitingSignIn
-            : result.Deferred > 0 ? Strings.MainVmParts_OutboxDeferred
+            : result.Deferred > 0 ? (result.RevocationNotChecked
+                ? CertificateRevocation.Explain(Strings.MainVmParts_OutboxDeferredNotConnected, isCause: true)
+                : Strings.MainVmParts_OutboxDeferred)
             : result.Skipped > 0 ? Strings.MainVmParts_OutboxBusy
             : sayWhenEmpty ? Strings.MainVmParts_OutboxEmpty
             : null;

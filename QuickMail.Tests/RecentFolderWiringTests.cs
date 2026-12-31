@@ -48,19 +48,6 @@ public class RecentFolderWiringTests
         Assert.Matches($@"<ContextMenu x:Key=""{key}"" Opened=""{key}_Opened""", xaml);
     }
 
-    /// <summary>
-    /// A landing armed for a rebuild that never comes pulls the user back on the next background sync,
-    /// so a move reports success only when rows actually left the list (review of #1233).
-    /// </summary>
-    [Fact]
-    public void AMoveLandsFocusOnlyWhenRowsLeft()
-    {
-        var body = MethodBody(MainWindow, "FileMessagesAsync");
-
-        Assert.Contains("movedOut: moved", body, StringComparison.Ordinal);
-        Assert.Contains("return moved.Count > 0;", body, StringComparison.Ordinal);
-    }
-
     private static string MethodBody(string relativePath, string methodName)
     {
         var source = File.ReadAllText(SourcePath(relativePath));

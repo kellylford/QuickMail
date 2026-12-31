@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:res="clr-namespace:QuickMail.Resources"
         Title="{x:Static res:Strings.About_Title}"
-        Height="200" Width="380"
+        SizeToContent="Height" Width="380"
         MinHeight="180" MinWidth="300"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
@@ -38,6 +38,12 @@
                     <Run Text="{x:Static res:Strings.About_LicenseLink}"/>
                 </Hyperlink>
             </TextBlock>
+            <TextBlock Text="{x:Static res:Strings.About_Contributors}"
+                       AutomationProperties.HeadingLevel="Level2"
+                       FontWeight="Bold"
+                       Margin="0,16,0,4"/>
+            <!-- One TextBlock per name, added in code from AppContributors.All. -->
+            <StackPanel x:Name="ContributorsPanel"/>
         </StackPanel>
 
     </DockPanel>

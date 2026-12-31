@@ -188,10 +188,10 @@ public sealed class AccountConnectionStateTests : IDisposable
     {
         public event Action<Guid>? InboxNewMailDetected;
         public event Action<Guid, IReadOnlyList<string>>? InboxMessagesRemoved;
-        public event Action<Guid, bool>? AccountReachabilityChanged;
+        public event Action<Guid, bool, Exception?>? AccountReachabilityChanged;
         public void StartWatchers(IReadOnlyList<AccountModel> accounts, CancellationToken ct = default) { }
         public void StopWatchers() { }
-        public void RaiseReachability(Guid accountId, bool reachable) => AccountReachabilityChanged?.Invoke(accountId, reachable);
+        public void RaiseReachability(Guid accountId, bool reachable, Exception? cause = null) => AccountReachabilityChanged?.Invoke(accountId, reachable, cause);
         // Never raised here; declared because the interface requires them.
         public void Unused() { InboxNewMailDetected?.Invoke(Guid.Empty); InboxMessagesRemoved?.Invoke(Guid.Empty, []); }
     }
@@ -391,6 +391,18 @@ public sealed class AccountConnectionStateTests : IDisposable
 
         f.Notifier.RaiseReachability(f.Id, true);
         AssertConnected(f, AccountConnectivity.Online);
+    }
+
+    [Fact]
+    public async Task TheNewMailWatchersFailureSaysWhyTheAccountIsUnreachable()   // #1503
+    {
+        using var f = new Fixture();
+        await f.Vm.StartBackgroundSyncAsync();
+
+        f.Notifier.RaiseReachability(f.Id, false, new RevocationNotCheckedException(new MailKit.Security.SslHandshakeException()));
+
+        AssertDisconnected(f, AccountConnectivity.Offline);
+        Assert.True(f.Connectivity.IsRevocationNotChecked(f.Id));
     }
 
     [Fact]

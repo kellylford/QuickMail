@@ -628,4 +628,29 @@ public class OutboxServiceTests
     {
         Assert.Equal(TimeSpan.FromMinutes(minutes), OutboxService.Backoff(attempts));
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnUncheckedCertificateLeavesTheRowWaitingAndSaysWhy(bool force)
+    {
+        var f = new Fixture();
+        using var svc = f.Build();
+        f.Smtp.SendFailure = new RevocationNotCheckedException(new MailKit.Security.SslHandshakeException());
+        var id = await svc.EnqueueSendAsync(f.Compose(), f.Account.Id, null, TestContext.Current.CancellationToken);
+
+        var result = await svc.FlushAsync(force, TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, result.Deferred);
+        Assert.True(result.RevocationNotChecked);
+        var row = await svc.GetAsync(id, TestContext.Current.CancellationToken);
+        Assert.NotNull(row);
+        Assert.Equal(OutboxState.Pending, row.State);   // retried like any connection failure
+        Assert.Equal("Waiting to send: could not check the server's certificate", row.StateDisplay);
+
+        // The next failure is for another reason, so the row and the result stop saying that one.
+        f.Smtp.SendFailure = Unreachable();
+        Assert.False((await svc.FlushAsync(force: true, TestContext.Current.CancellationToken)).RevocationNotChecked);
+        Assert.Equal("Waiting to send", (await svc.GetAsync(id, TestContext.Current.CancellationToken))!.StateDisplay);
+    }
 }

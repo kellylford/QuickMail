@@ -33,7 +33,23 @@ inside the test process (at exit, then by a watch thread that looked only at for
 found nothing on the runs that failed (#1138), which is why the snapshot is out of process; the
 `thread-watch-proof` job proves it on every run with a deliberate straggler
 (`DeliberateStragglerTests`, enabled only by `QUICKMAIL_DELIBERATE_STRAGGLER`). A child process
-that runs this test assembly must not inherit the marker variable.
+that runs this test assembly must not inherit the marker variable, or `QUICKMAIL_TEST_THREADS`.
+
+**When the test process crashes** (#1560), no test fails and the tests after that point are missing
+from the trx. The Test step runs `scripts/report-test-crash.ps1`, which prints the runtime's crash
+text, every thread's stack (also uploaded as `crash-<pid>.txt`, the crashed thread first), and which
+tests ran on the crashed thread. That last part comes from `test-threads.txt` (`TestThreadLog`): each
+test's name and Windows thread id as it starts. Windows reuses thread ids, so read the last line for
+one. A test helper that starts its own thread for a window should call
+`TestThreadLog.HelperThreadStarting` first, and `StaTextServices.TurnOff` last, after its Dispatcher
+has shut down: WPF can leave a text box registered with Windows' text services, which then call it as
+the thread ends and crash the process (https://github.com/dotnet/wpf/issues/11785).
+`StaTextServicesCallTests` fails if a file that starts an STA thread leaves the call out. `[StaFact]` and
+`[StaTheory]` tests are covered automatically (`ShutDownStaDispatcherAttribute.After`) and need no call. The
+Flaky test hunt workflow (`scripts/flaky-hunt.ps1`) gives the same report for each iteration that crashes,
+and fails if any iteration crashed or left no results, even when no test failed. The stacks come from a dump that
+stays on the runner: never upload it, because it holds part of the process's memory, which can include
+environment variables, and artifacts here are public.
 
 ```bat
 dotnet test QuickMail.Tests/QuickMail.Tests.csproj -c Release
@@ -89,3 +105,5 @@ Do **not** subclass `FactAttribute` to do this — that trips `xUnit3003` (losin
 - **Give the fixture an account.** With none, start-up opens the Account Manager *modally*, which disables the window under test: it receives no input at all while remaining the window `WindowFromPoint` names and hit-testing correctly in WPF, so every click looks exactly like a click the app ignored.
 
 Tests that launch a child process and time it (`UninstallDataPromptTests`, which runs the uninstall prompt's script through `powershell.exe`) are opt-in the same way, behind `QUICKMAIL_RUN_PROCESS_TESTS=1` (`ProcessTests`), which CI also sets and guards. With them in full local runs the test host crashed (0xC0000602) about half the time on a machine with a screen reader running. The cause is unknown and not these tests alone — a run with them skipped crashed too (0xC0000005) — so treat local test-host crashes as their own problem, not a reason to delete these tests.
+
+`CertificateRevocationTrustStoreTests` (#1503) adds a root certificate to the machine's trust store while it runs, so it is opt-in behind `QUICKMAIL_RUN_TRUST_STORE_TESTS=1`, which CI sets and guards. Set it only on a CI runner or in a test VM.

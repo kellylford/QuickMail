@@ -74,13 +74,12 @@ public class MessageBodyAnnouncerTests
 
     /// <summary>Without the region the page takes nothing, and every outcome goes back to being dropped.</summary>
     [Theory]
-    [InlineData("MainWindow.xaml.cs")]
-    [InlineData("MessageWindow.xaml.cs")]
-    public void EachWindowMakesTheRegionItSpeaksFrom(string file)
+    [InlineData("MainWindow.xaml.cs", "MainWindow.xaml.cs")]
+    [InlineData("MessageWindow.xaml.cs", "FocusDirectedWindow.Page.cs")]
+    public void EachWindowMakesTheRegionItSpeaksFrom(string file, string speaks)
     {
-        var source = View(file);
-        Assert.Contains("MessageBodyAnnouncer.RegionScript", source, StringComparison.Ordinal);
-        Assert.Contains("MessageBodyAnnouncer.SayAsync(", source, StringComparison.Ordinal);
+        Assert.Contains("MessageBodyAnnouncer.RegionScript", View(file), StringComparison.Ordinal);
+        Assert.Contains("MessageBodyAnnouncer.SayAsync(", View(speaks), StringComparison.Ordinal);
     }
 
     /// <summary>Both commands, in the main window and in a message window, go by where focus is.</summary>

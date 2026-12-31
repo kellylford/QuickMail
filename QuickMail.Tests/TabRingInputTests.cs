@@ -69,12 +69,13 @@ public class TabRingInputTests
         });
     }
 
-    // The User Guide's way to a view's buttons, as #1102 needs it: open, Down to the view, Tab.
+    // The User Guide's way to a view's buttons, as #1102 needs it: open, Tab. The first view is selected
+    // from the start (#1470); with one view, Down selected nothing.
     [StaTheory(Skip = InputTests.SkipReason,
                SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
     [InlineData(1)]
     [InlineData(3)]
-    public void RealDownInManageViewsSelectsTheFirstViewAndTabReachesItsButtons(int count)
+    public void RealTabInManageViewsGoesFromTheFirstViewToItsButtons(int count)
     {
         WpfTestHost.EnsureStyles("AccessibleStyles", "ThemedControls");
         var views = Enumerable.Range(1, count).Select(i => new SavedView { Id = Guid.NewGuid(), Name = $"View {i}" }).ToList();
@@ -86,10 +87,6 @@ public class TabRingInputTests
         {
             var list = Named<ListBox>(window, "ViewsList");
             Assert.True(PumpUntil(() => list.IsKeyboardFocusWithin), $"opened with focus on {Focused()}, expected the list");
-            Assert.Null(vm.SelectedView);
-
-            OsInput.PressKey(OsInput.VK_DOWN);
-            Assert.True(PumpUntil(() => vm.SelectedView is not null), $"Down selected nothing; focus on {Focused()}");
             Assert.Same(vm.SavedViews[0], vm.SelectedView);
 
             foreach (var name in new[] { "ApplyViewButton", "EditViewButton" })

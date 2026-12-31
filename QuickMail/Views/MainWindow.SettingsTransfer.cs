@@ -40,7 +40,6 @@ public partial class MainWindow
     private void OpenExportSettings()
     {
         if (BringForward(_exportSettingsWindow) || ProfileDir is not { } dir) return;
-        var restoreTo = Keyboard.FocusedElement;
         var vm = new ExportSettingsViewModel(
             dir,
             LoadLocalCalendarForExportAsync,
@@ -48,7 +47,7 @@ public partial class MainWindow
             Helpers.AppVersion.Display,
             Environment.MachineName);
         var window = new ExportSettingsWindow(vm) { Owner = this };
-        window.SetFocusRestoreTarget(restoreTo);
+        ReturnWhenClosed(window);
         window.Closed += (_, _) => _exportSettingsWindow = null;
         _exportSettingsWindow = window;
         window.Show();
@@ -83,7 +82,7 @@ public partial class MainWindow
             if (fromNewInstallOffer && _vm.Accounts.Count == 0)
                 Dispatcher.BeginInvoke(OpenFirstAccountSetup, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
-        var restoreTo = Keyboard.FocusedElement;
+        var wayBack = WayBack();   // before the file dialog, which focus may still be on its way back from
         var dialog = new OpenFileDialog
         {
             Title = Strings.MainWindow_ImportSettingsTitle,
@@ -99,7 +98,6 @@ public partial class MainWindow
         catch (SettingsBundleException ex)
         {
             SafeModal.MessageBox(this, ex.Message, Strings.MainWindow_ImportSettingsTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
-            restoreTo?.Focus();
             BackOut();
             return;
         }
@@ -109,13 +107,13 @@ public partial class MainWindow
             LogService.Log("Import settings: preview", ex);
             SafeModal.MessageBox(this, StringsHelper.Format(Strings.MainWindow_ImportNotPrepared, ex.Message), Strings.MainWindow_ImportSettingsTitle,
                             MessageBoxButton.OK, MessageBoxImage.Warning);
-            restoreTo?.Focus();
             BackOut();
             return;
         }
 
         var window = new ImportSettingsWindow(vm, RestartToApplyImport, CanRestartForImport) { Owner = this };
-        window.SetFocusRestoreTarget(restoreTo);
+        // One that started closes QuickMail, to restart it.
+        ReturnWhenClosed(window, () => { if (!window.ImportStarted) wayBack(); });
         window.Closed += (_, _) =>
         {
             _importSettingsWindow = null;
@@ -163,10 +161,10 @@ public partial class MainWindow
         if (result is null) return;
         var vm = new SettingsImportedViewModel(result, _vm.Accounts, _credentials, ReconnectForImportAsync);
         var window = new SettingsImportedWindow(vm) { Owner = this };
-        window.SetFocusRestoreTarget(Keyboard.FocusedElement);
+        ReturnWhenClosed(window);
         window.Closed += (_, _) => _settingsImportedWindow = null;
         _settingsImportedWindow = window;
-        // After startup has put focus in the message list (FocusActiveMessagePanel defers it), or that
+        // After startup has put focus in the message list (ReturnToTheList defers it), or that
         // would take focus back from this window (found in VM testing).
         Dispatcher.BeginInvoke(() => { window.Show(); window.Activate(); }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
     }

@@ -123,6 +123,8 @@ public class FlagManagerColorRadioTests
         // silently go back to the last-focused button; fail here instead.
         Assert.NotNull(RadioGroupNavigation.SetTabOnceActiveElementMethod);
         Assert.NotNull(RadioGroupNavigation.GetTabOnceActiveElementMethod);
+        Assert.NotNull(RadioGroupNavigation.SetControlTabOnceActiveElementMethod);   // #1531: Ctrl+Tab
+        Assert.NotNull(RadioGroupNavigation.GetControlTabOnceActiveElementMethod);
     }
 
     private static string[] CheckedTags(RadioButton[] buttons) =>

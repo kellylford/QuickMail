@@ -82,7 +82,7 @@ public class MessageMenuAccessKeyTests
         // Moving Archive's access key once took the space after it along with the old underscore, so the
         // menus showed "ArchiveConversation". Each of those items has its own AutomationProperties.Name, so
         // it was still spoken correctly and could not be caught by ear.
-        var pairs = MainWindow().Descendants(Wpf + "MenuItem")
+        var pairs = MainWindow().Descendants().Where(IsItem)
             .Select(m => (Header: (string?)m.Attribute("Header"), Name: (string?)m.Attribute("AutomationProperties.Name")))
             .Where(p => p.Header is { } h && p.Name is { } n && !h.StartsWith('{') && !n.StartsWith('{'))
             .Select(p => (p.Header, Shown: Plain(p.Header!.Replace("_", "", StringComparison.Ordinal)), Spoken: Plain(p.Name!)))
@@ -96,15 +96,18 @@ public class MessageMenuAccessKeyTests
         Assert.Empty(squashed);
     }
 
+    /// <summary>A menu item, plain or the Message menu's own kind (AvailabilityMenuItem, #1478).</summary>
+    private static bool IsItem(XElement e) => e.Name.LocalName is "MenuItem" or "AvailabilityMenuItem";
+
     /// <summary>Every element in the window that owns menu items directly.</summary>
     private static List<XElement> AllMenus(XDocument window)
         => window.Descendants()
             .Where(IsMenu)
-            .Where(e => e.Elements(Wpf + "MenuItem").Any())
+            .Where(e => e.Elements().Any(IsItem))
             .ToList();
 
     private static bool IsMenu(XElement e)
-        => e.Name == Wpf + "Menu" || e.Name == Wpf + "ContextMenu" || e.Name == Wpf + "MenuItem";
+        => e.Name == Wpf + "Menu" || e.Name == Wpf + "ContextMenu" || IsItem(e);
 
     /// <summary>A menu's name for test output: its own label, prefixed by the menus it sits in, so a
     /// failure names the submenu rather than a line number that moves with every edit above it.</summary>
@@ -126,7 +129,7 @@ public class MessageMenuAccessKeyTests
 
     /// <summary>The literal headers of a menu's own items: not nested submenus, and not bound headers.</summary>
     private static List<string> DirectHeaders(XElement menu)
-        => menu.Elements(Wpf + "MenuItem")
+        => menu.Elements().Where(IsItem)
             .Select(m => (string?)m.Attribute("Header"))
             .OfType<string>()
             .Where(h => !h.StartsWith('{'))

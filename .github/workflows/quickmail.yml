@@ -174,6 +174,13 @@ jobs:
         shell: pwsh
         run: ./scripts/prove-thread-watch.ps1 -Mode process-exit -ResultsDir proof/process-exit
 
+      # Made-up results, so no test runs in it. A hunt that crashed used to be able to finish green (#1560).
+      - name: A flaky test hunt that went wrong fails and says why
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        shell: pwsh
+        run: ./scripts/flaky-hunt.tests.ps1
+
       - name: Upload the proof
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -244,11 +251,22 @@ jobs:
           # Child-process tests (ProcessTests: the uninstall data prompt's script, run through
           # powershell.exe) are opt-in for the same reason, and guarded below the same way.
           QUICKMAIL_RUN_PROCESS_TESTS: "1"
+          # Adds a root certificate to the runner's trust store while it runs (#1503), so it is opt-in
+          # and never for a computer someone uses. Guarded below the same way.
+          QUICKMAIL_RUN_TRUST_STORE_TESTS: "1"
           # If the test process outlives the run, xunit force-exits and fails it although every test
           # passed. The thread watch (#1138, scripts/run-unit-tests.ps1) then writes every managed
           # thread's stack here, and a minidump beside it; the script prints the report and both
           # are uploaded.
           QUICKMAIL_FOREGROUND_THREAD_REPORT: ${{ github.workspace }}/QuickMail.Tests/TestResults/foreground-threads.txt
+          # If the test process crashes, the runtime saves a small dump (1 = mini), which
+          # scripts/report-test-crash.ps1 turns into a text file of every thread's stack (#1560).
+          # NEVER UPLOAD THE DUMP: it holds part of the process's memory, which can include its environment
+          # variables, and artifacts here are public. These settings reach every .NET process in the step, not just
+          # the tests. The script says which tokens are within reach.
+          DOTNET_DbgEnableMiniDump: "1"
+          DOTNET_DbgMiniDumpType: "1"
+          DOTNET_DbgMiniDumpName: ${{ github.workspace }}\QuickMail.Tests\TestResults\crash-%p.dmp
         # Both classes that were excluded here for driving the real clipboard now assert against an
         # injected IClipboardService instead, so nothing in the unit suite touches the OS clipboard
         # and the filter that skipped them is gone. It had been silently costing two whole classes of
@@ -268,6 +286,10 @@ jobs:
             -Dump QuickMail.Tests/TestResults/test-host.dmp -- `
             QuickMail.Tests/QuickMail.Tests.csproj -c Release --logger "trx;LogFileName=results.trx"
           $testExit = $LASTEXITCODE
+          # First, because a crash leaves tests missing, and the checks below would each report that
+          # as something else (a variable not set, a class that never ran).
+          ./scripts/report-test-crash.ps1 -ResultsDir QuickMail.Tests/TestResults -TestExit $testExit
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           $trx = "QuickMail.Tests/TestResults/results.trx"
           if (-not (Test-Path $trx)) {
             Write-Error "No trx produced at $trx (dotnet test exit=$testExit); failing."
@@ -307,6 +329,22 @@ jobs:
                            $_.testName -like '*ComposeToolbarArrowKeyTests.RealArrowKeys*' -or
                            $_.testName -like '*ComposeFocusCycleWindowTests.Real*' -or
                            $_.testName -like '*TabRingInputTests.Real*' -or
+                           $_.testName -like '*RadioGroupFocusEntryTests.RealKeys*' -or
+                           $_.testName -like '*ClipboardMarkerTests*' -or
+                           $_.testName -like '*TabCloseInputTests*' -or
+                           $_.testName -like '*MessageReturnInputTests*' -or
+                           $_.testName -like '*ComingBackInputTests*' -or
+                           $_.testName -like '*OrdinaryMovesSpeechTests*' -or
+                           $_.testName -like '*MainWindowPaneKeyInputTests*' -or
+                           $_.testName -like '*MessageOpenInputTests*' -or
+                           $_.testName -like '*BrowserStartInputTests*' -or
+                           $_.testName -like '*FirstEntryInputTests*' -or
+                           $_.testName -like '*ListFillInputTests*' -or
+                           $_.testName -like '*MessagesLeavingInputTests*' -or
+                           $_.testName -like '*CommandTargetInputTests*' -or
+                           $_.testName -like '*SearchClearedInputTests*' -or
+                           $_.testName -like '*MessageWindowFocusInputTests*' -or
+                           $_.testName -like '*WindowReturnInputTests*' -or
                            $_.testName -like '*MouseClickInputTests*' })
           $notPassed = @($inputResults | Where-Object { $_.outcome -ne 'Passed' })
           if ($inputResults.Count -eq 0 -or $notPassed.Count -gt 0) {
@@ -336,6 +374,19 @@ jobs:
             exit 1
           }
           Write-Host "Child-process tests executed: $($processResults.Count) passed, 0 skipped."
+
+          # And the #1503 test, the only one of the app's own mail services against a certificate that
+          # Windows trusts but can't check for revocation.
+          $trustResults = @($doc.TestRun.Results.UnitTestResult |
+            Where-Object { $_.testName -like '*CertificateRevocationTrustStoreTests*' })
+          $trustNotPassed = @($trustResults | Where-Object { $_.outcome -ne 'Passed' })
+          if ($trustResults.Count -eq 0 -or $trustNotPassed.Count -gt 0) {
+            Write-Error ("The certificate revocation tests did not all run and pass here " +
+                         "($($trustResults.Count) recorded, $($trustNotPassed.Count) not passed). " +
+                         "They rely on QUICKMAIL_RUN_TRUST_STORE_TESTS=1 being set for this step.")
+            exit 1
+          }
+          Write-Host "Certificate revocation tests executed: $($trustResults.Count) passed, 0 skipped."
 
           # And the #782 crash test: it runs QuickMail's compose editor in a child process because the
           # crash it guards against is a FailFast that would take the test host with it. If it is
@@ -416,6 +467,8 @@ jobs:
             QuickMail.Tests/TestResults/foreground-threads.txt
             QuickMail.Tests/TestResults/tests-done.txt
             QuickMail.Tests/TestResults/test-host.dmp
+            QuickMail.Tests/TestResults/test-threads.txt
+            QuickMail.Tests/TestResults/crash-*.txt
           retention-days: 7
 
       - name: Publish

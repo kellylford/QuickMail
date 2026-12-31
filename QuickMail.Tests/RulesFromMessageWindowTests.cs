@@ -105,10 +105,12 @@ public class RulesFromMessageWindowTests
         var managed = 0;
         var winVm = new MessageWindowViewModel
         {
+            MessageDetail = new MailMessageDetail { MessageId = "1" },
             CreateRuleAction = () => created++,
             ManageRulesAction = () => managed++,
         };
 
+        winVm.MessageIsOnShow();
         winVm.CreateRuleFromMessageCommand.Execute(null);
         winVm.ManageRulesCommand.Execute(null);
 
@@ -122,6 +124,7 @@ public class RulesFromMessageWindowTests
         var managed = 0;
         var winVm = new MessageWindowViewModel
         {
+            MessageDetail = new MailMessageDetail { MessageId = "1" },
             CreateRuleAction = () => created++,
             ManageRulesAction = () => managed++,
         };
@@ -136,6 +139,7 @@ public class RulesFromMessageWindowTests
             Assert.Equal("Create Rule from Message", create?.Title);
             Assert.Equal("Manage Rules", manage?.Title);
 
+            winVm.MessageIsOnShow();
             create!.Execute();
             manage!.Execute();
             Assert.Equal((1, 1), (created, managed));

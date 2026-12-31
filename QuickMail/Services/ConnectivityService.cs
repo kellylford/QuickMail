@@ -18,6 +18,7 @@ public sealed class ConnectivityService : IConnectivityService, IDisposable
     private readonly TimeSpan _offlineDebounce;
     private readonly object _gate = new();
     private readonly Dictionary<Guid, AccountConnectivity> _accounts = [];
+    private readonly HashSet<Guid> _revocationNotChecked = [];
     private bool _networkAvailable;
     private bool _publishedOnline;
     private Timer? _offlineTimer;
@@ -59,15 +60,20 @@ public sealed class ConnectivityService : IConnectivityService, IDisposable
     // ── Feeders ─────────────────────────────────────────────────────────────────
 
     public void NoteAccountReachable(Guid accountId, string source)
-        => NoteAccount(accountId, AccountConnectivity.Online, source);
+        => NoteAccount(accountId, AccountConnectivity.Online, source, cause: null);
 
-    public void NoteAccountUnreachable(Guid accountId, string source)
-        => NoteAccount(accountId, AccountConnectivity.Offline, source);
+    public void NoteAccountUnreachable(Guid accountId, string source, Exception? cause = null)
+        => NoteAccount(accountId, AccountConnectivity.Offline, source, cause);
+
+    public bool IsRevocationNotChecked(Guid accountId)
+    {
+        lock (_gate) return _networkAvailable && _revocationNotChecked.Contains(accountId);
+    }
 
     public void NoteOperationOutcome(Guid accountId, Exception? ex, string source, CancellationToken callerToken = default)
     {
         if (ex != null && ConnectionFailure.IsConnectionFailure(ex, callerToken))
-            NoteAccountUnreachable(accountId, source);
+            NoteAccountUnreachable(accountId, source, ex);
         else
             NoteAccountReachable(accountId, source);
     }
@@ -76,17 +82,23 @@ public sealed class ConnectivityService : IConnectivityService, IDisposable
     {
         lock (_gate)
         {
+            _revocationNotChecked.Remove(accountId);
             if (!_accounts.Remove(accountId)) return;
         }
         Recompute($"forget:{accountId}");
     }
 
-    private void NoteAccount(Guid accountId, AccountConnectivity state, string source)
+    private void NoteAccount(Guid accountId, AccountConnectivity state, string source, Exception? cause)
     {
         bool flipped;
         lock (_gate)
         {
             if (_disposed) return;
+            if (state == AccountConnectivity.Offline && CertificateRevocation.IsCause(cause))
+                _revocationNotChecked.Add(accountId);
+            // No cause, or "not connected", is what follows from a failed connect, not a new reason.
+            else if (state == AccountConnectivity.Online || cause is not null and not AccountNotConnectedException)
+                _revocationNotChecked.Remove(accountId);
             var was = AccountStateCore(accountId);
             if (was == state) return;
             _accounts[accountId] = state;

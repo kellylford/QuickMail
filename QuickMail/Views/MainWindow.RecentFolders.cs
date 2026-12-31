@@ -10,7 +10,7 @@ namespace QuickMail.Views;
 // messages at hand can be filed into. The submenus themselves are built by RecentFolderMenu.
 public partial class MainWindow
 {
-    /// <summary>The Message menu and the message context menu: what Move to Folder acts on.</summary>
+    /// <summary>For the Message menu and every context menu of the list and the trees: what Move to Folder acts on.</summary>
     private void FillMessageRecentFolderMenus(ItemsControl menu) =>
         RecentFolderMenu.Fill(menu, _vm.RecentDestinationsFor(CurrentMessageTarget().Messages),
             MoveMessageToFolderAsync, CopyMessageToFolderAsync);
@@ -26,24 +26,18 @@ public partial class MainWindow
     private void ConversationGroupContextMenu_Opened(object sender, RoutedEventArgs e)
     {
         if (!ReferenceEquals(e.OriginalSource, sender)) return;
-        var messages = ConversationTree.SelectedItem is ConversationGroup group ? group.Messages : [];
-        RecentFolderMenu.Fill((ItemsControl)sender, _vm.RecentDestinationsFor(messages),
-            MoveConversationAsync, CopyConversationAsync);
+        FillMessageRecentFolderMenus((ItemsControl)sender);
     }
 
     private void SenderGroupContextMenu_Opened(object sender, RoutedEventArgs e)
     {
         if (!ReferenceEquals(e.OriginalSource, sender)) return;
-        var messages = SenderGroupTree.SelectedItem is SenderGroup group ? group.Messages : [];
-        RecentFolderMenu.Fill((ItemsControl)sender, _vm.RecentDestinationsFor(messages),
-            MoveSenderGroupAsync, CopySenderGroupAsync);
+        FillMessageRecentFolderMenus((ItemsControl)sender);
     }
 
     private void ToGroupContextMenu_Opened(object sender, RoutedEventArgs e)
     {
         if (!ReferenceEquals(e.OriginalSource, sender)) return;
-        var messages = ToGroupTree.SelectedItem is SenderGroup group ? group.Messages : [];
-        RecentFolderMenu.Fill((ItemsControl)sender, _vm.RecentDestinationsFor(messages),
-            MoveToGroupAsync, CopyToGroupAsync);
+        FillMessageRecentFolderMenus((ItemsControl)sender);
     }
 }

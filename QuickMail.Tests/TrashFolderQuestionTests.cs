@@ -11,6 +11,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using QuickMail.Helpers;
 using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.ViewModels;
@@ -1293,16 +1294,13 @@ public class TrashFolderQuestionTests
         f.Vm.SelectedMessage = f.Vm.Messages[0];
         f.Vm.DestructiveConfirmationRequested = null;
         f.Vm.FolderTreePlaceRequested = () => (inTree, new FolderTreeNode { Label = "Trash", Folder = trash });
-        f.Vm.FolderTreeHoldsFocusRequested = () => inTree;
-        var focusMoves = 0;
-        f.Vm.MessageListFocusNowRequested += () => { focusMoves++; return true; };
-        f.Vm.MessageListFocusRequested += () => focusMoves++;
+        var window = new WindowBesideTheList(f.Vm) { FocusIsIn = () => inTree ? Pane.Folders : Pane.List };
 
         await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
 
         Assert.Empty(f.Vm.Messages);
         Assert.Null(f.Vm.SelectedMessage);
-        Assert.Equal(inTree ? 0 : 1, focusMoves);
+        Assert.Equal(inTree ? 0 : 1, window.Moves.Count);
     }
 
     // The folder the question was about is the one emptied, or none is (#1278 review).

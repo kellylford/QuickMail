@@ -287,17 +287,12 @@ public class MarkUnreadTests
     }
 
     [Fact]
-    public void AMovedMessageGetsFocusAndAHiddenListNeverDoes()
+    public void AMovedMessageGetsFocus()
     {
-        // The windows can't be opened here; the VM pass covers the behavior.
+        // BrowserStartInputTests moves a message into a new tab. This is for one already on show, which loads nothing.
         var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
-        Assert.Contains("_focusGoesToMovedMessage = _vm.OpenMessageTab(showing, vm.MessageDetail);", source);
-        foreach (var method in new[] { "FocusActiveMessagePanel", "ReturnFocusToMessageList" })
-            Assert.Matches($@"private void {method}\(\)\s*\{{\s*LogService\.Debug\([^\n]*\n\s*if \(FocusMessageIfListIsHidden\(\)\) return;", source);
-        Assert.Matches(@"if \(_vm\.IsMessageListAreaVisible\) return false;\s*if \(_webViewReady\) ReturnFocusToMessageBody\(\);\s*else FocusLastHeaderField\(\);", source);
-        // The view model's request can come late, so it does nothing while the list is hidden.
-        Assert.Contains("vm.MessageListFocusRequested += () => { if (_vm.IsMessageListAreaVisible) ReturnFocusToMessageList(); };", source);
-        Assert.Single(Regex.Matches(source, @"MessageListFocusRequested \+="));
+        Assert.Contains("movedMessageIsOnShow = _vm.OpenMessageTab(showing, vm.MessageDetail);", source);
+        Assert.Contains("ReturnOnALaterTurn(movedMessageIsOnShow && _vm.IsMessageOpen ? Pane.Body : Pane.List,", source);
     }
 
     [Fact]
@@ -348,7 +343,8 @@ public class MarkUnreadTests
         // The windows can't be opened here. What each move hands over decides whether it is opening.
         var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
         Assert.Contains("OpenMessageInNewWindow(tab.Summary, onShow: tab.IsOpening ? null : tab.Detail);", source);
-        Assert.Contains("await _vm.ShowTabMessageAsync(msgTab);", source);
+        var tabs = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.Focus.cs"));
+        Assert.Contains("var load = _vm.ShowTabMessageAsync(tab);", tabs);
         Assert.Contains("_vm.OpenMessageTab(msg, target.OnShow);", source);
         Assert.Contains("OpenMessageInNewWindow(msg, onShow: target.IsOpenMessage ? _vm.MessageDetail : null);", source);
         // Whether it opens in compose instead is the target's to say, not the folder that is open (#1469).
@@ -358,7 +354,7 @@ public class MarkUnreadTests
         Assert.Contains("winVm.MarkReadOnOpenAction = _vm.MarkOpened;", source);
         // A body that is not the message's own is neither handed to a window nor kept on a tab.
         Assert.Matches(@"if \(onShow != null && MainViewModel\.IsDetailOf\(onShow, summary\)\)\s*\{\s*winVm\.MessageDetail = onShow;", source);
-        Assert.Matches(@"if \(MainViewModel\.IsDetailOf\(_vm\.MessageDetail, msgTab\.Summary\)\)\s*\{\s*msgTab\.Detail   = _vm\.MessageDetail;", source);
+        Assert.Matches(@"if \(MainViewModel\.IsDetailOf\(detail, tab\.Summary\)\)\s*\{\s*tab\.Detail   = detail;", tabs);
     }
 
     // ── What the command acts on ─────────────────────────────────────────────
@@ -377,23 +373,29 @@ public class MarkUnreadTests
     }
 
     [Fact]
-    public async Task WhileReadingTheMarkItemsAreAvailableWithNothingSelected()
+    public async Task WhileReadingTheMenuGoesByTheOpenMessageWithNothingSelected()
     {
         var f = await Fixture.CreateAsync();
         f.Vm.SelectedMessage = null;
         f.Vm.MessageTargetResolver = () => f.Target(reading: false);
-        f.Vm.RefreshMessageTarget();
-        Assert.False(f.Vm.HasMarkReadTarget);
-        Assert.False(f.Vm.HasMarkUnreadTarget);
+        f.Vm.RefreshMessageMenu(pasteInto: null);
+        Assert.True(f.Vm.MessageMenu.MarkRead);
+        Assert.True(f.Vm.MessageMenu.MarkUnread);
 
         await f.Vm.SelectMessageCommand.ExecuteAsync(f.Row("a"));
         f.Vm.SelectedMessage = null;   // a refresh or a filter took its row away
         f.Vm.MessageTargetResolver = () => f.Target(reading: true);
-        f.Vm.RefreshMessageTarget();
+        f.Vm.RefreshMessageMenu(pasteInto: null);
 
-        Assert.True(f.Vm.HasMarkReadTarget);
-        Assert.True(f.Vm.HasMarkUnreadTarget);
-        Assert.True(f.Vm.HasMessageTarget);   // and so are Move to Folder and the rest (#1469)
+        Assert.True(f.Vm.MessageMenu.MarkRead);   // it was read as it opened
+        Assert.False(f.Vm.MessageMenu.MarkUnread);
+        Assert.False(f.Vm.MessageMenu.Reply);     // and so are Reply and the rest (#1469)
+        Assert.False(f.Vm.MessageMenu.Delete);
+
+        await f.Vm.MarkMessagesUnreadAsync(f.Target(reading: true).Messages);
+        f.Vm.RefreshMessageMenu(pasteInto: null);
+        Assert.False(f.Vm.MessageMenu.MarkRead);
+        Assert.True(f.Vm.MessageMenu.MarkUnread);
     }
 
     [Fact]
@@ -402,10 +404,10 @@ public class MarkUnreadTests
         var f = await Fixture.CreateAsync();
 
         f.Vm.MessageTargetResolver = () => f.Vm.MessageTargetFor(false, null, () => [], folderTreeFocused: true);
-        f.Vm.RefreshMessageTarget();
+        f.Vm.RefreshMessageMenu(pasteInto: null);
 
-        Assert.True(f.Vm.HasMarkReadTarget);   // it marks the whole folder
-        Assert.False(f.Vm.HasMarkUnreadTarget);
+        Assert.False(f.Vm.MessageMenu.MarkRead);   // it marks the whole folder
+        Assert.True(f.Vm.MessageMenu.MarkUnread);
     }
 
     [Fact]
@@ -413,10 +415,10 @@ public class MarkUnreadTests
     {
         var views = Path.Combine(RepoRoot(), "QuickMail", "Views");
         var xaml = File.ReadAllText(Path.Combine(views, "MainWindow.xaml"));
-        foreach (var (click, flag) in new[] { ("MenuMarkRead_Click", "HasMarkReadTarget"), ("MenuMarkUnread_Click", "HasMarkUnreadTarget") })
-            Assert.Matches($@"Click=""{click}""\s+sc:CommandShortcut\.Id=""[\w.]+"">\s*<MenuItem\.Style>\s*<Style [^>]*>\s*<Style\.Triggers>\s*<DataTrigger Binding=""\{{Binding {flag}\}}""", xaml);
+        foreach (var (click, flag) in new[] { ("MenuMarkRead_Click", "MessageMenu.MarkRead"), ("MenuMarkUnread_Click", "MessageMenu.MarkUnread") })
+            Assert.Matches($@"Click=""{click}""\s+sc:CommandShortcut\.Id=""[\w.]+""\s+IsUnavailable=""\{{Binding {Regex.Escape(flag)}\}}""", xaml);
         var source = File.ReadAllText(Path.Combine(views, "MainWindow.xaml.cs"));
-        Assert.Matches(@"void MessageMenu_SubmenuOpened\([^}]*_vm\.RefreshMessageTarget\(\);", source);
+        Assert.Matches(@"void MessageMenu_SubmenuOpened\([^}]*RefreshMessageMenu\(\);\s+_vm\.WatchMessageMenu\(", source);
     }
 
     [Fact]

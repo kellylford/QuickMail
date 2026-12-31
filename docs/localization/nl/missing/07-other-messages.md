@@ -1,0 +1,23 @@
+# Other messages: strings that still need Dutch
+
+5 strings. Write the Dutch after the arrow and keep the key in backticks.
+
+## Certificate
+
+- QuickMail did not connect because it could not check whether the server's certificate has been revoked. Antivirus mail scanning or a network that blocks the check may be the cause. Try turning off mail scanning in your antivirus program, or try another network. →   `Certificate_Explanation`
+  - Context: Status line and spoken, when a connection was refused because Windows could not find out whether the mail server's security certificate was withdrawn (revoked). Also placed after other sentences, and after a colon or dash in AccountEditor_ProbeFailed and ComposeVm_SendFailed.
+
+#### Translate together: could not check the server's certificate / QuickMail could not chec...
+
+- could not check the server's certificate →   `Certificate_ShortReason`
+  - Context: The short form of Certificate_Explanation, placed after a colon as in: Could not empty Work: could not check the server's certificate. Starts in lower case for that reason.
+- QuickMail could not check the server's certificate. →   `Certificate_ShortSentence`
+  - Context: The short form of Certificate_Explanation as its own sentence. Follows another one, such as MainVm_MessageNotOffline. Translate it together with Certificate_ShortReason.
+
+- {0} For {1}, {2} →   `Certificate_ForAccounts`
+  - Placeholders stay as they are: {0} is the result, a full sentence; {1} is one or more account names; {2} is Certificate_Explanation, a full sentence that starts with QuickMail.
+  - Context: Status line and spoken, after Send and Receive when only some accounts could not check the server's certificate. {0} is the result, a full sentence; {1} is one or more account names; {2} is Certificate_Explanation, a full sentence that starts with QuickMail.
+
+- {0} and {1} →   `Certificate_ListAnd`
+  - Placeholders stay as they are: {0} is every name but the last, separated by commas (the program adds the commas); {1} is the last.
+  - Context: Joins the account names in Certificate_ForAccounts, as in "Work, Home and School". {0} is every name but the last, separated by commas (the program adds the commas); {1} is the last.
