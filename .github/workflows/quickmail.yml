@@ -89,6 +89,21 @@ jobs:
           include-hidden-files: true
           retention-days: 7
 
+  # Lists the strings each translation doesn't have yet, on the run's summary page (#1313). They show in
+  # English until they are translated, so a missing one never fails the run.
+  translations:
+    if: github.ref_type != 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: List the strings with no translation
+        run: |
+          set -o pipefail
+          python3 -I scripts/l10n-missing-summary.py | tee -a "$GITHUB_STEP_SUMMARY"
+
   # A fresh clone must build with no setup step (#859): QuickMail.csproj's
   # WriteCredentialPlaceholders target writes whichever credential partial is missing. On
   # GitHub Actions that target is off and CheckCredentialPartials fails the build instead, so

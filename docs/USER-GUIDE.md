@@ -2948,6 +2948,7 @@ Press **Ctrl+,** to open Settings. Move between its tabs with **Ctrl+Tab** and *
 
 ### General
 
+- **Language** — the language QuickMail is shown in: **Same as Windows** (the default), English or Dutch. Takes effect the next time QuickMail starts. See [Language](#language).
 - **Preview lines** — Off to 5 lines of message text under each row (3 by default). Takes effect when you next open a folder.
 - **Display mode** — how folders you have not set up yourself are grouped: Messages, Conversations, From, or To.
 - **Sync range** — how far back mail is kept on this computer; see [Sync Range](#sync-range).
@@ -2969,6 +2970,19 @@ Press **Ctrl+,** to open Settings. Move between its tabs with **Ctrl+Tab** and *
 - **Notifications** — two checkboxes:
   - **Show a notification when new mail arrives** — enable Windows notifications for new mail in inboxes (requires Windows 10 1809 or later)
   - **Keep running in the notification area when I close the window** — closing the main window hides QuickMail to the tray instead of exiting
+
+#### Language
+
+QuickMail can be shown in English or Dutch. With **Same as Windows**, it uses Dutch when Windows is in Dutch, and English for every other Windows language. To choose for yourself, pick a language in the **Language** box, select **Save**, and start QuickMail again. Each language is listed by its own name, so you can find it whichever language QuickMail is in.
+
+Some text doesn't follow this setting:
+
+- Text that hasn't been translated yet is in English.
+- The buttons in message boxes, such as Yes and No, are in the Windows language.
+- Dates, and the names of days and months, follow the Windows regional format.
+- Folder names that come from your mail server are shown as the server gives them.
+
+The lines QuickMail adds above the original message in a reply or a forward follow this setting. "Re:" and "Fwd:" are the same in every language.
 
 ### Accounts
 

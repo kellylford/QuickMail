@@ -175,9 +175,10 @@ this file and the code win.
    language adds the words in the `DateWords_*` strings, and .NET's names for the days. The unit
    letters in offsets such as "+1y" stay English.
 3. **Text without a translation shows in English** until it has one. Releases don't wait. CI
-   is to list what is missing (to do: "Next steps", item 1).
+   lists what is missing: the `translations` job in `quickmail.yml` runs
+   `scripts/l10n-missing-summary.py`, on the run's summary page.
 4. **Message-box buttons, and the day and month names QuickMail shows, follow Windows**, not the
-   app's language. The 0.8.87 release notes are to say so (to do).
+   app's language. The 0.8.87 release notes say so.
 
 ## State on 2026-12-31
 
@@ -516,7 +517,8 @@ first.
 
 ## Next steps, in order
 
-1. **Merge l10n/main into main**, as the first work of 0.8.87. In the same PR, make CI list the strings that have no translation.
+1. **Merge l10n/main into main**, as the first work of 0.8.87, with a merge commit
+   (branch `l10n/into-main-087`).
 2. When the translator sends more Dutch, map it (above), regenerate the missing list, and ask
    the maintainer whether to make a test build.
 3. No question to the translator is open. The note of 2026-12-22 (comment 7962252971, copy in
