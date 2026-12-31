@@ -75,15 +75,24 @@ internal static class QuotedOriginalText
     internal static (string Attribution, string Forwarded) PatternsFor(
         IReadOnlyList<(string Attribution, string Forwarded)> texts) => (
         string.Join('|', texts.Select(t => AnyValues(t.Attribution)).Distinct()),
-        string.Join('|', texts.Select(t => Regex.Escape(t.Forwarded)).Distinct()));
+        string.Join('|', texts.Select(t => Literal(t.Forwarded)).Distinct()));
 
     /// <summary>
     /// An attribution as a pattern. The date, {0}, always has a digit in it, which a sentence of the user's own often
-    /// doesn't. The sender, {1}, can be empty.
+    /// doesn't. The sender, {1}, can be empty, so the space after it is left to its own pattern: the rich editor makes
+    /// one space of the two around an empty sender.
     /// </summary>
-    private static string AnyValues(string template) => string.Concat(
-        Regex.Split(template, @"\{(\d)\}").Select((part, i) =>
-            i % 2 == 0 ? Regex.Escape(part) : part == "0" ? @"[^\d\n]*\d.*" : ".*"));
+    private static string AnyValues(string template)
+    {
+        var parts = Regex.Split(template, @"\{(\d)\}");   // text at even places, placeholder numbers at odd ones
+        return string.Concat(parts.Select((part, i) =>
+            i % 2 == 0 ? Literal(i > 0 && parts[i - 1] == "1" ? part.TrimStart() : part)
+            : part == "0" ? @"[^\d\n]*\d.*" : ".*"));
+    }
+
+    /// <summary>Text as a pattern, any space for any other: the rich editor makes a non-breaking one ordinary.</summary>
+    private static string Literal(string text) =>
+        string.Join(@"[^\S\r\n]+", Regex.Split(text, @"\s+").Select(Regex.Escape));
 
     private static string In(CultureInfo language, string key) => Strings.ResourceManager.GetString(key, language)!;
 

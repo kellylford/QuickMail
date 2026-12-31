@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows.Documents;
 using QuickMail.Helpers;
 using QuickMail.Views;
@@ -125,18 +126,29 @@ public class SpellCheckBoundaryTests
         Assert.Null(SpellScan.QuoteBoundaryPointer(doc));
     }
 
-    [StaFact]
-    public void AnHtmlReplyWithNoSenderStillHasABoundary()
+    // Through the editor's own loader, which makes one space of the two around an empty sender.
+    [StaTheory]
+    [InlineData("")]
+    [InlineData("Bob <b@x.com>")]
+    public void AnHtmlReplyLoadedInTheEditorHasABoundary(string sender)
     {
         var detail = new QuickMail.Models.MailMessageDetail
         {
-            From = "", HtmlBody = "<p>Original</p>", Date = new System.DateTimeOffset(2026, 7, 16, 9, 15, 0, System.TimeSpan.Zero),
+            From = sender, HtmlBody = "<p>Original</p>", Date = new System.DateTimeOffset(2026, 7, 16, 9, 15, 0, System.TimeSpan.Zero),
         };
-        var doc = new FlowDocument();
-        doc.Blocks.Add(new Paragraph(new Run(QuotedOriginalText.Attribution(detail))));
-        doc.Blocks.Add(Quote("Original"));
+        var before = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("nl-NL");   // a date with no comma in it
+        try
+        {
+            var doc = RichTextDocumentConverter.FromHtml(
+                QuickMail.ViewModels.ComposeViewModel.CreateReply(detail, System.Guid.Empty).HtmlBody!);
 
-        Assert.NotNull(SpellScan.QuoteBoundaryPointer(doc));
+            var boundary = SpellScan.QuoteBoundaryPointer(doc);
+
+            Assert.NotNull(boundary);
+            Assert.StartsWith("On ", new TextRange(boundary!, doc.ContentEnd).Text);
+        }
+        finally { CultureInfo.CurrentCulture = before; }
     }
 
     [StaFact]

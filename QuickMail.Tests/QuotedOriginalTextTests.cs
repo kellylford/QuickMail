@@ -132,6 +132,14 @@ public class QuotedOriginalTextTests
         Assert.Equal(at, match.Success ? match.Index : -1);
     }
 
+    [Fact]
+    public void ANonBreakingSpaceInATranslationMatchesAnOrdinaryOne()
+    {
+        var pattern = QuotedOriginalText.HtmlMarkerFor(QuotedOriginalText.PatternsFor([("{0}, {1}\u00A0(x)\u00A0:", "Sent\u00A0on")]));
+        Assert.Matches(pattern, "May 4, Sam (x) :");
+        Assert.Matches(pattern, "---------- Sent on ----------");
+    }
+
     [Theory]
     [InlineData("Sam (+) May 4 ->", true)]
     [InlineData("On May 4, Sam wrote: ", true)]
