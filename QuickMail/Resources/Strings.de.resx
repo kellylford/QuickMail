@@ -18395,4 +18395,72 @@
     <value>Übersetzung ins Niederländische</value>
     <comment>Translates: Dutch translation</comment>
   </data>
+  <data name="QuotedOriginal_Attribution" xml:space="preserve">
+    <value>Am {0} schrieb {1}:</value>
+    <comment>Translates: On {0}, {1} wrote:</comment>
+  </data>
+  <data name="QuotedOriginal_ForwardedMessage" xml:space="preserve">
+    <value>Weitergeleitete Nachricht</value>
+    <comment>Translates: Forwarded message</comment>
+  </data>
+  <data name="QuotedOriginal_From" xml:space="preserve">
+    <value>Von: {0}</value>
+    <comment>Translates: From: {0}</comment>
+  </data>
+  <data name="QuotedOriginal_Date" xml:space="preserve">
+    <value>Datum: {0}</value>
+    <comment>Translates: Date: {0}</comment>
+  </data>
+  <data name="QuotedOriginal_Subject" xml:space="preserve">
+    <value>Betreff: {0}</value>
+    <comment>Translates: Subject: {0}</comment>
+  </data>
+  <data name="QuotedOriginal_To" xml:space="preserve">
+    <value>An: {0}</value>
+    <comment>Translates: To: {0}</comment>
+  </data>
+  <data name="DateField_NotUnderstood" xml:space="preserve">
+    <value>Dieses Datum wurde nicht erkannt. Das Datum ist weiterhin {0}.</value>
+    <comment>Translates: That date wasn't understood. The date is still {0}.</comment>
+  </data>
+  <data name="DateField_NotUnderstoodBlank" xml:space="preserve">
+    <value>Dieses Datum wurde nicht erkannt. Das Datumsfeld ist weiterhin leer.</value>
+    <comment>Translates: That date wasn't understood. The date is still blank.</comment>
+  </data>
+  <data name="DateField_TimeNotUnderstood" xml:space="preserve">
+    <value>Diese Uhrzeit wurde nicht erkannt. Die Uhrzeit ist weiterhin {0}.</value>
+    <comment>Translates: That time wasn't understood. The time is still {0}.</comment>
+  </data>
+  <data name="DateField_NumberNotUnderstood" xml:space="preserve">
+    <value>Diese Zahl wurde nicht erkannt. Die Zahl ist weiterhin {0}.</value>
+    <comment>Translates: That number wasn't understood. The number is still {0}.</comment>
+  </data>
+  <data name="DateField_NotBlank" xml:space="preserve">
+    <value>Dieses Feld darf nicht leer sein. Der Wert ist weiterhin {0}.</value>
+    <comment>Translates: This can't be blank. It is still {0}.</comment>
+  </data>
+  <data name="DateWords_Today" xml:space="preserve">
+    <value>heute</value>
+    <comment>Translates: today</comment>
+  </data>
+  <data name="DateWords_Tomorrow" xml:space="preserve">
+    <value>morgen</value>
+    <comment>Translates: tomorrow, tom</comment>
+  </data>
+  <data name="DateWords_Yesterday" xml:space="preserve">
+    <value>gestern</value>
+    <comment>Translates: yesterday, yest</comment>
+  </data>
+  <data name="DateWords_Next" xml:space="preserve">
+    <value>nächsten, nächster, nächste, naechsten, naechster, naechste, kommenden, kommender, kommende</value>
+    <comment>Translates: next</comment>
+  </data>
+  <data name="DateWords_Noon" xml:space="preserve">
+    <value>mittag, mittags</value>
+    <comment>Translates: noon, midday</comment>
+  </data>
+  <data name="DateWords_Midnight" xml:space="preserve">
+    <value>mitternacht, mitternachts</value>
+    <comment>Translates: midnight</comment>
+  </data>
 </root>

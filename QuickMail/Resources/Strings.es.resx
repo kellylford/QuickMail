@@ -18395,4 +18395,72 @@
     <value>Traducción al neerlandés</value>
     <comment>Translates: Dutch translation</comment>
   </data>
+  <data name="QuotedOriginal_Attribution" xml:space="preserve">
+    <value>El {0}, {1} escribió:</value>
+    <comment>Translates: On {0}, {1} wrote:</comment>
+  </data>
+  <data name="QuotedOriginal_ForwardedMessage" xml:space="preserve">
+    <value>Mensaje reenviado</value>
+    <comment>Translates: Forwarded message</comment>
+  </data>
+  <data name="QuotedOriginal_From" xml:space="preserve">
+    <value>De: {0}</value>
+    <comment>Translates: From: {0}</comment>
+  </data>
+  <data name="QuotedOriginal_Date" xml:space="preserve">
+    <value>Fecha: {0}</value>
+    <comment>Translates: Date: {0}</comment>
+  </data>
+  <data name="QuotedOriginal_Subject" xml:space="preserve">
+    <value>Asunto: {0}</value>
+    <comment>Translates: Subject: {0}</comment>
+  </data>
+  <data name="QuotedOriginal_To" xml:space="preserve">
+    <value>Para: {0}</value>
+    <comment>Translates: To: {0}</comment>
+  </data>
+  <data name="DateField_NotUnderstood" xml:space="preserve">
+    <value>No se entendió esa fecha. La fecha sigue siendo {0}.</value>
+    <comment>Translates: That date wasn't understood. The date is still {0}.</comment>
+  </data>
+  <data name="DateField_NotUnderstoodBlank" xml:space="preserve">
+    <value>No se entendió esa fecha. La fecha sigue en blanco.</value>
+    <comment>Translates: That date wasn't understood. The date is still blank.</comment>
+  </data>
+  <data name="DateField_TimeNotUnderstood" xml:space="preserve">
+    <value>No se entendió esa hora. La hora sigue siendo {0}.</value>
+    <comment>Translates: That time wasn't understood. The time is still {0}.</comment>
+  </data>
+  <data name="DateField_NumberNotUnderstood" xml:space="preserve">
+    <value>No se entendió ese número. El número sigue siendo {0}.</value>
+    <comment>Translates: That number wasn't understood. The number is still {0}.</comment>
+  </data>
+  <data name="DateField_NotBlank" xml:space="preserve">
+    <value>Este campo no puede quedar en blanco. El valor sigue siendo {0}.</value>
+    <comment>Translates: This can't be blank. It is still {0}.</comment>
+  </data>
+  <data name="DateWords_Today" xml:space="preserve">
+    <value>hoy</value>
+    <comment>Translates: today</comment>
+  </data>
+  <data name="DateWords_Tomorrow" xml:space="preserve">
+    <value>mañana, manana</value>
+    <comment>Translates: tomorrow, tom</comment>
+  </data>
+  <data name="DateWords_Yesterday" xml:space="preserve">
+    <value>ayer</value>
+    <comment>Translates: yesterday, yest</comment>
+  </data>
+  <data name="DateWords_Next" xml:space="preserve">
+    <value>próximo, proximo, siguiente</value>
+    <comment>Translates: next</comment>
+  </data>
+  <data name="DateWords_Noon" xml:space="preserve">
+    <value>mediodía, mediodia</value>
+    <comment>Translates: noon, midday</comment>
+  </data>
+  <data name="DateWords_Midnight" xml:space="preserve">
+    <value>medianoche</value>
+    <comment>Translates: midnight</comment>
+  </data>
 </root>
