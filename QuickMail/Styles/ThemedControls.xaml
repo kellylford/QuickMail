@@ -299,7 +299,7 @@
 
     <Style TargetType="CheckBox">
         <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusVisualAround}"/>
-        <Setter Property="Padding" Value="0,4"/>
+        <Setter Property="Padding" Value="{DynamicResource Theme.FocusRowPadding}"/>
         <Setter Property="Foreground" Value="{DynamicResource Theme.TextPrimary}"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="Template">
@@ -353,7 +353,7 @@
 
     <Style TargetType="RadioButton">
         <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusVisualAround}"/>
-        <Setter Property="Padding" Value="0,4"/>
+        <Setter Property="Padding" Value="{DynamicResource Theme.FocusRowPadding}"/>
         <Setter Property="Foreground" Value="{DynamicResource Theme.TextPrimary}"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="Template">

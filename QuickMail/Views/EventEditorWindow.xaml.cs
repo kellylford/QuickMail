@@ -21,6 +21,9 @@ public partial class EventEditorWindow : Window
     private readonly EventEditorViewModel _vm;
     private readonly CommandRegistry _registry = new();
 
+    /// <summary>The commands of this window, for tests.</summary>
+    internal CommandRegistry Commands => _registry;
+
     // Address book suggestions for the Invite field (#869), the same ones compose's To field
     // offers. Null where no contact service is given (the XAML tests).
     private readonly AddressSuggestionController? _suggestions;
@@ -91,16 +94,17 @@ public partial class EventEditorWindow : Window
         => key == Key.Enter && modifiers == ModifierKeys.None && inInvite && _suggestions?.AcceptTabChoice() == true;
 
     /// <summary>Every way of saving comes here, so that a date still being typed is used (#1600).</summary>
-    internal void Save()
+    private void Save()
     {
         if (DateTimeField.CommitFocused(this)) _vm.SaveCommand.Execute(null);
     }
 
     private void Save_Click(object sender, RoutedEventArgs e) => Save();
 
-    // A click would take focus out of the field first, which refuses the entry, and then go on all the same.
+    // A click would take focus out of the field first, which refuses the entry, and then go on all the same. So
+    // would the second click of a double-click.
     private void Save_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) =>
-        e.Handled = !DateTimeField.CommitFocused(this);
+        e.Handled = e.ClickCount > 1 || !DateTimeField.CommitFocused(this);
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => _vm.CancelCommand.Execute(null);
 
@@ -145,7 +149,8 @@ public partial class EventEditorWindow : Window
         if (cmd != null && (cmd.IsAvailable?.Invoke() ?? true))
         {
             e.Handled = true;
-            cmd.Execute();
+            // Once for a key held down: a save that was just refused would go through on the repeat (#1600).
+            if (!e.IsRepeat) cmd.Execute();
         }
     }
 

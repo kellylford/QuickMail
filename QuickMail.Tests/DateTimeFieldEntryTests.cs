@@ -30,6 +30,9 @@ public class DateTimeFieldEntryTests
 {
     private static readonly DateTime Start = new(2026, 7, 16, 9, 3, 0);
 
+    /// <summary>What "8/3" means: a date typed with no year is in the current one, whatever year the field holds.</summary>
+    private static DateTime AugustThird => new(DateTime.Today.Year, 8, 3);
+
     /// <summary>
     /// An open editor window that closes when the test ends, pass or fail, with the culture pinned
     /// for as long as it is open.
@@ -134,8 +137,8 @@ public class DateTimeFieldEntryTests
         TabAway(field);
 
         // The date the user typed, not the one the field opened on.
-        Assert.Equal(new DateTime(2026, 8, 3), editor.Vm.Start.Date);
-        Assert.Equal("Monday, August 3, 2026", field.Text);
+        Assert.Equal(AugustThird, editor.Vm.Start.Date);
+        Assert.Equal(AugustThird.ToString("D", CultureInfo.CurrentCulture), field.Text);
     }
 
     [StaFact]
@@ -171,7 +174,7 @@ public class DateTimeFieldEntryTests
 
         Assert.True(editor.Vm.TryBuildEvent(out var evt, out var error), error);
         var start = new DateTime(evt.StartTimeTicks!.Value, DateTimeKind.Utc).ToLocalTime();
-        Assert.Equal(new DateTime(2026, 8, 3), start.Date);
+        Assert.Equal(AugustThird, start.Date);
     }
 
     /// <summary>
@@ -206,7 +209,7 @@ public class DateTimeFieldEntryTests
         // So the entry can be finished where it left off.
         Type(field, "ust 3");
         TabAway(field);
-        Assert.Equal(new DateTime(2026, 8, 3), editor.Vm.Start.Date);
+        Assert.Equal(AugustThird, editor.Vm.Start.Date);
     }
 
     /// <summary>
@@ -266,7 +269,7 @@ public class DateTimeFieldEntryTests
         InputTestWindow.PumpUntil(() => speech.Heard.Count > 0, 500);
 
         Assert.Empty(speech.Heard);
-        Assert.Equal("Monday, August 3, 2026", field.Text);
+        Assert.Equal(AugustThird.ToString("D", CultureInfo.CurrentCulture), field.Text);
     }
 
     /// <summary>
@@ -331,9 +334,11 @@ public class DateTimeFieldEntryTests
 
     /// <summary>Ctrl+Enter, the access key and the palette save with the field never told.</summary>
     [StaTheory]
-    [InlineData("8/3", true)]
-    [InlineData("flurb", false)]
-    public void SavingUsesWhatIsStillBeingTyped(string typed, bool saves)
+    [InlineData("8/3", true, true)]
+    [InlineData("8/3", true, false)]
+    [InlineData("flurb", false, true)]
+    [InlineData("flurb", false, false)]
+    public void SavingUsesWhatIsStillBeingTyped(string typed, bool saves, bool byCommand)
     {
         using var editor = new Editor();
         using var speech = new SpeechRecorder(System.Windows.Threading.Dispatcher.CurrentDispatcher);
@@ -345,13 +350,15 @@ public class DateTimeFieldEntryTests
         field.Focus();
         Type(field, typed);
 
-        editor.Window.Save();
+        // Ctrl+Enter and the palette run the command. An access key raises the click, and focus stays in the field.
+        if (byCommand) editor.Window.Commands.FindById("editor.save")!.Execute();
+        else Click(editor.Field<Button>("SaveButton"));
         InputTestWindow.PumpUntil(() => speech.Heard.Count > 0, 500);
 
         if (saves)
         {
             var start = new DateTime(saved!.StartTimeTicks!.Value, DateTimeKind.Utc).ToLocalTime();
-            Assert.Equal(new DateTime(2026, 8, 3), start.Date);
+            Assert.Equal(AugustThird, start.Date);
         }
         else
         {
@@ -362,9 +369,11 @@ public class DateTimeFieldEntryTests
     }
 
     [StaTheory]
-    [InlineData("8/3", true)]
-    [InlineData("flurb", false)]
-    public void GoingToADateUsesWhatIsStillBeingTyped(string typed, bool goes)
+    [InlineData("8/3", true, true)]
+    [InlineData("8/3", true, false)]
+    [InlineData("flurb", false, true)]
+    [InlineData("flurb", false, false)]
+    public void GoingToADateUsesWhatIsStillBeingTyped(string typed, bool goes, bool byCommand)
     {
         var culture = Thread.CurrentThread.CurrentCulture;
         Thread.CurrentThread.CurrentCulture = new CultureInfo("en-US");
@@ -380,15 +389,100 @@ public class DateTimeFieldEntryTests
             field.Focus();
             Type(field, typed);
 
-            window.Go();
+            if (byCommand) window.Commands.FindById("gotodate.confirm")!.Execute();
+            else Click((Button)window.FindName("GoButton"));
 
-            Assert.Equal(goes ? new DateTime(2026, 8, 3) : null, went?.Date);
+            Assert.Equal(goes ? AugustThird : null, went?.Date);
             Assert.Equal(!goes, window.IsVisible);
         }
         finally
         {
             window.Close();
             Thread.CurrentThread.CurrentCulture = culture;
+        }
+    }
+
+    [StaTheory]
+    [InlineData("8/3", true)]
+    [InlineData("flurb", false)]
+    public void SearchingUsesWhatIsStillBeingTyped(string typed, bool searches)
+    {
+        using var search = new Search();
+        Type(search.ReceivedFrom, typed);
+
+        Click((Button)search.Window.FindName("SearchButton"));
+
+        Assert.Equal(searches ? 1 : 0, search.Requests);
+        Assert.Equal(searches ? AugustThird : null, search.Vm.ReceivedFrom);
+    }
+
+    /// <summary>Clear moves focus, and leaving the field must not put the date back that was being typed.</summary>
+    [StaTheory]
+    [InlineData("8/3")]
+    [InlineData("flurb")]
+    public void ClearingTheSearchDropsWhatIsStillBeingTyped(string typed)
+    {
+        using var search = new Search();
+        using var speech = new SpeechRecorder(System.Windows.Threading.Dispatcher.CurrentDispatcher);
+        Type(search.ReceivedFrom, typed);
+
+        search.Window.Commands.FindById("advancedSearch.clear")!.Execute();
+        InputTestWindow.PumpUntil(() => speech.Heard.Count > 0, 500);
+
+        Assert.Equal("", search.ReceivedFrom.Text);
+        Assert.Null(search.Vm.ReceivedFrom);
+        Assert.Empty(speech.Heard);
+    }
+
+    /// <summary>The press is stopped while focus is still in the field, and so is the second of a double-click.</summary>
+    [StaTheory]
+    [InlineData("8/3", false)]
+    [InlineData("flurb", true)]
+    public void PressingSaveWithTheMouseStopsAtARefusedEntry(string typed, bool stopped)
+    {
+        using var editor = new Editor();
+        var field = editor.Field<DateTimeField>("StartDateField");
+        field.Focus();
+        Type(field, typed);
+        var press = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
+        { RoutedEvent = UIElement.PreviewMouseLeftButtonDownEvent };
+
+        editor.Field<Button>("SaveButton").RaiseEvent(press);
+
+        Assert.Equal(stopped, press.Handled);
+        Assert.True(field.IsFocused);
+    }
+
+    private static void Click(Button button) =>
+        button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+
+    /// <summary>An open Advanced Search window with focus in Received from.</summary>
+    private sealed class Search : IDisposable
+    {
+        private readonly CultureInfo _culture = Thread.CurrentThread.CurrentCulture;
+
+        public AdvancedSearchViewModel Vm { get; }
+        public AdvancedSearchWindow Window { get; }
+        public DateTimeField ReceivedFrom { get; }
+        public int Requests { get; private set; }
+
+        public Search()
+        {
+            Thread.CurrentThread.CurrentCulture = new CultureInfo("en-US");
+            WpfTestHost.EnsureStyles("AccessibleStyles", "ThemedControls");
+            Vm = new AdvancedSearchViewModel([(Guid.NewGuid(), "Work")], "Inbox", null);
+            Vm.SearchRequested += _ => Requests++;
+            Window = new AdvancedSearchWindow(Vm);
+            Window.Show();
+            InputTestWindow.PumpUntil(() => Window.IsActive);
+            ReceivedFrom = (DateTimeField)Window.FindName("FromDateField");
+            ReceivedFrom.Focus();
+        }
+
+        public void Dispose()
+        {
+            try { Window.Close(); }
+            finally { Thread.CurrentThread.CurrentCulture = _culture; }
         }
     }
 

@@ -63,7 +63,7 @@
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisualAround}"/>
         <!-- Room for the ring under a contrast theme, where WPF's own template is used. That template sets the
              padding itself, so the height has to come from the text. ThemedControls uses padding. -->
-        <Setter Property="MinHeight" Value="{Binding FontSize, RelativeSource={RelativeSource Self}, Converter={x:Static helpers:FocusRingHeightConverter.Instance}}"/>
+        <Setter Property="MinHeight" Value="{DynamicResource Theme.FocusRowMinHeight}"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
 

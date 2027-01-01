@@ -194,7 +194,8 @@ public class DateTimeField : TextBox
             // field uses what the user just typed. A value that will not parse blocks the save
             // instead: the text reverts to the last good value, which is both visible and spoken (SayRefused),
             // and pressing Enter again then saves the appointment the field actually holds.
-            if (!Commit()) e.Handled = true;
+            // Held down, the repeat would save right after a refusal.
+            if (e.IsRepeat || !Commit()) e.Handled = true;
             return;
         }
 
@@ -315,6 +316,10 @@ public class DateTimeField : TextBox
     public static bool CommitFocused(Window window) =>
         // The window's own focused element: keyboard focus can still be on its way back from the palette.
         FocusManager.GetFocusedElement(window) is not DateTimeField field || field.Commit();
+
+    /// <summary>Drops what was typed in the field of <paramref name="window"/> that has focus, and says nothing.</summary>
+    public static void DropFocused(Window window) =>
+        (FocusManager.GetFocusedElement(window) as DateTimeField)?.RefreshText();
 
     /// <summary>
     /// Parses the typed text into <see cref="Value"/>. Returns false when it could not be parsed,

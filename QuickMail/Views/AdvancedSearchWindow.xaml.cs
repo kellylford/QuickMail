@@ -23,6 +23,9 @@ public partial class AdvancedSearchWindow : Window
 {
     private readonly AdvancedSearchViewModel _vm;
     private readonly CommandRegistry _registry = new();
+
+    /// <summary>The commands of this window, for tests.</summary>
+    internal CommandRegistry Commands => _registry;
     private bool _searching;
 
     /// <summary>Runs a request and says what it found. Set by the owner before showing.</summary>
@@ -63,9 +66,10 @@ public partial class AdvancedSearchWindow : Window
     private void Search_Click(object sender, RoutedEventArgs e) => RunSearch();
     private void Clear_Click(object sender, RoutedEventArgs e) => ClearFields();
 
-    // A click would take focus out of the field first, which refuses the entry, and then go on all the same.
+    // A click would take focus out of the field first, which refuses the entry, and then go on all the same. So
+    // would the second click of a double-click.
     private void Search_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) =>
-        e.Handled = !DateTimeField.CommitFocused(this);
+        e.Handled = e.ClickCount > 1 || !DateTimeField.CommitFocused(this);
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
@@ -82,6 +86,8 @@ public partial class AdvancedSearchWindow : Window
 
     private void ClearFields()
     {
+        // Before focus moves, which would use what is still being typed and put a date back.
+        DateTimeField.DropFocused(this);
         _vm.ClearCommand.Execute(null);
         WordsBox.Focus();
     }
@@ -164,7 +170,8 @@ public partial class AdvancedSearchWindow : Window
         if (cmd != null && (cmd.IsAvailable?.Invoke() ?? true))
         {
             e.Handled = true;
-            cmd.Execute();
+            // Once for a key held down: a save that was just refused would go through on the repeat (#1600).
+            if (!e.IsRepeat) cmd.Execute();
         }
     }
 

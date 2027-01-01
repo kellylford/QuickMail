@@ -39,7 +39,7 @@
                         <CheckBox IsChecked="{Binding IsIncluded, Mode=TwoWay}"
                                   Content="{Binding DisplayLabel}"
                                   AutomationProperties.Name="{Binding AutomationLabel}"
-                                  Margin="5,4,2,4"/>
+                                  Margin="5,4"/>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
