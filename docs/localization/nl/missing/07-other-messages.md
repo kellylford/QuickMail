@@ -1,6 +1,6 @@
 # Other messages: strings that still need Dutch
 
-17 strings. Write the Dutch after the arrow and keep the key in backticks.
+22 strings. Write the Dutch after the arrow and keep the key in backticks.
 
 ## Certificate
 
@@ -43,6 +43,27 @@
 - To: {0} →   `QuotedOriginal_To`
   - Placeholders stay as they are: {0} is the recipients.
   - Context: Sent in mail: a line above the original in a forwarded message, under QuotedOriginal_ForwardedMessage. {0} is the recipients. Translate it together with QuotedOriginal_Attribution.
+
+## Date Field
+
+- That date wasn't understood. The date is still {0}. →   `DateField_NotUnderstood`
+  - Placeholders stay as they are: {0} is that date, such as Monday, August 3, 2026.
+  - Context: Spoken when what was typed in a date field is not a date, and the field has gone back to what it was. {0} is that date, such as Monday, August 3, 2026.
+
+- That date wasn't understood. The date is still blank. →   `DateField_NotUnderstoodBlank`
+  - Context: Spoken when what was typed in a date field is not a date, and the field has gone back to being empty.
+
+- That time wasn't understood. The time is still {0}. →   `DateField_TimeNotUnderstood`
+  - Placeholders stay as they are: {0} is that time, such as 9:00 AM.
+  - Context: Spoken when what was typed in a time field is not a time, and the field has gone back to what it was. {0} is that time, such as 9:00 AM.
+
+- That number wasn't understood. The number is still {0}. →   `DateField_NumberNotUnderstood`
+  - Placeholders stay as they are: {0} is that number.
+  - Context: Spoken when what was typed in a number field is not a number, and the field has gone back to what it was. {0} is that number.
+
+- This can't be blank. It is still {0}. →   `DateField_NotBlank`
+  - Placeholders stay as they are: {0} is that date, time or number.
+  - Context: Spoken when a date, time or number field was emptied, which it can't be, and it has gone back to what it was. {0} is that date, time or number.
 
 ## Date Words
 

@@ -190,7 +190,8 @@ this file and the code win.
 - **The translator was told** on 2026-12-31 (comment 8262011636 on #1288, copy in
   `replies/2026-12-31-1288-in-main.md`). Nothing was asked for.
 - **Last `main` sync:** l10n/main got main as of 0.8.86 (f74d499f), branch `l10n/sync-main-086`.
-  - 26 strings are new and have no Dutch yet; the reply lines and date words above add 12. They are in `docs/localization/nl/missing/`, and
+  - 26 strings are new and have no Dutch yet; the reply lines and date words above add 12,
+    and the date field messages of #1596 add 5. They are in `docs/localization/nl/missing/`, and
     show in English until they do.
   - Five strings main no longer uses are gone, with their Dutch: `Tabs_Opened`,
     `Tabs_OpenCount_One` and `_Other`, `MainWindow_EscapeReturnsToListHint` and

@@ -31,6 +31,27 @@
         </Setter>
     </Style>
 
+    <!-- The same ring for a check box or radio button, drawn at the control's own top and bottom edges, where
+         its padding keeps it off the letters (#1597), and just outside its sides. It is not drawn outside the top
+         and bottom: rows can touch, and it would cover the text of the next one. -->
+    <Style x:Key="FocusVisualAround">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Grid Margin="{DynamicResource Theme.FocusRowRingMargin}">
+                        <Rectangle StrokeThickness="{DynamicResource Theme.FocusHaloThickness}"
+                                   Stroke="{DynamicResource Theme.WindowBackground}"
+                                   SnapsToDevicePixels="True"/>
+                        <Rectangle StrokeThickness="{DynamicResource Theme.FocusThickness}"
+                                   Stroke="{DynamicResource Theme.FocusIndicator}"
+                                   StrokeDashArray="2 1"
+                                   SnapsToDevicePixels="True"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Apply focus visual globally -->
     <Style TargetType="Button">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisual}"/>
@@ -38,8 +59,9 @@
         <Setter Property="MinHeight" Value="28"/>
     </Style>
 
+    <!-- Under a contrast theme WPF's own template puts Windows' dotted rectangle in place of this. -->
     <Style TargetType="CheckBox">
-        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisual}"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisualAround}"/>
     </Style>
 
     <Style TargetType="ListViewItem">

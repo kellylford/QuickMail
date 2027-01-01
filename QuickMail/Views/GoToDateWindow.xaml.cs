@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Input;
+using QuickMail.Controls;
 using QuickMail.Models;
 using QuickMail.Resources;
 using QuickMail.Services;
@@ -17,6 +18,9 @@ public partial class GoToDateWindow : Window
 {
     private readonly GoToDateViewModel _vm;
     private readonly CommandRegistry _registry = new();
+
+    /// <summary>The commands of this window, for tests.</summary>
+    internal CommandRegistry Commands => _registry;
 
     public GoToDateWindow(GoToDateViewModel vm)
     {
@@ -43,7 +47,7 @@ public partial class GoToDateWindow : Window
     {
         _registry.Register(new CommandDefinition(
             id: "gotodate.confirm", category: Strings.Commands_CategoryCalendar, title: Strings.GoToDate_CommandGo,
-            execute: () => _vm.ConfirmCommand.Execute(null),
+            execute: Go,
             defaultKey: Key.Enter, defaultModifiers: ModifierKeys.Control));
         _registry.Register(new CommandDefinition(
             id: "gotodate.cancel", category: Strings.Commands_CategoryCalendar, title: Strings.Common_Cancel,
@@ -51,7 +55,19 @@ public partial class GoToDateWindow : Window
             defaultKey: Key.Escape, defaultModifiers: ModifierKeys.None));
     }
 
-    private void Go_Click(object sender, RoutedEventArgs e) => _vm.ConfirmCommand.Execute(null);
+    /// <summary>Every way of going comes here, so that a date still being typed is used (#1600).</summary>
+    private void Go()
+    {
+        if (DateTimeField.CommitFocused(this)) _vm.ConfirmCommand.Execute(null);
+    }
+
+    private void Go_Click(object sender, RoutedEventArgs e) => Go();
+
+    // A click would take focus out of the field first, which refuses the entry, and then go on all the same. So
+    // would the second click of a double-click.
+    private void Go_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) =>
+        e.Handled = e.ClickCount > 1 || !DateTimeField.CommitFocused(this);
+
     private void Cancel_Click(object sender, RoutedEventArgs e) => _vm.CancelCommand.Execute(null);
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -82,7 +98,8 @@ public partial class GoToDateWindow : Window
         if (cmd != null && (cmd.IsAvailable?.Invoke() ?? true))
         {
             e.Handled = true;
-            cmd.Execute();
+            // Once for a key held down: a save that was just refused would go through on the repeat (#1600).
+            if (!e.IsRepeat) cmd.Execute();
         }
     }
 

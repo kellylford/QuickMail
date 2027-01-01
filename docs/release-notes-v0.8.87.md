@@ -19,6 +19,10 @@
 - Typing a month and a day, such as "August 3", in a date field now gives that day whatever the Windows regional format is. Where the day is written first, as in the Netherlands and the UK, it gave August 1, 2003. (#1586)
 - Pressing Tab from the Date field or the attachments into an open message now lets a screen reader read the message from there. It used to say nothing, and Down Arrow did not read either. (#1571)
 - When Move to Main Window can't show the message because the message view stopped, QuickMail says that it stopped and that Ctrl+4 shows the message again. It sometimes said that it could not start its browser. (#1573)
+- Check Spelling no longer stops at the "Fwd" that QuickMail puts before the subject of a forwarded message. (#1595)
+- If a date, time or number field can't read what you typed, QuickMail now says so and says what the field holds. It used to put the old value back and say nothing. (#1596)
+- Saving an appointment with Ctrl+Enter, Alt+S or the command palette now uses the date, time or number you are still typing. It used to save with the value from before and say nothing. If QuickMail can't read what you typed, it says so and does not save. Go to Date and Advanced Search do the same. (#1600)
+- The text of a check box or radio button is no longer partly covered while it has focus. (#1597)
 
 ## Thank You to Contributors
 

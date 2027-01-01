@@ -42,6 +42,11 @@ public static class SpellingTokens
         @"(?<![\p{L}\p{N}._%+'@-])[\p{L}\p{N}._%+'-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+(?![\p{L}\p{N}@-])",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
+    // The prefixes of a reply or a forward at the start of a subject, however many there are.
+    private static readonly Regex SubjectPrefixes = new(
+        @"^\s*(?:(?:re|fwd?)\s*:\s*)+",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
     private static readonly Regex[] Patterns = [WebAddress, HostWithPath, EmailAddress];
 
     /// <summary>
@@ -70,4 +75,10 @@ public static class SpellingTokens
         int start = AddressStart(token);
         return start >= 0 && errorOffset >= start;
     }
+
+    /// <summary>
+    /// How long the "Re:" and "Fwd:" at the start of <paramref name="subject"/> are together. QuickMail puts them there,
+    /// and they are not misspellings (#1595).
+    /// </summary>
+    public static int SubjectPrefixLength(string? subject) => SubjectPrefixes.Match(subject ?? "").Length;
 }

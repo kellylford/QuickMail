@@ -567,7 +567,10 @@ public class ThemeService : IThemeService
 
         var focusThickness = _thickFocus ? 4.0 : 2.0;
         dict[ThemeKeys.FocusThickness] = focusThickness;
-        dict[ThemeKeys.FocusHaloThickness] = focusThickness + 2.0;
+        var haloThickness = focusThickness + 2.0;
+        dict[ThemeKeys.FocusHaloThickness] = haloThickness;
+        dict[ThemeKeys.FocusRowPadding] = new Thickness(0, haloThickness, 0, haloThickness);
+        dict[ThemeKeys.FocusRowRingMargin] = new Thickness(-haloThickness - 1, 0, -haloThickness - 1, 0);
 
         // Density = padding only (#421): the UIA tree and announcements are
         // identical in both modes, by design. Compact reproduces the message

@@ -29,6 +29,7 @@
                     Content="{x:Static res:Strings.AdvancedSearch_Search}"
                     IsDefault="True"
                     MinWidth="90"
+                    PreviewMouseLeftButtonDown="Search_PreviewMouseLeftButtonDown"
                     Click="Search_Click"/>
             <Button x:Name="ClearButton"
                     Content="{x:Static res:Strings.AdvancedSearch_Clear}"
@@ -49,7 +50,8 @@
                    FontWeight="SemiBold"/>
 
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-            <StackPanel>
+            <!-- The side margin leaves room for the focus ring, which the scroll viewer would cut off (#1597). -->
+            <StackPanel Margin="7,0">
                 <Grid x:Name="FieldsPanel">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
@@ -105,7 +107,7 @@
                              Text="{Binding Attachment, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.Name="{x:Static res:Strings.AdvancedSearch_AttachmentNameName}"/>
 
-                    <CheckBox Grid.Row="7" Grid.Column="1" Margin="0,6,0,4"
+                    <CheckBox Grid.Row="7" Grid.Column="1" Margin="0,2,0,0"
                               Content="{x:Static res:Strings.AdvancedSearch_HasAttachments}"
                               IsChecked="{Binding HasAttachments}"/>
 
@@ -136,7 +138,8 @@
                                             AutomationProperties.Name="{x:Static res:Strings.AdvancedSearch_ReceivedUpToName}"/>
                 </Grid>
 
-                <GroupBox Header="{x:Static res:Strings.AdvancedSearch_LookIn}" Margin="0,12,0,0" Padding="8">
+                <!-- Spaced so that the window shows four accounts with no scroll bar, at its MaxHeight (#1597). -->
+                <GroupBox Header="{x:Static res:Strings.AdvancedSearch_LookIn}" Margin="0,6,0,0" Padding="8,4">
                     <StackPanel>
                         <StackPanel x:Name="LookInGroup"
                                     KeyboardNavigation.TabNavigation="Once"
@@ -149,7 +152,7 @@
                                          IsEnabled="{Binding CanSearchCurrentFolder}"/>
                             <RadioButton x:Name="AccountsRadio"
                                          GroupName="AdvancedSearchLookIn"
-                                         Margin="0,4,0,0"
+                                         Margin="0,2,0,0"
                                          Content="{x:Static res:Strings.AdvancedSearch_EveryFolderOfTheseAccounts}"
                                          IsChecked="{Binding SearchInAccounts}"/>
                         </StackPanel>
@@ -160,11 +163,11 @@
                         <Label x:Name="AccountsLabel"
                                Content="{x:Static res:Strings.AdvancedSearch_AccountsToSearch}"
                                Target="{Binding ElementName=AccountsList}"
-                               Margin="20,8,0,0" Padding="0"
+                               Margin="20,4,0,0" Padding="0"
                                IsEnabled="{Binding SearchInAccounts}"/>
                         <views:FieldCheckList x:Name="AccountsList"
                                               ItemsSource="{Binding Accounts}"
-                                              Margin="20,2,0,0"
+                                              Margin="20,0,0,0"
                                               KeyboardNavigation.TabNavigation="Once"
                                               KeyboardNavigation.DirectionalNavigation="Contained"
                                               IsEnabled="{Binding SearchInAccounts}"
@@ -173,7 +176,7 @@
                                 <DataTemplate DataType="{x:Type vm:AdvancedSearchAccount}">
                                     <CheckBox Content="{Binding DisplayName}"
                                               IsChecked="{Binding IsChosen, Mode=TwoWay}"
-                                              Margin="0,2"
+                                              Margin="0"
                                               VerticalAlignment="Center"/>
                                 </DataTemplate>
                             </views:FieldCheckList.ItemTemplate>
@@ -183,7 +186,7 @@
                                   Content="{x:Static res:Strings.AdvancedSearch_AlsoSearchServer}"
                                   IsChecked="{Binding AlsoSearchServer}"
                                   IsEnabled="{Binding SearchInAccounts}"
-                                  Margin="20,8,0,0"/>
+                                  Margin="20,0,0,0"/>
                     </StackPanel>
                 </GroupBox>
             </StackPanel>

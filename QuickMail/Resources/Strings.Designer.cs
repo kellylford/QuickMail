@@ -8122,6 +8122,51 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This can&apos;t be blank. It is still {0}..
+        /// </summary>
+        public static string DateField_NotBlank {
+            get {
+                return ResourceManager.GetString("DateField_NotBlank", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That date wasn&apos;t understood. The date is still {0}..
+        /// </summary>
+        public static string DateField_NotUnderstood {
+            get {
+                return ResourceManager.GetString("DateField_NotUnderstood", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That date wasn&apos;t understood. The date is still blank..
+        /// </summary>
+        public static string DateField_NotUnderstoodBlank {
+            get {
+                return ResourceManager.GetString("DateField_NotUnderstoodBlank", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That number wasn&apos;t understood. The number is still {0}..
+        /// </summary>
+        public static string DateField_NumberNotUnderstood {
+            get {
+                return ResourceManager.GetString("DateField_NumberNotUnderstood", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That time wasn&apos;t understood. The time is still {0}..
+        /// </summary>
+        public static string DateField_TimeNotUnderstood {
+            get {
+                return ResourceManager.GetString("DateField_TimeNotUnderstood", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to midnight.
         /// </summary>
         public static string DateWords_Midnight {
