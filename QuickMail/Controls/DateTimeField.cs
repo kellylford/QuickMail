@@ -307,6 +307,16 @@ public class DateTimeField : TextBox
     }
 
     /// <summary>
+    /// Uses what was typed in the field of <paramref name="window"/> that has focus, if it is one of these. Returns
+    /// false when it could not be read, which has then been said, and the caller must not go on. For a window's Save
+    /// or Go (#1600): a shortcut, an access key and the command palette run it with neither Enter nor the loss of
+    /// focus having reached the field.
+    /// </summary>
+    public static bool CommitFocused(Window window) =>
+        // The window's own focused element: keyboard focus can still be on its way back from the palette.
+        FocusManager.GetFocusedElement(window) is not DateTimeField field || field.Commit();
+
+    /// <summary>
     /// Parses the typed text into <see cref="Value"/>. Returns false when it could not be parsed,
     /// having first put the last good value back so the field never holds text that means nothing.
     /// </summary>

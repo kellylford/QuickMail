@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using QuickMail.Controls;
 using QuickMail.Models;
 using QuickMail.Resources;
 using QuickMail.Services;
@@ -61,11 +62,18 @@ public partial class AdvancedSearchWindow : Window
 
     private void Search_Click(object sender, RoutedEventArgs e) => RunSearch();
     private void Clear_Click(object sender, RoutedEventArgs e) => ClearFields();
+
+    // A click would take focus out of the field first, which refuses the entry, and then go on all the same.
+    private void Search_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) =>
+        e.Handled = !DateTimeField.CommitFocused(this);
+
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
     private void RunSearch()
     {
         if (_searching) return;
+        // A date still being typed is used, and one that can't be read stops the search (#1600).
+        if (!DateTimeField.CommitFocused(this)) return;
         _vm.SearchCommand.Execute(null);
         // A request that was not worth running says why; the request itself arrives through SearchRequested.
         if (!string.IsNullOrEmpty(_vm.Problem))

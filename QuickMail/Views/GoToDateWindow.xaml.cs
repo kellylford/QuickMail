@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Input;
+using QuickMail.Controls;
 using QuickMail.Models;
 using QuickMail.Resources;
 using QuickMail.Services;
@@ -43,7 +44,7 @@ public partial class GoToDateWindow : Window
     {
         _registry.Register(new CommandDefinition(
             id: "gotodate.confirm", category: Strings.Commands_CategoryCalendar, title: Strings.GoToDate_CommandGo,
-            execute: () => _vm.ConfirmCommand.Execute(null),
+            execute: Go,
             defaultKey: Key.Enter, defaultModifiers: ModifierKeys.Control));
         _registry.Register(new CommandDefinition(
             id: "gotodate.cancel", category: Strings.Commands_CategoryCalendar, title: Strings.Common_Cancel,
@@ -51,7 +52,18 @@ public partial class GoToDateWindow : Window
             defaultKey: Key.Escape, defaultModifiers: ModifierKeys.None));
     }
 
-    private void Go_Click(object sender, RoutedEventArgs e) => _vm.ConfirmCommand.Execute(null);
+    /// <summary>Every way of going comes here, so that a date still being typed is used (#1600).</summary>
+    internal void Go()
+    {
+        if (DateTimeField.CommitFocused(this)) _vm.ConfirmCommand.Execute(null);
+    }
+
+    private void Go_Click(object sender, RoutedEventArgs e) => Go();
+
+    // A click would take focus out of the field first, which refuses the entry, and then go on all the same.
+    private void Go_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) =>
+        e.Handled = !DateTimeField.CommitFocused(this);
+
     private void Cancel_Click(object sender, RoutedEventArgs e) => _vm.CancelCommand.Execute(null);
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)

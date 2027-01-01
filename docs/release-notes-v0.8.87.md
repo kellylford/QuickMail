@@ -21,6 +21,7 @@
 - When Move to Main Window can't show the message because the message view stopped, QuickMail says that it stopped and that Ctrl+4 shows the message again. It sometimes said that it could not start its browser. (#1573)
 - Check Spelling no longer stops at the "Fwd" that QuickMail puts before the subject of a forwarded message. (#1595)
 - If a date, time or number field can't read what you typed, QuickMail now says so and says what the field holds. It used to put the old value back and say nothing. (#1596)
+- Saving an appointment with Ctrl+Enter, Alt+S or the command palette now uses the date, time or number you are still typing. It used to save with the value from before and say nothing. If QuickMail can't read what you typed, it says so and does not save. Go to Date and Advanced Search do the same. (#1600)
 - The text of a check box or radio button is no longer partly covered while it has focus. (#1597)
 
 ## Thank You to Contributors

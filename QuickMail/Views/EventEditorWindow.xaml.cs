@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using QuickMail.Controls;
 using QuickMail.Models;
 using QuickMail.Resources;
 using QuickMail.Services;
@@ -74,7 +75,7 @@ public partial class EventEditorWindow : Window
     {
         _registry.Register(new CommandDefinition(
             id: "editor.save", category: Strings.Commands_CategoryCalendar, title: Strings.EventEditor_CommandSave,
-            execute: () => _vm.SaveCommand.Execute(null),
+            execute: Save,
             defaultKey: Key.Enter, defaultModifiers: ModifierKeys.Control));
         _registry.Register(new CommandDefinition(
             id: "editor.cancel", category: Strings.Commands_CategoryCalendar, title: Strings.Common_Cancel,
@@ -89,7 +90,18 @@ public partial class EventEditorWindow : Window
     internal bool TryChooseSuggestionOnEnter(Key key, ModifierKeys modifiers, bool inInvite)
         => key == Key.Enter && modifiers == ModifierKeys.None && inInvite && _suggestions?.AcceptTabChoice() == true;
 
-    private void Save_Click(object sender, RoutedEventArgs e) => _vm.SaveCommand.Execute(null);
+    /// <summary>Every way of saving comes here, so that a date still being typed is used (#1600).</summary>
+    internal void Save()
+    {
+        if (DateTimeField.CommitFocused(this)) _vm.SaveCommand.Execute(null);
+    }
+
+    private void Save_Click(object sender, RoutedEventArgs e) => Save();
+
+    // A click would take focus out of the field first, which refuses the entry, and then go on all the same.
+    private void Save_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) =>
+        e.Handled = !DateTimeField.CommitFocused(this);
+
     private void Cancel_Click(object sender, RoutedEventArgs e) => _vm.CancelCommand.Execute(null);
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)

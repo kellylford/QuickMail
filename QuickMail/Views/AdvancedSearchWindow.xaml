@@ -29,6 +29,7 @@
                     Content="{x:Static res:Strings.AdvancedSearch_Search}"
                     IsDefault="True"
                     MinWidth="90"
+                    PreviewMouseLeftButtonDown="Search_PreviewMouseLeftButtonDown"
                     Click="Search_Click"/>
             <Button x:Name="ClearButton"
                     Content="{x:Static res:Strings.AdvancedSearch_Clear}"

@@ -295,6 +295,7 @@
                     IsDefault="True"
                     AutomationProperties.Name="{x:Static res:Strings.EventEditor_SaveName}"
                     MinWidth="90"
+                    PreviewMouseLeftButtonDown="Save_PreviewMouseLeftButtonDown"
                     Click="Save_Click"/>
             <Button Content="{x:Static res:Strings.Common_Cancel}"
                     IsCancel="True"

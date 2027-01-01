@@ -327,6 +327,71 @@ public class DateTimeFieldEntryTests
         return press.Handled;
     }
 
+    // ── Saving without leaving the field (#1600) ─────────────────────────────
+
+    /// <summary>Ctrl+Enter, the access key and the palette save with the field never told.</summary>
+    [StaTheory]
+    [InlineData("8/3", true)]
+    [InlineData("flurb", false)]
+    public void SavingUsesWhatIsStillBeingTyped(string typed, bool saves)
+    {
+        using var editor = new Editor();
+        using var speech = new SpeechRecorder(System.Windows.Threading.Dispatcher.CurrentDispatcher);
+        QuickMail.Models.CalendarEvent? saved = null;
+        editor.Vm.Saved += evt => saved = evt;
+        editor.Field<TextBox>("TitleBox").Text = "Dentist";
+        var field = editor.Field<DateTimeField>("StartDateField");
+        InputTestWindow.PumpUntil(() => editor.Window.IsActive);
+        field.Focus();
+        Type(field, typed);
+
+        editor.Window.Save();
+        InputTestWindow.PumpUntil(() => speech.Heard.Count > 0, 500);
+
+        if (saves)
+        {
+            var start = new DateTime(saved!.StartTimeTicks!.Value, DateTimeKind.Utc).ToLocalTime();
+            Assert.Equal(new DateTime(2026, 8, 3), start.Date);
+        }
+        else
+        {
+            Assert.Null(saved);
+            Assert.True(editor.Window.IsVisible);
+            Assert.Contains("That date wasn't understood.", Assert.Single(speech.Heard).ToString());
+        }
+    }
+
+    [StaTheory]
+    [InlineData("8/3", true)]
+    [InlineData("flurb", false)]
+    public void GoingToADateUsesWhatIsStillBeingTyped(string typed, bool goes)
+    {
+        var culture = Thread.CurrentThread.CurrentCulture;
+        Thread.CurrentThread.CurrentCulture = new CultureInfo("en-US");
+        WpfTestHost.EnsureStyles("AccessibleStyles", "ThemedControls");
+        var vm = new GoToDateViewModel(Start.Date);
+        DateTime? went = null;
+        vm.Saved += date => went = date;
+        var window = new GoToDateWindow(vm);
+        try
+        {
+            window.Show();
+            var field = (DateTimeField)window.FindName("DateField");
+            field.Focus();
+            Type(field, typed);
+
+            window.Go();
+
+            Assert.Equal(goes ? new DateTime(2026, 8, 3) : null, went?.Date);
+            Assert.Equal(!goes, window.IsVisible);
+        }
+        finally
+        {
+            window.Close();
+            Thread.CurrentThread.CurrentCulture = culture;
+        }
+    }
+
     /// <summary>With Cancel, the window has gone by then.</summary>
     [StaFact]
     public void NothingIsSaidOfAWindowThatHasClosed()
