@@ -51,7 +51,7 @@
 
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <!-- The side margin leaves room for the focus ring, which the scroll viewer would cut off (#1597). -->
-            <StackPanel Margin="5,0">
+            <StackPanel Margin="7,0">
                 <Grid x:Name="FieldsPanel">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
@@ -107,7 +107,7 @@
                              Text="{Binding Attachment, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.Name="{x:Static res:Strings.AdvancedSearch_AttachmentNameName}"/>
 
-                    <CheckBox Grid.Row="7" Grid.Column="1" Margin="0,6,0,4"
+                    <CheckBox Grid.Row="7" Grid.Column="1" Margin="0,2,0,0"
                               Content="{x:Static res:Strings.AdvancedSearch_HasAttachments}"
                               IsChecked="{Binding HasAttachments}"/>
 
@@ -175,7 +175,7 @@
                                 <DataTemplate DataType="{x:Type vm:AdvancedSearchAccount}">
                                     <CheckBox Content="{Binding DisplayName}"
                                               IsChecked="{Binding IsChosen, Mode=TwoWay}"
-                                              Margin="0,2"
+                                              Margin="0"
                                               VerticalAlignment="Center"/>
                                 </DataTemplate>
                             </views:FieldCheckList.ItemTemplate>
@@ -185,7 +185,7 @@
                                   Content="{x:Static res:Strings.AdvancedSearch_AlsoSearchServer}"
                                   IsChecked="{Binding AlsoSearchServer}"
                                   IsEnabled="{Binding SearchInAccounts}"
-                                  Margin="20,8,0,0"/>
+                                  Margin="20,4,0,0"/>
                     </StackPanel>
                 </GroupBox>
             </StackPanel>

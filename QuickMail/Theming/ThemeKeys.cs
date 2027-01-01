@@ -74,9 +74,8 @@ public static class ThemeKeys
     /// <summary>Padding (Thickness) above and below the text of a check box or radio button: as much as the
     /// focus ring with its halo, which is drawn at the control's own top and bottom edges (#1597).</summary>
     public const string FocusRowPadding = Prefix + "FocusRowPadding";
-    /// <summary>The same room as a least height (double), for a check box under a Windows contrast theme. WPF's
-    /// own template is used there, and it sets the padding itself.</summary>
-    public const string FocusRowMinHeight = Prefix + "FocusRowMinHeight";
+    /// <summary>How far outside the sides of such a control the ring is drawn (a negative Thickness).</summary>
+    public const string FocusRowRingMargin = Prefix + "FocusRowRingMargin";
 
     /// <summary>Message-list row padding (Thickness), from the density setting:
     /// comfortable 4,3 / compact 2,1. Padding only — never anything a screen

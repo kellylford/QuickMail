@@ -121,7 +121,7 @@
                           Focusable="False">
                 <views:FieldCheckList x:Name="FieldList"
                                       ItemsSource="{Binding Fields}"
-                                      Margin="4"
+                                      Margin="7,4"
                                       KeyboardNavigation.TabNavigation="Once"
                                       KeyboardNavigation.DirectionalNavigation="Contained"
                                       AutomationProperties.Name="{x:Static res:Strings.RowFields_FieldsName}">
@@ -130,7 +130,7 @@
                             <CheckBox IsChecked="{Binding Enabled, Mode=TwoWay}"
                                       Content="{Binding DisplayName}"
                                       GotKeyboardFocus="FieldCheckBox_GotKeyboardFocus"
-                                      Margin="2"
+                                      Margin="0"
                                       VerticalAlignment="Center"/>
                         </DataTemplate>
                     </views:FieldCheckList.ItemTemplate>
@@ -145,7 +145,7 @@
                           Grid.Row="0" Grid.RowSpan="2" Grid.Column="2"
                           VerticalScrollBarVisibility="Auto">
                 <!-- The side margin leaves room for the focus ring, which the scroll viewer would cut off (#1597). -->
-                <StackPanel Margin="5,0">
+                <StackPanel Margin="7,0">
                     <TextBlock Text="{x:Static res:Strings.RowFields_FieldOptions}" FontWeight="SemiBold" Margin="0,0,0,4"/>
 
                     <!-- Shown only for state fields (unread, attachments, replied…), and available

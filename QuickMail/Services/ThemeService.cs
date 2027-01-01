@@ -570,8 +570,7 @@ public class ThemeService : IThemeService
         var haloThickness = focusThickness + 2.0;
         dict[ThemeKeys.FocusHaloThickness] = haloThickness;
         dict[ThemeKeys.FocusRowPadding] = new Thickness(0, haloThickness, 0, haloThickness);
-        // A line of Segoe UI is 1.33 times its font size. WPF's template draws the text a little high: 1 more on each side.
-        dict[ThemeKeys.FocusRowMinHeight] = Math.Ceiling(baseSize * 1.35) + 2 * (haloThickness + 1);
+        dict[ThemeKeys.FocusRowRingMargin] = new Thickness(-haloThickness - 1, 0, -haloThickness - 1, 0);
 
         // Density = padding only (#421): the UIA tree and announcements are
         // identical in both modes, by design. Compact reproduces the message

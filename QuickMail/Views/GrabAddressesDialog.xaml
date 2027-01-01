@@ -44,7 +44,7 @@
                     <DataTemplate>
                         <CheckBox IsChecked="{Binding IsChecked}"
                                   Content="{Binding Display, Converter={x:Static views:AccessKeyLabelConverter.Instance}}"
-                                  Margin="5,4"/>
+                                  Margin="7,2"/>
                     </DataTemplate>
                 </views:FieldCheckList.ItemTemplate>
             </views:FieldCheckList>

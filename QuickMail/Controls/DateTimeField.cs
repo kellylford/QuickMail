@@ -334,8 +334,7 @@ public class DateTimeField : TextBox
         if (text.Length == 0)
         {
             if (AllowEmpty) { Value = null; return true; }
-            RefreshText();
-            SayRefused(wasBlank: true);
+            Refuse(wasBlank: true);
             return false;
         }
 
@@ -352,8 +351,7 @@ public class DateTimeField : TextBox
                 RefreshText();   // shows the clamp, so an out-of-range entry is visibly corrected
                 return true;
             }
-            RefreshText();
-            SayRefused(wasBlank: false);
+            Refuse(wasBlank: false);
             return false;
         }
 
@@ -364,14 +362,24 @@ public class DateTimeField : TextBox
 
         if (!parsed)
         {
-            RefreshText();
-            SayRefused(wasBlank: false);
+            Refuse(wasBlank: false);
             return false;
         }
 
         Value = result;
         RefreshText();   // normalises "8/3" to the field's full display form
         return true;
+    }
+
+    /// <summary>
+    /// Puts the last good value back and says so. When focus stays here, as after Enter, the value is selected as it
+    /// is on arrival: typed after it, the correction would be refused as well.
+    /// </summary>
+    private void Refuse(bool wasBlank)
+    {
+        RefreshText();
+        if (IsFocused) SelectAll();
+        SayRefused(wasBlank);
     }
 
     /// <summary>

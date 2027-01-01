@@ -314,6 +314,8 @@ public class DateTimeFieldEntryTests
 
         Assert.True(PressEnter(field), "Enter was let through to Save");
         Assert.True(InputTestWindow.PumpUntil(() => speech.Heard.Count > 0), "nothing was said");
+        // The value is selected, so that a correction replaces it.
+        Assert.Equal(field.Text.Length, field.SelectionLength);
         Assert.False(PressEnter(field), "the second Enter was refused");
         TabAway(field);
         InputTestWindow.PumpUntil(() => speech.Heard.Count > 1, 500);
@@ -328,6 +330,21 @@ public class DateTimeFieldEntryTests
         { RoutedEvent = Keyboard.PreviewKeyDownEvent };
         field.RaiseEvent(press);
         return press.Handled;
+    }
+
+    [StaFact]
+    public void ACorrectionTypedAfterARefusalIsUsed()
+    {
+        using var editor = new Editor();
+        var field = editor.Field<DateTimeField>("StartDateField");
+        field.Focus();
+        Type(field, "flurb");
+        Assert.True(PressEnter(field));
+
+        Type(field, "8/3");
+
+        Assert.False(PressEnter(field), "the correction was refused");
+        Assert.Equal(AugustThird, editor.Vm.Start.Date);
     }
 
     // ── Saving without leaving the field (#1600) ─────────────────────────────

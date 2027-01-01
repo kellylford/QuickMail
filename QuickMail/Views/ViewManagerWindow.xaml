@@ -84,7 +84,7 @@
             <!-- Not a Tab stop of its own: a ScrollViewer is focusable unless told otherwise, and
                  Tab from the views list landed on it, an unnamed stop before Apply View (#1102). -->
             <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" Focusable="False">
-                <StackPanel Margin="8,0,5,0">
+                <StackPanel Margin="8,0,7,0">
 
                     <!-- ── Empty state: nothing selected ─────────────────────────── -->
                     <TextBlock Text="{x:Static res:Strings.ViewManager_SelectOrCreate}"
