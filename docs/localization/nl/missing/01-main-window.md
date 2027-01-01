@@ -3,7 +3,7 @@
 9 strings. Write the Dutch after the arrow and keep the key in backticks.
 
 - The Outbox could not connect. It will try again later. →   `MainVmParts_OutboxDeferredNotConnected`
-  - Context: Status line and spoken, after Send Outbox Now: in place of MainVmParts_OutboxDeferred when the server's certificate could not be checked. Certificate_Explanation follows.
+  - Context: Status line and spoken, after Send Outbox Now or Send and Receive: in place of MainVmParts_OutboxDeferred when the server's certificate could not be checked. Certificate_Explanation follows.
 
 - The message can't be shown. It is no longer in the list. →   `MainVm_MessageLeftTheList`
   - Context: Status line and spoken: the message being opened was moved or deleted before it had loaded.

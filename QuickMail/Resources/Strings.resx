@@ -4462,7 +4462,7 @@
   </data>
   <data name="MainVm_MessageLoaded" xml:space="preserve">
     <value>Message loaded.</value>
-    <comment>Status line after a message opens.</comment>
+    <comment>Status line after a message opens. Also spoken, in the main window and the message window, when focus does not go into the message.</comment>
   </data>
   <data name="MainVm_MessageLoadCancelled" xml:space="preserve">
     <value>Message load cancelled.</value>
@@ -18378,19 +18378,19 @@
   </data>
   <data name="AccountEditor_TestResultBoth" xml:space="preserve">
     <value>{0} and SMTP: {1}</value>
-    <comment>Test Connection result, in place of AccountEditor_TestResult when both servers failed for the same reason. {0} is IMAP or POP3; {1} is AccountEditor_ProbeFailed with the reason.</comment>
+    <comment>Test Connection result, in place of AccountEditor_TestResult when the certificates of both servers could not be checked. {0} is IMAP or POP3; {1} is AccountEditor_ProbeFailed with the reason.</comment>
   </data>
   <data name="ComposeVm_DraftSavedLocallyNotConnected" xml:space="preserve">
     <value>Draft saved on this computer. It will upload when QuickMail can connect.</value>
-    <comment>Compose window, status line: in place of ComposeVm_DraftSavedLocally when the computer is online but QuickMail could not connect to the server.</comment>
+    <comment>Compose window, status line: in place of ComposeVm_DraftSavedLocally when the server's certificate could not be checked. Certificate_ShortSentence follows.</comment>
   </data>
   <data name="ComposeVm_QueuedNotConnected" xml:space="preserve">
     <value>Message queued. It will be sent when QuickMail can connect.</value>
-    <comment>Compose window, status line: in place of ComposeVm_Queued when the computer is online but QuickMail could not connect to the server. Certificate_Explanation follows.</comment>
+    <comment>Compose window, status line: in place of ComposeVm_Queued when the server's certificate could not be checked. Certificate_Explanation follows.</comment>
   </data>
   <data name="MainVmParts_OutboxDeferredNotConnected" xml:space="preserve">
     <value>The Outbox could not connect. It will try again later.</value>
-    <comment>Status line and spoken, after Send Outbox Now: in place of MainVmParts_OutboxDeferred when the server's certificate could not be checked. Certificate_Explanation follows.</comment>
+    <comment>Status line and spoken, after Send Outbox Now or Send and Receive: in place of MainVmParts_OutboxDeferred when the server's certificate could not be checked. Certificate_Explanation follows.</comment>
   </data>
   <data name="MainVm_MessageLeftTheList" xml:space="preserve">
     <value>The message can't be shown. It is no longer in the list.</value>
@@ -18451,5 +18451,73 @@
   <data name="About_RoleDutchTranslation" xml:space="preserve">
     <value>Dutch translation</value>
     <comment>About window: what a contributor did, in parentheses after the name (About_ContributorRole).</comment>
+  </data>
+  <data name="QuotedOriginal_Attribution" xml:space="preserve">
+    <value>On {0}, {1} wrote:</value>
+    <comment>Sent in mail: the line above the quoted original in a reply. {0} is the date and time, in the Windows regional format; {1} is the sender. Keep both on one line.</comment>
+  </data>
+  <data name="QuotedOriginal_ForwardedMessage" xml:space="preserve">
+    <value>Forwarded message</value>
+    <comment>Sent in mail: the heading above the original in a forwarded message. The program puts dashes on both sides. Translate it together with QuotedOriginal_Attribution.</comment>
+  </data>
+  <data name="QuotedOriginal_From" xml:space="preserve">
+    <value>From: {0}</value>
+    <comment>Sent in mail: a line above the original in a forwarded message, under QuotedOriginal_ForwardedMessage. {0} is the sender. Translate it together with QuotedOriginal_Attribution.</comment>
+  </data>
+  <data name="QuotedOriginal_Date" xml:space="preserve">
+    <value>Date: {0}</value>
+    <comment>Sent in mail: a line above the original in a forwarded message, under QuotedOriginal_ForwardedMessage. {0} is the date and time, in the Windows regional format. Translate it together with QuotedOriginal_Attribution.</comment>
+  </data>
+  <data name="QuotedOriginal_Subject" xml:space="preserve">
+    <value>Subject: {0}</value>
+    <comment>Sent in mail: a line above the original in a forwarded message, under QuotedOriginal_ForwardedMessage. {0} is the subject. Translate it together with QuotedOriginal_Attribution.</comment>
+  </data>
+  <data name="QuotedOriginal_To" xml:space="preserve">
+    <value>To: {0}</value>
+    <comment>Sent in mail: a line above the original in a forwarded message, under QuotedOriginal_ForwardedMessage. {0} is the recipients. Translate it together with QuotedOriginal_Attribution.</comment>
+  </data>
+  <data name="DateField_NotUnderstood" xml:space="preserve">
+    <value>That date wasn't understood. The date is still {0}.</value>
+    <comment>Spoken when what was typed in a date field is not a date, and the field has gone back to what it was. {0} is that date, such as Monday, August 3, 2026.</comment>
+  </data>
+  <data name="DateField_NotUnderstoodBlank" xml:space="preserve">
+    <value>That date wasn't understood. The date is still blank.</value>
+    <comment>Spoken when what was typed in a date field is not a date, and the field has gone back to being empty.</comment>
+  </data>
+  <data name="DateField_TimeNotUnderstood" xml:space="preserve">
+    <value>That time wasn't understood. The time is still {0}.</value>
+    <comment>Spoken when what was typed in a time field is not a time, and the field has gone back to what it was. {0} is that time, such as 9:00 AM.</comment>
+  </data>
+  <data name="DateField_NumberNotUnderstood" xml:space="preserve">
+    <value>That number wasn't understood. The number is still {0}.</value>
+    <comment>Spoken when what was typed in a number field is not a number, and the field has gone back to what it was. {0} is that number.</comment>
+  </data>
+  <data name="DateField_NotBlank" xml:space="preserve">
+    <value>This can't be blank. It is still {0}.</value>
+    <comment>Spoken when a date, time or number field was emptied, which it can't be, and it has gone back to what it was. {0} is that date, time or number.</comment>
+  </data>
+  <data name="DateWords_Today" xml:space="preserve">
+    <value>today</value>
+    <comment>Not shown: the word people can type in a date field for today. You can give more than one, separated by commas; put the most common first. Lower case. The English words keep working too.</comment>
+  </data>
+  <data name="DateWords_Tomorrow" xml:space="preserve">
+    <value>tomorrow, tom</value>
+    <comment>Not shown: the words people can type in a date field for tomorrow. The shorter word is an abbreviation; leave it out if people don't use one in your language. You can give more than one, separated by commas; put the most common first. Lower case. The English words keep working too.</comment>
+  </data>
+  <data name="DateWords_Yesterday" xml:space="preserve">
+    <value>yesterday, yest</value>
+    <comment>Not shown: the words people can type in a date field for yesterday. The shorter word is an abbreviation; leave it out if people don't use one in your language. You can give more than one, separated by commas; put the most common first. Lower case. The English words keep working too.</comment>
+  </data>
+  <data name="DateWords_Next" xml:space="preserve">
+    <value>next</value>
+    <comment>Not shown: the word people can type in a date field before the name of a day, as in next tuesday. It always means a day after today: typed on a Tuesday, next tuesday is a week later. One word each, without the name of the day; the program already knows the names of the days in your language. You can give more than one, separated by commas; put the most common first. Lower case. The English words keep working too.</comment>
+  </data>
+  <data name="DateWords_Noon" xml:space="preserve">
+    <value>noon, midday</value>
+    <comment>Not shown: the words people can type in a time field for 12:00. You can give more than one, separated by commas; put the most common first. Lower case. The English words keep working too.</comment>
+  </data>
+  <data name="DateWords_Midnight" xml:space="preserve">
+    <value>midnight</value>
+    <comment>Not shown: the word people can type in a time field for 0:00. You can give more than one, separated by commas; put the most common first. Lower case. The English words keep working too.</comment>
   </data>
 </root>

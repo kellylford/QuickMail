@@ -17,9 +17,8 @@ public static class UiLanguage
     /// The languages QuickMail can be shown in, English first, and the gate on every translation:
     /// a language not listed here is never shown, whether chosen in Settings or followed from
     /// Windows, even when its resources are built into the app (see <see cref="Apply"/>). A
-    /// translation is added here once it has been reviewed (spec, phase 4). Dutch (nl,
-    /// contributed in #1288) is listed on the l10n branch for preview builds, so the translator
-    /// can try it; it is partial, and what it lacks shows in English.
+    /// translation is added here once it has been reviewed (spec, phase 4). Dutch (nl) was
+    /// contributed in #1288. Text a translation lacks shows in English.
     /// </summary>
     public static IReadOnlyList<string> Available { get; } = ["en", "nl"];
 

@@ -1213,7 +1213,7 @@ The reading pane renders HTML messages with WebView2. Web links open in your def
 
 **Email links open a new message in QuickMail**, not in your default mail program. The new message has the link's addresses and, if the link gives one, its subject, as a single line of up to 255 characters. Everything else the link asks for is dropped: copies to other people, message text and attachments. The message is sent from the account the message with the link came to.
 
-**Moving through a message.** **Shift+Tab** from the first link in a message, or from the message text before it, moves back to the header fields. When you come back to the main window while reading, focus returns to where you were in the message: after you close a new message you opened from a link, or when you switch back to QuickMail with **Alt+Tab**.
+**Moving through a message.** **Shift+Tab** from the first link in a message, or from the message text before it, moves back to the header fields. **Tab** from the last of them, the date or the attachments, goes into the message. When you come back to the main window while reading, focus returns to where you were in the message: after you close a new message you opened from a link, or when you switch back to QuickMail with **Alt+Tab**.
 
 Nothing in a message can run on your computer: scripts, embedded objects, frames, and forms are blocked or removed before it is shown. A message with a very large layout, such as some newsletters and statements, may be shown in a simplified form so the reading pane stays quick to move through.
 
@@ -1591,7 +1591,7 @@ The preview shows the message as it was when you opened it. To see later changes
 
 ### Check Spelling (Full Dialog)
 
-Press **F7** (or choose **Tools → Check Spelling**) to review the whole message in the classic spelling dialog. The check covers the message body first, then the subject line, and finishes with a confirmation that reports how many words were changed.
+Press **F7** (or choose **Tools → Check Spelling**) to review the whole message in the classic spelling dialog. The check covers the message body first, then the subject line, passing over a "Re:" or "Fwd:" at its start, and finishes with a confirmation that reports how many words were changed.
 
 For each word that is not in the dictionary, the Spelling window shows the word in the line where it appears, a list of suggestions, and a "Change to" box pre-filled with the top suggestion. A screen reader announces "Not in dictionary:" followed by the word, and focus lands on the suggestions list with the first suggestion selected so it is spoken automatically. Arrow through the list to hear other choices — the highlighted suggestion fills the Change to box — or type your own correction.
 
@@ -2332,7 +2332,7 @@ In a **time** field:
 
 Stepping a time past midnight moves the date with it, so 11:50 PM stepped up becomes 12:00 AM the next day.
 
-You can also just type. Moving to one of these fields with the keyboard selects the value it is holding, so the first thing you type replaces it rather than being added on to the end of it. If you leave the field part-way through typing and come back to it, what you had typed is still there and still where you left it. Dates accept "8/3", "August 3", "2026-08-03", "today", "tomorrow", "friday", "next tuesday", a bare day number like "3" for that day of the month shown, and offsets like "+7", "-3", "+2w", "+1m", "+1y". Times accept "9", "930", "9:30", "9:30 AM", "9p", "14:30", "noon", "midnight", and offsets like "+30" or "-15". Press Enter or move to another field to apply what you typed; if it isn't something QuickMail can read as a date or a time, the field puts its previous value back.
+You can also just type. Moving to one of these fields with the keyboard selects the value it is holding, so the first thing you type replaces it rather than being added on to the end of it. If you leave the field part-way through typing and come back to it, what you had typed is still there and still where you left it. Dates accept "8/3", "August 3", "2026-08-03", "today", "tomorrow", "friday", "next tuesday", a bare day number like "3" for that day of the month shown, and offsets like "+7", "-3", "+2w", "+1m", "+1y". Times accept "9", "930", "9:30", "9:30 AM", "9p", "14:30", "noon", "midnight", and offsets like "+30" or "-15". The words work in English. The names of days and months also work in the language QuickMail is shown in, and the other words do once they are translated. The names of months work in the language of your Windows regional format too, and the day can come before or after the month. Press Enter, save, or move to another field to apply what you typed; if it isn't something QuickMail can read as a date or a time, the field puts its previous value back and says so, and nothing is saved. If you are still in the field, that value is selected, so you can type another one over it.
 
 **The end follows the start.** When you change the start date or start time, the end moves by the same amount, so a 30-minute appointment stays 30 minutes long and you are never sent back to fix an end you didn't touch. Changing the end directly sets a new length, which the start then preserves from that point on.
 
@@ -2948,6 +2948,7 @@ Press **Ctrl+,** to open Settings. Move between its tabs with **Ctrl+Tab** and *
 
 ### General
 
+- **Language** — the language QuickMail is shown in: **Same as Windows** (the default), English or Dutch. Takes effect the next time QuickMail starts. See [Language](#language).
 - **Preview lines** — Off to 5 lines of message text under each row (3 by default). Takes effect when you next open a folder.
 - **Display mode** — how folders you have not set up yourself are grouped: Messages, Conversations, From, or To.
 - **Sync range** — how far back mail is kept on this computer; see [Sync Range](#sync-range).
@@ -2969,6 +2970,21 @@ Press **Ctrl+,** to open Settings. Move between its tabs with **Ctrl+Tab** and *
 - **Notifications** — two checkboxes:
   - **Show a notification when new mail arrives** — enable Windows notifications for new mail in inboxes (requires Windows 10 1809 or later)
   - **Keep running in the notification area when I close the window** — closing the main window hides QuickMail to the tray instead of exiting
+
+#### Language
+
+QuickMail can be shown in English or Dutch. With **Same as Windows**, it uses Dutch when Windows is in Dutch, and English for every other Windows language. To choose for yourself, pick a language in the **Language** box, select **Save**, then choose **File → Exit** and start QuickMail again. Each language is listed by its own name, so you can find it whichever language QuickMail is in.
+
+Some text doesn't follow this setting:
+
+- Text that hasn't been translated yet is in English.
+- The buttons in message boxes, such as Yes and No, are in the Windows language.
+- Dates, including the names of days and months in them, follow the Windows regional format.
+- Your own folders, and all Microsoft 365 folders, keep the names they have on the server. In other accounts, standard folders such as Inbox and Sent are usually shown in QuickMail's language.
+
+The lines QuickMail adds above the original message in a reply or a forward follow this setting, and are in English until they are translated. "Re:" and "Fwd:" are the same in every language.
+
+A message you send as Markdown or HTML is marked as being in the language you choose here, or in the Windows language with **Same as Windows**. A recipient's screen reader can use that to choose a voice.
 
 ### Accounts
 

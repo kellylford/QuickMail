@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using QuickMail.Helpers;
+using QuickMail.Resources;
 using Xunit;
 
 namespace QuickMail.Tests;
@@ -350,4 +351,151 @@ public class DateTimeFieldParserTests
         Assert.True(ok);
         Assert.Equal(new DateTime(2026, 9, 3), result.Date);
     }
+
+    // .NET reads "August 3" as August 2003 where the day is written first (#1586).
+    [Theory]
+    [InlineData("en-US", "en-US")]
+    [InlineData("en-GB", "en-US")]
+    [InlineData("nl-NL", "nl-NL")]
+    [InlineData("nl-NL", "en-US")]
+    [InlineData("de-DE", "en-US")]
+    public void AMonthAndADayMeanThatDayInEveryRegion(string region, string ui)
+    {
+        foreach (var text in new[] { "August 3", "aug 3", "Aug. 3", "August 3.", "aug-3", "Aug/3", "3 August", "3 aug", "3-Aug", "August 3, 2026", "3 August 2026" })
+            Assert.Equal(new DateTime(2026, 8, 3) + Current.TimeOfDay, Read(region, ui, text));
+    }
+
+    [Theory]
+    [InlineData("nl-NL", "en-US", "augustus 3", "2026-08-03")]
+    [InlineData("en-US", "nl-NL", "augustus 3", "2026-08-03")]
+    [InlineData("en-US", "nl-NL", "3 mei", "2026-05-03")]
+    [InlineData("nl-NL", "nl-NL", "mrt 14", "2026-03-14")]
+    [InlineData("nl-NL", "nl-NL", "Sept 14", "2026-09-14")]
+    [InlineData("nl-NL", "nl-NL", "August 2027", "2027-08-01")]   // four digits are the year
+    [InlineData("en-US", "en-US", "February 30", null)]
+    [InlineData("nl-NL", "nl-NL", "August 45", null)]
+    [InlineData("nl-NL", "nl-NL", "August 27", "2026-08-27")]
+    [InlineData("en-GB", "en-US", "Feb 29", null)]
+    [InlineData("en-GB", "en-US", "Friday August 3", null)]        // .NET reads August 2003, whose first was a Friday
+    [InlineData("hi-IN", "en-US", "जनवरी 3", "2026-01-03")]        // a name with combining marks
+    [InlineData("fa-IR", "en-US", "14 فروردین 1405", "2026-04-03")]
+    [InlineData("fa-IR", "en-US", "August 3", "2026-08-03")]
+    public void MonthNamesWorkInTheRegionsAndTheAppsLanguage(string region, string ui, string text, string? expected) =>
+        Assert.Equal(expected is null ? null : DateTime.Parse(expected, Inv) + Current.TimeOfDay, Read(region, ui, text));
+
+    // .NET checks the day's name against the current year, so the year here is the real one. The day is also the
+    // year's last two digits, which must not make it look like a year.
+    [Fact]
+    public void TheNameOfTheDayBeforeTheDateStillWorks()
+    {
+        var date = new DateTime(DateTime.Now.Year, 12, Math.Clamp(DateTime.Now.Year % 100, 1, 31));
+        Assert.Equal(date + Current.TimeOfDay, Read("en-US", "en-US", date.ToString("dddd, MMMM d", CultureInfo.GetCultureInfo("en-US"))));
+        Assert.Equal(date + Current.TimeOfDay, Read("en-GB", "en-US", date.ToString("dddd d MMMM", CultureInfo.GetCultureInfo("en-GB"))));
+        Assert.Null(Read("en-GB", "en-US", "Wednesday August 1"));   // read as August 1, 2001, a Wednesday
+    }
+
+    [Theory]
+    [InlineData("ja-JP", "8月")]
+    [InlineData("ko-KR", "8월")]
+    [InlineData("ja-JP", "8月3日")]
+    public void ANumberMarkedAsAMonthIsNotRefused(string region, string text) =>
+        Assert.Equal(DateTime.Parse(text, CultureInfo.GetCultureInfo(region)).Date + Current.TimeOfDay, Read(region, "en-US", text));
+
+    // Months of the region's own calendar are left to .NET, which knows which year they are in.
+    [Theory]
+    [InlineData("fa-IR", "14 فروردین")]
+    [InlineData("ar-SA", "18 محرم")]
+    public void AMonthOfAnotherCalendarIsNotTakenForAGregorianOne(string region, string text) =>
+        Assert.Equal(DateTime.Parse(text, CultureInfo.GetCultureInfo(region)).Date + Current.TimeOfDay, Read(region, "en-US", text));
+
+    private static DateTime? Read(string region, string ui, string text)
+    {
+        var before = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(ui);
+        try
+        {
+            return DateTimeFieldParser.TryParseDate(text, Current, Today, out var result, CultureInfo.GetCultureInfo(region))
+                ? result : null;
+        }
+        finally { CultureInfo.CurrentUICulture = before; }
+    }
+
+    // ---------------------------------------------------------------- the app's language (#1313)
+
+    // Today is Thursday, July 16. The names of the days are .NET's Dutch ones.
+    [Theory]
+    [InlineData("nl-NL", "dinsdag", "2026-07-21")]
+    [InlineData("nl-NL", "din", "2026-07-21")]
+    [InlineData("nl-NL", "Di", "2026-07-21")]
+    [InlineData("nl-NL", "donderdag", "2026-07-16")]
+    [InlineData("nl-NL", "next donderdag", "2026-07-23")]
+    [InlineData("nl-NL", "next tuesday", "2026-07-21")]
+    [InlineData("nl-NL", "tomorrow", "2026-07-17")]
+    [InlineData("nl-NL", "yest", "2026-07-15")]
+    [InlineData("en-US", "tue", "2026-07-21")]
+    public void DayNamesWorkInEnglishAndInTheAppsLanguage(string ui, string text, string expected)
+    {
+        var before = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(ui);
+        try
+        {
+            Assert.True(DateTimeFieldParser.TryParseDate(text, Current, Today, out var result, Inv));
+            Assert.Equal(DateTime.Parse(expected, Inv).Date + Current.TimeOfDay, result);
+        }
+        finally { CultureInfo.CurrentUICulture = before; }
+    }
+
+    [Theory]
+    [InlineData("dinsdag")]
+    [InlineData("di")]
+    public void AnotherLanguagesDayNamesAreNotReadInEnglish(string text)
+    {
+        var before = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
+        try { Assert.False(DateTimeFieldParser.TryParseDate(text, Current, Today, out _, Inv)); }
+        finally { CultureInfo.CurrentUICulture = before; }
+    }
+
+    // The pseudo-language has a value for every string, unlike any word the parser knows by itself.
+    [Fact]
+    public void EveryTranslatedWordMeansWhatItsEnglishDoes()
+    {
+        var before = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(UiLanguage.PseudoLocale);
+        try
+        {
+            Assert.Equal(Today.Date, DateOf(Strings.DateWords_Today));
+            Assert.Equal(Today.Date.AddDays(1), DateOf(Strings.DateWords_Tomorrow));
+            Assert.Equal(Today.Date.AddDays(-1), DateOf(Strings.DateWords_Yesterday));
+            Assert.Equal(Today.Date.AddDays(7), DateOf(Strings.DateWords_Next, " thursday"));
+            Assert.Equal(TimeSpan.FromHours(12), TimeOf(Strings.DateWords_Noon));
+            Assert.Equal(TimeSpan.Zero, TimeOf(Strings.DateWords_Midnight));
+        }
+        finally { CultureInfo.CurrentUICulture = before; }
+
+        static string First(string words)
+        {
+            var word = words.Split(',')[0].Trim();
+            Assert.Contains(UiLanguage.PseudoOpen, word);
+            return word;
+        }
+        static DateTime DateOf(string words, string after = "")
+        {
+            Assert.True(DateTimeFieldParser.TryParseDate(First(words) + after, Current, Today, out var result, Inv));
+            return result.Date;
+        }
+        static TimeSpan TimeOf(string words)
+        {
+            Assert.True(DateTimeFieldParser.TryParseTime(First(words), Current, out var result, Inv));
+            return result.TimeOfDay;
+        }
+    }
+
+    [Theory]
+    [InlineData("one", "one, two", true)]
+    [InlineData("two", "One,Two", true)]
+    [InlineData("tw", "one, two", false)]
+    [InlineData("", "one,, two", false)]
+    public void ATranslatedListHoldsSeveralWords(string typed, string words, bool found) =>
+        Assert.Equal(found, DateTimeFieldParser.IsOneOf(typed, words));
 }

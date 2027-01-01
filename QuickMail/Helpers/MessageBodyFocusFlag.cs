@@ -8,8 +8,8 @@ namespace QuickMail.Helpers;
 ///
 /// <para>
 /// Three sources set it. WPF's GotKeyboardFocus names the body when something calls Focus() on it (Enter
-/// on a message, F6). But Tab from the Date field reaches the body through WPF's keyboard navigation,
-/// which hands focus to a hosted window with <c>IKeyboardInputSink.TabInto</c> and never gives the host
+/// on a message, F6, Tab from the Date field). But keyboard navigation can also hand focus to a hosted window
+/// with <c>IKeyboardInputSink.TabInto</c> alone, as Tab does while a message is on its way, and never give the host
 /// WPF keyboard focus, so that source alone missed it, and Shift+F10 on a link reached that way moved
 /// focus to the message list (#1244). The WebView2 raises GotFocus on itself whenever its browser takes
 /// focus, by any route; that is the second source. A click in the page from another pane raises it too

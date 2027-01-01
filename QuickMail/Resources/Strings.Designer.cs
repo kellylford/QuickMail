@@ -8122,6 +8122,105 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This can&apos;t be blank. It is still {0}..
+        /// </summary>
+        public static string DateField_NotBlank {
+            get {
+                return ResourceManager.GetString("DateField_NotBlank", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That date wasn&apos;t understood. The date is still {0}..
+        /// </summary>
+        public static string DateField_NotUnderstood {
+            get {
+                return ResourceManager.GetString("DateField_NotUnderstood", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That date wasn&apos;t understood. The date is still blank..
+        /// </summary>
+        public static string DateField_NotUnderstoodBlank {
+            get {
+                return ResourceManager.GetString("DateField_NotUnderstoodBlank", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That number wasn&apos;t understood. The number is still {0}..
+        /// </summary>
+        public static string DateField_NumberNotUnderstood {
+            get {
+                return ResourceManager.GetString("DateField_NumberNotUnderstood", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That time wasn&apos;t understood. The time is still {0}..
+        /// </summary>
+        public static string DateField_TimeNotUnderstood {
+            get {
+                return ResourceManager.GetString("DateField_TimeNotUnderstood", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to midnight.
+        /// </summary>
+        public static string DateWords_Midnight {
+            get {
+                return ResourceManager.GetString("DateWords_Midnight", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to next.
+        /// </summary>
+        public static string DateWords_Next {
+            get {
+                return ResourceManager.GetString("DateWords_Next", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to noon, midday.
+        /// </summary>
+        public static string DateWords_Noon {
+            get {
+                return ResourceManager.GetString("DateWords_Noon", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to today.
+        /// </summary>
+        public static string DateWords_Today {
+            get {
+                return ResourceManager.GetString("DateWords_Today", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to tomorrow, tom.
+        /// </summary>
+        public static string DateWords_Tomorrow {
+            get {
+                return ResourceManager.GetString("DateWords_Tomorrow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to yesterday, yest.
+        /// </summary>
+        public static string DateWords_Yesterday {
+            get {
+                return ResourceManager.GetString("DateWords_Yesterday", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Press Enter to test whether the selected account is really reachable..
         /// </summary>
         public static string Diagnostics_AccountListHint {
@@ -28089,6 +28188,60 @@ namespace QuickMail.Resources {
         public static string Providers_YahooAppPasswordHint {
             get {
                 return ResourceManager.GetString("Providers_YahooAppPasswordHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to On {0}, {1} wrote:.
+        /// </summary>
+        public static string QuotedOriginal_Attribution {
+            get {
+                return ResourceManager.GetString("QuotedOriginal_Attribution", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Date: {0}.
+        /// </summary>
+        public static string QuotedOriginal_Date {
+            get {
+                return ResourceManager.GetString("QuotedOriginal_Date", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forwarded message.
+        /// </summary>
+        public static string QuotedOriginal_ForwardedMessage {
+            get {
+                return ResourceManager.GetString("QuotedOriginal_ForwardedMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to From: {0}.
+        /// </summary>
+        public static string QuotedOriginal_From {
+            get {
+                return ResourceManager.GetString("QuotedOriginal_From", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Subject: {0}.
+        /// </summary>
+        public static string QuotedOriginal_Subject {
+            get {
+                return ResourceManager.GetString("QuotedOriginal_Subject", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to To: {0}.
+        /// </summary>
+        public static string QuotedOriginal_To {
+            get {
+                return ResourceManager.GetString("QuotedOriginal_To", resourceCulture);
             }
         }
         

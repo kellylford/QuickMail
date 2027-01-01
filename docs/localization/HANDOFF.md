@@ -22,12 +22,12 @@ this file and the code win.
 
 ## Decisions already made (don't reopen them)
 
-- **Branch:** all localization work happens on the long-lived branch **`l10n/main`**, never on
-  `main`.
-  - Work PRs target `l10n/main` and are squash-merged.
-  - Syncs from `main` merge as real merge commits (`gh pr merge --merge`).
+- **Branch:** since 2026-12-31 the translation is in **`main`**, and work on it goes there like
+  any other. Before that it was all on the long-lived branch **`l10n/main`**, which the rest of
+  this file often names.
+  - Work PRs are squash-merged.
 - **Dutch ships only when it's complete**: every window converted, and no Dutch and English
-  mixed. The July 2026 attempt (#194-#197) was reverted because English kept leaking into
+  mixed. For strings added later, see "Decided before Dutch ships". The July 2026 attempt (#194-#197) was reverted because English kept leaking into
   translated views.
 - **Match until translated.** Each control is wholly in one language: its visible text, screen
   reader name, help text, tooltip and heading. If any part lacks Dutch, the whole control stays
@@ -36,8 +36,8 @@ this file and the code win.
   - Every Dutch string comes from the translator.
 - **Names are labels only**: no hints or content in AutomationProperties.Name. Never detect a
   screen reader.
-- **Nothing localized is stored or sent.** These stay English: config.ini, the cache, outgoing
-  mail, ICS invitations, theme and sound-scheme exports, and file names written to disk. Text is
+- **Nothing localized is stored or sent**, except the reply and forward lines (below). These stay English: config.ini, the cache, the
+  rest of what QuickMail adds to outgoing mail, ICS invitations, theme and sound-scheme exports, and file names written to disk. Text is
   worded when shown, from stored data.
 - **Logs:** the app's own log lines stay English. Exception messages in logs follow the UI
   language; that trade-off is accepted.
@@ -140,7 +140,8 @@ this file and the code win.
     because its `-test` version would update itself to English.
   - **nl-preview-1 is published** (2026-12-28): https://github.com/kellylford/QuickMail/releases/tag/nl-preview-1,
     on commit 5990136e, with the bld08 exes. Announced to the projects list and on Mastodon.
-  - **Stop and evaluate** (decided 2026-12-27). After nl-preview-1, no Dutch work is released:
+  - **Stop and evaluate** (decided 2026-12-27; **superseded 2026-12-31**, see "Decided before
+    Dutch ships": Dutch ships in 0.8.87). After nl-preview-1, no Dutch work is released:
     no nl-preview-2 and no merge into main, until the maintainer decides whether Dutch rolls into
     0.8.86 or needs another preview. Only 0.8.86 work on main continues meanwhile. Publishing any
     preview waits for the maintainer's "go".
@@ -161,27 +162,36 @@ this file and the code win.
 - **Repetitive work** (mapping, list generation) can go to a cheaper model (Sonnet). The session
   in charge reviews the result before merging.
 
-## Decisions still needed before Dutch ships
+## Decided before Dutch ships (2026-12-31)
 
-Bring each to the maintainer as its own question, with a recommendation:
-
-1. **Outgoing reply and forward headers.** Do "On … wrote", the forward header block and
-   Re:/Fwd: follow the UI language, or stay English? Today they stay English.
-2. **Date words.** `DateTimeFieldParser` accepts only English words such as "tomorrow" and "next
-   week" in date fields. Translate them, accept both languages, or leave it?
-3. **Strings added later.** Once Dutch ships, are new strings held until they're translated, or
-   shown in English until they are?
-4. **Message-box buttons** (OK, Cancel, Yes, No) follow the Windows language, not the UI language.
-   On 2026-12-21 the maintainer decided to decide this later.
-5. **Dates, and day and month names,** follow the Windows regional format, not the UI language. A
-   Dutch UI on English Windows shows English day and month names.
+1. **Reply and forward lines follow the app's language.** "On … wrote", "Forwarded message" and
+   the From, Date, Subject and To lines come from the `QuotedOriginal_*` strings, in
+   `UiLanguage.ContentCulture`. This is the one exception to "nothing localized is sent".
+   - The date in them keeps the Windows regional format.
+   - Re: and Fwd: stay as they are in every language: other mail programs recognize them.
+   - A translation built in but not offered is never sent: those lines are English then.
+   - Spell check finds the lines in every offered language (`QuotedOriginalText`), so a draft
+     started in one language still works in another.
+2. **Date and time fields accept words in both languages.** English always works. The app's
+   language adds the words in the `DateWords_*` strings, and .NET's names for the days. The unit
+   letters in offsets such as "+1y" stay English.
+3. **Text without a translation shows in English** until it has one. Releases don't wait. CI
+   lists what is missing: the `translations` job in `quickmail.yml` runs
+   `scripts/l10n-missing-summary.py`, on the run's summary page.
+4. **Message-box buttons follow the Windows display language, and dates, with the day and month
+   names in them, the Windows regional format**, not the app's language. The 0.8.87 release notes
+   say so. Text of QuickMail's own, such as the days in the appointment window's "On days", is
+   translated like any other.
 
 ## State on 2026-12-31
 
-- **0.8.87 starts with Dutch** (decided 2026-12-31): 0.8.86 shipped in English only, and l10n/main
-  merges into main before any other 0.8.87 work.
-- **`main` sync:** l10n/main has main as of 0.8.86 (f74d499f), branch `l10n/sync-main-086`.
-  - 26 strings are new and have no Dutch yet. They are in `docs/localization/nl/missing/`, and
+- **Dutch is in main** as the first work of 0.8.87 (#1587, merged 2026-12-31). 0.8.86 shipped in
+  English only.
+- **The translator was told** on 2026-12-31 (comment 8262011636 on #1288, copy in
+  `replies/2026-12-31-1288-in-main.md`). Nothing was asked for.
+- **Last `main` sync:** l10n/main got main as of 0.8.86 (f74d499f), branch `l10n/sync-main-086`.
+  - 26 strings are new and have no Dutch yet; the reply lines and date words above add 12,
+    and the date field messages of #1596 add 5. They are in `docs/localization/nl/missing/`, and
     show in English until they do.
   - Five strings main no longer uses are gone, with their Dutch: `Tabs_Opened`,
     `Tabs_OpenCount_One` and `_Other`, `MainWindow_EscapeReturnsToListHint` and
@@ -288,7 +298,6 @@ Bring each to the maintainer as its own question, with a recommendation:
   - Code uses `Strings.Key`, `StringsHelper.Format(...)` and `StringsHelper.Count(...)`, with
     `_One`/`_Other` key pairs where `{0}` is the count.
   - `Strings.Designer.cs` is generated: build twice after a resx edit, and commit the Designer.
-  - `main` has no `QuickMail/Resources` folder until l10n/main merges into it.
 - **Dutch file.** `QuickMail/Resources/Strings.nl.resx`. Every entry has
   `<comment>Translates: <English></comment>`, recording the English the Dutch was made from.
   `EveryTranslatedStringStillTranslatesTheCurrentEnglish` fails when the English has changed
@@ -330,7 +339,7 @@ Bring each to the maintainer as its own question, with a recommendation:
   - **Per-window `*TextTests` classes** pin the English word for word and check plurals and the
     pseudo-language.
 
-## Rules for every change on l10n/main
+## Rules for every localization change
 
 - **Same as the rest of the repo:** CLAUDE.md, `.claude/rules/`, 0 warnings with
   `-warnaserror`, an independent code review before merging, and CI green. Merge with
@@ -347,10 +356,12 @@ Bring each to the maintainer as its own question, with a recommendation:
 
 ## How to do each kind of work
 
-### Bring main into l10n/main
+### Bring main into a long-lived translation branch
 
-1. Make a worktree from `origin/l10n/main`, then run `git merge origin/main`.
-2. Conflicts come from XAML and C# where main changed an English literal that l10n/main has
+For a branch such as a new language's. `l10n/main` itself is finished: Dutch work goes to main.
+
+1. Make a worktree from the branch, then run `git merge origin/main`.
+2. Conflicts come from XAML and C# where main changed an English literal that the branch has
    already turned into `{x:Static …}` or `Strings.X`.
    - Keep main's behavior.
    - Put main's new English into Strings.resx: change the existing key's value, or add a key
@@ -363,7 +374,7 @@ Bring each to the maintainer as its own question, with a recommendation:
 4. Build twice, then run `LocalizationTests` and `LocalizedAccessKeyTests`. Where an English
    value changed, `EveryTranslatedStringStillTranslatesTheCurrentEnglish` fails; handle it as
    described under "When English changes" below.
-5. Open a PR into l10n/main, get CI green, and merge with `--merge`.
+5. Open a PR into the branch, get CI green, and merge with `--merge`.
 
 ### Convert a new window or new strings
 
@@ -376,7 +387,7 @@ the reviews of the converted windows.
 rvdstarre.
 - The notes to the translator offered three ways back: a gist, a pull request, or a comment.
 - On #1288 they also said they might edit `Strings.nl.resx` themselves, so expect a fork PR
-  into l10n/main that edits it or the `missing/` files.
+  into main that edits it or the `missing/` files.
 - A fork PR's CI approval and merge need the maintainer in chat.
 - Check its entries before merging: the `Translates:` comment, placeholders, underscores, and
   the pairing and access-key tests.
@@ -471,14 +482,13 @@ rvdstarre.
 Follow the maintainer's test-build standard, `TEST-BUILDS.md` in their projects repo. Read it
 first.
 
-1. **Where it goes.** The version is `<Version>` in `QuickMail/QuickMail.csproj` on l10n/main
-   (0.8.85 on 2026-12-26; main is 0.8.86, so a build made after the next sync goes under
-   `0.8.86\`). Builds from main share that version's folder, so list the folder first, take
+1. **Where it goes.** The version is `<Version>` in `QuickMail/QuickMail.csproj` on main.
+   All of that version's builds share its folder, so list the folder first, take
    the next free `bldNN`, and fail rather than reuse a folder that exists.
-2. **Scan for English first.** Sync main if it has moved. In the vmtest VM (load the vmtest
+2. **Scan for English first.** In the vmtest VM (load the vmtest
    skill), run the app with `--pseudoLocale` and a test profile, open each window, and run
    `scripts/find-english.ps1`. Fix any English left in code first.
-3. **Start the build:** `gh workflow run build-installer.yml --ref l10n/main -f architecture=both`.
+3. **Start the build:** `gh workflow run build-installer.yml --ref main -f architecture=both`.
 4. **Approve signing.** The run waits for the `azure-signing` environment.
    - Get its id with `gh api repos/kellylford/QuickMail/environments/azure-signing --jq .id`.
    - Then approve:
@@ -505,7 +515,7 @@ first.
 1. Write the notes, starting from nl-preview-1's (`docs/localization/nl/nl-preview-1-notes.md`,
    as published).
 2. Have the notes approved.
-3. Create the pre-release `nl-preview-N` on the l10n/main commit that was built, attach the two
+3. Create the pre-release `nl-preview-N` on the commit that was built, attach the two
    portable exes renamed `QuickMail-nl-preview-N-<arch>.exe`, and mark it a pre-release, not
    latest.
 4. Once the maintainer approves its text, post a short thank-you note on #1288 linking the
@@ -513,8 +523,7 @@ first.
 
 ## Next steps, in order
 
-1. **Merge l10n/main into main**, as the first work of 0.8.87. Before it merges, ask the open
-   decisions above. In the same PR, make CI list the strings that have no translation.
+1. Done: l10n/main is merged into main (#1587).
 2. When the translator sends more Dutch, map it (above), regenerate the missing list, and ask
    the maintainer whether to make a test build.
 3. No question to the translator is open. The note of 2026-12-22 (comment 7962252971, copy in
@@ -533,10 +542,11 @@ first.
      - calendar letter keys;
      - rules that match English words;
      - shortcuts that are awkward on a Dutch keyboard;
-     - message-box buttons in the Windows language (decision 4 above);
+     - message-box buttons in the Windows language (decided: they follow Windows);
      - #1311, the English "no description" marker the code matches on.
-   - **#1310:** l10n/main's `ContentCulture` covers it. Close it when l10n/main merges into
-     main.
+   - **#1310:** `ContentCulture` covers part of it: sent HTML follows the language chosen in
+     Settings. A separate setting for outgoing mail, and a choice for one message, are still
+     to do, so it stays open.
 5. Make a test build from main and run acceptance testing on it in both languages before 0.8.87
    is released.
 

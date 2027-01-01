@@ -71,6 +71,12 @@ public static class ThemeKeys
     /// visible on any fill (including accent-strength selection).</summary>
     public const string FocusHaloThickness = Prefix + "FocusHaloThickness";
 
+    /// <summary>Padding (Thickness) above and below the text of a check box or radio button: as much as the
+    /// focus ring with its halo, which is drawn at the control's own top and bottom edges (#1597).</summary>
+    public const string FocusRowPadding = Prefix + "FocusRowPadding";
+    /// <summary>How far outside the sides of such a control the ring is drawn (a negative Thickness).</summary>
+    public const string FocusRowRingMargin = Prefix + "FocusRowRingMargin";
+
     /// <summary>Message-list row padding (Thickness), from the density setting:
     /// comfortable 4,3 / compact 2,1. Padding only — never anything a screen
     /// reader can observe.</summary>

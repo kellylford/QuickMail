@@ -73,4 +73,19 @@ public class SpellingTokensTests
     [InlineData("recieve", 0, false)]
     public void IsInAddress_OnlyFromWhereTheAddressBegins(string token, int errorOffset, bool expected)
         => Assert.Equal(expected, SpellingTokens.IsInAddress(token, errorOffset));
+
+    /// <summary>The prefixes QuickMail puts before a subject are not misspellings (#1595).</summary>
+    [Theory]
+    [InlineData("Fwd: Plans", 5)]
+    [InlineData("Re: Plans", 4)]
+    [InlineData("FW: Re: Plans", 8)]
+    [InlineData("Re:Plans", 3)]
+    [InlineData("Fwd:", 4)]
+    [InlineData("Fwd Plans", 0)]
+    [InlineData("Plans, re: Fwd: more", 0)]
+    [InlineData("Rewd: Plans", 0)]
+    [InlineData("", 0)]
+    [InlineData(null, 0)]
+    public void SubjectPrefixLengthCoversThePrefixesAtTheStart(string? subject, int expected)
+        => Assert.Equal(expected, SpellingTokens.SubjectPrefixLength(subject));
 }

@@ -9,8 +9,9 @@ namespace QuickMail.Views;
 
 /// <summary>
 /// The WebView2 that shows a message in the reading pane and the message window. It differs from the
-/// stock control in two things: how focus goes back to it (<see cref="ReturnFocus"/>), and how keyboard navigation
-/// enters it from its end, which is Shift+Tab from the account list (#1245) or from a message window's toolbar.
+/// stock control in how focus goes back to it (<see cref="ReturnFocus"/>), and how keyboard navigation enters it: from
+/// its start, which is Tab from the last header field or the attachments (#1571), and from its end, which is Shift+Tab
+/// from the account list (#1245) or from a message window's toolbar.
 ///
 /// <para>
 /// The stock control enters from the end with the controller's <c>MoveFocus(Previous)</c>, and screen
@@ -29,8 +30,9 @@ namespace QuickMail.Views;
 /// </para>
 ///
 /// <para>
-/// Entering from the start (Tab from the last header field) is left to the stock control: it puts the
-/// browser back on the element it had focused, which is the message's first text after it opens.
+/// A window that shows messages sees to entering from the start itself (<see cref="EnteringFromStart"/>). The stock control puts the browser
+/// back on the element it had focused. After a message opens that is the body, and a screen reader is told nothing it
+/// can read from.
 /// </para>
 /// </summary>
 public class MessageBodyWebView : WebView2
@@ -87,9 +89,17 @@ public class MessageBodyWebView : WebView2
             _ = Dispatcher.InvokeAsync(couldNotAsk, System.Windows.Threading.DispatcherPriority.Input);
     }
 
+    /// <summary>
+    /// Asked when keyboard navigation enters from the start. True when the window has seen to it, and false to have it
+    /// done the stock way, as for the window's own steps into the page.
+    /// </summary>
+    public Func<bool>? EnteringFromStart { get; set; }
+
     /// <inheritdoc />
     protected override bool TabIntoCore(TraversalRequest request)
     {
+        if (request.FocusNavigationDirection is FocusNavigationDirection.First or FocusNavigationDirection.Next
+            && EnteringFromStart?.Invoke() == true) return true;
         if (request.FocusNavigationDirection is FocusNavigationDirection.Last or FocusNavigationDirection.Previous
             && CoreWebView2 is not null)
         {

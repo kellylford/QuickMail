@@ -268,12 +268,14 @@ public abstract partial class FocusDirectedWindow : Window, IFocusSurface, IPark
     {
         body.GotFocus += MessageBody_GotFocus;
         body.GotKeyboardFocus += MessageBody_GotKeyboardFocus;
+        body.EnteringFromStart = TabIntoTheMessage;
     }
 
     private void StopFollowingFocusIn(MessageBodyWebView body)
     {
         body.GotFocus -= MessageBody_GotFocus;
         body.GotKeyboardFocus -= MessageBody_GotKeyboardFocus;
+        body.EnteringFromStart = null;
     }
 
     /// <summary>The control raises GotFocus on itself whenever its browser takes focus, however it got there (#1244).</summary>
@@ -297,7 +299,7 @@ public abstract partial class FocusDirectedWindow : Window, IFocusSurface, IPark
     }
 
     /// <summary>
-    /// The page has focus and WPF named nothing on the way: a click in it, or Tab. The user went there, so a menu they came
+    /// The page has focus and WPF named nothing on the way: a click in it, or Tab while a message is on its way. The user went there, so a menu they came
     /// from has nothing to give back.
     /// </summary>
     private void NoteThePageTookFocus()
