@@ -1664,7 +1664,7 @@
                         </Grid.RowDefinitions>
 
                         <!-- View switch + period navigation. Arrows stay within the group. -->
-                        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="6,4,6,0"
+                        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="9,4,6,0"
                                     KeyboardNavigation.TabNavigation="Continue"
                                     KeyboardNavigation.DirectionalNavigation="Contained">
                             <!-- The view is one choice of four, so it is a radio group: one Tab stop, on the
